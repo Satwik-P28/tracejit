@@ -27,9 +27,12 @@ wrong workspace state to be reported as a successful reuse.
    the digest with the object name, then apply ownership/mode/timestamps to the
    temporary file. Nothing outside the temp file is touched.
 2. **apply**: write the restore intent (durable, per-pid) naming every backup the
-   next step creates, then create the backups, then `rename` each staged file over
-   its destination, with soft rollback. The intent precedes the links so a killed
-   restore can never leave an unnamed second link (Phase AF2).
+   next step creates, create the private `0700` backup namespace exclusively, then
+   the hard links inside it, then `rename` each staged file over its destination,
+   with soft rollback. The intent precedes the links so a killed restore can never
+   leave an unnamed second link (Phase AF2); the namespace is created exclusively
+   and each link's identity is recorded, so recovery never deletes a file it did
+   not create (Phase AF3).
 
 The prune-versus-restore race is therefore entirely inside phase 1: everything
 phase 2 consumes was already copied and verified.
@@ -55,7 +58,8 @@ the existing `TRACEJIT_TEST_RESTORE_FAIL_PATH` and
 | several concurrent restores of one record | all succeed with the cached bytes | unique temp names per restore, single-path `rename`, identical content |
 | concurrent insert of the same object | last writer wins, both copies hash to the same name | object names are content digests |
 | restorer killed **during staging** | workspace unmodified; no intent written | staging only writes temp files in the destination directory |
-| recovery of a dead writer's backups | runs under the same host-wide `restore.lock` as restoration | cleanup cannot change a destination's link count while another process is restoring it |
+| recovery of a dead writer's backups | runs under the same `<cache root>/restore.lock` as restoration | cleanup cannot change a destination's link count while another process is restoring it |
+| a pre-existing file at a planned backup name | never adopted and never deleted | the namespace is created exclusively and a recorded link must match its recorded `(device, inode)` |
 | restorer killed **during apply** | next `Cache::open` sees a dead-pid restore intent and refuses HIT until a clean execution | existing Phase K4 protocol; verified again this phase |
 
 The distinction that matters: a *corrupt or absent object* is an operational

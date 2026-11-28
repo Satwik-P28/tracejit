@@ -97,7 +97,7 @@ exactly that when the ordering was changed).
 Recovery treats the intent as data, not authority: a recorded path is unlinked only when it is a
 regular file in the directory of a recorded destination, carries the generated
 `.tracejit-restore-backup.<pid>.<seq>.<index>` name, and is not the destination itself. Recovery
-also takes the same host-wide `restore.lock` as restoration, so cleanup and a live restore cannot
+also takes the same `<cache root>/restore.lock` as restoration, so cleanup and a live restore cannot
 change one destination's link count concurrently. Pinned by
 `tests::recovery_removes_only_well_formed_recorded_backups`, which plants a real backup plus an
 unrelated file, a path outside the destination directory, the destination itself, a symlink and a
@@ -194,7 +194,83 @@ passed from an earlier head.
 The `Real-world benchmark v2` pull-request run is the workflow that failed on the Phase AF head
 (fetched-bytes digest mismatch, fixed in AF1); it now passes on the PR head.
 
-## 6. Non-claims
+## 6. Release-gate follow-up: backup ownership (Phase AF3 tag in code comments)
+
+Source inspection of the AF2 head found one release-blocking defect that the AF2 experiment could
+not see, because the AF2 fixture had no pre-existing file at a planned backup name.
+
+### The defect
+
+`backup_path_for` planned `.tracejit-restore-backup.<pid>.<seq>.<index>` directly in the destination
+directory without reserving it, and `remove_recorded_backup` accepted *any* regular file with that
+name shape in a directory that contained a recorded destination. So:
+
+1. a pre-existing unrelated file at a planned name could be named by the durable intent (a kill at
+   `after-intent` is enough, since the intent exists before the link does), and recovery would
+   delete it;
+2. the name's encoded PID was never compared with the intent's PID, so a link left by another
+   transaction in the same directory was eligible.
+
+### The correction
+
+Ownership is now established by construction and checked by identity, not inferred from a name:
+
+* one **exclusively created** directory per destination directory,
+  `.tracejit-restore-backup.<pid>.<sequence>.d`, mode `0700`;
+* the intent (schema 2, `restore-intent.v2.<pid>.json`) records every namespace directory and, per
+  planned link, the destination's `(device, inode)` identity at planning time;
+* a name that is already occupied is **never adopted**: the restore takes the next sequence and
+  rewrites the intent before any link exists;
+* recovery unlinks a recorded link only when it is listed in the intent, sits in a namespace the
+  intent records, that namespace is a real directory named with this intent's PID, owned by the
+  current effective UID and private (`mode & 077 == 0`), and the file is a regular file whose
+  `(device, inode)` equals the recorded identity. Namespace directories are removed only when empty;
+* a schema-1 marker from an unreleased alpha development build is consumed without deleting
+  anything, because it records no identity (it cannot be validated, so it is not authority).
+
+### Evidence
+
+| experiment | what it pins | result |
+| --- | --- | --- |
+| `linux_integration::a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery` | real `SIGKILL` at `after-intent` with a file planted at exactly the recorded namespace path: bytes, inode, both destinations, no leftover link, later reuse | PASS |
+| `tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted` | a squatter at the next planned name forces a re-sequence; the squatter survives; the restore is clean | PASS |
+| `tests::recovery_removes_only_transaction_owned_backups` | unrelated file in the namespace, symlink, destination itself, legacy flat name, foreign-PID namespace, wrong-mode namespace, path outside: all preserved; only the recorded identity removed | PASS |
+| `linux_integration::restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record` | all six protocol boundaries under the new namespace | 6/6 PASS |
+
+Two documentation corrections came with it: the restore lock is scoped to the **cache root**, not
+host-wide, and the exact reserved supervisor environment names are now listed in
+`docs/OUTPUT_RESTORE_SEMANTICS.md` §10 and `SAFETY.md`.
+
+### Gates on the release-gate head
+
+Run on the `v0.3.0-beta.1` candidate, after the correction above:
+
+| gate | result |
+| --- | --- |
+| `cargo fmt --all -- --check` | PASS |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | PASS |
+| `cargo test --workspace` | PASS — 43 `tracejit-cache` tests (including the three new regressions) and every other suite; 0 failed, 1 ignored |
+| `cargo test -p tracejit-cli --test linux_integration` | 90/90 PASS, including the new collision kill |
+| `scripts/phase_k4_restore_fault.sh` (release binary) | 3/3 PASS — partial state, recovery, post-recovery reuse |
+| `benchmarks/differential/fuzz.py --seed 7` | PASS — 0 incorrect hits |
+| `scripts/modelcheck/check_state_machines.py` | PASS — `restore_write_ahead` 4 legal states, 0 violations |
+| TLA⁺ `reuse_hit` / `restore_crash` | PASS — 9/9 and 38 generated / 34 distinct, no error |
+| `benchmarks/phase_af/build_tables.py --check` + `test_tables.py` | 8/8 tables, 0 problems |
+| `benchmarks/realworld_v2/test_harness.py`, `test_fetch_inputs.py` | PASS |
+| `benchmarks/phase_af/enforcement_lifecycle.py --assert-capability` | PASS — 11/11 on Landlock ABI 8 |
+| `scripts/check-version-consistency.sh` | PASS (`0.3.0-beta.1`) |
+| `tectonic -X compile main.tex` | PASS — 15 pages, no undefined reference, no overfull box |
+
+The TLA⁺ models abstract a link by its recorded name; they do not model filesystem ownership, which
+is why the ownership property is pinned by the three experiments above rather than by the model.
+That gap is stated rather than papered over.
+
+Remaining, documented limits: multi-output restoration is still refuse-and-retrace rather than
+atomic; a kill between creating a namespace directory and persisting the intent can leave an empty
+hidden directory (it holds no link, cannot be adopted, and does not affect restorability); and the
+validate-to-restore TOCTOU is unchanged.
+
+## 7. Non-claims
 
 * TraceJIT is not race-free, atomic, or equivalent to fresh execution. `PROVEN` still means "the
   policy was installed and the execution was observed under it".

@@ -159,6 +159,14 @@ Not proved:
 - That the cache is confidential. It is a directory of command outputs and
   environment values under the user's permissions.
 
+Supervisor instrumentation: a closed list of `TRACEJIT_TEST_*` fault-injection
+names is removed from the traced command's environment before the cache identity
+is computed, so the excluded set and the child's environment are the same set.
+Nothing is matched by prefix, and every other variable — including other
+`TRACEJIT_TEST_*` names — is application environment that is hashed, recorded and
+forwarded. The exact list and what each name does are in
+`docs/OUTPUT_RESTORE_SEMANTICS.md` §10.
+
 Assumed: the kernel's ptrace, seccomp, and Landlock behavior matches the
 interfaces this code calls; the BLAKE3 implementation and SQLite store do not
 silently corrupt a record that later rehashes successfully; and the operator

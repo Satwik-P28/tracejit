@@ -162,7 +162,7 @@ if [ ! -e "$handshake.paused" ]; then
 fi
 # The background subshell forks python, which execs TraceJIT, so `$!` is not necessarily the
 # TraceJIT pid. The durable intent names the pid that owns the restore: kill that process.
-intent=$(find "$hard_cache" -maxdepth 1 -name 'restore-intent.v1.*.json' -print -quit)
+intent=$(find "$hard_cache" -maxdepth 1 -name 'restore-intent.v2.*.json' -print -quit)
 [ -n "$intent" ] || { echo "RESULT phase-k4-hard-kill-recovery FAIL (no restore intent written)" >&2; exit 1; }
 intent_pid=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["pid"])' "$intent")
 PHASE_K4_WORK="$work" python3 - <<'PY2'

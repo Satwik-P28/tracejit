@@ -178,11 +178,11 @@ is a second link to the same inode, the destination kept `nlink = 2`, so
 non-restorable output and no subsequent reuse was possible. The output was stuck forever, and the
 user's directory kept a TraceJIT-owned file.
 
-The intent records the backup paths (`backups`, absent in older intents, which are still accepted).
-Successful restoration drops the backups before clearing the intent; recovery from an intent whose
-writer is provably gone (dead pid, or a live pid with a mismatched start time) unlinks the backups
-it names before the intent is cleared, and a failure to remove one is reported rather than silently
-leaving the link count wrong.
+The intent records the backup paths (schema 2, absent in older intents, which are still accepted as
+interruptions but never authorise a deletion). Successful restoration drops the backups before
+clearing the intent; recovery from an intent whose writer is provably gone (dead pid, or a live pid
+with a mismatched start time) unlinks the links it names before the intent is cleared, and a failure
+to remove one is reported rather than silently leaving the link count wrong.
 
 **Phase AF2 — write-ahead ordering.** The intent used to be written *after* the backups were
 created. A kill in that window left a second hard link that no durable marker named, so recovery
@@ -192,12 +192,36 @@ the first link exists and names every link the restore will create, so a backup 
 recorded name that was never created is skipped, and a kill part-way through backup cleanup (after
 the outputs are applied, some links already removed) is tolerated the same way.
 
-Recovery treats the intent as data, not as authority. A recorded path is unlinked only when it can
-actually be a backup of a recorded destination: it must sit in that destination's directory, carry
-the generated `.tracejit-restore-backup.<pid>.<seq>.<index>` name, be a regular file (never a
-symlink or a directory), and never be the destination itself. A truncated, hand-edited or hostile
-intent therefore cannot make recovery delete an unrelated file; everything that does not match is
-left untouched. Pinned by `tests::recovery_removes_only_well_formed_recorded_backups`.
+**Phase AF3 — the backup namespace is private and identity-checked.** Name shape is not ownership.
+The AF2 recovery accepted any regular file that carried a generated name in a recorded
+destination's directory, so a pre-existing file at a planned name could have been deleted; the
+intent also named its backup paths before any directory existed, so a marker could name a path it
+did not create. Both are gone:
+
+* Backups live in an **exclusively created** directory per destination directory,
+  `.tracejit-restore-backup.<pid>.<sequence>.d`, mode `0700`. `create_dir` fails if *anything*
+  occupies the name, and a restore never adopts what it finds: it moves to the next sequence and
+  rewrites the intent **before any link exists**.
+* The intent (schema 2, marker `restore-intent.v2.<pid>.json`) records every namespace directory
+  and, for each planned link, the `(device, inode)` identity of the destination it links to.
+* Recovery unlinks a recorded link only when the path is listed in the intent, sits directly inside
+a namespace the intent records, that namespace is a real directory (not a symlink) named with this
+intent's PID, owned by the current effective UID with no group/other permission bits, and the file
+is a regular file whose `(device, inode)` equals the recorded identity. A pre-existing file, a file
+that merely looks like a backup, a namespace from another writer, a namespace with the wrong mode,
+a symlink, a directory and the destination itself are all left exactly where they are. A namespace
+directory is removed only when it is empty, which `remove_dir` enforces.
+
+Pinned by `tests::recovery_removes_only_transaction_owned_backups` (every rejected shape above),
+`tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted` (a squatter at the next
+planned name forces a re-sequence and survives the restore), and
+`linux_integration::a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery` (a real
+`SIGKILL` at `after-intent` with a file planted at exactly the namespace path the intent records).
+
+A `restore-intent.v1.<pid>.json` marker written by an unreleased `0.3.0-alpha.1` development build
+is treated as an interruption, consumed, and used to delete nothing: its payload has no recorded
+identity. If such a build left a stray link, the next restoration reports the destination as
+multi-linked instead of guessing; the remedy is to remove the named link or the cache directory.
 
 Net behaviour after a hard kill: the workspace really is mixed, the next run refuses the hit with
 the interrupted-restore reason, the retrace produces the correct bytes, no TraceJIT-owned file
@@ -207,14 +231,65 @@ state. Pinned by `linux_integration::hard_kill_mid_restore_recovers_the_workspac
 by `linux_integration::restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record` (a real
 `SIGKILL` at each named boundary), and by `scripts/phase_k4_restore_fault.sh`.
 
-## 10. Concurrent restorations are serialized (Phase AF1)
+## 10. Trust assumptions of the restore protocol
 
-Restoration takes an exclusive `flock` on `restore.lock` in the cache root for the duration of
-validate-stage-intent-backup-apply-cleanup. Recovery of a dead writer's backups takes the same lock
-(Phase AF2), so cleanup and restoration can never change one destination's link count concurrently.
-The reason is the backup link itself: an in-flight restore
-makes its destination multi-linked, and `validate_output_precondition` refuses a multi-linked
-destination, so two concurrent restores that share a destination could each refuse the other's
-backup. `flock` is released by the kernel when the process dies, so a hard kill cannot leave a
-stale lock. The cost is that restorations on one cache serialize per host; restoring is
-millisecond-scale, and correctness of the precondition check is the priority.
+Two assumptions are stated rather than enforced, and must not be read as guarantees:
+
+- **The cache is private to the user and trusted.** Cache directories, the intent files and the
+  CAS objects are ordinary user-owned files. A hostile writer inside your own cache can already
+  control what is restored; the identity checks above protect against *accident and stale state*,
+  not against an attacker who can write your cache.
+- **No external process mutates the workspace during the restore.** This is the same
+  validate-to-restore TOCTOU assumption as `docs/TOCTOU_CORRECTNESS_BOUNDARY.md`: a process that
+  changes a destination or an input while a restore runs is outside what the protocol observes.
+  The namespace ownership check makes TraceJIT's *own* cleanup safe against a pre-existing file; it
+  does not make the workspace safe against a concurrent writer.
+
+### Reserved supervisor environment names
+
+TraceJIT's own fault-injection knobs are the only variables excluded from the cache identity, and
+they are excluded because `PreparedExecution::new` **removes them from the traced command's
+environment first**. The list is closed and matched by exact name; nothing is matched by prefix.
+These names are reserved: do not use them for application configuration.
+
+| variable | what it does |
+| --- | --- |
+| `TRACEJIT_TEST_RESTORE_FAIL_PATH` | makes the restore of that path fail before apply |
+| `TRACEJIT_TEST_RESTORE_PAUSE_PATH` | pauses before applying that path, for a kill experiment |
+| `TRACEJIT_TEST_RESTORE_PAUSE_MARKER` | replaces the pause's sleep with a `.paused`/`.resume` handshake |
+| `TRACEJIT_TEST_RESTORE_PAUSE_AT` | selects a named restore boundary to pause at |
+| `TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH` | mutates a path just before guard validation |
+| `TRACEJIT_TEST_PRE_RESTORE_RESTORE_HEX` | content to write back after that mutation |
+| `TRACEJIT_TEST_PRE_LOAD_MUTATE_PATH` | mutates a path before cached streams are loaded |
+| `TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX` | content to write back after that mutation |
+| `TRACEJIT_TEST_CAS_PATH` | the CAS object a mutation applies to |
+| `TRACEJIT_TEST_CAS_ACTION` | `delete`, `truncate` or `replace` for that object |
+
+Every other `TRACEJIT_*` variable — `TRACEJIT_CACHE_DIR`, `TRACEJIT_CERTIFICATE_PATH`,
+`TRACEJIT_GUARD_PROFILE`, `TRACEJIT_PHASE_TIMING`, `TRACEJIT_AUDIT_LIBC`, `TRACEJIT_DIAG_DEPS` — is
+ordinary application environment: the child receives it, the identity hashes it, and changing it
+produces a miss rather than a stale hit. `TRACEJIT_BINARY` and `TRACEJIT_REQUIRE_PROVEN` are used by
+scripts and tests, not by the product, and are likewise not excluded.
+
+The full list lives in `SUPERVISOR_INSTRUMENTATION` in `crates/tracejit-core/src/lib.rs`; the
+regression `linux_integration::an_application_visible_tracejit_test_variable_is_part_of_cache_identity`
+pins both halves of the rule for an application-visible `TRACEJIT_TEST_*` name.
+
+## 11. Concurrent restorations are serialized (Phase AF1)
+
+Restoration takes an exclusive `flock` on `<cache root>/restore.lock` for the duration of
+validate-intent-namespace-links-apply-cleanup. Recovery of a dead writer's backups takes the same
+lock (Phase AF2), so cleanup and restoration can never change one destination's link count
+concurrently.
+
+The scope is **the cache root, not the host**. Two processes that share a cache root serialise
+their restores; two processes with different cache roots do not, and nothing outside TraceJIT takes
+the lock. That is sufficient because the precondition it protects — a destination with one link —
+is only at risk from another restore of the same record, and two restores of one record necessarily
+share the cache that holds it. A different cache restoring into the same directory is outside the
+trusted-cache assumption stated in §11.
+
+The reason is the backup link itself: an in-flight restore makes its destination multi-linked, and
+`validate_output_precondition` refuses a multi-linked destination, so two concurrent restores that
+share a destination could each refuse the other's backup. `flock` is released by the kernel when
+the process dies, so a hard kill cannot leave a stale lock.

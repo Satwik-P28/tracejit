@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tempfile::NamedTempFile;
 use tracejit_effects::{DeterminismClass, EffectRecord, ExecutionIdentity, Hash, Trace};
@@ -184,21 +184,40 @@ fn max_candidates_per_identity() -> usize {
         .unwrap_or(DEFAULT_MAX_CANDIDATES_PER_IDENTITY)
 }
 
-/// Prefix for per-process restore-intent markers (`restore-intent.v1.<pid>.json`).
+/// Prefix for per-process restore-intent markers (`restore-intent.v2.<pid>.json`).
 ///
 /// Present after hard kill mid-apply for that pid. Soft rollback clears the writer's file.
 /// Concurrent HIT restores in other live processes must not see each other's intents as
 /// interruption. Not a multi-file atomic journal.
-const RESTORE_INTENT_PREFIX: &str = "restore-intent.v1.";
+const RESTORE_INTENT_PREFIX: &str = "restore-intent.v2.";
 const RESTORE_INTENT_SUFFIX: &str = ".json";
 
-/// Name prefix of the hard-link rollback backups a restore creates next to each destination.
+/// Marker written by the unreleased `0.3.0-alpha.1` development builds (payload schema 1).
 ///
-/// The name is generated *before* the link exists, because the durable restore intent names every
-/// backup before any of them is created (write-ahead ordering, see [`Cache::restore_outputs`]).
-/// Recovery accepts a recorded backup path only when its final component matches this shape, so a
-/// malformed or edited intent cannot point cleanup at an unrelated file.
+/// Its payload records bare backup paths and cannot be validated, so recovery consumes the marker
+/// without unlinking anything from it. See [`clear_dead_restore_intents`].
+const LEGACY_RESTORE_INTENT_PREFIX: &str = "restore-intent.v1.";
+
+/// Payload schema of a restore intent.
+///
+/// Version 2 records the private backup directory of every planned link and the
+/// `(device, inode)` identity of the destination that link refers to. Recovery decides from that
+/// recorded identity, never from a name shape alone.
+const RESTORE_INTENT_VERSION: u32 = 2;
+
+/// Name prefix of the private rollback namespace a restore creates in a destination directory.
+///
+/// The namespace is a directory created exclusively by this restore, so a path inside it cannot
+/// already hold an unrelated file: creation fails if *anything* occupies the name. The name is
+/// generated before the link exists, because the durable intent names every link before any of
+/// them is created (write-ahead ordering, see [`Cache::restore_outputs`]).
 const RESTORE_BACKUP_PREFIX: &str = ".tracejit-restore-backup.";
+
+/// Suffix that marks a private backup *directory* (never a link).
+const RESTORE_BACKUP_DIRECTORY_SUFFIX: &str = ".d";
+
+/// How many namespace names one restore may try before it fails closed.
+const MAX_BACKUP_NAMESPACE_ATTEMPTS: u64 = 16;
 
 /// Distinguishes the backup names of successive restores inside one process.
 static BACKUP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -213,18 +232,34 @@ struct RestoreIntent {
     #[serde(default)]
     starttime: u64,
     destinations: Vec<PathBuf>,
+    /// Private directories this restore created (or is about to create) to hold its backups.
+    ///
+    /// Recorded so recovery can require a recorded link to live in a directory this transaction
+    /// owns — not merely in a directory that happens to contain a destination.
+    #[serde(default)]
+    backup_directories: Vec<PathBuf>,
     /// Hard-link backups this restore planned, in destination order.
     ///
     /// The intent is written **before** the first link is created, so every backup that can exist
     /// is already named here by a durable marker. A completed or rolled-back restore deletes them
     /// itself. A killed one cannot, and a leftover link leaves the destination with more than one
     /// hard link, which makes it unrestorable forever after (`validate_output_precondition` refuses
-    /// such a path). The recovery path therefore removes the backups named here — validated as
-    /// backup links of a recorded destination — and only for an intent whose writer is provably
-    /// gone. A named backup that was never created is skipped. Absent in legacy markers, which are
-    /// still refused correctly.
+    /// such a path). The recovery path therefore removes the backups named here, and only for an
+    /// intent whose writer is provably gone. A named backup that was never created is skipped.
     #[serde(default)]
-    backups: Vec<PathBuf>,
+    backups: Vec<RestoreBackup>,
+}
+
+/// One planned rollback link: where it lives and what it must be.
+///
+/// `device`/`inode` are the identity of the destination at planning time. The backup is a hard
+/// link of that inode, so recovery can require a recorded path to *be* that link instead of merely
+/// looking like a generated name. A pre-existing unrelated regular file can never match.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct RestoreBackup {
+    path: PathBuf,
+    device: u64,
+    inode: u64,
 }
 
 pub struct Cache {
@@ -312,7 +347,7 @@ impl Cache {
     /// Callers that refuse HIT after an interrupted restore must invoke this so a subsequent
     /// clean execution is not blocked forever. Does not attempt to repair user workspace files.
     ///
-    /// Cleanup removes the hard links a dead writer left behind, so it takes the same host-wide
+    /// Cleanup removes the hard links a dead writer left behind, so it takes the same cache-root
     /// lock restoration takes: recovery and restoration must never touch one workspace at the same
     /// time, and a live restore in another process must not have a destination's link count changed
     /// underneath it.
@@ -563,9 +598,12 @@ impl Cache {
     /// the one it started with. A hard kill between two renames can still leave a mixed
     /// workspace; the durable restore-intent marker then forces the next run to refuse HIT
     /// (see [`Self::has_interrupted_restore`]). This is not a multi-file atomic journal.
-    /// Exclusive, host-wide lock around restoration. `flock` is released by the kernel when the
-    /// process dies, so a hard-killed restore cannot leave a lock that blocks every later run
-    /// (unlike a lock file created with `O_EXCL`).
+    /// Exclusive lock around restoration, scoped to this cache root (`<root>/restore.lock`).
+    ///
+    /// Two processes that share a cache root serialize their restores; processes with different
+    /// cache roots do not, and nothing outside TraceJIT takes this lock. `flock` is released by the
+    /// kernel when the process dies, so a hard-killed restore cannot leave a lock that blocks every
+    /// later run (unlike a lock file created with `O_EXCL`).
     fn lock_restores(&self) -> Result<File, CacheError> {
         let path = self.root.join("restore.lock");
         let file = fs::OpenOptions::new()
@@ -609,37 +647,33 @@ impl Cache {
         // Durability of staged bytes/metadata before any destination rename (single-path
         // atomic replace still depends on rename; this only reduces lost-stage risk).
         sync_staged_parents(outputs)?;
-        // Plan the backup names without creating anything: the intent has to name them first.
-        let sequence = BACKUP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        let mut planned = Vec::with_capacity(outputs.len());
-        for (index, output) in outputs.iter().enumerate() {
-            planned.push(match fs::symlink_metadata(&output.path) {
-                Ok(_) => Some(backup_path_for(&output.path, sequence, index)?),
-                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
-                Err(source) => return Err(io_error(&output.path, source)),
-            });
-        }
+        // Plan the private backup namespace without creating anything: the intent has to name every
+        // directory and every link before the first one exists.
+        let mut plan = BackupPlan::plan(outputs)?;
         // Write-ahead ordering: the intent is durable before the first hard link exists, and it
         // names every link this restore is about to create. Soft rollback and successful
         // completion clear it; a hard kill leaves it for the next Cache::open.
         fault::boundary("before-intent");
-        self.write_restore_intent(outputs, &planned)?;
+        self.write_restore_intent(outputs, &plan)?;
         fault::boundary("after-intent");
-        let mut backups: Vec<Option<PathBuf>> = Vec::with_capacity(outputs.len());
+        // Create the namespace exclusively. A name that is already occupied is never adopted: the
+        // sequence moves on and the intent is rewritten before any link exists, so a pre-existing
+        // file can neither become a backup nor be named by a later kill as one.
+        if let Err(error) = self.install_backup_namespace(outputs, &mut plan) {
+            remove_backup_namespace(&plan);
+            let _ = self.clear_restore_intent();
+            return Err(error);
+        }
         let mut created = 0_usize;
-        for (output, planned) in outputs.iter().zip(&planned) {
-            let Some(path) = planned else {
-                backups.push(None);
+        for (index, output) in outputs.iter().enumerate() {
+            let Some(backup) = plan.backups[index].as_ref() else {
                 continue;
             };
-            if let Err(source) = fs::hard_link(&output.path, path) {
-                for link in backups.iter().flatten() {
-                    let _ = fs::remove_file(link);
-                }
+            if let Err(source) = fs::hard_link(&output.path, &backup.path) {
+                remove_backup_namespace(&plan);
                 let _ = self.clear_restore_intent();
-                return Err(io_error(path, source));
+                return Err(io_error(&backup.path, source));
             }
-            backups.push(Some(path.clone()));
             created += 1;
             if created == 1 {
                 fault::boundary("after-first-backup");
@@ -647,7 +681,9 @@ impl Cache {
         }
         fault::boundary("after-all-backups");
         let mut applied: Vec<AppliedOutput> = Vec::new();
-        for ((output, staged), backup) in outputs.iter().zip(staged).zip(backups.iter().cloned()) {
+        for ((output, staged), backup) in
+            outputs.iter().zip(staged).zip(plan.backups.iter().cloned())
+        {
             // Test hooks: TRACEJIT_TEST_RESTORE_FAIL_PATH / TRACEJIT_TEST_RESTORE_PAUSE_PATH.
             // Unset in production. Pause exists so a harness can SIGKILL mid-apply.
             fault::maybe_pause(&output.path);
@@ -656,17 +692,19 @@ impl Cache {
                     path: output.path.clone(),
                     reason: "injected restoration failure".into(),
                 };
-                release_unapplied_backups(outputs, &backups, &applied);
+                release_unapplied_backups(outputs, &plan, &applied);
                 let error = rollback_restoration(&applied, error);
+                remove_backup_namespace(&plan);
                 let _ = self.clear_restore_intent();
                 return Err(error);
             }
-            match apply_output(output, staged, backup) {
+            match apply_output(output, staged, backup.map(|backup| backup.path)) {
                 Ok(Some(entry)) => applied.push(entry),
                 Ok(None) => {}
                 Err(error) => {
-                    release_unapplied_backups(outputs, &backups, &applied);
+                    release_unapplied_backups(outputs, &plan, &applied);
                     let error = rollback_restoration(&applied, error);
+                    remove_backup_namespace(&plan);
                     let _ = self.clear_restore_intent();
                     return Err(error);
                 }
@@ -685,6 +723,10 @@ impl Cache {
                 }
             }
         }
+        // The links are gone, so the private directories are empty and can be removed before the
+        // intent is cleared. A directory that still holds a link (a failed rollback) is kept: the
+        // link is the caller's only copy of the previous bytes.
+        remove_backup_directories(&plan);
         fault::boundary("before-intent-removal");
         self.clear_restore_intent()?;
         Ok(())
@@ -693,7 +735,7 @@ impl Cache {
     fn write_restore_intent(
         &self,
         outputs: &[OutputArtifact],
-        backups: &[Option<PathBuf>],
+        plan: &BackupPlan,
     ) -> Result<(), CacheError> {
         let pid = std::process::id();
         let starttime = process_starttime(pid).ok_or_else(|| CacheError::OutputPrecondition {
@@ -701,11 +743,12 @@ impl Cache {
             reason: "could not read /proc/self starttime for restore-intent".into(),
         })?;
         let intent = RestoreIntent {
-            version: 1,
+            version: RESTORE_INTENT_VERSION,
             pid,
             starttime,
             destinations: outputs.iter().map(|output| output.path.clone()).collect(),
-            backups: backups.iter().flatten().cloned().collect(),
+            backup_directories: plan.directories.clone(),
+            backups: plan.backups.iter().flatten().cloned().collect(),
         };
         let path = self.restore_intent_path();
         let bytes = serde_json::to_vec(&intent)?;
@@ -724,6 +767,44 @@ impl Cache {
         // Persist the directory entry that names the intent.
         sync_dir(&self.root)?;
         Ok(())
+    }
+
+    /// Create the private backup directories, moving to a fresh name when one is occupied.
+    ///
+    /// Creation is exclusive (`create_dir`, mode 0700): if anything already sits at the planned
+    /// name the restore does **not** adopt it. It picks the next sequence and rewrites the intent
+    /// before any link exists, so the durable marker never names a path this transaction did not
+    /// create.
+    fn install_backup_namespace(
+        &self,
+        outputs: &[OutputArtifact],
+        plan: &mut BackupPlan,
+    ) -> Result<(), CacheError> {
+        let mut attempts = 0_u64;
+        loop {
+            match create_backup_directories(&plan.directories) {
+                Ok(()) => return Ok(()),
+                Err(Some(occupied)) => {
+                    attempts += 1;
+                    if attempts > MAX_BACKUP_NAMESPACE_ATTEMPTS {
+                        return Err(CacheError::OutputPrecondition {
+                            path: occupied,
+                            reason: "could not create an exclusive backup directory: every \
+                                     candidate name is occupied by another entry"
+                                .into(),
+                        });
+                    }
+                    plan.resequence(outputs, plan.sequence.wrapping_add(1))?;
+                    self.write_restore_intent(outputs, plan)?;
+                }
+                Err(None) => {
+                    return Err(CacheError::OutputPrecondition {
+                        path: self.root.clone(),
+                        reason: "could not create a private backup directory".into(),
+                    })
+                }
+            }
+        }
     }
 
     fn clear_restore_intent(&self) -> Result<(), CacheError> {
@@ -1370,6 +1451,17 @@ fn restore_intent_is_interrupted(path: &Path, pid: u32) -> bool {
     }
 }
 
+/// Whether `name` is a marker the unreleased `0.3.0-alpha.1` development builds wrote.
+fn is_legacy_restore_intent_name(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix(LEGACY_RESTORE_INTENT_PREFIX) else {
+        return false;
+    };
+    let Some(pid) = rest.strip_suffix(RESTORE_INTENT_SUFFIX) else {
+        return false;
+    };
+    pid.parse::<u32>().is_ok()
+}
+
 fn dead_restore_intents_present(root: &Path) -> bool {
     let Ok(entries) = fs::read_dir(root) else {
         return false;
@@ -1379,6 +1471,11 @@ fn dead_restore_intents_present(root: &Path) -> bool {
         let Some(name) = name.to_str() else {
             continue;
         };
+        // A schema-1 marker cannot be validated, so it is always treated as an interruption: the
+        // caller refuses one HIT, retraces, and the marker is consumed. Fail closed, never guess.
+        if is_legacy_restore_intent_name(name) {
+            return true;
+        }
         let Some(pid) = parse_restore_intent_pid(name) else {
             continue;
         };
@@ -1398,22 +1495,39 @@ fn clear_dead_restore_intents(root: &Path) {
         let Some(name) = name.to_str() else {
             continue;
         };
+        if is_legacy_restore_intent_name(name) {
+            // Unreleased development-build marker: its bare paths carry no recorded identity, so
+            // nothing can be proven to be this transaction's link. Consume the marker and unlink
+            // nothing. A stale link it left behind is reported by the next restoration as a
+            // refused multi-linked destination rather than being guessed away.
+            let _ = fs::remove_file(entry.path());
+            continue;
+        }
         let Some(pid) = parse_restore_intent_pid(name) else {
             continue;
         };
-        if restore_intent_is_interrupted(&entry.path(), pid) {
-            // The writer is gone, so the links it recorded can never be rolled back or cleaned
-            // up by it. Leaving them behind would keep every destination multi-linked and
-            // therefore unrestorable; the caller is about to retrace, which rewrites them.
-            if let Ok(bytes) = fs::read(entry.path()) {
-                if let Ok(intent) = serde_json::from_slice::<RestoreIntent>(&bytes) {
+        if !restore_intent_is_interrupted(&entry.path(), pid) {
+            continue;
+        }
+        // The writer is gone, so the links it recorded can never be rolled back or cleaned
+        // up by it. Leaving them behind would keep every destination multi-linked and
+        // therefore unrestorable; the caller is about to retrace, which rewrites them.
+        if let Ok(bytes) = fs::read(entry.path()) {
+            if let Ok(intent) = serde_json::from_slice::<RestoreIntent>(&bytes) {
+                if intent.version == RESTORE_INTENT_VERSION {
                     for backup in &intent.backups {
                         remove_recorded_backup(&intent, backup);
                     }
+                    for directory in &intent.backup_directories {
+                        // Only an empty directory this transaction owns can be removed here.
+                        if is_owned_backup_directory(&intent, directory) {
+                            let _ = fs::remove_dir(directory);
+                        }
+                    }
                 }
             }
-            let _ = fs::remove_file(entry.path());
         }
+        let _ = fs::remove_file(entry.path());
     }
 }
 
@@ -1461,6 +1575,138 @@ fn apply_output(
     }
 }
 
+/// The private rollback namespace a restore is about to create.
+///
+/// One directory per distinct destination parent, holding one hard link per destination that
+/// existed at planning time. The directory, not the link name, is the ownership boundary: it is
+/// created exclusively, so a path inside it cannot already be an unrelated file.
+struct BackupPlan {
+    directories: Vec<PathBuf>,
+    backups: Vec<Option<RestoreBackup>>,
+    sequence: u64,
+}
+
+impl BackupPlan {
+    fn plan(outputs: &[OutputArtifact]) -> Result<Self, CacheError> {
+        Self::plan_with_sequence(outputs, fault::backup_sequence())
+    }
+
+    fn plan_with_sequence(outputs: &[OutputArtifact], sequence: u64) -> Result<Self, CacheError> {
+        let mut plan = Self {
+            directories: Vec::new(),
+            backups: Vec::with_capacity(outputs.len()),
+            sequence,
+        };
+        for (index, output) in outputs.iter().enumerate() {
+            let metadata = match fs::symlink_metadata(&output.path) {
+                Ok(metadata) => metadata,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    plan.backups.push(None);
+                    continue;
+                }
+                Err(source) => return Err(io_error(&output.path, source)),
+            };
+            let parent = output
+                .path
+                .parent()
+                .ok_or_else(|| CacheError::InvalidOutputPath(output.path.clone()))?;
+            let directory = match plan
+                .directories
+                .iter()
+                .find(|directory| directory.parent() == Some(parent))
+            {
+                Some(directory) => directory.clone(),
+                None => {
+                    let directory = backup_directory_for(parent, sequence);
+                    plan.directories.push(directory.clone());
+                    directory
+                }
+            };
+            let (device, inode) = file_identity(&metadata);
+            plan.backups.push(Some(RestoreBackup {
+                path: directory.join(index.to_string()),
+                device,
+                inode,
+            }));
+        }
+        Ok(plan)
+    }
+
+    /// Re-names the whole namespace with `sequence`, before any link exists.
+    fn resequence(&mut self, outputs: &[OutputArtifact], sequence: u64) -> Result<(), CacheError> {
+        *self = Self::plan_with_sequence(outputs, sequence)?;
+        Ok(())
+    }
+}
+
+fn file_identity(metadata: &fs::Metadata) -> (u64, u64) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        (metadata.dev(), metadata.ino())
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = metadata;
+        (0, 0)
+    }
+}
+
+/// Creates a private backup directory. Exclusively: fails if the name is taken.
+fn create_private_directory(path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().mode(0o700).create(path)
+    }
+    #[cfg(not(unix))]
+    {
+        fs::create_dir(path)
+    }
+}
+
+/// Creates every directory of the namespace, or reports the occupied name after undoing itself.
+///
+/// `Err(Some(path))` is a namespace collision (an entry already occupies the planned name) and is
+/// retryable with a fresh sequence; `Err(None)` is an I/O failure that cannot be retried.
+fn create_backup_directories(directories: &[PathBuf]) -> Result<(), Option<PathBuf>> {
+    let mut created: Vec<&PathBuf> = Vec::new();
+    for directory in directories {
+        match create_private_directory(directory) {
+            Ok(()) => created.push(directory),
+            Err(error) => {
+                for directory in created {
+                    let _ = fs::remove_dir(directory);
+                }
+                return if error.kind() == io::ErrorKind::AlreadyExists {
+                    Err(Some(directory.clone()))
+                } else {
+                    Err(None)
+                };
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Removes every planned link, then every private directory that is now empty.
+fn remove_backup_namespace(plan: &BackupPlan) {
+    for backup in plan.backups.iter().flatten() {
+        let _ = fs::remove_file(&backup.path);
+    }
+    remove_backup_directories(plan);
+}
+
+/// Removes the private directories that hold no link any more.
+///
+/// `remove_dir` refuses a non-empty directory, so a backup whose rollback failed keeps both the
+/// link and its directory — the link is the only copy of the caller's previous bytes.
+fn remove_backup_directories(plan: &BackupPlan) {
+    for directory in &plan.directories {
+        let _ = fs::remove_dir(directory);
+    }
+}
+
 /// Removes the backups that belong to destinations this restore never applied.
 ///
 /// Write-ahead ordering creates every backup before the first rename, so a restore stopped by a
@@ -1471,16 +1717,16 @@ fn apply_output(
 /// bytes; that case already reports `RestorationRollback`.
 fn release_unapplied_backups(
     outputs: &[OutputArtifact],
-    backups: &[Option<PathBuf>],
+    plan: &BackupPlan,
     applied: &[AppliedOutput],
 ) {
     let applied_paths = applied.iter().map(AppliedOutput::path).collect::<Vec<_>>();
-    for (output, backup) in outputs.iter().zip(backups) {
+    for (output, backup) in outputs.iter().zip(&plan.backups) {
         let Some(backup) = backup else { continue };
         if applied_paths.contains(&output.path.as_path()) {
             continue;
         }
-        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(&backup.path);
     }
 }
 
@@ -1510,60 +1756,117 @@ fn rollback_restoration(applied: &[AppliedOutput], error: CacheError) -> CacheEr
     }
 }
 
-/// The name a rollback backup of `destination` will have in its own directory.
+/// The private directory a restore's rollback links for `parent` will live in.
 ///
 /// A link is used instead of a copy so rollback is cheap and preserves the previous inode, mode,
-/// ownership, and timestamps. The name is derived here, before the link exists, so the durable
-/// restore intent can record it first; [`is_restore_backup_name`] recognises the same shape when
-/// recovery decides whether a recorded path may be unlinked.
-fn backup_path_for(destination: &Path, sequence: u64, index: usize) -> Result<PathBuf, CacheError> {
-    let parent = destination
-        .parent()
-        .ok_or_else(|| CacheError::InvalidOutputPath(destination.to_path_buf()))?;
-    Ok(parent.join(format!(
-        "{RESTORE_BACKUP_PREFIX}{}.{sequence}.{index}",
+/// ownership, and timestamps. The name is derived here, before the directory exists, so the
+/// durable restore intent can record it first. The directory is created exclusively, so a path
+/// inside it cannot already hold an unrelated file; [`is_owned_backup_directory`] re-checks the
+/// recorded ownership when recovery decides whether a recorded path may be unlinked.
+fn backup_directory_for(parent: &Path, sequence: u64) -> PathBuf {
+    parent.join(format!(
+        "{RESTORE_BACKUP_PREFIX}{}.{sequence}{RESTORE_BACKUP_DIRECTORY_SUFFIX}",
         std::process::id()
-    )))
+    ))
 }
 
-/// Whether `name` is exactly the shape [`backup_path_for`] generates.
-fn is_restore_backup_name(name: &str) -> bool {
+/// Whether `directory` is a namespace this transaction created and still owns.
+///
+/// The recorded name must encode *this* intent's PID and a numeric sequence, the entry must be a
+/// real directory rather than a symlink, and it must carry the creation-time private mode and
+/// owner. Name shape alone is never accepted: the directory has to be named by the intent as well.
+fn is_owned_backup_directory(intent: &RestoreIntent, directory: &Path) -> bool {
+    if !intent
+        .backup_directories
+        .iter()
+        .any(|recorded| recorded == directory)
+    {
+        return false;
+    }
+    // The namespace lives in a destination's own directory; a recorded directory anywhere else is
+    // not one this restore would have created.
+    let owned_parent = intent
+        .destinations
+        .iter()
+        .any(|destination| destination.parent() == directory.parent() && destination != directory);
+    if !owned_parent {
+        return false;
+    }
+    let Some(name) = directory.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
     let Some(rest) = name.strip_prefix(RESTORE_BACKUP_PREFIX) else {
         return false;
     };
+    let Some(rest) = rest.strip_suffix(RESTORE_BACKUP_DIRECTORY_SUFFIX) else {
+        return false;
+    };
     let parts = rest.split('.').collect::<Vec<_>>();
-    parts.len() == 3 && parts.iter().all(|part| part.parse::<u64>().is_ok())
+    if parts.len() != 2 {
+        return false;
+    }
+    let Ok(pid) = parts[0].parse::<u32>() else {
+        return false;
+    };
+    // The encoded PID must be the intent's writer: a directory left by another transaction is not
+    // ours to delete, even if it sits in the right place with a generated name.
+    if pid != intent.pid || parts[1].parse::<u64>().is_err() {
+        return false;
+    }
+    match fs::symlink_metadata(directory) {
+        Ok(metadata) if metadata.file_type().is_dir() => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                // SAFETY: `geteuid` reads no memory and cannot fail.
+                let owned = metadata.uid() == unsafe { libc::geteuid() };
+                owned && metadata.mode() & 0o077 == 0
+            }
+            #[cfg(not(unix))]
+            {
+                false
+            }
+        }
+        _ => false,
+    }
 }
 
 /// Removes one backup link named by a dead writer's intent — and nothing else.
 ///
 /// The intent is an ordinary file in the cache directory, so it is treated as data, not as
-/// authority: a path is unlinked only when it could actually be a backup this restore created.
-/// It must sit in the directory of a recorded destination, be a regular file (never a symlink,
-/// directory or device), and carry the generated backup name. A truncated, hand-edited or hostile
-/// intent therefore cannot make recovery delete an unrelated file; anything that does not match is
-/// left exactly where it is.
-fn remove_recorded_backup(intent: &RestoreIntent, backup: &Path) {
-    let names_a_destination_directory = intent
-        .destinations
-        .iter()
-        .any(|destination| destination != backup && destination.parent() == backup.parent());
-    if !names_a_destination_directory {
+/// authority. A recorded path is unlinked only when all of these hold: it is listed in the intent,
+/// it sits directly inside a namespace directory the intent records and this transaction owns, its
+/// name is a destination index, it is a regular file (never a symlink, directory or device), and
+/// its `(device, inode)` is exactly the identity recorded for that planned link, which can only be
+/// the destination's pre-restore inode. A truncated, hand-edited or hostile intent, a pre-existing
+/// unrelated file and a file that merely looks like a backup name are all left exactly where they
+/// are.
+fn remove_recorded_backup(intent: &RestoreIntent, backup: &RestoreBackup) {
+    if !intent.backups.iter().any(|recorded| recorded == backup) {
         return;
     }
-    let Some(name) = backup.file_name().and_then(|name| name.to_str()) else {
+    let Some(directory) = backup.path.parent() else {
         return;
     };
-    if !is_restore_backup_name(name) {
+    if !is_owned_backup_directory(intent, directory) {
         return;
     }
-    match fs::symlink_metadata(backup) {
-        Ok(metadata) if metadata.file_type().is_file() => {}
-        _ => return,
+    let Some(name) = backup.path.file_name().and_then(|name| name.to_str()) else {
+        return;
+    };
+    if name.parse::<u64>().is_err() {
+        return;
+    }
+    let Ok(metadata) = fs::symlink_metadata(&backup.path) else {
+        return;
+    };
+    if !metadata.file_type().is_file() || file_identity(&metadata) != (backup.device, backup.inode)
+    {
+        return;
     }
     // Already-removed names (a kill part-way through cleanup) and names that were recorded but
     // never created are not errors.
-    let _ = fs::remove_file(backup);
+    let _ = fs::remove_file(&backup.path);
 }
 
 fn link_count(metadata: &fs::Metadata) -> u64 {
@@ -1648,11 +1951,12 @@ fn restore_handshake() {
 ///   restore window deterministically
 #[cfg(test)]
 mod fault {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::path::{Path, PathBuf};
 
     thread_local! {
         static FAIL_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+        static FORCED_SEQUENCE: Cell<Option<u64>> = const { Cell::new(None) };
     }
 
     pub fn arm(path: PathBuf) {
@@ -1679,6 +1983,25 @@ mod fault {
 
     pub fn boundary(name: &str) {
         super::restore_boundary_hook(name);
+    }
+
+    /// The sequence that names the next private backup namespace.
+    ///
+    /// Tests can pin the first candidate so a collision with a pre-existing entry is exercised at a
+    /// known name instead of depending on the process PID or on how many restores ran first.
+    pub fn backup_sequence() -> u64 {
+        FORCED_SEQUENCE.with(|slot| match slot.get() {
+            Some(value) => value,
+            None => super::BACKUP_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        })
+    }
+
+    pub fn force_backup_sequence(value: u64) {
+        FORCED_SEQUENCE.with(|slot| slot.set(Some(value)));
+    }
+
+    pub fn clear_forced_backup_sequence() {
+        FORCED_SEQUENCE.with(|slot| slot.set(None));
     }
 
     /// Mutates a CAS object immediately after `restore_outputs` opened it.
@@ -1733,6 +2056,10 @@ mod fault {
 
     pub fn boundary(name: &str) {
         super::restore_boundary_hook(name);
+    }
+
+    pub fn backup_sequence() -> u64 {
+        super::BACKUP_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     }
 }
 
@@ -2039,59 +2366,101 @@ mod tests {
     /// Recovery removes the links a dead restore created, and nothing a malformed intent names.
     ///
     /// The intent is an ordinary file in the cache directory, so recovery must treat it as data
-    /// rather than authority. A path is unlinked only when it can actually be a backup of a
-    /// recorded destination: right directory, generated name, regular file. Everything else — an
-    /// unrelated file, a path outside the destination directories, the destination itself, a
-    /// symlink, a directory — is left exactly where it is.
+    /// rather than authority. Recovery deletes a recorded path only when it is the recorded
+    /// *identity* inside a private directory this transaction owns.
+    ///
+    /// The intent names every kind of path a malformed, edited or hostile marker could point at,
+    /// and only the one real backup link goes. An unrelated file with the right name, a path
+    /// outside the namespace, the destination itself, a symlink, a directory, a namespace from
+    /// another PID and a namespace with the wrong mode are all left exactly where they are.
     #[cfg(unix)]
     #[test]
-    fn recovery_removes_only_well_formed_recorded_backups() {
+    fn recovery_removes_only_transaction_owned_backups() {
+        use std::os::unix::fs::MetadataExt;
+
         let directory = tempfile::tempdir().unwrap();
         let cache_root = directory.path().join("cache");
         let _cache = Cache::open(&cache_root).unwrap();
         let destination = directory.path().join("a.txt");
         fs::write(&destination, b"user-a").unwrap();
-        let backup = directory
-            .path()
-            .join(format!("{RESTORE_BACKUP_PREFIX}1.0.0"));
-        fs::hard_link(&destination, &backup).unwrap();
-        assert_eq!(link_count(&fs::symlink_metadata(&destination).unwrap()), 2);
-
-        let unrelated = directory.path().join("unrelated.txt");
-        fs::write(&unrelated, b"keep").unwrap();
-        let outside = cache_root.join("keep.txt");
-        fs::write(&outside, b"keep").unwrap();
-        let symlink = directory
-            .path()
-            .join(format!("{RESTORE_BACKUP_PREFIX}1.0.1"));
-        std::os::unix::fs::symlink(&unrelated, &symlink).unwrap();
-        let nested = directory
-            .path()
-            .join(format!("{RESTORE_BACKUP_PREFIX}1.0.2"));
-        fs::create_dir(&nested).unwrap();
+        let identity = file_identity(&fs::symlink_metadata(&destination).unwrap());
 
         let dead_pid = 2_147_483_646_u32;
         assert!(
             !process_is_alive(dead_pid),
             "fixture pid must be dead for this test"
         );
+        // The real namespace this transaction would have created.
+        let owned = backup_directory_for(directory.path(), 7);
+        let owned = PathBuf::from(
+            owned
+                .to_string_lossy()
+                .replace(&format!("{}", std::process::id()), &dead_pid.to_string()),
+        );
+        create_private_directory(&owned).unwrap();
+        let backup = owned.join("0");
+        fs::hard_link(&destination, &backup).unwrap();
+        assert_eq!(link_count(&fs::symlink_metadata(&destination).unwrap()), 2);
+        // A regular file inside the owned namespace that is *not* the recorded identity.
+        let unrelated_in_namespace = owned.join("1");
+        fs::write(&unrelated_in_namespace, b"keep").unwrap();
+        let symlink_in_namespace = owned.join("2");
+        std::os::unix::fs::symlink(&unrelated_in_namespace, &symlink_in_namespace).unwrap();
+
+        // A namespace with the generated shape but another writer's PID.
+        let foreign = directory.path().join(format!(
+            "{RESTORE_BACKUP_PREFIX}1.9{RESTORE_BACKUP_DIRECTORY_SUFFIX}"
+        ));
+        create_private_directory(&foreign).unwrap();
+        let foreign_link = foreign.join("0");
+        fs::hard_link(&unrelated_in_namespace, &foreign_link).unwrap();
+        // A namespace whose name is right but whose mode is not private.
+        let public = directory.path().join(format!(
+            "{RESTORE_BACKUP_PREFIX}{dead_pid}.8{RESTORE_BACKUP_DIRECTORY_SUFFIX}"
+        ));
+        create_private_directory(&public).unwrap();
+        fs::set_permissions(&public, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let public_link = public.join("0");
+        fs::hard_link(&unrelated_in_namespace, &public_link).unwrap();
+
+        // The pre-namespace flat name: no longer authority for anything.
+        let legacy_target = directory.path().join("legacy.txt");
+        fs::write(&legacy_target, b"keep").unwrap();
+        let legacy_link = directory
+            .path()
+            .join(format!("{RESTORE_BACKUP_PREFIX}{dead_pid}.7.0"));
+        fs::hard_link(&legacy_target, &legacy_link).unwrap();
+
+        let unrelated = directory.path().join("unrelated.txt");
+        fs::write(&unrelated, b"keep").unwrap();
+        let outside = cache_root.join("keep.txt");
+        fs::write(&outside, b"keep").unwrap();
+
         let intent_path = cache_root.join(format!(
             "{RESTORE_INTENT_PREFIX}{dead_pid}{RESTORE_INTENT_SUFFIX}"
         ));
+        let backup_of = |path: PathBuf, device: u64, inode: u64| RestoreBackup {
+            path,
+            device,
+            inode,
+        };
         fs::write(
             &intent_path,
             serde_json::to_vec(&RestoreIntent {
-                version: 1,
+                version: RESTORE_INTENT_VERSION,
                 pid: dead_pid,
                 starttime: 1,
                 destinations: vec![destination.clone()],
+                backup_directories: vec![owned.clone(), foreign.clone(), public.clone()],
                 backups: vec![
-                    backup.clone(),
-                    destination.clone(),
-                    unrelated.clone(),
-                    outside.clone(),
-                    symlink.clone(),
-                    nested.clone(),
+                    backup_of(backup.clone(), identity.0, identity.1),
+                    backup_of(unrelated_in_namespace.clone(), identity.0, identity.1),
+                    backup_of(symlink_in_namespace.clone(), identity.0, identity.1),
+                    backup_of(destination.clone(), identity.0, identity.1),
+                    backup_of(legacy_link.clone(), identity.0, identity.1),
+                    backup_of(foreign_link.clone(), identity.0, identity.1),
+                    backup_of(public_link.clone(), identity.0, identity.1),
+                    backup_of(outside.clone(), identity.0, identity.1),
                 ],
             })
             .unwrap(),
@@ -2112,23 +2481,116 @@ mod tests {
             "the destination must be a single link again"
         );
         assert_eq!(fs::read(&destination).unwrap(), b"user-a");
+        for kept in [
+            &unrelated_in_namespace,
+            &legacy_link,
+            &foreign_link,
+            &public_link,
+            &unrelated,
+            &outside,
+        ] {
+            assert!(kept.is_file(), "{} must be preserved", kept.display());
+            assert_eq!(fs::read(kept).unwrap(), b"keep", "{}", kept.display());
+        }
         assert!(
-            unrelated.is_file(),
-            "an unrelated recorded path is not ours"
-        );
-        assert!(
-            outside.is_file(),
-            "a path outside the destination is not ours"
-        );
-        assert!(
-            fs::symlink_metadata(&symlink).is_ok(),
+            fs::symlink_metadata(&symlink_in_namespace).is_ok(),
             "a symlink must never be unlinked by recovery"
         );
         assert!(
-            nested.is_dir(),
-            "a directory must never be unlinked by recovery"
+            owned.is_dir(),
+            "the namespace stays while it still holds the files recovery must not touch"
+        );
+        assert!(
+            foreign.is_dir() && public.is_dir(),
+            "a namespace recovery cannot prove it owns is left in place"
         );
         assert!(!intent_path.is_file(), "the dead intent is consumed");
+        assert_eq!(
+            fs::symlink_metadata(&legacy_target).unwrap().ino(),
+            fs::symlink_metadata(&legacy_link).unwrap().ino(),
+            "the legacy link is still a link of its own target"
+        );
+    }
+
+    /// A pre-existing entry at the next planned namespace name is never adopted or deleted.
+    ///
+    /// Recovery protects a file that sits where a *future* transaction would put its namespace. The
+    /// planner must also refuse to adopt it while restoring: the name is taken, so the restore
+    /// moves to a fresh sequence, rewrites the intent before creating anything, and leaves both the
+    /// squatter and the destination correct.
+    #[cfg(unix)]
+    #[test]
+    fn a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let destination = directory.path().join("a.txt");
+        fs::write(&destination, b"cached-a").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&destination, false)]);
+        fs::write(&destination, b"user-a").unwrap();
+
+        fault::force_backup_sequence(4_242);
+        let squatter = backup_directory_for(directory.path(), 4_242);
+        fs::write(&squatter, b"pre-existing unrelated file").unwrap();
+        let result = cache.restore_outputs(&artifacts);
+        fault::clear_forced_backup_sequence();
+        result.unwrap();
+
+        assert_eq!(fs::read(&destination).unwrap(), b"cached-a");
+        assert_eq!(
+            fs::read(&squatter).unwrap(),
+            b"pre-existing unrelated file",
+            "a pre-existing file at a generated name is not a backup namespace"
+        );
+        assert!(!cache.restore_intent_path().is_file());
+        assert!(
+            !backup_directory_for(directory.path(), 4_243).exists(),
+            "the namespace of this restore is cleaned up"
+        );
+        assert_eq!(link_count(&fs::symlink_metadata(&destination).unwrap()), 1);
+    }
+
+    /// A schema-1 marker from an unreleased alpha build is consumed and deletes nothing.
+    ///
+    /// Its payload records bare paths and no identity, so it cannot prove that any file is a
+    /// backup this transaction created. Refusing it as an interruption is the safe outcome; the
+    /// marker is removed so it stops blocking reuse, and every path it names is left in place.
+    #[cfg(unix)]
+    #[test]
+    fn legacy_schema_one_marker_is_consumed_without_deleting_anything() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache_root = directory.path().join("cache");
+        let _cache = Cache::open(&cache_root).unwrap();
+        let destination = directory.path().join("a.txt");
+        fs::write(&destination, b"user-a").unwrap();
+        let legacy_link = directory
+            .path()
+            .join(format!("{RESTORE_BACKUP_PREFIX}1.0.0"));
+        fs::hard_link(&destination, &legacy_link).unwrap();
+        let dead_pid = 2_147_483_646_u32;
+        let marker = cache_root.join(format!(
+            "{LEGACY_RESTORE_INTENT_PREFIX}{dead_pid}{RESTORE_INTENT_SUFFIX}"
+        ));
+        fs::write(
+            &marker,
+            format!(
+                r#"{{"version":1,"pid":{dead_pid},"starttime":1,"destinations":["{}"],"backups":["{}"]}}"#,
+                destination.display(),
+                legacy_link.display()
+            ),
+        )
+        .unwrap();
+        let mut reopened = Cache::open(&cache_root).unwrap();
+        assert!(
+            reopened.has_interrupted_restore(),
+            "a schema-1 marker must be refused once, never ignored"
+        );
+        assert!(reopened.consume_interrupted_restore());
+        assert!(!marker.is_file(), "the legacy marker is consumed");
+        assert!(
+            legacy_link.is_file(),
+            "nothing a schema-1 marker names may be deleted: it records no identity"
+        );
+        assert_eq!(link_count(&fs::symlink_metadata(&legacy_link).unwrap()), 2);
     }
 
     #[test]
@@ -2148,10 +2610,11 @@ mod tests {
         fs::write(
             &intent_path,
             serde_json::to_vec(&RestoreIntent {
-                version: 1,
+                version: RESTORE_INTENT_VERSION,
                 pid: dead_pid,
                 starttime: 1,
                 destinations: vec![PathBuf::from("/tmp/synthetic")],
+                backup_directories: Vec::new(),
                 backups: Vec::new(),
             })
             .unwrap(),
@@ -2178,10 +2641,11 @@ mod tests {
         fs::write(
             &intent_path,
             serde_json::to_vec(&RestoreIntent {
-                version: 1,
+                version: RESTORE_INTENT_VERSION,
                 pid: live_pid,
                 starttime: real_start.saturating_add(1_000_000),
                 destinations: vec![PathBuf::from("/tmp/synthetic")],
+                backup_directories: Vec::new(),
                 backups: Vec::new(),
             })
             .unwrap(),
@@ -2222,23 +2686,20 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let cache_root = directory.path().join("cache");
         let cache = Cache::open(&cache_root).unwrap();
-        cache
-            .write_restore_intent(
-                &[OutputArtifact {
-                    path: PathBuf::from("out.txt"),
-                    kind: OutputKind::File,
-                    content: None,
-                    unix_mode: None,
-                    unix_uid: None,
-                    unix_gid: None,
-                    unix_accessed_ns: None,
-                    unix_modified_ns: None,
-                    artifact_version: OUTPUT_ARTIFACT_VERSION,
-                    allows_create: true,
-                }],
-                &[],
-            )
-            .unwrap();
+        let outputs = [OutputArtifact {
+            path: PathBuf::from("out.txt"),
+            kind: OutputKind::File,
+            content: None,
+            unix_mode: None,
+            unix_uid: None,
+            unix_gid: None,
+            unix_accessed_ns: None,
+            unix_modified_ns: None,
+            artifact_version: OUTPUT_ARTIFACT_VERSION,
+            allows_create: true,
+        }];
+        let plan = BackupPlan::plan(&outputs).unwrap();
+        cache.write_restore_intent(&outputs, &plan).unwrap();
         // Same-process intent is live; a fresh open must not treat it as a dead writer.
         let reopened = Cache::open(&cache_root).unwrap();
         assert!(!reopened.has_interrupted_restore());

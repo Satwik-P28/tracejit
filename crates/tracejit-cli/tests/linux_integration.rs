@@ -535,10 +535,12 @@ fn interrupted_restore_intent_refuses_hit() {
     let dead_pid = 2_147_483_646_u32;
     let intent = fixture
         .cache
-        .join(format!("restore-intent.v1.{dead_pid}.json"));
+        .join(format!("restore-intent.v2.{dead_pid}.json"));
     fs::write(
         &intent,
-        format!(r#"{{"version":1,"pid":{dead_pid},"destinations":["/tmp/synthetic-output"]}}"#),
+        format!(
+            r#"{{"version":2,"pid":{dead_pid},"starttime":1,"destinations":["/tmp/synthetic-output"],"backup_directories":[],"backups":[]}}"#
+        ),
     )
     .unwrap();
     let warm = invoke(
@@ -670,7 +672,7 @@ fn hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit() {
         .stdout(Stdio::null())
         .stderr(Stdio::from(File::create(&log).unwrap()));
     let mut child = command.spawn().expect("spawn the restoring process");
-    let intent = cache.join(format!("restore-intent.v1.{}.json", child.id()));
+    let intent = cache.join(format!("restore-intent.v2.{}.json", child.id()));
     let paused = PathBuf::from(format!("{}.paused", marker.display()));
     let deadline = Instant::now() + Duration::from_secs(30);
     while !paused.exists() {
@@ -777,20 +779,34 @@ fn build_two_outputs(directory: &Path) -> PathBuf {
 }
 
 /// Number of rollback hard links a restore left in `directory`.
+///
+/// The links live inside an exclusively created `.tracejit-restore-backup.<pid>.<seq>.d`
+/// namespace, so a namespace directory is not itself a backup and is not counted.
 fn restore_backup_count(directory: &Path) -> usize {
-    fs::read_dir(directory)
-        .map(|entries| {
-            entries
-                .filter_map(|entry| entry.ok())
-                .filter(|entry| {
-                    entry
-                        .file_name()
-                        .to_string_lossy()
-                        .starts_with(".tracejit-restore-backup.")
-                })
-                .count()
-        })
-        .unwrap_or(0)
+    let Ok(entries) = fs::read_dir(directory) else {
+        return 0;
+    };
+    let mut links = 0;
+    for entry in entries.filter_map(|entry| entry.ok()) {
+        if !entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".tracejit-restore-backup.")
+        {
+            continue;
+        }
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            links += fs::read_dir(entry.path())
+                .map(|inner| inner.filter_map(|entry| entry.ok()).count())
+                .unwrap_or(0);
+        } else if kind.is_file() {
+            links += 1;
+        }
+    }
+    links
 }
 
 fn hard_links(path: &Path) -> u64 {
@@ -1106,7 +1122,7 @@ fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
             .stdout(Stdio::null())
             .stderr(Stdio::from(File::create(&log).unwrap()));
         let mut child = command.spawn().expect("spawn the restoring process");
-        let intent = cache.join(format!("restore-intent.v1.{}.json", child.id()));
+        let intent = cache.join(format!("restore-intent.v2.{}.json", child.id()));
         let paused = PathBuf::from(format!("{}.paused", marker.display()));
         let deadline = Instant::now() + Duration::from_secs(30);
         while !paused.exists() {
@@ -1164,14 +1180,41 @@ fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
                 "{}: the intent must name every planned backup: {parsed}",
                 boundary.name
             );
+            let directories = parsed["backup_directories"]
+                .as_array()
+                .expect("backup_directories array")
+                .clone();
+            assert_eq!(
+                directories.len(),
+                2,
+                "{}: one private namespace per destination directory: {parsed}",
+                boundary.name
+            );
+            for (link, directory) in named.iter().zip(&directories) {
+                let link = PathBuf::from(link["path"].as_str().unwrap());
+                assert!(
+                    link.starts_with(PathBuf::from(directory.as_str().unwrap())),
+                    "{}: every link lives in the private namespace: {parsed}",
+                    boundary.name
+                );
+            }
             if boundary.backups == 2 {
                 for path in &named {
-                    let path = PathBuf::from(path.as_str().unwrap());
+                    let path = PathBuf::from(path["path"].as_str().unwrap());
                     assert!(
                         path.is_file(),
                         "{}: the intent names a backup that must exist here: {}",
                         boundary.name,
                         path.display()
+                    );
+                }
+                for directory in &directories {
+                    let directory = PathBuf::from(directory.as_str().unwrap());
+                    assert!(
+                        directory.is_dir(),
+                        "{}: the private namespace must exist here: {}",
+                        boundary.name,
+                        directory.display()
                     );
                 }
             }
@@ -1287,6 +1330,192 @@ fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
         assert_eq!(fs::read(&second).unwrap(), b"input one\n");
         eprintln!("RESULT restore-boundary-{}-recovery PASS", boundary.name);
     }
+}
+
+/// A pre-existing file at a path the durable restore intent names survives kill and recovery.
+///
+/// The intent is persisted before the private backup namespace exists, which is the only window in
+/// which it can name a path that already holds something. This experiment stops a real process at
+/// `after-intent`, plants a regular file at exactly the namespace path the intent records, kills
+/// the process, and requires that nothing below it is authored by that marker: the interrupted
+/// restore is refused once, the retrace writes the recorded bytes, the planted file keeps its bytes
+/// and inode, no namespace of the dead transaction survives, every destination is a single link
+/// again, and a later run reuses.
+#[test]
+fn a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery() {
+    use std::os::unix::fs::MetadataExt;
+
+    let fixture_directory = tempfile::tempdir().unwrap();
+    let program = build_two_outputs(fixture_directory.path());
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    workspace(workspace_dir.path());
+    fs::write(workspace_dir.path().join("input.txt"), b"input one\n").unwrap();
+    fs::create_dir_all(workspace_dir.path().join("sub")).unwrap();
+    let first = workspace_dir.path().join("a.txt");
+    let second = workspace_dir.path().join("sub").join("b.txt");
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("handshake");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        program.to_str().unwrap(),
+        workspace_dir.path().to_str().unwrap(),
+    ];
+    let run = |cache: &Path| {
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::null());
+        command.output().unwrap()
+    };
+    let cold = run(&cache);
+    assert!(
+        cold.status.success(),
+        "recording failed: {}",
+        stderr_of(&cold)
+    );
+    fs::write(&first, b"stale-first\n").unwrap();
+    fs::write(&second, b"stale-second\n").unwrap();
+
+    let log = state_dir.path().join("restoring.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_AT", "after-intent")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let intent = cache.join(format!("restore-intent.v2.{}.json", child.id()));
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching after-intent: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the after-intent boundary never fired: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    // Plant an unrelated regular file at the exact path the durable marker names. It does not
+    // exist yet: the namespace is only created after the intent is durable, and it is created
+    // exclusively, so this file is never adopted as a namespace and never holds a link.
+    let parsed: Value = serde_json::from_slice(&fs::read(&intent).unwrap()).unwrap();
+    let planned = PathBuf::from(parsed["backup_directories"][0].as_str().unwrap());
+    assert!(
+        !planned.exists(),
+        "the intent must be written before its namespace exists: {}",
+        planned.display()
+    );
+    fs::write(&planned, b"pre-existing, not a backup").unwrap();
+    let planted_inode = fs::symlink_metadata(&planned).unwrap().ino();
+
+    assert!(child.kill().is_ok(), "SIGKILL failed");
+    let status = child.wait().unwrap();
+    assert!(!status.success());
+    assert!(intent.is_file(), "the killed restore leaves its intent");
+    assert_eq!(fs::read(&planned).unwrap(), b"pre-existing, not a backup");
+
+    let recovered = run(&cache);
+    assert!(
+        recovered.status.success(),
+        "recovery failed: {}",
+        stderr_of(&recovered)
+    );
+    let report: Value = serde_json::from_slice(&recovered.stdout).unwrap_or_else(|_| {
+        panic!(
+            "invalid JSON: stdout={} stderr={}",
+            String::from_utf8_lossy(&recovered.stdout),
+            stderr_of(&recovered)
+        )
+    });
+    assert_ne!(
+        report["kind"], "Reused",
+        "an interrupted restore must not be reused: {report}"
+    );
+    let reason = report["decision_reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("interrupted"),
+        "expected the interrupted-restore refusal, got {report}"
+    );
+    assert_eq!(fs::read(&first).unwrap(), b"input one\n");
+    assert_eq!(fs::read(&second).unwrap(), b"input one\n");
+    assert!(
+        planned.is_file(),
+        "recovery deleted a pre-existing file it never created: {}",
+        planned.display()
+    );
+    assert_eq!(fs::read(&planned).unwrap(), b"pre-existing, not a backup");
+    assert_eq!(
+        fs::symlink_metadata(&planned).unwrap().ino(),
+        planted_inode,
+        "the planted file must be the same file, not a replacement"
+    );
+    // The planted file is the only entry left that carries a backup name; no namespace and no
+    // rollback link of the dead transaction survives.
+    let mut leftovers = Vec::new();
+    for directory in [
+        workspace_dir.path().to_path_buf(),
+        workspace_dir.path().join("sub"),
+    ] {
+        let Ok(entries) = fs::read_dir(&directory) else {
+            continue;
+        };
+        for entry in entries.filter_map(|entry| entry.ok()) {
+            let path = entry.path();
+            if !entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".tracejit-restore-backup.")
+                || path == planned
+            {
+                continue;
+            }
+            leftovers.push(path);
+        }
+    }
+    assert!(
+        leftovers.is_empty(),
+        "no rollback link or namespace of the dead transaction may survive: {leftovers:?}"
+    );
+    assert!(!intent.exists(), "the dead intent must be consumed");
+    assert_eq!(hard_links(&first), 1, "the first destination is restorable");
+    assert_eq!(
+        hard_links(&second),
+        1,
+        "the second destination is restorable"
+    );
+
+    let reused = run(&cache);
+    assert!(
+        reused.status.success(),
+        "post-recovery run failed: {}",
+        stderr_of(&reused)
+    );
+    let report: Value = serde_json::from_slice(&reused.stdout).unwrap();
+    assert_eq!(
+        report["kind"], "Reused",
+        "a clean run after recovery must reuse: {report}"
+    );
+    assert_eq!(fs::read(&planned).unwrap(), b"pre-existing, not a backup");
+    eprintln!("RESULT backup-path-collision-recovery PASS");
 }
 
 /// The pre-restore guard pass must refuse a HIT when an input changed before it ran.
