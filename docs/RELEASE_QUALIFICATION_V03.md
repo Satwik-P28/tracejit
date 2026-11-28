@@ -1,23 +1,24 @@
 # v0.3.0-alpha.1 release qualification
 
-Proposed release: `0.3.0-alpha.1`, **research prerelease, prepared and qualified but not
-published.** The published `v0.2.0-beta.1` tag and its evidence are untouched.
+Proposed release: `0.3.0-alpha.1`, **research prerelease, qualified but not published.** The
+published `v0.2.0-beta.1` tag and its evidence are untouched. This file records what was actually
+executed, on what tree, with what result; anything not executed is listed as not executed.
 
-This file records what was actually executed, on what tree, with what result. Anything not
-executed is listed as not executed. Nothing here is inferred from a previous phase.
+The Phase AF packaging run used a dirty working tree and qualified only the pipeline. Phase AF1
+rebuilt everything below from a fresh checkout of the committed candidate.
 
 | item | value |
 | --- | --- |
-| source commit the artifact was built from | `b81242d65e8a02bfe4459506a44b2eca566c5d89` (branch `research/phase-af`, base `68ba406`) |
-| working tree at packaging time | **dirty** (`working_tree_dirty: true` in the manifest) — Phase AF changes were uncommitted |
+| source commit the artifact was built from | `23738061f8e5ea83441480aa5e3736555d64bb03` (branch `research/phase-af`) |
+| checkout | fresh `git clone` of a bundle of that commit, `git status --porcelain` empty, `git rev-parse HEAD` equal to the commit above |
+| working tree at packaging time | **clean** (`working_tree_dirty: false` in the manifest) |
 | host | Ubuntu 24.04.5 LTS, kernel 7.0.0-38-generic, glibc 2.39-0ubuntu8.12, x86_64, 4 vCPU |
-| toolchain | rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 |
+| toolchain | rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (3acc79c0c 2026-11-05) |
 | release profile | `--release`, workspace default |
 | artifact | `tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz` |
 
-Because the tree was dirty, the artifact's `commit` field names the last commit and the manifest
-says `dirty: true`. **A published artifact must be rebuilt from a clean, tagged tree**; this
-packaging run qualifies the pipeline, not the bytes.
+A documentation-only follow-up commit records this table; the artifact's own manifest names
+`2373806` as its source revision, which is the authoritative statement.
 
 ## 1. Version sources
 
@@ -29,41 +30,40 @@ packaging run qualifies the pipeline, not the bytes.
 | built binary `--version` | `tracejit 0.3.0-alpha.1` | matches |
 | archive `VERSION` member | `0.3.0-alpha.1` | matches |
 | `RELEASE_MANIFEST.json` `release.version` / `release.tag` | `0.3.0-alpha.1` / `v0.3.0-alpha.1` | matches |
-| `scripts/check-version-consistency.sh` | PASS | see §5 |
-
-`scripts/package-release.sh` takes the version from `VERSION`, so the packaging path and the CLI
-cannot disagree.
+| `scripts/check-version-consistency.sh` | PASS | run on the clean checkout before packaging |
 
 ## 2. Artifact contents and digests
 
 ```
-eb24fdef8bc04f091b47a2fabac763e498a023bfae778157a74c8f32f98cae92  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
-45e747c4e306684c3ff325229cb9de98b35165930e1b6ddc36049c3a4e85139e  tracejit (inside the archive)
-72ad821d3d8d84a58728c1b2a2659403b3406bd0448b3a66d476af390d1e98ec  RELEASE_MANIFEST.json
+d03aaff1a575fc1b660105b07cf740ae8e95875539cc161a5c25711b07057830  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
+639bdbfc1d9783646e1a4403beb0bbc8541c0854f25460c0c3f6ba63e1c4ed6c  tracejit (inside the archive, 7 847 320 bytes)
+db04ca5530727ab07b0632607955f55393b4fa345aff18f62275808c965fbdf0  RELEASE_MANIFEST.json
 6464cbc4c63799a2ddc81e838cb63e635d83a4550ef36233953073347de8573d  sbom.cdx.json
+0af49361445b8e22bd7eef10c9a66043db5a6bdfc14229e61c8ad083827f2752  SHA256SUMS
 ```
 
-Archive members: `tracejit`, `VERSION`, `README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`,
-`SAFETY.md`, `SECURITY.md`, `ARCHITECTURE.md`, `LICENSE-APACHE`, `LICENSE-MIT`,
-`RELEASE_MANIFEST.json`, `sbom.cdx.json`, `docs/INSTALL.md`, `docs/LIMITATIONS.md`,
-`docs/BENCHMARK_REPRODUCTION.md`.
+Archive members (17 entries, 13 files plus the `docs/` directory): `tracejit`, `VERSION`,
+`README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `SAFETY.md`, `SECURITY.md`, `ARCHITECTURE.md`,
+`LICENSE-APACHE`, `LICENSE-MIT`, `RELEASE_MANIFEST.json`, `sbom.cdx.json`, `docs/INSTALL.md`,
+`docs/LIMITATIONS.md`, `docs/BENCHMARK_REPRODUCTION.md`.
 
-* **SHA-256 generation**: `SHA256SUMS` covers the archive, the manifest and the SBOM; the three
-  digests above are that file.
-* **Manifest**: `scripts/release_manifest.py` records version, tag, commit, commit date, branch,
-  dirty flag, toolchain (cargo, rustc, `rust-toolchain.toml` + digest), target, every member's
-  digest and size, and the dependency list.
-* **SBOM**: `scripts/release_sbom.py` emits CycloneDX with **110 components**.
-* **Licenses**: both license files ship in the archive; the workspace declares
-  `Apache-2.0 OR MIT`.
-* **Reproducible binaries**: **not claimed.** The manifest exists so a second build can be
-  compared by hand. An earlier Firebuild source build in this project produced different digests
-  under a different compiler, which is the same caveat.
+* **Member verification**: the archive was extracted and every one of the 13 member digests and
+  sizes compared with the manifest's `artifacts` list — **0 mismatches**; the extracted `tracejit`
+  binary's SHA-256 equals `build.binary_sha256`; `sha256sum -c SHA256SUMS` passes for the archive,
+  the manifest and the SBOM.
+* **Manifest**: `release.commit` = `2373806…`, `release.branch` = `research/phase-af`,
+  `release.working_tree_dirty` = `false`, `release.tag` = `v0.3.0-alpha.1`,
+  `dependencies.lockfile_sha256` = `4b972c4f…` (110 locked packages), plus toolchain, target and
+  per-member digests.
+* **SBOM**: CycloneDX 1.5, **110 components**, each with name and version.
+* **Licenses**: both license files ship; the workspace declares `Apache-2.0 OR MIT`.
+* **Reproducible binaries**: **not claimed.** `reproducibility.byte_for_byte_claimed` is `false`
+  in the manifest. No second-build comparison was run, so nothing about byte equality is asserted.
 
 ## 3. Installer and fresh-user path
 
-`scripts/clean-install-verify.sh /tmp/dist` installs from the archive only (never the development
-binary), into a temporary prefix and `HOME`:
+`scripts/clean-install-verify.sh` installed from the archive only (never the development binary)
+into a temporary prefix and `HOME`, on the qualified host:
 
 ```
 RESULT install PASS
@@ -82,7 +82,7 @@ RESULT uninstall-reinstall PASS
 RESULT clean-install PASS
 ```
 
-`scripts/test-install-release.sh /tmp/dist` exercises the failure paths:
+`scripts/test-install-release.sh` exercised the failure paths against the same archive:
 
 * a tampered archive is rejected (`checksum mismatch; refusing to install`);
 * a truncated archive is rejected (`gzip: unexpected end of file`, `tar: Unexpected EOF`);
@@ -90,79 +90,69 @@ RESULT clean-install PASS
   (`v0.3.0-alpha.1 is not published`);
 * `installer test passed`.
 
-The `proven-capability` check was fixed during this qualification. It previously grepped the
-human-readable report for `landlock       yes`, a string `doctor` never prints, so it **skipped on
-a host that can install the policy**. It now reads `doctor --json` and qualifies the capable path.
+The distribution directory's `SHA256SUMS` still verifies after the failure-path run.
 
 ## 4. Unsupported-platform handling
 
 `doctor` refuses non-Linux, non-x86_64 and missing `ptrace`, and the packaging script refuses to
-build an archive off Linux x86_64. Not exercised here: no macOS/Windows/AArch64 host was available,
-so the refusal text is covered by unit tests only, not by an execution on such a host.
+build an archive off Linux x86_64. Not exercised: no macOS/Windows/AArch64 host was available, so
+the refusal text is covered by unit tests only.
 
-## 5. Gates
+## 5. Gates on the candidate commit
 
-All commands were run in this workspace on the qualified tree.
+Run in the working tree whose commit is the candidate (the artifact's own tree is the clean clone
+of the same commit, used for build, packaging and install).
 
 | gate | command | result |
 | --- | --- | --- |
-| formatting | `cargo fmt --all -- --check` | PASS (after `cargo fmt --all`; the first run failed on the new Rust code) |
+| formatting | `cargo fmt --all -- --check` | PASS |
 | lints | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | PASS |
-| workspace tests | `TRACEJIT_REQUIRE_PROVEN=1 cargo test --workspace` | PASS, 0 failed |
-| Linux integration | `cargo test -p tracejit-cli --test linux_integration` | PASS, 86 tests |
-| enforcement lifecycle | `python3 benchmarks/phase_af/enforcement_lifecycle.py --assert-capability` | PASS, 11/11 assertions |
-| sandbox policy tests | `TRACEJIT_REQUIRE_PROVEN=1 cargo test -p tracejit-sandbox -- --nocapture` | PASS, 8 tests, none skipped |
-| publication tables | `python3 benchmarks/phase_af/build_tables.py --check --emit paper/tables` | PASS, 8/8 tables, 0 problems |
-| table integrity tests | `python3 benchmarks/phase_af/test_tables.py` | PASS, 10 tests |
+| workspace tests | `TRACEJIT_REQUIRE_PROVEN=1 cargo test --workspace` | PASS — 19 suites, 287 tests, 0 failed |
+| Linux integration | included above | PASS — 87 tests, including the hard-kill experiment |
+| differential fuzzing | `benchmarks/differential/fuzz.py --seed {7,29,20261110}` | PASS ×3, 120 cases each, 0 incorrect hits |
+| restore fault injection | `scripts/phase_k4_restore_fault.sh` | PASS — soft fail and hard kill (partial state, refusal, recovery, later reuse) |
+| model state machine | `python3 scripts/modelcheck/check_state_machines.py` | PASS |
+| TLA⁺ `reuse_hit` | `tlc2.TLC -config reuse_hit.cfg -deadlock reuse_hit.tla` | PASS — 9 states / 9 distinct, no error |
+| TLA⁺ `restore_crash` | `tlc2.TLC -config restore_crash.cfg -deadlock restore_crash.tla` | PASS — 16 generated / 14 distinct, no error |
+| dependency audit | `cargo audit` | PASS — 110 crates, 0 vulnerabilities (1571 advisories) |
+| enforcement lifecycle | `python3 benchmarks/phase_af/enforcement_lifecycle.py --assert-capability` | PASS — 11/11 assertions |
+| sandbox policy tests | `cargo test -p tracejit-sandbox` | PASS — 8 tests, none skipped |
+| publication tables | `build_tables.py --check --emit paper/tables` | PASS — 8/8 tables, 0 problems |
+| table integrity tests | `test_tables.py` | PASS — 10 tests |
 | version consistency | `scripts/check-version-consistency.sh` | PASS (`0.3.0-alpha.1`) |
-| packaging | `TRACEJIT_ALLOW_DIRTY=1 scripts/package-release.sh /tmp/dist` | PASS |
-| clean install | `scripts/clean-install-verify.sh /tmp/dist` | PASS, all steps |
-| installer failure paths | `scripts/test-install-release.sh /tmp/dist` | PASS |
-| model check | `python3 scripts/modelcheck/check_state_machines.py` | PASS |
-| restore fault injection, soft fail | `scripts/phase_k4_restore_fault.sh` | PASS — asserts the injected-failure reason, so it is proven to have reached `restore_outputs` |
-| restore fault injection, hard kill | same script | **SKIP** — prints `RESULT … SKIP (pause hook did not fire)`; the dead-intent refusal is covered by `linux_integration::interrupted_restore_intent_refuses_hit`, which passes |
+| paper | `tectonic -X compile main.tex` | PASS — 15 pages, no undefined reference or citation, no overfull box |
+| packaging (clean tree) | `scripts/package-release.sh` | PASS — `dirty: false`, `commit: 2373806` |
+| clean install | `scripts/clean-install-verify.sh` | PASS, all steps |
+| installer failure paths | `scripts/test-install-release.sh` | PASS |
 
 ### Not executed, and therefore not claimed
 
 | gate | reason |
 | --- | --- |
-| differential fuzzing | not run in this environment |
-| `cargo audit` | `cargo-audit` is not installed here; the previous phase recorded a clean run on 110 dependencies, which is **not** re-claimed for this tree |
-| Firebuild competitive re-measurement | no Firebuild on this host; Phase AE's numbers are cited as historical evidence with their own commit |
-| TLA⁺ tool run | `tla2tools` is not installed; the Python state-machine checker ran instead |
+| Firebuild/ccache competitive re-measurement | neither tool is installed on this host; Phase AE's numbers are cited as historical evidence with their own commit |
 | independent external reproduction | no third-party operator exists; not achievable from inside the project |
-| GitHub Actions on the Phase AF head | only possible after a push; see §6 |
+| bit-for-bit reproducible build | not attempted; the manifest explicitly does not claim it |
 
 ## 6. CI
 
-The tree this phase started from, `b81242d`, has four successful workflows (CI push `45573894337`,
-CI PR `45573903654`, benchmark v2 `45573903647`, environment `45573903708`).
+The Phase AF head (`7cdb0a6`) had successful CI push, CI PR and environment workflows, and a
+**failing** real-world benchmark v2 at `fetch_inputs.py --vendor`. The failing job's log is not
+retrievable here (no `gh`, and the job-log API returns 403 for these credentials), but the failure
+was a digest mismatch — the fetched bytes were not the pinned archive — and the downloader had no
+validation, fallback or cleanup, so it failed identically forever. §1 of
+`docs/PHASE_AF1_REPORT.md` records the root cause and fix.
 
-The Phase AF head `7cdb0a6` was pushed to both `research/phase-af` and the PR branch
-`research/phase-ad` (PR #45, still draft, `mergeable: true`):
-
-| workflow | result on `7cdb0a6` |
-| --- | --- |
-| CI | **success** |
-| Phase AE environment | **success** (guarded reuse plus the `PROVEN` classification on the runner) |
-| Real-world benchmark v2 | **failure**, at `fetch_inputs.py --vendor`: the runner could not download the pinned `zlib-1.3.1.tar.gz` from `zlib.net` |
-| benchmark `competitive` / `full` jobs | skipped by workflow design, so they are not a competitive qualification |
-
-The benchmark failure is an input-fetch failure, not a code regression: the same command run in
-this workspace fetches the archive and verifies the pinned SHA-256 (`9a93b2b7…`), and no file the
-Phase AF commits touch is on that code path. It needs a workflow re-run, which requires repository
-write permission that this environment does not have. Treat the real-world benchmark as **not
-qualified on this head** until it is re-run.
+Workflow conclusions for the Phase AF1 head pushed after this file was written are recorded in the
+final handoff and in `docs/PHASE_AF1_REPORT.md` §7; a job that is skipped is not counted as passed.
 
 ## 7. Publication decision
 
-Nothing was published, tagged, or uploaded. The release notes
-(`docs/RELEASE_NOTES_V0.3.0-ALPHA.1.md`) and the archive are prepared for an explicit human
+Nothing was published, tagged, or uploaded. The prerelease is prepared for an explicit human
 decision. Before publishing:
 
-1. commit the Phase AF tree and rebuild the archive from a clean checkout (so `dirty` is `false`
-   and `commit` names the released revision);
-2. re-run §5 on that clean tree;
-3. re-generate `SHA256SUMS`, `RELEASE_MANIFEST.json` and `sbom.cdx.json`;
-4. publish the prerelease explicitly, and verify the post-publication install from the published
-   URL rather than from `/tmp/dist`.
+1. confirm the final head's CI (all required workflows green, none skipped);
+2. publish the prerelease explicitly (`v0.3.0-alpha.1`) and attach exactly the four files whose
+   digests appear in §2;
+3. verify the install from the published URL rather than from the local distribution directory;
+4. leave the artifact's claimed source revision as `2373806` unless it is rebuilt, in which case
+   regenerate §2.

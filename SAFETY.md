@@ -68,7 +68,9 @@ that is not race elimination. See `benchmarks/results/final_stab_pr3/compare.md`
 
 Multi-output restore uses atomic single-path `rename` plus soft rollback. Hard
 kill mid-apply may leave a mixed workspace; a durable per-pid restore-intent then
-forces the next run to refuse HIT and re-execute. TraceJIT does not claim
+forces the next run to refuse HIT and re-execute, and it names the hard-link
+backups so recovery removes them instead of leaving a destination that can never
+be restored again. TraceJIT does not claim
 multi-file atomic visibility or inode-preserving restore
 (`docs/final/P0_RESTORE_DURABILITY.md`).
 

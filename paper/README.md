@@ -10,7 +10,13 @@ make check      # fail if a table disagrees with the committed evidence
 
 Requirements: `pdflatex` and `bibtex` (TeX Live), plus `python3` for the table generator. No LaTeX
 package outside a standard TeX Live installation is used (`booktabs`, `amsmath`, `microtype`,
-`hyperref`).
+`hyperref`, `graphicx`, `url`).
+
+Without a TeX Live installation, `make pdf-tectonic` builds the same sources with a single
+self-contained `tectonic` binary (it fetches the bundle on first use). That is how the committed
+`main.pdf` was produced; the last build was 15 pages with no undefined reference or citation and no
+overfull box. `main.pdf` is a build output committed for reviewers — rebuild it rather than editing
+it.
 
 ## Structure
 

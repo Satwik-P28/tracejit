@@ -197,9 +197,24 @@ manuscript is a preprint and is **not peer-reviewed**.
 
 ## 6. Release candidate
 
-Built from a fresh checkout of the candidate commit with a clean working tree; the exact
-commit, archive/manifest/SBOM digests, archive member list and clean-install output are recorded
-in `docs/RELEASE_QUALIFICATION_V03.md` §2–§3. Nothing is tagged, published or uploaded.
+Built from a fresh clone of the candidate commit `23738061f8e5ea83441480aa5e3736555d64bb03`
+with `git status --porcelain` empty (`working_tree_dirty: false` in the manifest, whose
+`release.commit` is that SHA). Archive member digests all match the manifest (13/13, 0
+mismatches), the binary inside the archive is `639bdbfc…` (7 847 320 bytes), `sha256sum -c
+SHA256SUMS` passes, and the SBOM lists 110 components.
+
+```
+d03aaff1a575fc1b660105b07cf740ae8e95875539cc161a5c25711b07057830  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
+db04ca5530727ab07b0632607955f55393b4fa345aff18f62275808c965fbdf0  RELEASE_MANIFEST.json
+6464cbc4c63799a2ddc81e838cb63e635d83a4550ef36233953073347de8573d  sbom.cdx.json
+0af49361445b8e22bd7eef10c9a66043db5a6bdfc14229e61c8ad083827f2752  SHA256SUMS
+```
+
+Clean install from that archive passed every step (install, checksum, version, help, doctor,
+`proven-capability` with Landlock ABI 8, cache init, cold execution, warm hit, mutation deopt,
+nondeterministic refusal, concurrency, uninstall/reinstall). The installer failure paths passed
+(tampered archive refused, truncated archive refused, unpublished version refused). Nothing is
+tagged, published or uploaded. Full detail: `docs/RELEASE_QUALIFICATION_V03.md` §2–§3.
 
 ## 7. Remaining limitations (unchanged, and now also stated in public docs)
 
