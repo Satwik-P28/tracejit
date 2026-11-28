@@ -9,7 +9,7 @@ answer is in column 1, not hidden.
 **TraceJIT: conservative reuse of real commands — how often is it actually safe?**
 
 `allocator-entropy-v1` · one audited glibc build · Landlock + seccomp · research preprint
-`0.3.0-alpha.1` · no peer review
+`0.3.0-beta.1` · no peer review
 
 One-line thesis: *most plausible reuse is unsafe; measurement, not belief, decides*.
 

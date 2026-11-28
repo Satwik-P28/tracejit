@@ -35,7 +35,7 @@ JSON, and `build_tables.py --check` fails when a document's headline disagrees w
 | overfull boxes | zero after the generator and prose fixes (previously up to 613 pt, i.e. tables off the page) |
 | tables off the page margin | none; wide numeric tables scale only when wider than the line, and the competition table wraps its workload column instead of shrinking to ~4 pt |
 | mathematics | notation is limited to ratios, percentages and break-even ceilings; definitions appear where used |
-| author information | "TraceJIT project", a research preprint, version `0.3.0-alpha.1`; no invented affiliation |
+| author information | "TraceJIT project", a research preprint, version `0.3.0-beta.1`; no invented affiliation |
 | terminology | `native`, `controlled contract`, `GUARDED`, `PROVEN`, `eligibility`, `reuse` are used consistently; eligibility is never conflated with reuse |
 | novelty claims | the paper states the contribution is measurement and contract discipline, not a new caching primitive |
 | limitations | an entire section, including low eligibility, the race, the timestamp effect, producer enforcement and the missing independent reproduction |

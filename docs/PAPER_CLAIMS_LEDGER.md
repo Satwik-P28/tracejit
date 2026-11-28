@@ -62,7 +62,7 @@ section on verified-replay lower bounds and a section on the residual race.
 
 | claim | value | status |
 | --- | --- | --- |
-| "TraceJIT makes repeated bzip2 -9 -k ~5.6× faster than native and Firebuild cannot cache it" | n=25 cold session: native 2846.7 ms, TraceJIT 545.3 ms, Firebuild 0.8.6.2 3119.4 ms | **supported** (one host, one size, one file) |
+| "TraceJIT makes repeated bzip2 -9 -k ≈5.22× faster than native and Firebuild cannot cache it" | n=25 cold session: native 2846.7 ms, TraceJIT 545.3 ms, Firebuild 0.8.6.2 3119.4 ms; `2846.7 / 545.3 = 5.220`, `1 − 545.3/2846.7 = 80.84 %` | **supported** (one host, one size, one file). The earlier `~5.6×` was arithmetic drift and is superseded; the figure against Firebuild's *re-execution* is a different comparison (`docs/FIREBUILD_CROSS_VERSION_RESULTS.md` §4) |
 | "TraceJIT is faster than Firebuild at replay" | gzip -k: Firebuild 254.7 ms vs TraceJIT 425.0 ms → **TraceJIT slower**; gzip -stdout 1.2 MiB: TraceJIT 6.56 vs Firebuild 7.47 ms/invocation; 100 MiB text stdout: 79.8 vs 288.2 ms (different harnesses) | **retracted as a general claim; qualified per workload** |
 | "TraceJIT wins the artifact-producing niche outright" | false once Firebuild 0.8.6.2 is included | **retracted** |
 | "TraceJIT replays a 100 MiB text artifact in ~80 ms, of which ~39 ms is input hashing" | phase profile, one host | **supported** |

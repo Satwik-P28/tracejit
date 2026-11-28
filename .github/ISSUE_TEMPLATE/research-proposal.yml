@@ -1,0 +1,59 @@
+name: Research proposal
+description: Propose a falsifiable experiment for a research branch
+title: "research: <hypothesis in one line>"
+labels: ["research"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [docs/RESEARCH_GUIDELINES.md](https://github.com/Satwik-P28/tracejit/blob/main/docs/RESEARCH_GUIDELINES.md) first. An experiment without a falsifiable hypothesis, prior art, a reproducible method and acceptance criteria stated in advance is not ready to run.
+
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: One sentence that could be false, plus the observation that would falsify it.
+      placeholder: |
+        H: ... Falsified if: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: prior-art
+    attributes:
+      label: Prior art
+      description: Other systems and papers that address this, and what already failed in this repository (cite the phase report).
+    validations:
+      required: true
+
+  - type: textarea
+    id: method
+    attributes:
+      label: Reproducible experiment
+      description: The single command, the workload, the oracle, the environment controls, and how fault injection is made deterministic.
+    validations:
+      required: true
+
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: What result supports the hypothesis and what result rejects it, decided before measuring.
+    validations:
+      required: true
+
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety invariant impact
+      description: Confirm that no reuse class is promoted, no guard is skipped and no classification is relaxed. If it would be, stop and say so.
+    validations:
+      required: true
+
+  - type: textarea
+    id: negatives
+    attributes:
+      label: Negative-result plan
+      description: Where the raw evidence and the phase report will be committed if the hypothesis is rejected.
+    validations:
+      required: true

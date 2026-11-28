@@ -1,0 +1,62 @@
+name: Benchmark reproduction
+description: Report an independent attempt to reproduce a published measurement, including a disagreement
+title: "benchmark: reproduce <document/table>"
+labels: ["benchmark"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [docs/EXTERNAL_BENCHMARK_REPRODUCTION.md](https://github.com/Satwik-P28/tracejit/blob/main/docs/EXTERNAL_BENCHMARK_REPRODUCTION.md) first. Timing disagreements across hosts are expected; correctness and decision disagreements are defects.
+
+  - type: input
+    id: release
+    attributes:
+      label: Release and source revision
+      description: The tag or commit you built, and the archive SHA-256 if you used an archive.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `tracejit doctor`, `uname -a`, `rustc --version`, CPU, filesystem type, cache directory filesystem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim under test
+      description: The document and section, the published value, and how you re-ran it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: result
+    attributes:
+      label: Your result
+      description: Measured value with confidence interval, or the decision sequence. Attach the raw results JSON.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of disagreement
+      options:
+        - Correctness (a wrong hit)
+        - Decision (reused when the documentation says refuse, or vice versa)
+        - Timing (same direction, different magnitude)
+        - Timing (direction flipped)
+        - Agrees
+    validations:
+      required: true
+
+  - type: textarea
+    id: oracle
+    attributes:
+      label: Correctness oracle
+      description: How every reused sample was compared against native execution.
+    validations:
+      required: true

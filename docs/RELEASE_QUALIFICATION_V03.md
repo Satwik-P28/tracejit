@@ -183,3 +183,34 @@ PR #45.
 | hosted CI | 7/7 green on this head: CI push `46198884556` / `46199145258`, environment push `46198884601` / `46199145254`, CI PR `46199149622`, benchmark v2 PR `46199149644`, environment PR `46199149639` |
 
 §2's digests describe the superseded AF1 artifact and are kept only as history.
+
+## 9. v0.3.0-beta.1 rebuild (current release candidate; supersedes §2 and §8)
+
+The release was renamed from the qualified `0.3.0-alpha.1` candidate to `0.3.0-beta.1` after the
+release-gate fix in `docs/PHASE_AF2_REPORT.md` §6 (backup ownership). §8's artifact was built from
+`7ceb0dd`, which predates that fix, and **must not be published**. This section records the
+artifact built from the merged release revision.
+
+| item | value |
+| --- | --- |
+| source commit | `PENDING-BUILD` |
+| checkout | `git bundle create` of that commit, fresh `git clone` of the bundle, `git rev-parse HEAD` equal to it, `git status --porcelain` empty |
+| working tree at packaging time | **clean** (`working_tree_dirty: false`) |
+| host | Ubuntu 24.04.5 LTS, kernel 7.0.0-38-generic, glibc 2.39-0ubuntu8.12, x86_64, 4 vCPU |
+| binary | `PENDING-BINARY` |
+| archive | `PENDING-ARCHIVE` |
+| manifest | `PENDING-MANIFEST` |
+| SBOM | `PENDING-SBOM` |
+| `sha256sum -c SHA256SUMS` | `PENDING-SUMS` |
+| archive members | `PENDING-MEMBERS` |
+| clean install (`scripts/clean-install-verify.sh`) | `PENDING-INSTALL` |
+| installer failure paths (`scripts/test-install-release.sh`) | `PENDING-FAILURE-PATHS` |
+| gate suite | `docs/PHASE_AF2_REPORT.md` §3 plus §6: fmt, clippy, workspace tests, Linux integration (89 + the collision kill), six restore boundaries, concurrency under load, fuzz seeds 7/29/20261110, both TLA models, Python model check, `cargo audit`, table integrity, enforcement lifecycle |
+| hosted CI | `PENDING-CI` |
+
+The version is `0.3.0-beta.1` in `VERSION`, the Cargo workspace, the lockfile, the binary, the
+archive member and the manifest; `scripts/check-version-consistency.sh` PASS on the clean checkout.
+
+Nothing is published or tagged. Publication requires explicit human approval, and the four files
+to attach are the archive, `SHA256SUMS`, `RELEASE_MANIFEST.json` and `sbom.cdx.json` from this
+build, at tag `v0.3.0-beta.1` pointing at the source commit above.

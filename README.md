@@ -5,9 +5,15 @@ earlier run still pass synchronous guards. If an effect is unknown, or the comma
 entropy, or the network, TraceJIT runs it again. Correctness beats performance; uncertainty fails
 closed.
 
-It is a **research prototype** (`v0.3.0-alpha.1`, unpublished draft). It is not peer reviewed, has
-no production adoption, and is not a general guarantee of execution equivalence. Read the
+It is a **public research beta** (`v0.3.0-beta.1`). It is not peer reviewed, has no production
+adoption, and is not a general guarantee of execution equivalence. Read the
 [correctness contract](docs/FINAL_CORRECTNESS_CONTRACT.md) before trusting a hit.
+
+Beta means the known correctness defects against this candidate are closed and the evidence can be
+reproduced by someone else. It does not mean the tool is safe to trust with a stale result. Three
+limits are part of the design and are not fixed: a validate-to-restore race (§8), non-atomic
+multi-output restore under a hard kill, and low native eligibility (§5). Where a competing tool is
+faster, this README and the paper say so.
 
 ---
 
@@ -33,7 +39,7 @@ Landlock still supports `GUARDED` reuse; `--enforce` then never reuses and label
 
 ## 3. Install
 
-There is no published `0.3.0-alpha.1` artifact yet. Build from source:
+Build from source (the only path until the beta is published):
 
 ```bash
 git clone https://github.com/Satwik-P28/tracejit
@@ -43,10 +49,37 @@ install -m 755 target/release/tracejit ~/.local/bin/tracejit
 tracejit doctor
 ```
 
-`doctor` must report `supported yes` and `ptrace yes`. `proven yes` is optional and depends on the
-kernel. The previous published release (`v0.2.0-beta.1`) can be installed from its GitHub release
-archive using the instructions in [docs/INSTALL.md](docs/INSTALL.md); it does not contain the
-contracts described here.
+Once `v0.3.0-beta.1` is published, the archive install is:
+
+```bash
+version=0.3.0-beta.1
+name="tracejit-v${version}-x86_64-unknown-linux-gnu.tar.gz"
+base="https://github.com/Satwik-P28/tracejit/releases/download/v${version}"
+curl -fsSLO "${base}/${name}" && curl -fsSLO "${base}/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf "$name"
+install -m 755 "tracejit-v${version}-x86_64-unknown-linux-gnu/tracejit" ~/.local/bin/tracejit
+```
+
+The previous release (`v0.2.0-beta.1`) is unchanged and installs the same way
+([docs/INSTALL.md](docs/INSTALL.md)); it does not contain the contracts described here.
+
+### First run, in four commands
+
+```bash
+tracejit doctor                     # supported yes, ptrace yes, proven yes|no
+tracejit run -- echo hello          # Executed: traced, classified, stored
+tracejit run -- echo hello          # Reused: recorded bytes replayed
+tracejit explain -- echo hello      # which guard decided, and what it observed
+```
+
+`run --json` prints the decision (`Executed`, `Reused`, `Deoptimized`), the class, the reason and
+the observed effects. `cache stats` and `cache clear` manage the store under `doctor`'s cache path.
+
+If every run says `Deoptimized`, the command reads the clock or entropy through libc; that is the
+normal outcome for ordinary programs, not a misconfiguration (§7). If `doctor` reports
+`supported no`, the host is outside the one supported platform and TraceJIT will refuse rather than
+degrade silently. On macOS it is expected to fail.
 
 ## 4. A genuine compression demonstration
 
@@ -148,14 +181,23 @@ race-free, atomic, or equivalent to fresh execution under concurrent mutation.
 - Anything where a stale result is unacceptable and you cannot freeze the inputs.
 - Non-Linux, non-x86_64, or unaudited libc, where it will simply refuse.
 
-## 10. Paper and reproduction
+## 10. Paper, evidence and reproduction
 
-- Paper: [paper/main.tex](paper/main.tex) (tables generated, not transcribed).
+Everything is in this repository; nothing is behind a request form.
+
+- Paper: [paper/main.tex](paper/main.tex) and [paper/main.pdf](paper/main.pdf) (tables generated
+  from committed evidence, not transcribed).
+- Raw evidence: [benchmarks/results/](benchmarks/results/), with the scripts that produced it in
+  [benchmarks/](benchmarks/).
 - Reproduction package: [docs/REPRODUCTION_PACKAGE.md](docs/REPRODUCTION_PACKAGE.md).
+- Reproduce it yourself, on your own hardware:
+  [docs/EXTERNAL_BENCHMARK_REPRODUCTION.md](docs/EXTERNAL_BENCHMARK_REPRODUCTION.md).
 - Research report: [docs/FINAL_RESEARCH_REPORT.md](docs/FINAL_RESEARCH_REPORT.md).
-- Reviewer audit and venue assessment: [docs/PAPER_REVIEW_AUDIT.md](docs/PAPER_REVIEW_AUDIT.md).
-- Release qualification evidence: [docs/RELEASE_QUALIFICATION_V03.md](docs/RELEASE_QUALIFICATION_V03.md).
+- Release qualification evidence:
+  [docs/RELEASE_QUALIFICATION_V03.md](docs/RELEASE_QUALIFICATION_V03.md).
 - Claims ledger: [docs/PAPER_CLAIMS_LEDGER.md](docs/PAPER_CLAIMS_LEDGER.md).
+- Research rules for new experiments: [docs/RESEARCH_GUIDELINES.md](docs/RESEARCH_GUIDELINES.md).
+- Roadmap and branch policy: [ROADMAP.md](ROADMAP.md).
 
 ## CLI
 
@@ -194,6 +236,13 @@ flowchart TD
 
 Crates: `effects → guards → cache → trace → sandbox → core → cli`. Details:
 [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Contributing
+
+This is a research project: `Break TraceJIT` reports are the most useful contribution, and a research
+proposal needs a falsifiable hypothesis, prior art, a reproducible experiment and acceptance
+criteria stated in advance. See [CONTRIBUTING.md](CONTRIBUTING.md),
+[docs/RESEARCH_GUIDELINES.md](docs/RESEARCH_GUIDELINES.md) and the issue templates.
 
 ## Build and test
 

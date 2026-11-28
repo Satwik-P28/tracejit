@@ -67,8 +67,8 @@ an unaudited allocator environment is refused rather than cached.
 Fresh-user install from the archive instead of a source build:
 
 ```sh
-tar xzf tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
-cd tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu && sha256sum -c ../SHA256SUMS
+tar xzf tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu.tar.gz
+cd tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu && sha256sum -c ../SHA256SUMS
 ./scripts/install-dev.sh     # or scripts/install-release.sh from a checkout
 tracejit doctor
 ```

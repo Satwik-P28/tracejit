@@ -50,6 +50,6 @@ it.
 
 ## State
 
-Working draft, written for the `v0.3.0-alpha.1` research prerelease. It has not been submitted
+Working draft, written for the `v0.3.0-beta.1` research prerelease. It has not been submitted
 anywhere. `docs/PAPER_REVIEW_AUDIT.md` records the adversarial review of this draft and an honest
 venue assessment.

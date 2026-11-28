@@ -1,6 +1,6 @@
 # TraceJIT final research report (Phase AF)
 
-Scope: close the research programme at `v0.3.0-alpha.1`. No new execution contracts, no new
+Scope: close the research programme at `v0.3.0-beta.1`. No new execution contracts, no new
 architectural layer, no further phase. This report records what was verified, what changed, what
 is still unknown, and where each number comes from.
 
@@ -10,7 +10,7 @@ is still unknown, and where each number comes from.
 | `main` at the start of this phase | `68ba4067afd4391c90af9a64ce0b43397438d504` |
 | research head the phase builds on (PR #45) | `b81242d65e8a02bfe4459506a44b2eca566c5d89` |
 | Phase AF branch | `research/phase-af` |
-| proposed release | `0.3.0-alpha.1` (research prerelease, not published by this phase) |
+| proposed release | `0.3.0-beta.1` (research prerelease, not published by this phase) |
 
 ---
 
@@ -205,7 +205,7 @@ adversarial suites. The counterexamples are retained and are part of the contrac
 
 ## 6. Version and packaging
 
-`0.3.0-alpha.1` is prepared across `VERSION`, the Cargo workspace, the changelog, the release
+`0.3.0-beta.1` is prepared across `VERSION`, the Cargo workspace, the changelog, the release
 notes, and the packaging scripts' version source. The published `v0.2.0-beta.1` tag and its
 evidence are untouched. Qualification evidence, including the exact packaging commands, artifact
 digests and installer results, is in `docs/RELEASE_QUALIFICATION_V03.md`. **Nothing was published:

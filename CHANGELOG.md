@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.3.0-beta.1 (public research beta; prepared, publication needs explicit approval)
+
+The qualified `0.3.0-alpha.1` candidate was renamed before publication. The rename is not a claim of
+stability. It records that the last open correctness defect against the candidate — recovery
+deciding which files to delete from a generated file name — is closed, and that the remaining limits
+are documented rather than pending. The alpha section below is kept as the history of that
+candidate; its artifact was never published and must not be published.
+
+- **Backup ownership is proven, not inferred (release gate).** Recovery accepted any regular file
+  that carried the generated backup name in a recorded destination's directory, and the intent could
+  name a path that already held an unrelated file: a pre-existing file at a planned backup path
+  could have been deleted by cleanup. Backups now live in an exclusively created `0700` directory
+  per destination directory (`.tracejit-restore-backup.<pid>.<sequence>.d`); a name that is already
+  occupied is never adopted (the restore re-sequences and rewrites the intent before any link
+  exists), and the intent records each link's `(device, inode)` identity. Recovery unlinks a
+  recorded link only when it sits in a namespace the intent records and the transaction owns, has
+  the recorded identity and is a regular file; it removes a namespace directory only when empty.
+  A schema-1 marker from an unreleased alpha development build is consumed without deleting
+  anything, because it records no identity.
+- **Deterministic collision regressions, one with a real kill.**
+  `linux_integration::a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery`
+  plants a file at exactly the namespace path the durable intent records while a real process is
+  paused at `after-intent`, kills it, and requires the file to survive recovery byte- and
+  inode-identical while the destinations are restored and later reused.
+  `tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted` covers the same
+  collision without a kill, and `tests::recovery_removes_only_transaction_owned_backups` covers
+  every rejected path shape.
+- **The reserved supervisor environment names are documented** in
+  `docs/OUTPUT_RESTORE_SEMANTICS.md` §10 and `SAFETY.md`, together with the rule that makes the
+  identity exclusion sound: the listed names are removed from the child's environment before the
+  identity is computed.
+- **The restore lock's scope is stated correctly.** It is an exclusive `flock` on
+  `<cache root>/restore.lock`, not a host-wide lock: restores that share a cache root serialise,
+  restores with different cache roots do not.
+- **Public research beta material.** `CONTRIBUTING.md` gained the research workflow; new
+  `docs/RESEARCH_GUIDELINES.md` states the falsifiable-hypothesis, prior-art, reproducible-
+  experiment and acceptance-criteria obligations and the preservation of negative results; new
+  `docs/EXTERNAL_BENCHMARK_REPRODUCTION.md` is the external operator's reproduction guide; the
+  issue templates gained `research-proposal` and `benchmark-reproduction`; `ROADMAP.md` records the
+  public research roadmap and the stable-versus-experimental branch policy; the README now starts
+  with what the tool is, what a first run looks like and what it will not do.
+- **Release audit.** Tracked files were scanned for credentials, personal information and build
+  output; obsolete claims (the superseded bzip2 speedup, "atomic restore", "race-free", "host-wide
+  lock") were corrected or marked superseded. Results: `docs/PUBLIC_RELEASE_AUDIT.md`.
+
 ## 0.3.0-alpha.1 (research prerelease, prepared, not published)
 
 First research prerelease after `v0.2.0-beta.1`. It is labelled alpha because the

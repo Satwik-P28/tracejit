@@ -1,4 +1,4 @@
-# TraceJIT final correctness contract (v0.3.0-alpha.1)
+# TraceJIT final correctness contract (v0.3.0-beta.1)
 
 This is the authoritative statement of what TraceJIT does, what it refuses, and what it does not
 know. `README.md`, `SAFETY.md`, `SPEC.md`, `SECURITY.md` and `docs/LIMITATIONS.md` defer to this

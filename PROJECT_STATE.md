@@ -21,12 +21,21 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`
 Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. Synchronous guards.
 
-## Current state (end of Phase AF2)
+## Current state (public research beta, v0.3.0-beta.1)
 
-- `origin/main` tip: `68ba406`, the merge of PR #44 (`research/phase-ab`).
-- Phase AF/AF1/AF2 work is on `research/phase-af`. PR #45 is open; the AF1 head and its workflow
-  conclusions are in `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch in
-  `docs/PHASE_AF2_REPORT.md`.
+- Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after
+  the release-gate correctness fix below. **Unpublished**: publication needs explicit approval, and
+  the `v0.2.0-beta.1` release is unchanged.
+- Phase AF/AF1/AF2 work is on `research/phase-af`; the AF1 head and its workflow conclusions are in
+  `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch and its release-gate follow-up in
+  `docs/PHASE_AF2_REPORT.md` §1–§7.
+- **The last open correctness defect is closed (release gate).** Recovery of an interrupted restore
+  decided what to delete from a generated file name, so a pre-existing file at a planned backup
+  path could have been deleted, and the intent could name a path it did not create. Backups now
+  live in an exclusively created `0700` namespace per destination directory, the intent records
+  each link's `(device, inode)` identity, a taken name is never adopted, and recovery deletes only
+  a recorded identity inside a namespace it can prove it owns. Pinned by a real `SIGKILL` at
+  `after-intent` with a planted file, plus unit regressions for every rejected path shape.
 - **Phase AF2 replaced the prefix-wide `TRACEJIT_TEST_*` identity exclusion.** It was unsound: an
   application-visible variable with that prefix was skipped in the lookup key while still reaching
   the child, so a record made while it was *absent* was replayed after it appeared (reproduced on
@@ -38,8 +47,8 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   hard-link backup exists and names every link the restore will create, so a killed restore cannot
   leave an unnamed second link. Recovery unlinks a recorded path only when it is provably a backup
   of a recorded destination (right directory, generated name, regular file, not the destination),
-  and recovery takes the same host-wide `restore.lock` as restoration.
-- Version under qualification: **`0.3.0-alpha.1`**, a research prerelease. The published beta
+  and recovery takes the same `<cache root>/restore.lock` as restoration.
+- Version under qualification: **`0.3.0-beta.1`**, a public research beta. The published beta
   `v0.2.0-beta.1` (`7a594b9`) is untouched and is not replaced.
 - Enforcement is qualified on a Landlock ABI 8 host, including enforced reuse, with the full
   lifecycle asserted (11/11) and exercised by hosted CI.
@@ -68,7 +77,11 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   environment is part of the cache key, so the old version never reached the restore path; the
   cache also lived inside the observed directory. The soft-fail scenario now proves it reached
   `restore_outputs`; the hard-kill scenario reports `SKIP` here.
-- `0.3.0-alpha.1` packaged, installed from the archive, and qualified; nothing published.
+- `0.3.0-alpha.1` packaged and qualified, then renamed `0.3.0-beta.1`; `0.3.0-beta.1` is rebuilt
+  and qualified from the clean post-merge revision. Nothing is published or tagged.
+- Public-beta material is in place: `docs/RESEARCH_GUIDELINES.md`,
+  `docs/EXTERNAL_BENCHMARK_REPRODUCTION.md`, the research/branch policy in `ROADMAP.md`, the
+  research and benchmark issue templates, and `docs/PUBLIC_RELEASE_AUDIT.md` for the release audit.
 
 ## Phase AC (correctness recovery, output semantics, non-compiler workloads)
 
