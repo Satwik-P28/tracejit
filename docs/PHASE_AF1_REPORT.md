@@ -213,17 +213,19 @@ manuscript is a preprint and is **not peer-reviewed**.
 
 ## 6. Release candidate
 
-Built from a fresh clone of the candidate commit `23738061f8e5ea83441480aa5e3736555d64bb03`
+Built from a fresh clone of the candidate commit `713ea02435e687f2d01e4c65c133650b386a546e`
 with `git status --porcelain` empty (`working_tree_dirty: false` in the manifest, whose
 `release.commit` is that SHA). Archive member digests all match the manifest (13/13, 0
-mismatches), the binary inside the archive is `639bdbfc…` (7 847 320 bytes), `sha256sum -c
-SHA256SUMS` passes, and the SBOM lists 110 components.
+mismatches), the binary inside the archive is `0c21437d…` (7 848 984 bytes), `sha256sum -c
+SHA256SUMS` passes, and the SBOM lists 110 components. This artifact supersedes one built from
+`2373806` before hosted CI exposed the concurrent-restore race; that earlier build must not be
+published.
 
 ```
-d03aaff1a575fc1b660105b07cf740ae8e95875539cc161a5c25711b07057830  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
-db04ca5530727ab07b0632607955f55393b4fa345aff18f62275808c965fbdf0  RELEASE_MANIFEST.json
+7c803925467a7434ef02ffe88de675a85b7ed5fb3b189ebae4aa2922946e4559  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
+1a02ba182cfae64f422fc95edd33d8bb2626daa4669ce80bf9aecd31c11f8a58  RELEASE_MANIFEST.json
 6464cbc4c63799a2ddc81e838cb63e635d83a4550ef36233953073347de8573d  sbom.cdx.json
-0af49361445b8e22bd7eef10c9a66043db5a6bdfc14229e61c8ad083827f2752  SHA256SUMS
+7fa877fd13c6fafea78f4afb361ffe57c3281efebcf87423c478ac5f2ac99baa  SHA256SUMS
 ```
 
 Clean install from that archive passed every step (install, checksum, version, help, doctor,

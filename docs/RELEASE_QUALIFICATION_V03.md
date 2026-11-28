@@ -9,7 +9,7 @@ rebuilt everything below from a fresh checkout of the committed candidate.
 
 | item | value |
 | --- | --- |
-| source commit the artifact was built from | `23738061f8e5ea83441480aa5e3736555d64bb03` (branch `research/phase-af`) |
+| source commit the artifact was built from | `713ea02435e687f2d01e4c65c133650b386a546e` (branch `research/phase-af`) |
 | checkout | fresh `git clone` of a bundle of that commit, `git status --porcelain` empty, `git rev-parse HEAD` equal to the commit above |
 | working tree at packaging time | **clean** (`working_tree_dirty: false` in the manifest) |
 | host | Ubuntu 24.04.5 LTS, kernel 7.0.0-38-generic, glibc 2.39-0ubuntu8.12, x86_64, 4 vCPU |
@@ -18,7 +18,9 @@ rebuilt everything below from a fresh checkout of the committed candidate.
 | artifact | `tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz` |
 
 A documentation-only follow-up commit records this table; the artifact's own manifest names
-`2373806` as its source revision, which is the authoritative statement.
+`713ea02` as its source revision, which is the authoritative statement. An earlier artifact was
+built from `2373806` and superseded after hosted CI found a concurrent-restore race (fixed in
+`713ea02`); its digests are not reproduced here because that build must not be published.
 
 ## 1. Version sources
 
@@ -35,11 +37,11 @@ A documentation-only follow-up commit records this table; the artifact's own man
 ## 2. Artifact contents and digests
 
 ```
-d03aaff1a575fc1b660105b07cf740ae8e95875539cc161a5c25711b07057830  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
-639bdbfc1d9783646e1a4403beb0bbc8541c0854f25460c0c3f6ba63e1c4ed6c  tracejit (inside the archive, 7 847 320 bytes)
-db04ca5530727ab07b0632607955f55393b4fa345aff18f62275808c965fbdf0  RELEASE_MANIFEST.json
+7c803925467a7434ef02ffe88de675a85b7ed5fb3b189ebae4aa2922946e4559  tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz
+0c21437d6d82fdf8028d9020bdf9f6ae12639d8c7db338f3b8fa2a65aea27e8d  tracejit (inside the archive, 7 848 984 bytes)
+1a02ba182cfae64f422fc95edd33d8bb2626daa4669ce80bf9aecd31c11f8a58  RELEASE_MANIFEST.json
 6464cbc4c63799a2ddc81e838cb63e635d83a4550ef36233953073347de8573d  sbom.cdx.json
-0af49361445b8e22bd7eef10c9a66043db5a6bdfc14229e61c8ad083827f2752  SHA256SUMS
+7fa877fd13c6fafea78f4afb361ffe57c3281efebcf87423c478ac5f2ac99baa  SHA256SUMS
 ```
 
 Archive members (17 entries, 13 files plus the `docs/` directory): `tracejit`, `VERSION`,
@@ -51,7 +53,7 @@ Archive members (17 entries, 13 files plus the `docs/` directory): `tracejit`, `
   sizes compared with the manifest's `artifacts` list — **0 mismatches**; the extracted `tracejit`
   binary's SHA-256 equals `build.binary_sha256`; `sha256sum -c SHA256SUMS` passes for the archive,
   the manifest and the SBOM.
-* **Manifest**: `release.commit` = `2373806…`, `release.branch` = `research/phase-af`,
+* **Manifest**: `release.commit` = `713ea02…`, `release.branch` = `research/phase-af`,
   `release.working_tree_dirty` = `false`, `release.tag` = `v0.3.0-alpha.1`,
   `dependencies.lockfile_sha256` = `4b972c4f…` (110 locked packages), plus toolchain, target and
   per-member digests.
@@ -121,7 +123,7 @@ of the same commit, used for build, packaging and install).
 | table integrity tests | `test_tables.py` | PASS — 10 tests |
 | version consistency | `scripts/check-version-consistency.sh` | PASS (`0.3.0-alpha.1`) |
 | paper | `tectonic -X compile main.tex` | PASS — 15 pages, no undefined reference or citation, no overfull box |
-| packaging (clean tree) | `scripts/package-release.sh` | PASS — `dirty: false`, `commit: 2373806` |
+| packaging (clean tree) | `scripts/package-release.sh` | PASS — `dirty: false`, `commit: 713ea02` |
 | clean install | `scripts/clean-install-verify.sh` | PASS, all steps |
 | installer failure paths | `scripts/test-install-release.sh` | PASS |
 
@@ -154,5 +156,5 @@ decision. Before publishing:
 2. publish the prerelease explicitly (`v0.3.0-alpha.1`) and attach exactly the four files whose
    digests appear in §2;
 3. verify the install from the published URL rather than from the local distribution directory;
-4. leave the artifact's claimed source revision as `2373806` unless it is rebuilt, in which case
+4. leave the artifact's claimed source revision as `713ea02` unless it is rebuilt, in which case
    regenerate §2.
