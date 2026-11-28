@@ -160,9 +160,41 @@ transition so the invariant is shown to reject something.
 
 ## 4. Release artifact
 
-See `docs/RELEASE_QUALIFICATION_V03.md` for the artifact record of this revision.
+Built from a clean checkout of the Phase AF2 source revision
+`7ceb0dd8138a5695d783aac4cc04d132fdb4ccbb` — a `git bundle` of that commit, a fresh `git clone` of
+the bundle, `git rev-parse HEAD` equal to it and `git status --porcelain` empty. The Phase AF1
+artifact was built from `713ea02`, which predates both fixes, and **must not be published**.
 
-## 5. Non-claims
+| item | value |
+| --- | --- |
+| binary | 7,856,776 bytes — `f8d85fa2d3a660048eaeb7f2e65a46c5da4d05354f6ea39d9890ff92ad45d95f` |
+| `tracejit-v0.3.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz` | 3,046,057 bytes — `2bc526756289888b8d947ed80e0d59865c80e463f83c5e633b45788294c688f7` |
+| `RELEASE_MANIFEST.json` | `1912377a71b46e81251fc420ef9764ffdfac1d3299a8fcf58faaa68acb39d9ad` |
+| `sbom.cdx.json` | `6464cbc4c63799a2ddc81e838cb63e635d83a4550ef36233953073347de8573d` (110 components) |
+| `SHA256SUMS` | `sha256sum -c` OK for all three entries |
+| archive members | 15 files; no build output, secrets or source maps |
+| clean install | 11/11 `RESULT` lines PASS plus `RESULT clean-install PASS` |
+| installer failure paths | PASS — checksum mismatch, truncated archive and unpublished version are all refused |
+
+Full record: `docs/RELEASE_QUALIFICATION_V03.md` §8.
+
+## 5. Hosted CI — exact head
+
+Every workflow that can run for this head succeeded; none was skipped and none is counted as
+passed from an earlier head.
+
+| workflow | event | run |
+| --- | --- | --- |
+| CI | push | `46198884556`, `46199145258` |
+| Phase AE environment | push | `46198884601`, `46199145254` |
+| CI | pull_request | `46199149622` |
+| Real-world benchmark v2 (smoke + correctness) | pull_request | `46199149644` |
+| Phase AE environment | pull_request | `46199149639` |
+
+The `Real-world benchmark v2` pull-request run is the workflow that failed on the Phase AF head
+(fetched-bytes digest mismatch, fixed in AF1); it now passes on the PR head.
+
+## 6. Non-claims
 
 * TraceJIT is not race-free, atomic, or equivalent to fresh execution. `PROVEN` still means "the
   policy was installed and the execution was observed under it".

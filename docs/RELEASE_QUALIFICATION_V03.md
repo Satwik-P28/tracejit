@@ -156,5 +156,30 @@ decision. Before publishing:
 2. publish the prerelease explicitly (`v0.3.0-alpha.1`) and attach exactly the four files whose
    digests appear in §2;
 3. verify the install from the published URL rather than from the local distribution directory;
-4. leave the artifact's claimed source revision as `713ea02` unless it is rebuilt, in which case
-   regenerate §2.
+4. use §8: the artifact has been rebuilt from the Phase AF2 source revision `7ceb0dd`, so §8's
+   digests and its source revision supersede §2, which is kept only as history.
+
+## 8. Phase AF2 rebuild (current artifact; supersedes §2)
+
+The Phase AF1 artifact was built from `713ea02`, which predates the Phase AF2 correctness patch
+(sound environment identity, write-ahead restore intent). **It must not be published.** The artifact
+below was rebuilt from a clean checkout of the Phase AF2 source revision, which is the head of
+PR #45.
+
+| item | value |
+| --- | --- |
+| source commit | `7ceb0dd8138a5695d783aac4cc04d132fdb4ccbb` |
+| checkout | `git bundle create` of that commit, fresh `git clone` of the bundle, `git rev-parse HEAD` equal to it, `git status --porcelain` empty |
+| working tree at packaging time | **clean** (`working_tree_dirty: false`) |
+| binary | 7,856,776 bytes — `f8d85fa2d3a660048eaeb7f2e65a46c5da4d05354f6ea39d9890ff92ad45d95f` |
+| archive | 3,046,057 bytes — `2bc526756289888b8d947ed80e0d59865c80e463f83c5e633b45788294c688f7` |
+| manifest | `1912377a71b46e81251fc420ef9764ffdfac1d3299a8fcf58faaa68acb39d9ad` |
+| SBOM | `6464cbc4c63799a2ddc81e838cb63e635d83a4550ef36233953073347de8573d`, 110 components |
+| `sha256sum -c SHA256SUMS` | OK for the archive, the manifest and the SBOM |
+| archive members | 15 files, none of them build output, secrets or source maps |
+| clean install (`scripts/clean-install-verify.sh`) | 11/11 `RESULT` lines PASS plus `RESULT clean-install PASS` |
+| installer failure paths (`scripts/test-install-release.sh`) | PASS — checksum mismatch, truncated archive and unpublished version are refused |
+| gate suite | `docs/PHASE_AF2_REPORT.md` §3 (fmt, clippy, 290 workspace tests, 89 Linux integration, six restore boundaries, concurrency under load, fuzz seeds 7/29/20261110, both TLA models, Python model check, `cargo audit`, table integrity, enforcement lifecycle) |
+| hosted CI | 7/7 green on this head: CI push `46198884556` / `46199145258`, environment push `46198884601` / `46199145254`, CI PR `46199149622`, benchmark v2 PR `46199149644`, environment PR `46199149639` |
+
+§2's digests describe the superseded AF1 artifact and are kept only as history.
