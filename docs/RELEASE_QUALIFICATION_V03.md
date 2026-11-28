@@ -208,7 +208,37 @@ artifact built from the merged release revision.
 | clean install (`scripts/clean-install-verify.sh`) | **14/14 `RESULT` lines PASS plus `RESULT clean-install PASS`** — install, checksum, version, help, doctor, proven-capability (Landlock ABI 8), cache-init, cold execution, warm hit, mutation deopt, nondeterministic refusal, concurrency, uninstall/reinstall |
 | installer failure paths (`scripts/test-install-release.sh`) | PASS — checksum mismatch, truncated archive and an unpublished version are all refused; `installer test passed` |
 | gate suite | `docs/PHASE_AF2_REPORT.md` §3 plus §6: fmt, clippy, workspace tests, Linux integration (89 + the collision kill), six restore boundaries, concurrency under load, fuzz seeds 7/29/20261110, both TLA models, Python model check, `cargo audit`, table integrity, enforcement lifecycle |
-| hosted CI | see the follow-up record; the runs for this exact commit are listed below |
+| hosted CI | **9/9 runs succeeded on `da18e75`**, none skipped: CI push `46203591709`, `46203596478`, `46203606955`; Phase AE environment push `46203591691`, `46203596501`, `46203606951`; CI pull_request `46203597213`; Real-world benchmark v2 pull_request `46203597020`; Phase AE environment pull_request `46203597072` |
+| hosted CI on the recording commit | `8636b58` (this document only): CI push `46203832533` and Phase AE environment push `46203832424`, both success |
+
+The pull-request runs exist because the same head was also pushed as the PR branch before
+the fast-forward; GitHub marks PR #45 merged at `da18e75`.
+
+## 10. Publication checklist (requires explicit human approval)
+
+Nothing below has been executed. The tag points at the release revision, not at this recording
+commit, because the artifact's manifest names `da18e75` as its source.
+
+```bash
+# 1. tag the release revision (annotated or signed, at your option)
+git tag -a v0.3.0-beta.1 da18e7554633abaf36db600119a9efa2f8495392 -m "TraceJIT v0.3.0-beta.1 research beta"
+git push origin v0.3.0-beta.1
+
+# 2. create the prerelease with exactly the four qualified files
+gh release create v0.3.0-beta.1 --prerelease --verify-tag \
+  --target da18e7554633abaf36db600119a9efa2f8495392 \
+  --title "TraceJIT v0.3.0-beta.1 (research beta)" \
+  --notes-file docs/RELEASE_NOTES_V0.3.0-BETA.1.md \
+  dist/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu.tar.gz \
+  dist/SHA256SUMS dist/RELEASE_MANIFEST.json dist/sbom.cdx.json
+
+# 3. verify the published URL rather than the local directory
+gh workflow run "Public install check" -f version=0.3.0-beta.1
+```
+
+Attach only those four files. Do not upload the extracted directory, `target/`, or any earlier
+`dist/` contents. Do not publish `v0.3.0-alpha.1` or either artifact built from `713ea02` or
+`7ceb0dd`: they predate the correctness fixes.
 
 The version is `0.3.0-beta.1` in `VERSION`, the Cargo workspace, the lockfile, the binary, the
 archive member and the manifest; `scripts/check-version-consistency.sh` PASS on the clean checkout.
