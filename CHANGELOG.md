@@ -20,6 +20,11 @@ stable tool.
   destinations multi-linked and permanently unrestorable. The intent now records them and recovery
   removes them for a provably dead writer. Multi-output restoration remains non-atomic
   (refuse-and-retrace).
+- **Concurrent restores of one record are serialized (Phase AF1).** A backup hard link makes a
+  destination multi-linked during the restore, so two concurrent restores could each refuse the
+  other's backup with `the current output has multiple hard links` (found by hosted CI). An
+  exclusive `flock` on `restore.lock` now covers validate, stage, backup, apply and cleanup; the
+  kernel releases it if the process is killed.
 - **Harness defect corrected.** The restore-fault harness's discovery and reuse runs had different
   stdin targets, which is part of the execution identity, so the "hit" was a miss. Both harnesses
   pin stdin to `/dev/null` and close descriptors deterministically.

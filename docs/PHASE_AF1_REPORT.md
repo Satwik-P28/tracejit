@@ -106,6 +106,22 @@ PASS` and `RESULT phase-k4-post-recovery-reuse PASS` instead of `SKIP`.
   and from the discovered environment effects (verified by an experiment that adds the hook
   only to the second run and still reuses).
 
+**A third defect, found by hosted CI after the first push.** The PR-triggered
+`cargo test --workspace` run (which the push-triggered run of the same commit passed) failed
+`tests::concurrent_restores_of_one_record_all_produce_the_cached_bytes` with
+`OutputPrecondition { reason: "the current output has multiple hard links" }`: four threads
+restoring one record each created a backup link to the same destination, and the precondition
+check then refused a destination another thread had just linked. This is a pre-existing race that
+the push arm's scheduling did not hit; it is now fixed by holding an exclusive `flock` on
+`restore.lock` for the whole restore (validate → stage → backup → apply → cleanup), which also
+keeps the new intent/backup cleanup from interleaving with another restore. `libc` was promoted
+from a dev-dependency to a dependency of `tracejit-cache` for that call; the lockfile is unchanged
+because the crate was already in the graph. 60 consecutive runs of the test pass, and the
+lock-free version reproduces the CI failure only under schedule pressure, which is why it escaped
+the local suite. The same run also exposed a wrong substring in a new Python test
+(`"outcome verified; source fallback"`; the diagnostic prints `source fallback; … outcome
+verified`), fixed and verified with `python3 -m unittest discover -s benchmarks/realworld_v2`.
+
 **Audit of the earlier injection tests.** `toctou_pre_restore_recheck_deoptimizes_instead_of
 _false_hit` asserts the hook overwrote the input, so the pre-restore pass provably ran;
 `a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit` asserts the resulting

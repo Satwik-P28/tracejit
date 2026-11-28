@@ -190,8 +190,10 @@ class AcquireTest(unittest.TestCase):
         self.assertEqual(self.acquire(opener, attempts=1), 0)
         self.assertEqual(self.archive.read_bytes(), self.good)
         self.assertEqual([call[0] for call in opener.calls], [url for url, _ in self.sources])
-        joined = "\n".join(self.messages)
-        self.assertIn("outcome verified; source fallback", joined)
+        fallback_lines = [m for m in self.messages if m.startswith("source fallback")]
+        self.assertEqual(len(fallback_lines), 1, "\n".join(self.messages))
+        self.assertIn("outcome verified", fallback_lines[0])
+        self.assertIn("bytes-read", fallback_lines[0])
 
     def test_offline_verifies_an_existing_archive_without_network(self) -> None:
         self.archive.write_bytes(self.good)

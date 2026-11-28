@@ -532,6 +532,26 @@ impl Cache {
     /// the one it started with. A hard kill between two renames can still leave a mixed
     /// workspace; a durable restore-intent marker then forces the next run to refuse HIT
     /// (see [`Self::has_interrupted_restore`]). This is not a multi-file atomic journal.
+    /// Exclusive, host-wide lock around restoration. `flock` is released by the kernel when the
+    /// process dies, so a hard-killed restore cannot leave a lock that blocks every later run
+    /// (unlike a lock file created with `O_EXCL`).
+    fn lock_restores(&self) -> Result<File, CacheError> {
+        let path = self.root.join("restore.lock");
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&path)
+            .map_err(|source| io_error(&path, source))?;
+        // SAFETY: `file` owns the descriptor for the lifetime of the returned value; flock only
+        // reads the integer descriptor.
+        if unsafe { libc::flock(std::os::unix::io::AsRawFd::as_raw_fd(&file), libc::LOCK_EX) } != 0
+        {
+            return Err(io_error(&path, io::Error::last_os_error()));
+        }
+        Ok(file)
+    }
+
     pub fn restore_outputs(&self, outputs: &[OutputArtifact]) -> Result<(), CacheError> {
         // A record with no workspace outputs has nothing to stage, rename, back up or roll back.
         // The restore intent exists so a hard kill *between two renames* cannot leave a mixed
@@ -543,6 +563,11 @@ impl Cache {
         if outputs.is_empty() {
             return Ok(());
         }
+        // Serialized: an apply links a backup next to the destination, which makes it
+        // multi-linked for the duration of the restore, and `validate_output_precondition`
+        // refuses a multi-linked destination. Two concurrent restores of one record (or two
+        // records sharing a destination) would otherwise each refuse the other's backup.
+        let _restore_lock = self.lock_restores()?;
         for output in outputs {
             validate_output_precondition(output)?;
         }

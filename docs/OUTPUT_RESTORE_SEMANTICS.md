@@ -190,3 +190,13 @@ remains in the workspace, and the following run reuses again. This is refuse-and
 atomicity: a reader of the workspace between the kill and the next run can still observe the mixed
 state. Pinned by `linux_integration::hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`
 and by `scripts/phase_k4_restore_fault.sh`.
+
+## 10. Concurrent restorations are serialized (Phase AF1)
+
+Restoration takes an exclusive `flock` on `restore.lock` in the cache root for the duration of
+validate-stage-backup-apply-cleanup. The reason is the backup link itself: an in-flight restore
+makes its destination multi-linked, and `validate_output_precondition` refuses a multi-linked
+destination, so two concurrent restores that share a destination could each refuse the other's
+backup. `flock` is released by the kernel when the process dies, so a hard kill cannot leave a
+stale lock. The cost is that restorations on one cache serialize per host; restoring is
+millisecond-scale, and correctness of the precondition check is the priority.
