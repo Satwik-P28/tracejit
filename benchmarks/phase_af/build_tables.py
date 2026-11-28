@@ -159,7 +159,7 @@ def compatibility() -> dict:
             ])
             for name in ("declared", "attempted", "reused", "incorrect"):
                 totals[name] += cell[name]
-    table_rows.append(["**all**", "", totals["declared"], totals["attempted"], "", totals["reused"],
+    table_rows.append(["all tiers", "", totals["declared"], totals["attempted"], "", totals["reused"],
                        f"{100 * totals['reused'] / totals['attempted']:.1f} %", totals["incorrect"]])
     return {
         "id": "compatibility",
@@ -187,7 +187,7 @@ def competitive(size: int = 25) -> dict:
         1 for row in load("census")["workloads"] if row["status"] == "incorrect_hit")
 
     columns = ["Workload", "Native", "TraceJIT", "Firebuild 0.8.2", "Firebuild 0.8.6.2",
-               "Firebuild 0.8.6.2 tuned", "TraceJIT steady", "HITs (TraceJIT)"]
+               "Firebuild 0.8.6.2 tuned", "TraceJIT steady", "HITs"]
     rows = []
     for workload, entry in economics["workloads"].items():
         cold = {arm: next((s for s in data["cold"] if s["size"] == size), None)
@@ -234,9 +234,17 @@ def competitive(size: int = 25) -> dict:
     return {
         "id": "competitive",
         "caption": f"Same-host session cost, {size} invocations, cold cache (the first trace is "
-                   "charged to the arm). Milliseconds; lower is better.",
+                   "charged to the arm). Milliseconds; lower is better. HITs are TraceJIT hits.",
         "columns": columns,
         "rows": rows,
+        "latex": {
+            "font": "scriptsize",
+            "tabcolsep": "3pt",
+            "columns": (
+                r">{\raggedright\arraybackslash}p{0.28\linewidth} "
+                + (r">{\raggedleft\arraybackslash}p{0.086\linewidth} " * 7)
+            ),
+        },
         "provenance": f"benchmarks/results/phaseae/economics.json (cold, size={size}); every row "
                       f"verified against a native oracle in phaseae/matrix.json "
                       f"({len(used)} rows all_correct)",
@@ -441,6 +449,16 @@ def correctness() -> dict:
                    "kept rather than removed.",
         "columns": ["Class", "Case", "Observed decision", "Observation", "Verdict"],
         "rows": rows,
+        "latex": {
+            "font": "scriptsize",
+            "columns": (
+                r">{\raggedright\arraybackslash}p{0.17\linewidth} "
+                r">{\raggedright\arraybackslash}p{0.15\linewidth} "
+                r">{\raggedright\arraybackslash}p{0.12\linewidth} "
+                r">{\raggedright\arraybackslash}p{0.24\linewidth} "
+                r">{\raggedright\arraybackslash}p{0.15\linewidth}"
+            ),
+        },
         "provenance": "benchmarks/results/phaseae/toctou_race.json, "
                       "benchmarks/results/phaseae/tracejit_integrity.json, "
                       "benchmarks/results/phaseac/stale_archive.json, "
@@ -498,6 +516,7 @@ def capability() -> dict:
         "columns": ["Environment", "Landlock ABI", "seccomp", "Discovery class",
                     "Enforced run", "Enforced reuse", "Producer under --enforce"],
         "rows": rows,
+        "latex": {"font": "scriptsize"},
         "provenance": "benchmarks/results/phaseaf/enforcement_lifecycle.json (this phase, "
                       "capable host), benchmarks/results/phaseae/environment-local.json, "
                       "benchmarks/results/phaseae/multi_environment.json",
@@ -513,6 +532,14 @@ def optimisations() -> dict:
         "columns": ["Candidate", "Status", "Evidence"],
         "rows": [[item["candidate"], item["status"], item["evidence"]]
                  for item in data["items"]],
+        "latex": {
+            "font": "scriptsize",
+            "columns": (
+                r">{\raggedright\arraybackslash}p{0.24\linewidth} "
+                r">{\raggedright\arraybackslash}p{0.08\linewidth} "
+                r">{\raggedright\arraybackslash}p{0.58\linewidth}"
+            ),
+        },
         "provenance": "benchmarks/phase_af/optimisations.json, curated from the phase reports "
                       "named in each row",
     }
@@ -543,6 +570,20 @@ def escape(text: str) -> str:
     return "".join(replacements.get(character, character) for character in str(text))
 
 
+def latex_cell(text: str) -> str:
+    """Escapes a cell and adds invisible break points inside long identifiers.
+
+    Wrapped columns are narrower than a syscall name such as
+    ``after\\_validation\\_before\\_apply``, and TeX cannot break a word without a hyphen.
+    ``\\allowbreak{}`` after each path separator or escaped underscore gives it somewhere to
+    break without changing the rendered text.
+    """
+    rendered = escape(text)
+    for marker in ("/", r"\_"):
+        rendered = rendered.replace(marker, marker + r"\allowbreak{}")
+    return rendered
+
+
 def to_markdown(table: dict) -> str:
     lines = [f"**Table: {table['caption']}**", ""]
     lines.append("| " + " | ".join(table["columns"]) + " |")
@@ -554,21 +595,44 @@ def to_markdown(table: dict) -> str:
 
 
 def to_latex(table: dict) -> str:
-    alignment = "l" + "r" * (len(table["columns"]) - 1)
+    """Renders one table so that it cannot run past the page margin.
+
+    A table whose natural width exceeds ``\linewidth`` is scaled down to fit; a table with
+    text-heavy columns instead wraps those columns (``p{...}`` with ragged-right alignment),
+    because scaling a 1000\,pt-wide table would shrink its body text below legibility. The
+    layout is declared per table (``latex`` key) so no number is ever reformatted here.
+    """
+    layout = table.get("latex") or {}
+    font = layout.get("font", "small")
+    spec = layout.get("columns")
+    wrap = layout.get("resize", spec is None)
+    alignment = spec or ("l" + "r" * (len(table["columns"]) - 1))
     lines = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\small",
+        rf"\{font}",
         rf"\caption{{{escape(table['caption'])}}}",
         rf"\label{{tab:{table['id']}}}",
+    ]
+    if layout.get("tabcolsep"):
+        lines.append(rf"\setlength{{\tabcolsep}}{{{layout['tabcolsep']}}}")
+    if wrap:
+        # Scale only when the table is wider than the text block; `\width` is the box being
+        # resized, so a narrow table keeps its natural size.
+        lines.append(r"\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%")
+    lines += [
         rf"\begin{{tabular}}{{{alignment}}}",
         r"\toprule",
         " & ".join(rf"\textbf{{{escape(column)}}}" for column in table["columns"]) + r" \\",
         r"\midrule",
     ]
     for row in table["rows"]:
-        lines.append(" & ".join(escape(cell) for cell in row) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+        lines.append(" & ".join(latex_cell(cell) for cell in row) + r" \\")
+    lines.append(r"\bottomrule")
+    lines.append(r"\end{tabular}")
+    if wrap:
+        lines.append("}")
+    lines += [r"\end{table}", ""]
     return "\n".join(lines)
 
 

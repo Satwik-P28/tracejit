@@ -8,6 +8,6 @@
 | C | native | 9 | 5 | 0 | 0 | 0.0 % | 0 |
 | C | allocator-entropy-v1 | 9 | 5 | 0 | 0 | 0.0 % | 0 |
 | C | compiler-runtime-v1 | 9 | 5 | 0 | 0 | 0.0 % | 0 |
-| **all** |  | 177 | 162 |  | 28 | 17.3 % | 0 |
+| all tiers |  | 177 | 162 |  | 28 | 17.3 % | 0 |
 
 *Source: benchmarks/results/phaseaa1/results.json (177 rows, 59 workloads × 3 contracts); host fingerprint benchmarks/results/phaseaa1/environment.json*

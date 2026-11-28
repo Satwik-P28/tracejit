@@ -105,7 +105,13 @@ user would, and the allocator contract is a separate, labelled policy.
 - Rust stable, `cc`, `make`, `python3` 3.11+, `gzip`, `bzip2`, `xz`, `tar`,
   `zip`/`unzip`, `jq`, `groff`, `readelf`/`objdump`/`nm` (binutils).
 - Network access **once**, to fetch the pinned inputs (`zlib-1.3.1` and the
-  corpus data). Their SHA-256 values are checked; a mismatch aborts.
+  corpus data). `fetch_inputs.py` downloads to a temporary file, checks HTTP status,
+  content type, length, gzip/tar structure and the pinned SHA-256, and only then promotes it
+  atomically. It tries `zlib.net` and then the GitHub release asset for the same tag, with
+  bounded attempts and per-attempt timeouts, and reports the status, size, digest and rejection
+  reason for every source. A cached archive that fails verification is removed together with any
+  tree extracted from it and re-fetched; `--offline` verifies an existing archive without any
+  network call. The pinned digest is the only acceptance gate and is not configurable.
 - ~2 GiB free in the scratch directory, and no root.
 - Optional: `hyperfine` for the independent wall-clock cross-check. Absent is
   reported, not failed.

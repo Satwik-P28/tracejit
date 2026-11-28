@@ -1,6 +1,6 @@
-**Table: Same-host session cost, 25 invocations, cold cache (the first trace is charged to the arm). Milliseconds; lower is better.**
+**Table: Same-host session cost, 25 invocations, cold cache (the first trace is charged to the arm). Milliseconds; lower is better. HITs are TraceJIT hits.**
 
-| Workload | Native | TraceJIT | Firebuild 0.8.2 | Firebuild 0.8.6.2 | Firebuild 0.8.6.2 tuned | TraceJIT steady | HITs (TraceJIT) |
+| Workload | Native | TraceJIT | Firebuild 0.8.2 | Firebuild 0.8.6.2 | Firebuild 0.8.6.2 tuned | TraceJIT steady | HITs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | bzip2 -9 -k (1 MiB incompressible, file output) | 2846.7 | 545.3 | 2976.9 | 3119.4 | 3131.5 | 444.7 | 24 |
 | gzip -9 -n -k (1 MiB, file output) | 882.7 | 425.0 | 1154.6 | 254.7 | 243.4 | 373.8 | 120 |

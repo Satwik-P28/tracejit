@@ -167,3 +167,26 @@ behaviour is observable and now load-bearing for the stale-archive finding, the
 limitations section of `docs/LIMITATIONS.md` and `SAFETY.md` should name it. This
 phase adds the statement to `docs/LIMITATIONS.md`; no behavioural change was made
 to the product.
+
+## 9. Recovery from an interrupted restore (Phase AF1)
+
+A multi-output restore creates hard-link backups next to each destination before the apply loop and
+writes a durable intent naming the destinations. If the process is killed mid-loop, the next run
+must refuse a hit and retrace — but until Phase AF1 the backups survived the kill. Because a backup
+is a second link to the same inode, the destination kept `nlink = 2`, so
+`validate_output_precondition` refused that path on every later run: the retrace recorded it as a
+non-restorable output and no subsequent reuse was possible. The output was stuck forever, and the
+user's directory kept a TraceJIT-owned file.
+
+The intent now records the backup paths (`backups`, absent in older intents, which are still
+accepted). Successful restoration drops the backups before clearing the intent; recovery from an
+intent whose writer is provably gone (dead pid, or a live pid with a mismatched start time) unlinks
+the backups it names before the intent is cleared. If a backup cannot be removed, recovery reports
+it rather than silently leaving the link count wrong.
+
+Net behaviour after a hard kill: the workspace really is mixed, the next run refuses the hit with
+the interrupted-restore reason, the retrace produces the correct bytes, no TraceJIT-owned file
+remains in the workspace, and the following run reuses again. This is refuse-and-retrace, **not**
+atomicity: a reader of the workspace between the kill and the next run can still observe the mixed
+state. Pinned by `linux_integration::hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`
+and by `scripts/phase_k4_restore_fault.sh`.

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tempfile::{NamedTempFile, TempPath};
 use tracejit_effects::{DeterminismClass, EffectRecord, ExecutionIdentity, Hash, Trace};
 use tracejit_guards::{hash_reader, Guard, GuardFailure};
@@ -201,6 +201,15 @@ struct RestoreIntent {
     #[serde(default)]
     starttime: u64,
     destinations: Vec<PathBuf>,
+    /// Hard-link backups this restore created before it began applying outputs.
+    ///
+    /// A completed or rolled-back restore deletes them itself. A killed one cannot, and a
+    /// leftover link leaves the destination with more than one hard link, which makes it
+    /// unrestorable forever after (`validate_output_precondition` refuses such a path). The
+    /// recovery path therefore removes the backups named here, and only for an intent whose
+    /// writer is provably gone. Absent in legacy markers, which are still refused correctly.
+    #[serde(default)]
+    backups: Vec<PathBuf>,
 }
 
 pub struct Cache {
@@ -554,7 +563,7 @@ impl Cache {
         }
         // Intent marks that apply has begun. Soft rollback and successful completion clear it.
         // Hard kill leaves it for the next Cache::open.
-        self.write_restore_intent(outputs)?;
+        self.write_restore_intent(outputs, &backups)?;
         let mut applied: Vec<AppliedOutput> = Vec::new();
         for ((output, staged), backup) in outputs.iter().zip(staged).zip(backups) {
             // Test hooks: TRACEJIT_TEST_RESTORE_FAIL_PATH / TRACEJIT_TEST_RESTORE_PAUSE_PATH.
@@ -579,11 +588,18 @@ impl Cache {
                 }
             }
         }
+        // Delete the hard-link backups before clearing the intent: while the intent exists a
+        // killed restore is recoverable, and the next run can name the links it has to remove.
+        drop(applied);
         self.clear_restore_intent()?;
         Ok(())
     }
 
-    fn write_restore_intent(&self, outputs: &[OutputArtifact]) -> Result<(), CacheError> {
+    fn write_restore_intent(
+        &self,
+        outputs: &[OutputArtifact],
+        backups: &[Option<TempPath>],
+    ) -> Result<(), CacheError> {
         let pid = std::process::id();
         let starttime = process_starttime(pid).ok_or_else(|| CacheError::OutputPrecondition {
             path: self.restore_intent_path(),
@@ -594,6 +610,11 @@ impl Cache {
             pid,
             starttime,
             destinations: outputs.iter().map(|output| output.path.clone()).collect(),
+            backups: backups
+                .iter()
+                .flatten()
+                .map(|backup| backup.to_path_buf())
+                .collect(),
         };
         let path = self.restore_intent_path();
         let bytes = serde_json::to_vec(&intent)?;
@@ -1290,6 +1311,16 @@ fn clear_dead_restore_intents(root: &Path) {
             continue;
         };
         if restore_intent_is_interrupted(&entry.path(), pid) {
+            // The writer is gone, so the links it recorded can never be rolled back or cleaned
+            // up by it. Leaving them behind would keep every destination multi-linked and
+            // therefore unrestorable; the caller is about to retrace, which rewrites them.
+            if let Ok(bytes) = fs::read(entry.path()) {
+                if let Ok(intent) = serde_json::from_slice::<RestoreIntent>(&bytes) {
+                    for backup in &intent.backups {
+                        let _ = fs::remove_file(backup);
+                    }
+                }
+            }
             let _ = fs::remove_file(entry.path());
         }
     }
@@ -1396,6 +1427,38 @@ fn link_count(metadata: &fs::Metadata) -> u64 {
     }
 }
 
+/// The restore pause hook shared by the test and non-test builds of [`fault`].
+///
+/// `TRACEJIT_TEST_RESTORE_PAUSE_PATH` names the one output whose apply must block.
+/// With `TRACEJIT_TEST_RESTORE_PAUSE_MARKER` also set, the hook performs a
+/// deterministic handshake instead of sleeping: it creates `<marker>.paused` and
+/// then waits (bounded) for `<marker>.resume`, so a harness observes the exact
+/// partial workspace without racing a timer. Both variables are harness controls,
+/// are inert when unset, and are excluded from the cache identity by
+/// `tracejit_core`, so exporting them cannot turn a HIT into a miss.
+fn restore_pause_hook(path: &Path) {
+    let Some(value) = std::env::var_os("TRACEJIT_TEST_RESTORE_PAUSE_PATH") else {
+        return;
+    };
+    if Path::new(&value) != path {
+        return;
+    }
+    if let Some(marker) = std::env::var_os("TRACEJIT_TEST_RESTORE_PAUSE_MARKER") {
+        let ready = PathBuf::from(format!("{}.paused", marker.to_string_lossy()));
+        let resume = PathBuf::from(format!("{}.resume", marker.to_string_lossy()));
+        let _ = fs::write(&ready, b"paused before applying this output\n");
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while Instant::now() < deadline {
+            if resume.exists() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        return;
+    }
+    std::thread::sleep(Duration::from_secs(30));
+}
+
 /// Restoration fault-injection hooks for unit tests and Phase K4 harnesses.
 ///
 /// Environment variables (unset in normal use):
@@ -1410,7 +1473,6 @@ fn link_count(metadata: &fs::Metadata) -> u64 {
 mod fault {
     use std::cell::RefCell;
     use std::path::{Path, PathBuf};
-    use std::time::Duration;
 
     thread_local! {
         static FAIL_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
@@ -1435,11 +1497,7 @@ mod fault {
     }
 
     pub fn maybe_pause(path: &Path) {
-        if let Some(value) = std::env::var_os("TRACEJIT_TEST_RESTORE_PAUSE_PATH") {
-            if Path::new(&value) == path {
-                std::thread::sleep(Duration::from_secs(30));
-            }
-        }
+        super::restore_pause_hook(path);
     }
 
     /// Mutates a CAS object immediately after `restore_outputs` opened it.
@@ -1477,7 +1535,6 @@ mod fault {
 #[cfg(not(test))]
 mod fault {
     use std::path::Path;
-    use std::time::Duration;
 
     /// No-op outside tests: the production path must not mutate CAS objects.
     pub fn maybe_mutate_object(_path: &Path) {}
@@ -1490,11 +1547,7 @@ mod fault {
     }
 
     pub fn maybe_pause(path: &Path) {
-        if let Some(value) = std::env::var_os("TRACEJIT_TEST_RESTORE_PAUSE_PATH") {
-            if Path::new(&value) == path {
-                std::thread::sleep(Duration::from_secs(30));
-            }
-        }
+        super::restore_pause_hook(path);
     }
 }
 
@@ -1819,6 +1872,7 @@ mod tests {
                 pid: dead_pid,
                 starttime: 1,
                 destinations: vec![PathBuf::from("/tmp/synthetic")],
+                backups: Vec::new(),
             })
             .unwrap(),
         )
@@ -1848,6 +1902,7 @@ mod tests {
                 pid: live_pid,
                 starttime: real_start.saturating_add(1_000_000),
                 destinations: vec![PathBuf::from("/tmp/synthetic")],
+                backups: Vec::new(),
             })
             .unwrap(),
         )
@@ -1888,18 +1943,21 @@ mod tests {
         let cache_root = directory.path().join("cache");
         let cache = Cache::open(&cache_root).unwrap();
         cache
-            .write_restore_intent(&[OutputArtifact {
-                path: PathBuf::from("out.txt"),
-                kind: OutputKind::File,
-                content: None,
-                unix_mode: None,
-                unix_uid: None,
-                unix_gid: None,
-                unix_accessed_ns: None,
-                unix_modified_ns: None,
-                artifact_version: OUTPUT_ARTIFACT_VERSION,
-                allows_create: true,
-            }])
+            .write_restore_intent(
+                &[OutputArtifact {
+                    path: PathBuf::from("out.txt"),
+                    kind: OutputKind::File,
+                    content: None,
+                    unix_mode: None,
+                    unix_uid: None,
+                    unix_gid: None,
+                    unix_accessed_ns: None,
+                    unix_modified_ns: None,
+                    artifact_version: OUTPUT_ARTIFACT_VERSION,
+                    allows_create: true,
+                }],
+                &[],
+            )
             .unwrap();
         // Same-process intent is live; a fresh open must not treat it as a dead writer.
         let reopened = Cache::open(&cache_root).unwrap();

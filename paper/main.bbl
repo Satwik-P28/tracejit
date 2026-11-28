@@ -1,0 +1,68 @@
+\begin{thebibliography}{10}
+
+\bibitem{nixos}
+Eelco Dolstra, Andres L{\"o}h, and Nicolas Pierron.
+\newblock {NixOS}: a purely functional {Linux} distribution.
+\newblock In {\em ACM SIGPLAN International Conference on Functional
+  Programming (ICFP)}, 2008.
+
+\bibitem{vesta}
+Allan Heydon, Roy Levin, Timothy Mann, and Yuan Yu.
+\newblock The {Vesta} approach to software configuration management.
+\newblock Research Report 168, Compaq Systems Research Center, March 2001.
+
+\bibitem{lamport}
+Leslie Lamport.
+\newblock {\em Specifying Systems: The {TLA+} Language and Tools for Hardware
+  and Software Engineers}.
+\newblock Addison-Wesley, 2002.
+
+\bibitem{landlock}
+{Linux kernel community}.
+\newblock Landlock: unprivileged access control.
+\newblock Kernel documentation,
+  \texttt{Documentation/userspace-api/landlock.rst}.
+
+\bibitem{seccomp}
+{Linux kernel community}.
+\newblock seccomp(2) --- secure computing mode.
+\newblock Linux man-pages.
+
+\bibitem{sccache}
+{Mozilla} and contributors.
+\newblock {sccache}: shared compilation cache, 2024.
+\newblock \url{https://github.com/mozilla/sccache}.
+
+\bibitem{bazel}
+Benjamin Muschko.
+\newblock {\em Bazel: Up and Running}.
+\newblock O'Reilly Media, 2020.
+
+\bibitem{rr}
+Robert O'Callahan, Chris Jones, Nathan Froyd, Kyle Huey, Albert Noll, and
+  Nimrod Partush.
+\newblock Engineering record and replay for deployability.
+\newblock In {\em USENIX Annual Technical Conference (ATC)}, 2017.
+
+\bibitem{blake3}
+Jack O'Connor, Jean-Philippe Aumasson, and Samuel Neves.
+\newblock {BLAKE3}: one function, fast everywhere, 2020.
+\newblock IACR Cryptology ePrint Archive, Report 2020/054.
+
+\bibitem{firebuild}
+Balint Reczey and contributors.
+\newblock {Firebuild}: automatic build accelerator, 2024.
+\newblock Source and documentation, versions 0.8.2 and 0.8.6.2 measured here.
+  \url{https://github.com/firebuild/firebuild}.
+
+\bibitem{reproduciblebuilds}
+{Reproducible Builds project}.
+\newblock Reproducible builds: a set of software development practices.
+\newblock \url{https://reproducible-builds.org}.
+
+\bibitem{ccache}
+Andrew Tridgell, Joel Rosdahl, and contributors.
+\newblock {ccache}: a fast {C/C++} compiler cache, 2024.
+\newblock Version 4.10.2 measured here. \url{https://ccache.dev}.
+
+\end{thebibliography}

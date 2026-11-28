@@ -22,8 +22,12 @@ $80.8\%$ less cumulative time) while both \firebuild{} versions decline to reuse
 \firebuild{} is faster on file-output \texttt{gzip}, on a tuned \texttt{sed}, and on hash-only work
 below 10\,MiB, and \texttt{ccache} is far faster than either on compilation.
 
-These are negative results as much as positive ones, and we report them as such. Reuse requires an
-audited libc build, so most ordinary programs are ineligible on an unaudited one. Verified replay
+These are negative results as much as positive ones, and we report them as such. Native reuse needs
+no audited libc at all, and it is rare: a program that consults its allocator's entropy at startup
+is refused rather than guessed at, so almost every ordinary program is ineligible without a
+contract. The `allocator-entropy-v1' contract that admits some of them is bound to one audited
+\texttt{glibc} build, and it is a separate tier from native execution, not a relaxation of it.
+Verified replay
 of a 100\,MiB artifact costs tens to hundreds of milliseconds, dominated by hashing and output
 materialisation, so cheap commands lose. Enforced execution --- seccomp plus Landlock, a state we
 call \proven{} --- completes a full create/reuse/invalidate lifecycle for read-only commands on a

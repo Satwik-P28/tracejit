@@ -100,3 +100,17 @@ section on verified-replay lower bounds and a section on the residual race.
 * any performance number whose arm, session mode (`cold`/`steady`), version and host are not
   named next to it.
 * any Firebuild number without its version and configuration (`default`/`tuned`/`strict`).
+
+## 8. Phase AF1 verification note
+
+Every claim above was re-checked against the generated tables after the AF1 table and prose fixes;
+`build_tables.py --check` and `test_tables.py` pass (8/8 tables, 10 tests). The corrections that
+touched claims rather than typography: the missing break-even table is now included (so no claim
+referenced a table that did not exist), the abstract no longer implies that native reuse requires
+an audited libc, and the bibliography's Firebuild and Vesta entries were corrected against their
+primary sources (`docs/FINAL_SKEPTICAL_REVIEW.md` §3). The public claim set — 5.22x, 80.8 %,
+Firebuild's advantage on `gzip`/tuned `sed`, ccache's advantage on compilation, 2/49 native
+eligibility, the controlled-contract requirements, the validation-to-restore race, the
+timestamp-sensitive downstream limitation, the producer-enforcement limitation and the absence of
+independent reproduction — is unchanged and appears in `README.md`, `SAFETY.md` and the paper.
+

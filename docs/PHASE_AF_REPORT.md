@@ -61,17 +61,21 @@ outcome and widened the policy, so it was not worth keeping.
 See `docs/RELEASE_QUALIFICATION_V03.md` for commands, commits and outputs. Summary: formatting,
 clippy, workspace tests, Linux integration, sandbox policy tests, enforcement lifecycle, table
 generation and its tests, version consistency, packaging, clean install, installer failure paths,
-model state-machine check, and the soft-fail restore scenario all pass. Two items are explicitly
-not claimed: differential fuzzing was not run here, and the hard-kill restore scenario skipped in
-this configuration (its `RESULT` line says `SKIP`, and the property it targets is covered by
-`interrupted_restore_intent_refuses_hit`).
+model state-machine check, and the soft-fail restore scenario all pass.
 
-The restore-fault harness was repaired during this phase. It previously scoped its fault hook to a
-single invocation, but the inherited environment is part of the cache key, so the hooked run could
-never hit and both scenarios passed without touching the restore path. It also kept its cache
-inside the directory under test, so cache writes perturbed the observed listing. Both are fixed,
-and the soft-fail scenario now proves it reached the restore path (it asserts the injected-failure
-reason, which only exists inside `restore_outputs`).
+*Superseded by Phase AF1 (`docs/PHASE_AF1_REPORT.md`):* differential fuzzing did not run in this
+phase and now runs for three documented seeds; the hard-kill arm skipped here and is now a real
+kill-and-restart experiment; the packaging run here used a dirty tree and is now rebuilt from a
+clean commit. This section is kept as the historical record of AF.
+
+The restore-fault harness was repaired during this phase. It previously kept its cache inside the
+directory under test, so cache writes perturbed the observed listing, and it passed the fault hook
+to both runs. Phase AF1 found the remaining defect: the inherited *environment* is recorded but
+`TRACEJIT_TEST_*` keys are excluded from the cache key (commit `8899314`), so the hook never
+changed identity; what actually prevented the hit was the cache placement plus a differing stdin
+target between a foreground and a backgrounded run. Both are fixed, and every scenario now asserts
+it reached the restore path (the soft-fail arm asserts the injected-failure reason, which only
+exists inside `restore_outputs`).
 
 ## 5. What remains unresolved, by design
 

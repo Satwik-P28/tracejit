@@ -21,18 +21,23 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`
 Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. Synchronous guards.
 
-## Current state (end of Phase AF)
+## Current state (end of Phase AF1)
 
 - `origin/main` tip: `68ba406`, the merge of PR #44 (`research/phase-ab`).
-- Phase AF work is on `research/phase-af`, branched from `b81242d`.
-- PR #45 is open. Its head was verified as `b81242d` with four successful workflows (push CI
-  `45573894337`, PR CI `45573903654`, benchmark v2 `45573903647`, environment `45573903708`).
+- Phase AF/AF1 work is on `research/phase-af`. PR #45 is open; its final head and the workflow
+  conclusions for that head are recorded in `docs/PHASE_AF1_REPORT.md` and the handoff.
 - Version under qualification: **`0.3.0-alpha.1`**, a research prerelease. The published beta
   `v0.2.0-beta.1` (`7a594b9`) is untouched and is not replaced.
-- Enforcement was qualified on a Landlock ABI 8 host in Phase AF, including enforced reuse; the
-  earlier "no Landlock anywhere" statements were true only of the hosts they named.
-- The authoritative contract is `docs/FINAL_CORRECTNESS_CONTRACT.md`; the phase summary is
-  `docs/PHASE_AF_REPORT.md`; release evidence is `docs/RELEASE_QUALIFICATION_V03.md`.
+- Enforcement is qualified on a Landlock ABI 8 host, including enforced reuse, with the full
+  lifecycle asserted (11/11) and exercised by hosted CI.
+- A real `SIGKILL` during a two-output restore now has a passing experiment: the next run refuses
+  the hit, retraces to correct bytes, cleans up its backups, and later reuse succeeds. Multi-output
+  restoration is still not crash-atomic.
+- The pinned benchmark input is acquired with a verified fallback chain, bounded timeouts and
+  retries, and digest-checked before atomic promotion; a corrupt cached archive is removed and
+  repaired.
+- The authoritative current status is `docs/PHASE_AF1_REPORT.md`; the contract is
+  `docs/FINAL_CORRECTNESS_CONTRACT.md`; release evidence is `docs/RELEASE_QUALIFICATION_V03.md`.
 
 ## Phase AF (from `b81242d`)
 

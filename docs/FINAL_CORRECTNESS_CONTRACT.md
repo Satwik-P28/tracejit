@@ -143,7 +143,12 @@ Outputs are staged and verified before any destination is mutated. A single outp
 into place. Multiple outputs are staged, a durable restore intent is written, and a soft failure
 rolls the set back. A hard kill (`SIGKILL`, power loss) between renames can leave a partially
 restored set; the durable intent makes the next attempt refuse a hit and retrace instead of
-exposing a mixed result. Crash-atomicity across multiple outputs is **not** claimed.
+exposing a mixed result. The intent also names the hard-link backups, so recovery from a killed
+writer unlinks them and leaves no TraceJIT-owned file (and no `nlink = 2` destination that would
+otherwise be refused forever). Crash-atomicity across multiple outputs is **not** claimed, and a
+reader between the kill and the next run can observe the mixed state;
+`linux_integration::hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit` and
+`scripts/phase_k4_restore_fault.sh` pin this refuse-and-retrace path.
 
 Metadata restoration is recorded, not fresh: a restored regular file carries the recorded
 ownership, mode, atime and mtime. That is observable and is a known correctness boundary (§11).

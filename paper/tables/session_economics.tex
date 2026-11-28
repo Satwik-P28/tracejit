@@ -3,6 +3,7 @@
 \small
 \caption{Measured 25-invocation session economics, cold cache. The percentage is the change in cumulative execution time against native; negative values are losses.}
 \label{tab:session_economics}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
 \textbf{Workload} & \textbf{Native total (ms)} & \textbf{TraceJIT total (ms)} & \textbf{Ratio} & \textbf{Cumulative change} & \textbf{HITs} \\
@@ -15,4 +16,5 @@ sed (200k lines) & 1824.1 & 885.8 & 2.06× & +51.4 \% & 120 \\
 sha256sum (1 MiB) & 94.5 & 377.2 & 0.25× & -299.3 \% & 120 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}

@@ -8,6 +8,21 @@ external process may mutate an input during the reuse window
 (`docs/FINAL_CORRECTNESS_CONTRACT.md` §11). It is a research artefact, not a
 stable tool.
 
+- **Benchmark input acquisition repaired (Phase AF1).** The workflow failed with a digest
+  mismatch because the fetched bytes were not the pinned archive; the old code promoted whatever
+  it downloaded, had no fallback, and never removed a bad file, so the failure repeated. The
+  downloader now validates HTTP status, content type, length and archive structure, verifies the
+  pinned SHA-256, promotes atomically, falls back to a verified second source, repairs a corrupt
+  cache and supports offline verification. The pinned digest is unchanged.
+- **Hard-kill restore recovery actually exercised (Phase AF1).** A real `SIGKILL` between two
+  output renames now has a passing integration experiment and a repaired standalone harness. It
+  found a product defect: backups created by the interrupted restore were never removed, leaving
+  destinations multi-linked and permanently unrestorable. The intent now records them and recovery
+  removes them for a provably dead writer. Multi-output restoration remains non-atomic
+  (refuse-and-retrace).
+- **Harness defect corrected.** The restore-fault harness's discovery and reuse runs had different
+  stdin targets, which is part of the execution identity, so the "hit" was a miss. Both harnesses
+  pin stdin to `/dev/null` and close descriptors deterministically.
 - **Enforcement is qualified on a capable host.** The complete lifecycle
   (discovery, candidate, policy installation, `PROVEN`, enforced reuse, mutation,
   re-execution) is measured and asserted end to end for read-only commands on a

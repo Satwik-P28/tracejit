@@ -3,6 +3,7 @@
 \small
 \caption{Break-even, four ways. Columns 2 and 3 are invocation counts: the first at which cumulative cost equals native, and the first at which savings are strictly positive. Columns 4 and 5 are the measured cumulative change at sampled session lengths, which is not the same quantity.}
 \label{tab:break_even}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
 \textbf{Workload} & \textbf{Equal cost at n} & \textbf{Positive at n} & \textbf{Measured n=10} & \textbf{Measured n=25} \\
@@ -15,4 +16,5 @@ sed (200k lines) & 20 & 30 & -- & -- \\
 sha256sum (1 MiB) & never & never & -- & -- \\
 \bottomrule
 \end{tabular}
+}
 \end{table}

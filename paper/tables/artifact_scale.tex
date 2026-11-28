@@ -3,6 +3,7 @@
 \small
 \caption{Cost across authentic artifact sizes. Cold is the first traced execution, warm is a verified HIT of the same command.}
 \label{tab:artifact_scale}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lrrrrrr}
 \toprule
 \textbf{Artifact} & \textbf{Workload} & \textbf{Native (ms)} & \textbf{Cold trace (ms)} & \textbf{Warm HIT (ms)} & \textbf{Native/HIT} & \textbf{Break-even n} \\
@@ -19,4 +20,5 @@
 10MiB & gzip-file & 478.4 & 602.6 & 16.2 & 29.4× & 2 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}

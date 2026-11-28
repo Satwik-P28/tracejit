@@ -8,6 +8,7 @@ use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 fn tracejit() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
@@ -567,6 +568,195 @@ fn interrupted_restore_intent_refuses_hit() {
         !intent.exists(),
         "dead intent must be consumed so a later clean run is not blocked forever"
     );
+}
+
+/// A real SIGKILL in the middle of a two-output restore leaves a recoverable workspace.
+///
+/// `interrupted_restore_intent_refuses_hit` plants a synthetic intent file; it proves the refusal
+/// path, not that a process killed between two renames leaves the state that path expects. This
+/// experiment drives the real sequence in one process per phase:
+///
+/// 1. record a genuine two-output command (`benchmarks/realworld/repro/two_outputs.c`),
+/// 2. give both destinations a different pre-state of the same guarded class (a writable regular
+///    file), so a HIT must apply both outputs,
+/// 3. start the reusing run in a separate process with a deterministic pause handshake — the
+///    restore blocks after the first output is applied and before the second,
+/// 4. observe the durable intent and a genuinely partial workspace,
+/// 5. SIGKILL that process, verifying the intent survives it,
+/// 6. restart: reuse must be refused because the restore was interrupted,
+/// 7. the retrace must restore the correct workspace, and a later run must reuse again.
+///
+/// The cache lives outside the observed directory. `TRACEJIT_TEST_*` is excluded from the cache
+/// identity (`tracejit_core`'s `lookup_key`), so the hook cannot turn the HIT into a miss; the hook
+/// is still exported for every invocation so the experiment does not depend on that exclusion.
+///
+/// This does not make multi-output restoration crash-atomic: the workspace really is mixed until
+/// the next run refuses and re-executes.
+#[test]
+fn hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit() {
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    workspace(workspace_dir.path());
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../benchmarks/realworld/repro/two_outputs.c");
+    let compiled_binary = workspace_dir.path().join("two_outputs");
+    let compiled = Command::new("cc")
+        .args(["-O2", "-Wall", "-Wextra", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&compiled_binary)
+        .status()
+        .expect("C compiler must be available");
+    assert!(compiled.success(), "two-output fixture compilation failed");
+    fs::write(workspace_dir.path().join("input.txt"), b"input one\n").unwrap();
+    fs::create_dir_all(workspace_dir.path().join("sub")).unwrap();
+
+    let first_output = workspace_dir.path().join("a.txt");
+    let second_output = workspace_dir.path().join("sub").join("b.txt");
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("restore-handshake");
+    let binary = compiled_binary.to_str().unwrap().to_string();
+    let root = workspace_dir.path().to_str().unwrap().to_string();
+    let pause_path = second_output.to_str().unwrap().to_string();
+    let marker_path = marker.to_str().unwrap().to_string();
+    let hook = [
+        ("TRACEJIT_TEST_RESTORE_PAUSE_PATH", pause_path.as_str()),
+        ("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", marker_path.as_str()),
+    ];
+    let args = ["run", "--json", "--", binary.as_str(), root.as_str()];
+
+    // Every invocation pins stdin to /dev/null. The target of stdin is part of the execution
+    // identity, and a backgrounded process would otherwise get a different one from the
+    // foreground recording run (the shell hands background jobs /dev/null), which must be a
+    // legitimate miss rather than something the experiment papers over.
+    let run = |cache: &Path| {
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::null());
+        for (key, value) in hook {
+            command.env(key, value);
+        }
+        command.output().unwrap()
+    };
+
+    // 1. Record both outputs. The pause is only on the restore path, so it is inert here.
+    let cold = run(&cache);
+    assert!(cold.status.success(), "{}", stderr_of(&cold));
+    assert_eq!(fs::read(&first_output).unwrap(), b"input one\n");
+    assert_eq!(fs::read(&second_output).unwrap(), b"input one\n");
+
+    // 2. The guard on an output is its pre-state *class*, so different bytes of the same class
+    //    keep the record eligible while making the restore apply both outputs.
+    fs::write(&first_output, b"stale-first\n").unwrap();
+    fs::write(&second_output, b"stale-second\n").unwrap();
+
+    // 4. Start the reusing run in its own process and wait for the handshake, not a timer.
+    let log = state_dir.path().join("restoring-process.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0");
+    for (key, value) in hook {
+        command.env(key, value);
+    }
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let intent = cache.join(format!("restore-intent.v1.{}.json", child.id()));
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the restore pause; \
+                 the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the restore pause hook never fired; the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    // 5. A durable intent exists, and the workspace is genuinely half-restored.
+    assert!(
+        intent.is_file(),
+        "no restore intent at {}",
+        intent.display()
+    );
+    let parsed: Value = serde_json::from_slice(&fs::read(&intent).unwrap()).unwrap();
+    assert_eq!(parsed["pid"], child.id(), "{parsed}");
+    assert_eq!(
+        fs::read(&first_output).unwrap(),
+        b"input one\n",
+        "the first output must already be applied at the pause"
+    );
+    assert_eq!(
+        fs::read(&second_output).unwrap(),
+        b"stale-second\n",
+        "the second output must not be applied yet at the pause"
+    );
+
+    // 6. Kill the process between the two renames.
+    assert!(child.kill().is_ok(), "SIGKILL failed");
+    let status = child.wait().unwrap();
+    assert!(
+        !status.success(),
+        "the killed restore reported success: {status:?}"
+    );
+    assert!(
+        intent.is_file(),
+        "the restore intent must survive the kill; without it nothing could refuse the next HIT"
+    );
+
+    // 7. Restart: the interrupted restore must refuse reuse and retrace to correct outputs.
+    let recovered = run(&cache);
+    assert!(recovered.status.success(), "{}", stderr_of(&recovered));
+    let report: Value = serde_json::from_slice(&recovered.stdout).unwrap_or_else(|_| {
+        panic!(
+            "invalid JSON: stdout={} stderr={}",
+            String::from_utf8_lossy(&recovered.stdout),
+            stderr_of(&recovered)
+        )
+    });
+    assert_ne!(
+        report["kind"], "Reused",
+        "an interrupted restore must not be reused: {report}"
+    );
+    let reason = report["decision_reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("interrupted"),
+        "expected the interrupted-restore refusal, got {report}"
+    );
+    assert_eq!(fs::read(&first_output).unwrap(), b"input one\n");
+    assert_eq!(fs::read(&second_output).unwrap(), b"input one\n");
+    assert!(!intent.exists(), "the dead intent must be consumed");
+
+    // 8. With the workspace clean again, the record is usable.
+    fs::remove_file(&paused).unwrap();
+    fs::write(format!("{}.resume", marker.display()), b"resume\n").unwrap();
+    let reused = run(&cache);
+    assert!(reused.status.success(), "{}", stderr_of(&reused));
+    let report: Value = serde_json::from_slice(&reused.stdout).unwrap();
+    assert_eq!(
+        report["kind"], "Reused",
+        "a clean run after recovery must reuse: {report}"
+    );
+    assert_eq!(fs::read(&first_output).unwrap(), b"input one\n");
+    assert_eq!(fs::read(&second_output).unwrap(), b"input one\n");
+    eprintln!("RESULT hard-kill-mid-restore-recovery PASS");
 }
 
 /// The pre-restore guard pass must refuse a HIT when an input changed before it ran.

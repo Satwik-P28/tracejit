@@ -13,8 +13,14 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{microtype}
+\usepackage{array}
+\usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
+
+% Long repository paths in \texttt{} otherwise overflow the margin; the text is still
+% justified, but TeX may stretch spaces instead of producing an overfull box.
+\setlength{\emergencystretch}{3em}
 
 \newcommand{\tracejit}{\textsc{TraceJit}}
 \newcommand{\firebuild}{\textsc{Firebuild}}

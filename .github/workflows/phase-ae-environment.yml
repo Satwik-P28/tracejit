@@ -27,6 +27,25 @@ jobs:
           grep -q '"proven": true' /tmp/environment.json \
             && echo "PROVEN-capable runner" \
             || echo "runner is not PROVEN-capable (recorded in annotations)"
+      # The environment probe above stops after two invocations. This is the full lifecycle the
+      # product claims (GUARDED -> policy-enforced -> PROVEN -> verified reuse -> mutation ->
+      # deopt -> policy-enforced re-execution), asserted rather than inferred, for both the
+      # read-only arm and the producer arm that must stay refused. --assert-capability fails the
+      # job when the documented outcome for this host's capability does not hold.
+      - name: Enforcement lifecycle
+        run: |
+          python3 benchmarks/phase_af/enforcement_lifecycle.py \
+            --tracejit target/release/tracejit \
+            --scratch "$RUNNER_TEMP/lifecycle" \
+            --assert-capability \
+            --output "$RUNNER_TEMP/enforcement_lifecycle.json"
+      - name: Enforcement lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enforcement-lifecycle-${{ github.sha }}
+          path: ${{ runner.temp }}/enforcement_lifecycle.json
+          retention-days: 30
       - name: Accounting regressions
         run: python3 benchmarks/phase_ae/test_accounting.py
       - name: Benchmark harness self-tests
