@@ -158,7 +158,11 @@ The formal models were updated for the protocol change: `restore_crash.tla` now 
 invariant, and the Python checker gained the `restore_write_ahead` machine with a planted illegal
 transition so the invariant is shown to reject something.
 
-## 4. Release artifact
+## 4. Release artifact (superseded by the release gate)
+
+The artifact below was built from `7ceb0dd`, which predates the release-gate fix in §6, so **it must
+not be published**. The release artifact is the one in `docs/RELEASE_QUALIFICATION_V03.md` §9,
+built from the merged release revision `da18e75`.
 
 Built from a clean checkout of the Phase AF2 source revision
 `7ceb0dd8138a5695d783aac4cc04d132fdb4ccbb` — a `git bundle` of that commit, a fresh `git clone` of

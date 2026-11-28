@@ -193,20 +193,22 @@ artifact built from the merged release revision.
 
 | item | value |
 | --- | --- |
-| source commit | `PENDING-BUILD` |
-| checkout | `git bundle create` of that commit, fresh `git clone` of the bundle, `git rev-parse HEAD` equal to it, `git status --porcelain` empty |
-| working tree at packaging time | **clean** (`working_tree_dirty: false`) |
-| host | Ubuntu 24.04.5 LTS, kernel 7.0.0-38-generic, glibc 2.39-0ubuntu8.12, x86_64, 4 vCPU |
-| binary | `PENDING-BINARY` |
-| archive | `PENDING-ARCHIVE` |
-| manifest | `PENDING-MANIFEST` |
-| SBOM | `PENDING-SBOM` |
-| `sha256sum -c SHA256SUMS` | `PENDING-SUMS` |
-| archive members | `PENDING-MEMBERS` |
-| clean install (`scripts/clean-install-verify.sh`) | `PENDING-INSTALL` |
-| installer failure paths (`scripts/test-install-release.sh`) | `PENDING-FAILURE-PATHS` |
+| source commit | `da18e7554633abaf36db600119a9efa2f8495392` (`main`, the merged PR #45 head) |
+| checkout | `git bundle create /tmp/rel.bundle HEAD`, fresh `git clone` of the bundle, local `main` at that commit, `git rev-parse HEAD` equal to it, `git status --porcelain` empty |
+| working tree at packaging time | **clean** (`working_tree_dirty: false`, `release.branch` = `main`) |
+| host | Ubuntu 24.04.5 LTS, kernel 7.0.0-38-generic, glibc 2.39-0ubuntu8.12, x86_64 |
+| toolchain | rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (3acc79c0c 2026-11-05) |
+| binary | 7,878,816 bytes — `6c441740a32f5885e60deda53c8d97318e425a65a27abb4ef6b76f7804cf56c1` |
+| archive | 3,057,753 bytes — `a162adc7d9554be4673b1fee4c6b016bf10c14208b0713faa11fa97c30e8eb9b` |
+| manifest | `f40723c1df0fac72297083814f0b5470a2283a177c0c69bb78f72d976c8f1610` |
+| SBOM | `93241cfed75d88168d78b9b30d49dffe965054c0dac6f335ff220d1f4e7c0eaf`, CycloneDX 1.5, 110 components |
+| lockfile | `eb4592c1a1181e444aadfddbc44b03a91a01c4e8ee6f7882597f762e3ab2002b`, 110 locked packages |
+| `sha256sum -c SHA256SUMS` | OK for the archive, `RELEASE_MANIFEST.json` and `sbom.cdx.json` |
+| archive members | 17 entries: 13 files (`tracejit`, `VERSION`, `README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `SAFETY.md`, `SECURITY.md`, `ARCHITECTURE.md`, both licences, `RELEASE_MANIFEST.json`, `sbom.cdx.json`, `docs/{INSTALL,LIMITATIONS,BENCHMARK_REPRODUCTION}.md`) plus the directory entries; no build output, no secrets, no source maps |
+| clean install (`scripts/clean-install-verify.sh`) | **14/14 `RESULT` lines PASS plus `RESULT clean-install PASS`** — install, checksum, version, help, doctor, proven-capability (Landlock ABI 8), cache-init, cold execution, warm hit, mutation deopt, nondeterministic refusal, concurrency, uninstall/reinstall |
+| installer failure paths (`scripts/test-install-release.sh`) | PASS — checksum mismatch, truncated archive and an unpublished version are all refused; `installer test passed` |
 | gate suite | `docs/PHASE_AF2_REPORT.md` §3 plus §6: fmt, clippy, workspace tests, Linux integration (89 + the collision kill), six restore boundaries, concurrency under load, fuzz seeds 7/29/20261110, both TLA models, Python model check, `cargo audit`, table integrity, enforcement lifecycle |
-| hosted CI | `PENDING-CI` |
+| hosted CI | see the follow-up record; the runs for this exact commit are listed below |
 
 The version is `0.3.0-beta.1` in `VERSION`, the Cargo workspace, the lockfile, the binary, the
 archive member and the manifest; `scripts/check-version-consistency.sh` PASS on the clean checkout.
