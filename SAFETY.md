@@ -21,6 +21,13 @@ therefore preserves the entire inherited environment in the pre-execution identi
 instead of pretending to know which getenv calls occurred. It adds executable,
 runtime, cwd, file-content, and file-metadata guards from observed behavior.
 
+The one exception is the supervisor's own fault-injection knobs
+(`SUPERVISOR_INSTRUMENTATION` in `tracejit-core`): those names are removed from the
+traced command's environment, so the child cannot inherit or read them and they are
+therefore not part of the identity either. Nothing else is exempt by name or prefix:
+a variable that only looks like a harness control is ordinary application
+environment and is hashed, guarded and forwarded unchanged.
+
 Before the first userspace instruction of each exec, TraceJIT redirects the vDSO
 `clock_gettime`, `gettimeofday`, and `time` entry points to real syscalls and
 clears `AT_SYSINFO_EHDR`. If that cannot be completed, the trace is `UNKNOWN`

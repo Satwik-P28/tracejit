@@ -72,6 +72,8 @@ The restore-fault harness was repaired during this phase. It previously kept its
 directory under test, so cache writes perturbed the observed listing, and it passed the fault hook
 to both runs. Phase AF1 found the remaining defect: the inherited *environment* is recorded but
 `TRACEJIT_TEST_*` keys are excluded from the cache key (commit `8899314`), so the hook never
+(historical: Phase AF2 replaced that prefix exclusion with a closed list of supervisor-only knobs
+that are removed from the traced child's environment; see `docs/PHASE_AF2_REPORT.md`)
 changed identity; what actually prevented the hit was the cache placement plus a differing stdin
 target between a foreground and a backgrounded run. Both are fixed, and every scenario now asserts
 it reached the restore path (the soft-fail arm asserts the injected-failure reason, which only

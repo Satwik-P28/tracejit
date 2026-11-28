@@ -27,7 +27,7 @@ Gates on packaging tip: `benchmarks/results/final_release/gates-summary.json` (f
 | Subsystem | Paths | Change / rationale |
 | --- | --- | --- |
 | Trace / classify | `crates/tracejit-trace/src/linux.rs` | P0 refuses: O_TMPFILE, fcntl SETFL; RENAME_EXCHANGE UNKNOWN retained |
-| Core hit path | `crates/tracejit-core/src/lib.rs` | Pre-restore guard recheck; interrupted restore-intent refuse HIT; TRACEJIT_TEST_* excluded from identity |
+| Core hit path | `crates/tracejit-core/src/lib.rs` | Pre-restore guard recheck; interrupted restore-intent refuse HIT; supervisor-only hook variables removed from the child environment, so they are not part of identity (Phase AF2) |
 | Cache restore | `crates/tracejit-cache/src/lib.rs` | Per-pid restore-intent; soft rollback clear; dead-pid detection; single-path rename atomic only |
 | Effects / CEGAR | `crates/tracejit-effects/src/cegar.rs` | Input-driven refine; never auto-deploy |
 | Modelcheck | `scripts/modelcheck/check_state_machines.py` | + `restore_intent` IntentRefuseHit |

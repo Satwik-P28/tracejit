@@ -170,31 +170,49 @@ to the product.
 
 ## 9. Recovery from an interrupted restore (Phase AF1)
 
-A multi-output restore creates hard-link backups next to each destination before the apply loop and
-writes a durable intent naming the destinations. If the process is killed mid-loop, the next run
-must refuse a hit and retrace — but until Phase AF1 the backups survived the kill. Because a backup
+A multi-output restore persists a durable intent, then creates hard-link backups next to each
+destination, then runs the apply loop. If the process is killed mid-loop, the next run must refuse a
+hit and retrace — but until Phase AF1 the backups survived the kill. Because a backup
 is a second link to the same inode, the destination kept `nlink = 2`, so
 `validate_output_precondition` refused that path on every later run: the retrace recorded it as a
 non-restorable output and no subsequent reuse was possible. The output was stuck forever, and the
 user's directory kept a TraceJIT-owned file.
 
-The intent now records the backup paths (`backups`, absent in older intents, which are still
-accepted). Successful restoration drops the backups before clearing the intent; recovery from an
-intent whose writer is provably gone (dead pid, or a live pid with a mismatched start time) unlinks
-the backups it names before the intent is cleared. If a backup cannot be removed, recovery reports
-it rather than silently leaving the link count wrong.
+The intent records the backup paths (`backups`, absent in older intents, which are still accepted).
+Successful restoration drops the backups before clearing the intent; recovery from an intent whose
+writer is provably gone (dead pid, or a live pid with a mismatched start time) unlinks the backups
+it names before the intent is cleared, and a failure to remove one is reported rather than silently
+leaving the link count wrong.
+
+**Phase AF2 — write-ahead ordering.** The intent used to be written *after* the backups were
+created. A kill in that window left a second hard link that no durable marker named, so recovery
+could not find it and the destination stayed permanently unrestorable — the same failure Phase AF1
+fixed only for kills that happened after the intent existed. The intent is now persisted *before*
+the first link exists and names every link the restore will create, so a backup is never unnamed. A
+recorded name that was never created is skipped, and a kill part-way through backup cleanup (after
+the outputs are applied, some links already removed) is tolerated the same way.
+
+Recovery treats the intent as data, not as authority. A recorded path is unlinked only when it can
+actually be a backup of a recorded destination: it must sit in that destination's directory, carry
+the generated `.tracejit-restore-backup.<pid>.<seq>.<index>` name, be a regular file (never a
+symlink or a directory), and never be the destination itself. A truncated, hand-edited or hostile
+intent therefore cannot make recovery delete an unrelated file; everything that does not match is
+left untouched. Pinned by `tests::recovery_removes_only_well_formed_recorded_backups`.
 
 Net behaviour after a hard kill: the workspace really is mixed, the next run refuses the hit with
 the interrupted-restore reason, the retrace produces the correct bytes, no TraceJIT-owned file
 remains in the workspace, and the following run reuses again. This is refuse-and-retrace, **not**
 atomicity: a reader of the workspace between the kill and the next run can still observe the mixed
-state. Pinned by `linux_integration::hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`
-and by `scripts/phase_k4_restore_fault.sh`.
+state. Pinned by `linux_integration::hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`,
+by `linux_integration::restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record` (a real
+`SIGKILL` at each named boundary), and by `scripts/phase_k4_restore_fault.sh`.
 
 ## 10. Concurrent restorations are serialized (Phase AF1)
 
 Restoration takes an exclusive `flock` on `restore.lock` in the cache root for the duration of
-validate-stage-backup-apply-cleanup. The reason is the backup link itself: an in-flight restore
+validate-stage-intent-backup-apply-cleanup. Recovery of a dead writer's backups takes the same lock
+(Phase AF2), so cleanup and restoration can never change one destination's link count concurrently.
+The reason is the backup link itself: an in-flight restore
 makes its destination multi-linked, and `validate_output_precondition` refuses a multi-linked
 destination, so two concurrent restores that share a destination could each refuse the other's
 backup. `flock` is released by the kernel when the process dies, so a hard kill cannot leave a

@@ -30,7 +30,8 @@ declared contract is zero.
 The reuse state machine and the crash-recovery path are specified in TLA$^+\ \cite{lamport}$ and
 checked with a bounded model checker over the hit, deopt, corrupt-object and restore-intent
 transitions. The checked properties are the ordering ones: a hit is never emitted before the guard
-pass, and a restore intent is never cleared before its outputs are durable. The model is a
+pass, and a restore intent is persisted before the rollback links it names and is never cleared
+before the outputs it covers are durable. The model is a
 specification of the design, not a verification of the Rust implementation, and we do not claim
 otherwise.
 

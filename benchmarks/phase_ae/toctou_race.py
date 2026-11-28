@@ -81,9 +81,10 @@ def run(tracejit: Path, ws: Path, cache: Path, extra_env: dict | None = None):
     env = runner.cache_env(dict(os.environ), cache)
     env.pop("TRACEJIT_TEST_PRE_LOAD_MUTATE_PATH", None)
     env.pop("TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH", None)
-    # Never set a hook variable to an empty string: TraceJIT records TRACEJIT_TEST_*
-    # environment values as dependencies, so a present-but-empty variable makes the next
-    # run with the variable absent deoptimise for "environment value changed".
+    # Hook variables are supervisor-only: tracejit-core removes the knobs it lists in
+    # SUPERVISOR_INSTRUMENTATION from the traced command's environment, so they reach neither the
+    # child nor the cache identity (Phase AF2). They are still popped here so no stale value from
+    # the caller's environment can arm a hook.
     env.pop("TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX", None)
     env.pop("TRACEJIT_TEST_RESTORE_PAUSE_PATH", None)
     if extra_env:

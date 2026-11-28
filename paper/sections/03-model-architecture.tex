@@ -46,7 +46,9 @@ not a convention.
 \paragraph{Transactional restoration.}
 Outputs are staged and verified before any destination is touched. A single output is renamed into
 place. Multiple outputs carry a durable restore intent so that a soft failure rolls back and a hard
-kill causes the next attempt to refuse a hit rather than expose a partially restored set.
+kill causes the next attempt to refuse a hit rather than expose a partially restored set. The intent
+is made durable before the first rollback link exists and names every link the restore will create,
+so a killed restore cannot leave an unaccounted second link behind.
 
 \paragraph{Deoptimisation.}
 A failing guard, a corrupt object, or a failed output precondition discards the candidate and

@@ -1199,6 +1199,43 @@ fn store_outcome(
     ))
 }
 
+/// Fault-injection knobs owned by the supervisor, never by the command under test.
+///
+/// These variables configure hooks in this process and in `tracejit-cache` (a restore pause, an
+/// injected restore failure, a TOCTOU mutation, a CAS mutation, a named restore boundary). They
+/// are consumed here and **removed from the environment**, so the traced command never receives
+/// them: they are absent from the identity *and* absent from the child. That is the whole reason
+/// excluding them is sound. A variable the child cannot read cannot change the child's output, so
+/// two runs that differ only in these knobs really do have the same observable behaviour, and a
+/// recorded output cannot be stale with respect to them.
+///
+/// Before this list existed, every variable whose name starts with `TRACEJIT_TEST_` was skipped
+/// when hashing the environment but still handed to the child. An ordinary program that read such
+/// a variable was therefore served a stale cached result after the value changed. The list is
+/// closed on purpose: any other variable — including one that happens to start with
+/// `TRACEJIT_TEST_` — is ordinary application-visible environment. It is hashed into the lookup
+/// key, recorded as a discovered environment effect, and passed to the child unchanged.
+const SUPERVISOR_INSTRUMENTATION: &[&str] = &[
+    "TRACEJIT_TEST_RESTORE_FAIL_PATH",
+    "TRACEJIT_TEST_RESTORE_PAUSE_PATH",
+    "TRACEJIT_TEST_RESTORE_PAUSE_MARKER",
+    "TRACEJIT_TEST_RESTORE_PAUSE_AT",
+    "TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH",
+    "TRACEJIT_TEST_PRE_RESTORE_RESTORE_HEX",
+    "TRACEJIT_TEST_PRE_LOAD_MUTATE_PATH",
+    "TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX",
+    "TRACEJIT_TEST_CAS_PATH",
+    "TRACEJIT_TEST_CAS_ACTION",
+];
+
+/// Whether `key` is one of the supervisor's own instrumentation knobs (see
+/// [`SUPERVISOR_INSTRUMENTATION`]). Matched by exact name, never by prefix.
+fn is_supervisor_instrumentation(key: &OsStr) -> bool {
+    SUPERVISOR_INSTRUMENTATION
+        .iter()
+        .any(|name| key == OsStr::new(name))
+}
+
 struct PreparedExecution {
     command: Vec<OsString>,
     executable: PathBuf,
@@ -1220,7 +1257,12 @@ impl PreparedExecution {
         let program = command.first().ok_or(CoreError::EmptyCommand)?;
         let cwd =
             std::env::current_dir().map_err(|_| CoreError::TargetNotFound(program.clone()))?;
-        let environment = std::env::vars_os().collect::<BTreeMap<_, _>>();
+        // Supervisor-only knobs are dropped before anything else happens, so the environment this
+        // execution hashes is exactly the environment the child receives. Nothing downstream needs
+        // to know that instrumentation exists.
+        let environment = std::env::vars_os()
+            .filter(|(key, _)| !is_supervisor_instrumentation(key))
+            .collect::<BTreeMap<_, _>>();
         let executable = resolve_executable(program, &cwd, &environment)
             .ok_or_else(|| CoreError::TargetNotFound(program.clone()))?;
         let executable_hash = hash_file(&executable)?;
@@ -1248,13 +1290,10 @@ impl PreparedExecution {
             hash_os_string(&mut hasher, argument);
         }
         hash_path(&mut hasher, &self.cwd);
+        // `self.environment` is already filtered of the supervisor's own instrumentation knobs, so
+        // every variable hashed here is one the child can actually read. Every one of them is
+        // hashed: ordinary environment identity, with no name-based exceptions.
         for (key, value) in &self.environment {
-            // Supervisor/harness hooks (restore fault injection, TOCTOU recheck injectors, …)
-            // must not change the command identity; otherwise warm HIT paths never run and the
-            // hooks cannot exercise the code they target.
-            if key.to_string_lossy().starts_with("TRACEJIT_TEST_") {
-                continue;
-            }
             hash_os_string(&mut hasher, key);
             hash_os_string(&mut hasher, value);
         }
@@ -1334,10 +1373,9 @@ fn add_discovery_effects(
         effect: Effect::Read(ReadEffect::WorkingDirectory),
     });
     sequence += 1;
+    // `environment` is the same filtered map the child receives, so the discovered effects name
+    // exactly the variables the process could have observed.
     for (key, value) in environment {
-        if key.to_string_lossy().starts_with("TRACEJIT_TEST_") {
-            continue;
-        }
         trace.effects.push(EffectRecord {
             sequence,
             pid: trace.processes.first().map_or(0, |process| process.pid),

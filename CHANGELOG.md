@@ -8,6 +8,23 @@ external process may mutate an input during the reuse window
 (`docs/FINAL_CORRECTNESS_CONTRACT.md` §11). It is a research artefact, not a
 stable tool.
 
+- **Stale reuse from a test-style environment variable fixed (Phase AF2).** Every variable whose
+  name started with `TRACEJIT_TEST_` was skipped when hashing the environment but still handed to
+  the traced command, so a program that read one could be served the previous value's cached
+  output; a record made while the variable was absent was replayed after it appeared (reproduced
+  on the Phase AF1 head). The exclusion is now a closed list of supervisor-only fault-injection
+  knobs, and those are removed from the traced command's environment before the identity is
+  computed. Any other variable — including other `TRACEJIT_TEST_*` names — is ordinary
+  application environment: hashed, recorded and forwarded unchanged.
+- **Restore intent is written ahead of its backups (Phase AF2).** Creating a backup before
+  persisting the intent left a window in which a killed restore orphaned a second hard link that
+  nothing named, making the destination permanently unrestorable. The intent is now durable first
+  and names every backup; a name that was never created is skipped by recovery. Process-kill
+  experiments now cover every boundary of the protocol.
+- **Recovery validates recorded backup paths (Phase AF2).** Recovery unlinks a path only when it is
+  a regular file in a recorded destination's directory carrying the generated backup name, never a
+  symlink, directory or the destination itself, so a malformed intent cannot delete unrelated
+  files. Recovery and restoration hold the same host-wide `restore.lock`.
 - **Benchmark input acquisition repaired (Phase AF1).** The workflow failed with a digest
   mismatch because the fetched bytes were not the pinned archive; the old code promoted whatever
   it downloaded, had no fallback, and never removed a bad file, so the failure repeated. The

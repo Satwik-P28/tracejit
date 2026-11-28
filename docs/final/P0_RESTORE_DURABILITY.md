@@ -20,12 +20,19 @@ Rename of multiple files is **not** a multi-file transaction.
 1. Validate output preconditions.
 2. Stage every CAS object into the destination parent (hash-verify while copying; `sync_data`).
 3. Fsync distinct parent directories.
-4. Backup existing destinations (hardlink temps) for soft rollback.
-5. Write durable per-pid `restore-intent.v1.<pid>.json` under the cache root (intent + dir sync).
+4. Write durable per-pid `restore-intent.v1.<pid>.json` under the cache root (intent + dir sync),
+   naming every backup the next step will create.
+5. Create the backups (hard links) for existing destinations, under the names the intent recorded.
 6. Apply renames/deletes one by one.
-7. On soft failure: rollback applied outputs, clear **this** pid's intent, return `Err` (core retraces; **never** `Reused`).
-8. On full success: clear this pid's intent, return `Ok` (only then may core expose HIT).
-9. On hard kill after step 5: that pid's intent remains → next `Cache::open` treats **dead-pid** intents as interrupted; core **refuses HIT** and executes cleanly. Live peer intents do not block concurrent HIT restores.
+7. On soft failure: rollback applied outputs, release the backups of outputs never applied, clear **this** pid's intent, return `Err` (core retraces; **never** `Reused`).
+8. On full success: remove the backups, then clear this pid's intent, return `Ok` (only then may core expose HIT).
+9. On hard kill: that pid's intent remains → next `Cache::open` treats **dead-pid** intents as interrupted; core **refuses HIT** and executes cleanly. Live peer intents do not block concurrent HIT restores.
+
+**Write-ahead ordering (Phase AF2).** The intent is persisted before the first hard link exists.
+Before that change, a kill between creating a backup and persisting the intent left a second link
+that nothing named, so recovery could not find it and the destination stayed multi-linked and
+unrestorable forever. Creating the links only after the intent is durable removes that window
+entirely; a name recorded but never created is skipped by recovery.
 
 ## Fault injection
 
@@ -33,7 +40,13 @@ Rename of multiple files is **not** a multi-file transaction.
 | --- | --- |
 | `TRACEJIT_TEST_RESTORE_FAIL_PATH` | Soft fail before apply of that path |
 | `TRACEJIT_TEST_RESTORE_PAUSE_PATH` | Sleep before apply (SIGKILL harness) |
+| `TRACEJIT_TEST_RESTORE_PAUSE_AT` | Sleep at a named boundary: `before-intent`, `after-intent`, `after-first-backup`, `after-all-backups`, `cleanup-after-first-backup`, `before-intent-removal` |
 | Unit: leftover intent on open | Detect + consume |
+
+Recovery unlinks a recorded backup only when it is provably a backup of a recorded destination:
+same directory, generated `.tracejit-restore-backup.<pid>.<seq>.<index>` name, regular file (never a
+symlink or directory), and never the destination itself. Recovery and restoration hold the same
+host-wide `restore.lock`, so one cannot change a destination's link count underneath the other.
 
 Harness: `scripts/phase_k4_restore_fault.sh` (still valid; intent adds fail-closed HIT refuse after kill).
 

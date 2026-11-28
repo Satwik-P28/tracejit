@@ -6,12 +6,12 @@
 # must restore correct Obs via re-exec (HIT refused while a dead-pid restore-intent remains).
 # Multi-output restore is not crash-atomic; see docs/final/P0_RESTORE_DURABILITY.md.
 #
-# Both hooks are environment variables. `tracejit-core` excludes every `TRACEJIT_TEST_*`
-# variable from the cache identity (lookup_key and the discovered environment effects), so a
-# hook cannot turn a HIT into a miss. The harness still exports each hook for every run it
-# performs, so it does not depend on that exclusion, and keeps cache state outside the observed
-# directory: a cache written inside `$work` changes the observed listing between runs. Do not
-# scope a hook to a single invocation.
+# Both hooks are environment variables, and they are supervisor-only: `tracejit-core` lists them
+# in `SUPERVISOR_INSTRUMENTATION` and removes them from the traced command's environment, so a hook
+# is invisible to the child and absent from the cache identity, and cannot turn a HIT into a miss
+# (Phase AF2). The harness still exports each hook for every run it performs, so it does not depend
+# on that, and keeps cache state outside the observed directory: a cache written inside `$work`
+# changes the observed listing between runs. Do not scope a hook to a single invocation.
 #
 # The authoritative hard-kill experiment is the cargo integration test
 # `linux_integration::hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`, which is

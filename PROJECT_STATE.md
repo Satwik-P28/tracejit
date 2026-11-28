@@ -21,11 +21,24 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`
 Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. Synchronous guards.
 
-## Current state (end of Phase AF1)
+## Current state (end of Phase AF2)
 
 - `origin/main` tip: `68ba406`, the merge of PR #44 (`research/phase-ab`).
-- Phase AF/AF1 work is on `research/phase-af`. PR #45 is open; its final head and the workflow
-  conclusions for that head are recorded in `docs/PHASE_AF1_REPORT.md` and the handoff.
+- Phase AF/AF1/AF2 work is on `research/phase-af`. PR #45 is open; the AF1 head and its workflow
+  conclusions are in `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch in
+  `docs/PHASE_AF2_REPORT.md`.
+- **Phase AF2 replaced the prefix-wide `TRACEJIT_TEST_*` identity exclusion.** It was unsound: an
+  application-visible variable with that prefix was skipped in the lookup key while still reaching
+  the child, so a record made while it was *absent* was replayed after it appeared (reproduced on
+  the AF1 head with a minimal C `getenv` program). The exclusion is now a closed list of
+  supervisor-only knobs (`SUPERVISOR_INSTRUMENTATION`) that are *removed from the child's
+  environment* before the identity is computed. Every other variable, including other
+  `TRACEJIT_TEST_*` names, is hashed and forwarded like any other application environment.
+- **Phase AF2 made the restore intent write-ahead.** The intent is now persisted before the first
+  hard-link backup exists and names every link the restore will create, so a killed restore cannot
+  leave an unnamed second link. Recovery unlinks a recorded path only when it is provably a backup
+  of a recorded destination (right directory, generated name, regular file, not the destination),
+  and recovery takes the same host-wide `restore.lock` as restoration.
 - Version under qualification: **`0.3.0-alpha.1`**, a research prerelease. The published beta
   `v0.2.0-beta.1` (`7a594b9`) is untouched and is not replaced.
 - Enforcement is qualified on a Landlock ABI 8 host, including enforced reuse, with the full

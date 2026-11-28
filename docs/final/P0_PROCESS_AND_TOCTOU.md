@@ -39,7 +39,7 @@ False HIT = critical. Minimal safe refuse only. Preserve `renameat2(RENAME_EXCHA
 
 After first `validate_all`, CAS stream verify, and inherited-offset probe — and **before** `restore_outputs` — TraceJIT runs `validate_all` again. Failure → skip candidate / retrace (no output mutation from that candidate).
 
-Test hook (unset in production): `TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH=<abs>` overwrites that path immediately before the recheck so CI can prove fail-closed behavior without a flaky external race. `TRACEJIT_TEST_*` keys are excluded from cache lookup identity and environment discovery so harness hooks can actually reach the hit path (same class of fix needed for K4 restore fault env hooks).
+Test hook (unset in production): `TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH=<abs>` overwrites that path immediately before the recheck so CI can prove fail-closed behavior without a flaky external race. The hook variable is supervisor-only: `tracejit-core` lists it in `SUPERVISOR_INSTRUMENTATION`, removes it from the traced command's environment, and therefore from the cache identity too, so the hook can actually reach the hit path (Phase AF2 replaced the older, unsound prefix-wide `TRACEJIT_TEST_*` exclusion).
 
 Fixture: `toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit`.
 

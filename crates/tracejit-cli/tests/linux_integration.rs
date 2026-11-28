@@ -586,9 +586,11 @@ fn interrupted_restore_intent_refuses_hit() {
 /// 6. restart: reuse must be refused because the restore was interrupted,
 /// 7. the retrace must restore the correct workspace, and a later run must reuse again.
 ///
-/// The cache lives outside the observed directory. `TRACEJIT_TEST_*` is excluded from the cache
-/// identity (`tracejit_core`'s `lookup_key`), so the hook cannot turn the HIT into a miss; the hook
-/// is still exported for every invocation so the experiment does not depend on that exclusion.
+/// The cache lives outside the observed directory. These hooks are supervisor-only:
+/// `tracejit_core` lists them in `SUPERVISOR_INSTRUMENTATION` and removes them from the traced
+/// command's environment, so they are both invisible to the child and absent from the cache
+/// identity, and exporting them cannot turn the HIT into a miss. The hook is still exported for
+/// every invocation so the experiment does not depend on that.
 ///
 /// This does not make multi-output restoration crash-atomic: the workspace really is mixed until
 /// the next run refuses and re-executes.
@@ -757,6 +759,534 @@ fn hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit() {
     assert_eq!(fs::read(&first_output).unwrap(), b"input one\n");
     assert_eq!(fs::read(&second_output).unwrap(), b"input one\n");
     eprintln!("RESULT hard-kill-mid-restore-recovery PASS");
+}
+
+fn build_two_outputs(directory: &Path) -> PathBuf {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../benchmarks/realworld/repro/two_outputs.c");
+    let binary = directory.join("two_outputs");
+    let status = Command::new("cc")
+        .args(["-O2", "-Wall", "-Wextra", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&binary)
+        .status()
+        .expect("C compiler must be available");
+    assert!(status.success(), "two-output fixture compilation failed");
+    binary
+}
+
+/// Number of rollback hard links a restore left in `directory`.
+fn restore_backup_count(directory: &Path) -> usize {
+    fs::read_dir(directory)
+        .map(|entries| {
+            entries
+                .filter_map(|entry| entry.ok())
+                .filter(|entry| {
+                    entry
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(".tracejit-restore-backup.")
+                })
+                .count()
+        })
+        .unwrap_or(0)
+}
+
+fn hard_links(path: &Path) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    fs::symlink_metadata(path)
+        .unwrap_or_else(|error| panic!("stat {}: {error}", path.display()))
+        .nlink()
+}
+
+/// A variable that only *looks* like a harness knob is ordinary application environment.
+///
+/// The removed defect skipped every name starting with `TRACEJIT_TEST_` when hashing the
+/// environment while still handing the variable to the traced child. A command that read one was
+/// therefore served the previous value's cached output after the value changed. This regression
+/// uses a minimal C program that reads the variable with `getenv` and prints it: the recorded run,
+/// the changed value and the reuse attempt go through the public CLI, so it fails on the real
+/// behaviour rather than on a unit-level approximation.
+///
+/// It also pins the other half of the rule: a knob the supervisor really owns
+/// (`TRACEJIT_TEST_RESTORE_PAUSE_MARKER`) is *not* visible to the child, which is what makes
+/// excluding it from identity sound. Both halves are needed: hashing alone would break the fault
+/// injection, and hiding alone would silently change a program's environment.
+#[test]
+fn an_application_visible_tracejit_test_variable_is_part_of_cache_identity() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("environment_probe.c");
+    let program = directory.path().join("environment_probe");
+    // Raw `write` rather than stdio: a buffered stream allocates, and this host's glibc seeds the
+    // allocator through `getrandom`, which would classify the probe nondeterministic and make the
+    // record ineligible for reuse. The probe must be able to HIT, or the experiment could not tell
+    // a correct identity from a permanently missing one.
+    fs::write(
+        &source,
+        r#"#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static void emit(const char *text) {
+    size_t length = strlen(text);
+    ssize_t written = write(1, text, length);
+    if (written != (ssize_t)length) {
+        _exit(2);
+    }
+}
+
+int main(void) {
+    const char *sentinel = getenv("TRACEJIT_TEST_ENV_SENTINEL");
+    const char *knob = getenv("TRACEJIT_TEST_RESTORE_PAUSE_MARKER");
+    emit("sentinel=");
+    emit(sentinel == NULL ? "<unset>" : sentinel);
+    emit("\n");
+    emit("knob=");
+    emit(knob == NULL ? "<unset>" : knob);
+    emit("\n");
+    return 0;
+}
+"#,
+    )
+    .unwrap();
+    let status = Command::new("cc")
+        .args(["-O2", "-Wall", "-Wextra", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&program)
+        .status()
+        .expect("C compiler must be available");
+    assert!(status.success(), "environment probe compilation failed");
+
+    let cache = directory.path().join("cache");
+    let args = ["run", "--json", "--", program.to_str().unwrap()];
+    let run = |extra: &[(&str, &str)]| invoke_with_env(&cache, &args, extra);
+    let report_of = |output: &Output| -> Value {
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            panic!(
+                "invalid JSON: stdout={} stderr={}",
+                String::from_utf8_lossy(&output.stdout),
+                stderr_of(output)
+            )
+        })
+    };
+
+    let recorded = run(&[("TRACEJIT_TEST_ENV_SENTINEL", "alpha")]);
+    assert!(recorded.status.success(), "{}", stderr_of(&recorded));
+    let recorded_report = report_of(&recorded);
+    assert_eq!(
+        stdout_bytes_of(&recorded_report),
+        b"sentinel=alpha\nknob=<unset>\n"
+    );
+
+    let same = run(&[("TRACEJIT_TEST_ENV_SENTINEL", "alpha")]);
+    assert!(same.status.success(), "{}", stderr_of(&same));
+    assert_eq!(
+        report_of(&same)["kind"],
+        "Reused",
+        "an unchanged application-visible variable must still reuse"
+    );
+
+    // The value changed. If the variable were skipped in the lookup key, this would replay
+    // `sentinel=alpha`, which is the stale-output defect in one line.
+    let changed = run(&[("TRACEJIT_TEST_ENV_SENTINEL", "beta")]);
+    assert!(changed.status.success(), "{}", stderr_of(&changed));
+    let changed_report = report_of(&changed);
+    assert_ne!(
+        changed_report["kind"], "Reused",
+        "a changed application-visible variable must not reuse: {changed_report}"
+    );
+    assert_eq!(
+        stdout_bytes_of(&changed_report),
+        b"sentinel=beta\nknob=<unset>\n",
+        "the command must observe its own environment, not a cached one: {changed_report}"
+    );
+
+    let changed_again = run(&[("TRACEJIT_TEST_ENV_SENTINEL", "beta")]);
+    assert!(
+        changed_again.status.success(),
+        "{}",
+        stderr_of(&changed_again)
+    );
+    assert_eq!(
+        report_of(&changed_again)["kind"],
+        "Reused",
+        "the new value is a stable identity of its own"
+    );
+
+    // A supervisor knob is stripped before the child is spawned: the child cannot read it, so
+    // excluding it from identity cannot make its output stale (and the run still reuses).
+    let with_knob = run(&[
+        ("TRACEJIT_TEST_ENV_SENTINEL", "beta"),
+        (
+            "TRACEJIT_TEST_RESTORE_PAUSE_MARKER",
+            "/nonexistent/handshake",
+        ),
+    ]);
+    assert!(with_knob.status.success(), "{}", stderr_of(&with_knob));
+    let knob_report = report_of(&with_knob);
+    assert_eq!(
+        stdout_bytes_of(&knob_report),
+        b"sentinel=beta\nknob=<unset>\n",
+        "a supervisor-only knob must not reach the traced child: {knob_report}"
+    );
+    assert_eq!(
+        knob_report["kind"], "Reused",
+        "a supervisor-only knob must not change the command identity: {knob_report}"
+    );
+    // The demonstrated stale-output case: a record made while the variable was *absent* carries
+    // no recorded guard for it, so a lookup key that ignores the variable replays the
+    // absent-value output once the variable appears. The pre-fix build reported `Reused` with
+    // `sentinel=<unset>` here while native execution printed `sentinel=alpha`.
+    let absent_cache = directory.path().join("absent-value");
+    let run_exact = |sentinel: Option<&str>| {
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", &absent_cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::null());
+        match sentinel {
+            Some(value) => {
+                command.env("TRACEJIT_TEST_ENV_SENTINEL", value);
+            }
+            None => {
+                command.env_remove("TRACEJIT_TEST_ENV_SENTINEL");
+            }
+        }
+        command.output().unwrap()
+    };
+    assert!(
+        std::env::var_os("TRACEJIT_TEST_ENV_SENTINEL").is_none(),
+        "the harness process must not carry the probe variable"
+    );
+    let absent = run_exact(None);
+    assert!(absent.status.success(), "{}", stderr_of(&absent));
+    assert_eq!(
+        stdout_bytes_of(&report_of(&absent)),
+        b"sentinel=<unset>\nknob=<unset>\n"
+    );
+    let appeared = run_exact(Some("alpha"));
+    assert!(appeared.status.success(), "{}", stderr_of(&appeared));
+    let appeared_report = report_of(&appeared);
+    assert_ne!(
+        appeared_report["kind"], "Reused",
+        "a variable that appeared after the record must not reuse its output: {appeared_report}"
+    );
+    assert_eq!(
+        stdout_bytes_of(&appeared_report),
+        b"sentinel=alpha\nknob=<unset>\n",
+        "the command must print what it reads, not the recorded absent value: {appeared_report}"
+    );
+    let absent_again = run_exact(None);
+    assert!(
+        absent_again.status.success(),
+        "{}",
+        stderr_of(&absent_again)
+    );
+    assert_eq!(report_of(&absent_again)["kind"], "Reused");
+    eprintln!("RESULT application-visible-test-variable-identity PASS");
+}
+
+/// One boundary of the restoration protocol where a process may be killed.
+#[derive(Clone, Copy)]
+struct RestoreBoundary {
+    name: &'static str,
+    /// Whether the durable restore intent exists at this boundary.
+    intent: bool,
+    /// Hard-link backups on disk at this boundary.
+    backups: usize,
+    /// Applied destinations at this boundary (0 or 2 in this experiment).
+    applied: usize,
+}
+
+/// A `SIGKILL` at every boundary of the restore protocol leaves nothing unrecoverable.
+///
+/// The protocol is: stage, persist the intent naming every planned backup, create the backups,
+/// rename the outputs, remove the backups, remove the intent. This experiment stops a real process
+/// at each boundary with the marker handshake (never a timer), asserts the exact on-disk state,
+/// then kills it and checks that the next run recovers: the interrupted restore is refused once, a
+/// retrace restores the right bytes, no orphaned backup link is left behind, every destination is
+/// back to a single link (so it stays restorable), and a later run reuses again.
+///
+/// The ordering itself is under test. The intent is persisted before the first hard link exists, so
+/// there is no window in which a backup can be orphaned, and the "all backups created but the intent
+/// not yet persisted" boundary cannot be reached at all: at `after-all-backups` the intent already
+/// names both links. A kill between two renames is the per-output pause covered by
+/// `hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`.
+#[test]
+fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
+    let boundaries = [
+        RestoreBoundary {
+            name: "before-intent",
+            intent: false,
+            backups: 0,
+            applied: 0,
+        },
+        RestoreBoundary {
+            name: "after-intent",
+            intent: true,
+            backups: 0,
+            applied: 0,
+        },
+        RestoreBoundary {
+            name: "after-first-backup",
+            intent: true,
+            backups: 1,
+            applied: 0,
+        },
+        RestoreBoundary {
+            name: "after-all-backups",
+            intent: true,
+            backups: 2,
+            applied: 0,
+        },
+        RestoreBoundary {
+            name: "cleanup-after-first-backup",
+            intent: true,
+            backups: 1,
+            applied: 2,
+        },
+        RestoreBoundary {
+            name: "before-intent-removal",
+            intent: true,
+            backups: 0,
+            applied: 2,
+        },
+    ];
+    let fixture_directory = tempfile::tempdir().unwrap();
+    let program = build_two_outputs(fixture_directory.path());
+    for boundary in boundaries {
+        let workspace_dir = tempfile::tempdir().unwrap();
+        let state_dir = tempfile::tempdir().unwrap();
+        workspace(workspace_dir.path());
+        fs::write(workspace_dir.path().join("input.txt"), b"input one\n").unwrap();
+        fs::create_dir_all(workspace_dir.path().join("sub")).unwrap();
+        let first = workspace_dir.path().join("a.txt");
+        let second = workspace_dir.path().join("sub").join("b.txt");
+        let cache = state_dir.path().join("cache");
+        let marker = state_dir.path().join("handshake");
+        let args = [
+            "run",
+            "--json",
+            "--",
+            program.to_str().unwrap(),
+            workspace_dir.path().to_str().unwrap(),
+        ];
+        let run = |cache: &Path| {
+            let mut command = tracejit_command();
+            command
+                .args(args)
+                .env("TRACEJIT_CACHE_DIR", cache)
+                .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+                .stdin(Stdio::null());
+            command.output().unwrap()
+        };
+        let cold = run(&cache);
+        assert!(
+            cold.status.success(),
+            "{}: recording failed: {}",
+            boundary.name,
+            stderr_of(&cold)
+        );
+        // A different pre-state of the same guarded class, so the HIT must apply both outputs.
+        fs::write(&first, b"stale-first\n").unwrap();
+        fs::write(&second, b"stale-second\n").unwrap();
+
+        let log = state_dir.path().join("restoring.err");
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_AT", boundary.name)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::from(File::create(&log).unwrap()));
+        let mut child = command.spawn().expect("spawn the restoring process");
+        let intent = cache.join(format!("restore-intent.v1.{}.json", child.id()));
+        let paused = PathBuf::from(format!("{}.paused", marker.display()));
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !paused.exists() {
+            if let Some(status) = child.try_wait().unwrap() {
+                panic!(
+                    "{}: the restoring process exited ({status:?}) without reaching the boundary; \
+                     the experiment cannot claim PASS: {}",
+                    boundary.name,
+                    fs::read_to_string(&log).unwrap_or_default()
+                );
+            }
+            if Instant::now() > deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!(
+                    "{}: the restore boundary hook never fired; the experiment cannot claim \
+                     PASS: {}",
+                    boundary.name,
+                    fs::read_to_string(&log).unwrap_or_default()
+                );
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        // The exact state at the boundary.
+        assert_eq!(
+            intent.is_file(),
+            boundary.intent,
+            "{}: restore-intent presence at the boundary",
+            boundary.name
+        );
+        let backups = restore_backup_count(workspace_dir.path())
+            + restore_backup_count(&workspace_dir.path().join("sub"));
+        assert_eq!(
+            backups, boundary.backups,
+            "{}: hard-link backups on disk at the boundary",
+            boundary.name
+        );
+        let applied = [&first, &second]
+            .iter()
+            .filter(|path| fs::read(path).unwrap() == b"input one\n")
+            .count();
+        assert_eq!(
+            applied, boundary.applied,
+            "{}: applied destinations at the boundary",
+            boundary.name
+        );
+        if boundary.intent {
+            let parsed: Value = serde_json::from_slice(&fs::read(&intent).unwrap()).unwrap();
+            assert_eq!(parsed["pid"], child.id(), "{}", boundary.name);
+            let named = parsed["backups"].as_array().expect("backups array").clone();
+            assert_eq!(
+                named.len(),
+                2,
+                "{}: the intent must name every planned backup: {parsed}",
+                boundary.name
+            );
+            if boundary.backups == 2 {
+                for path in &named {
+                    let path = PathBuf::from(path.as_str().unwrap());
+                    assert!(
+                        path.is_file(),
+                        "{}: the intent names a backup that must exist here: {}",
+                        boundary.name,
+                        path.display()
+                    );
+                }
+            }
+        }
+        if boundary.applied == 0 {
+            assert_eq!(fs::read(&first).unwrap(), b"stale-first\n");
+            assert_eq!(fs::read(&second).unwrap(), b"stale-second\n");
+            let multiply_linked = [&first, &second]
+                .iter()
+                .filter(|path| hard_links(path) == 2)
+                .count();
+            assert_eq!(
+                multiply_linked, boundary.backups,
+                "{}: backups are the only extra links at the boundary",
+                boundary.name
+            );
+        }
+
+        // Kill exactly at the boundary. The kernel releases the restore lock with the process.
+        assert!(child.kill().is_ok(), "{}: SIGKILL failed", boundary.name);
+        let status = child.wait().unwrap();
+        assert!(
+            !status.success(),
+            "{}: the killed restore reported success: {status:?}",
+            boundary.name
+        );
+        assert_eq!(
+            intent.is_file(),
+            boundary.intent,
+            "{}: the intent must survive the kill iff it was persisted",
+            boundary.name
+        );
+
+        let recovered = run(&cache);
+        assert!(
+            recovered.status.success(),
+            "{}: recovery failed: {}",
+            boundary.name,
+            stderr_of(&recovered)
+        );
+        let report: Value = serde_json::from_slice(&recovered.stdout).unwrap_or_else(|_| {
+            panic!(
+                "{}: invalid JSON: stdout={} stderr={}",
+                boundary.name,
+                String::from_utf8_lossy(&recovered.stdout),
+                stderr_of(&recovered)
+            )
+        });
+        if boundary.intent {
+            assert_ne!(
+                report["kind"], "Reused",
+                "{}: an interrupted restore must not be reused: {report}",
+                boundary.name
+            );
+            let reason = report["decision_reason"].as_str().unwrap_or_default();
+            assert!(
+                reason.contains("interrupted"),
+                "{}: expected the interrupted-restore refusal, got {report}",
+                boundary.name
+            );
+        }
+        assert_eq!(
+            fs::read(&first).unwrap(),
+            b"input one\n",
+            "{}: recovered first output",
+            boundary.name
+        );
+        assert_eq!(
+            fs::read(&second).unwrap(),
+            b"input one\n",
+            "{}: recovered second output",
+            boundary.name
+        );
+        assert_eq!(
+            restore_backup_count(workspace_dir.path())
+                + restore_backup_count(&workspace_dir.path().join("sub")),
+            0,
+            "{}: recovery must not leave an orphaned backup link",
+            boundary.name
+        );
+        assert!(
+            !intent.exists(),
+            "{}: the dead intent must be consumed",
+            boundary.name
+        );
+        assert_eq!(
+            hard_links(&first),
+            1,
+            "{}: the first destination must be restorable again",
+            boundary.name
+        );
+        assert_eq!(
+            hard_links(&second),
+            1,
+            "{}: the second destination must be restorable again",
+            boundary.name
+        );
+
+        let reused = run(&cache);
+        assert!(
+            reused.status.success(),
+            "{}: post-recovery run failed: {}",
+            boundary.name,
+            stderr_of(&reused)
+        );
+        let report: Value = serde_json::from_slice(&reused.stdout).unwrap();
+        assert_eq!(
+            report["kind"], "Reused",
+            "{}: a clean run after recovery must reuse: {report}",
+            boundary.name
+        );
+        assert_eq!(fs::read(&first).unwrap(), b"input one\n");
+        assert_eq!(fs::read(&second).unwrap(), b"input one\n");
+        eprintln!("RESULT restore-boundary-{}-recovery PASS", boundary.name);
+    }
 }
 
 /// The pre-restore guard pass must refuse a HIT when an input changed before it ran.

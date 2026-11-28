@@ -99,12 +99,14 @@ PASS` and `RESULT phase-k4-post-recovery-reuse PASS` instead of `SKIP`.
 * *Harness: stdin is part of the execution identity.* The shell harness's discovery run
   inherited the caller's stdin pipe while the backgrounded run got `/dev/null` from a
   non-interactive shell, so the recorded and reusing executions legitimately had different
-  identities and the "HIT" was a MISS. Every invocation in both harnesses now pins stdin to
-  `/dev/null`, and the shell wrapper also closes descriptors ≥ 3 deterministically with
+  identities and the "HIT" was a MISS. Every invocation in both harnesses now pins   stdin to `/dev/null`, and the shell wrapper also closes descriptors ≥ 3 deterministically with
   `os.closerange` instead of racing a `/proc/self/fd` shell loop. Neither hook changes the
-  cache identity: `tracejit-core` excludes every `TRACEJIT_TEST_*` variable from `lookup_key`
-  and from the discovered environment effects (verified by an experiment that adds the hook
-  only to the second run and still reuses).
+  cache identity. As of Phase AF1 that was done by excluding every `TRACEJIT_TEST_*` variable
+  from `lookup_key` and from the discovered environment effects (verified by an experiment that
+  adds the hook only to the second run and still reuses). **Superseded by Phase AF2:** a
+  prefix-wide exclusion is unsound for application-visible variables, so the exclusion is now a
+  closed list of supervisor-only knobs that are *removed from the traced command's environment*
+  before the identity is computed (`docs/PHASE_AF2_REPORT.md`).
 
 **A third defect, found by hosted CI after the first push.** The PR-triggered
 `cargo test --workspace` run (which the push-triggered run of the same commit passed) failed

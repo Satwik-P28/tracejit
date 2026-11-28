@@ -289,6 +289,73 @@ def explore_intent() -> tuple[int, int, int]:
     return len(seen), violations, illegal_samples
 
 
+# --- restore_write_ahead (Phase AF2 ordering) ---
+#
+# The durable restore intent is persisted before the first hard-link backup exists, and it names
+# every backup the restore is about to create. A backup is therefore never unnamed, so a kill
+# between creating a link and recording it cannot leave a second link that recovery has no way to
+# find. Maps to:
+#   crates/tracejit-cache::restore_outputs (write_restore_intent before hard_link)
+#   crates/tracejit-cache::clear_dead_restore_intents (validated backup removal)
+
+
+@dataclass(frozen=True)
+class WriteAheadState:
+    intent: bool
+    backups: int
+
+
+# A backup that no intent names. The legal graph must never reach it; it is planted so the
+# invariant is shown to reject something, instead of being vacuously true.
+WRITE_AHEAD_ILLEGAL = (False, 1)
+
+
+def write_ahead_init() -> WriteAheadState:
+    return WriteAheadState(False, 0)
+
+
+def write_ahead_successors(s: WriteAheadState) -> list[WriteAheadState]:
+    out: list[WriteAheadState] = []
+    if not s.intent and s.backups == 0:
+        out.append(WriteAheadState(True, 0))  # persist the intent first
+        out.append(WriteAheadState(False, 1))  # illegal: link before the intent exists
+    if s.intent:
+        if s.backups < 2:
+            out.append(WriteAheadState(True, s.backups + 1))  # a backup the intent names
+        if s.backups > 0:
+            out.append(WriteAheadState(True, s.backups - 1))  # cleanup of a named backup
+        if s.backups == 0:
+            out.append(WriteAheadState(False, 0))  # clear the intent
+    return out
+
+
+def write_ahead_invariants(s: WriteAheadState) -> list[str]:
+    return ["WriteAhead"] if s.backups > 0 and not s.intent else []
+
+
+def explore_write_ahead() -> tuple[int, int, int]:
+    seen: set[WriteAheadState] = set()
+    stack = [write_ahead_init()]
+    legal_states = 0
+    legal_violations = 0
+    planted = 0
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        if (cur.intent, cur.backups) == WRITE_AHEAD_ILLEGAL:
+            planted += 1
+            continue
+        legal_states += 1
+        if write_ahead_invariants(cur):
+            legal_violations += 1
+        for nxt in write_ahead_successors(cur):
+            if nxt not in seen:
+                stack.append(nxt)
+    return legal_states, legal_violations, planted
+
+
 def main() -> int:
     hit_n, hit_v = explore_hit()
     print(f"reuse_hit states={hit_n} violations={hit_v}")
@@ -345,12 +412,19 @@ def main() -> int:
         f"restore_intent states={intent_n} legal_states={legal_states} "
         f"legal_violations={legal_violations} planted_illegal={intent_illegal}"
     )
+    write_n, write_v, write_planted = explore_write_ahead()
+    print(
+        f"restore_write_ahead legal_states={write_n} "
+        f"legal_violations={write_v} planted_illegal={write_planted}"
+    )
     ok = (
         hit_v == 0
         and res_v == 0
         and mixed > 0
         and legal_violations == 0
         and intent_illegal > 0
+        and write_v == 0
+        and write_planted > 0
     )
     print(
         "RESULT phase-k3-modelcheck PASS"
