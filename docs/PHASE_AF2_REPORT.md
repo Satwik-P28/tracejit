@@ -221,22 +221,29 @@ Ownership is now established by construction and checked by identity, not inferr
 
 * one **exclusively created** directory per destination directory,
   `.tracejit-restore-backup.<pid>.<sequence>.d`, mode `0700`;
-* the intent (schema 2, `restore-intent.v2.<pid>.json`) records every namespace directory and, per
-  planned link, the destination's `(device, inode)` identity at planning time;
+* the intent (schema 3, `restore-intent.v3.<pid>.json`) records every namespace directory with the
+  **ownership token** written inside it (128 bits from `/dev/urandom`, `0600`), and, per planned
+  link, the destination's `(device, inode)` identity at planning time;
 * a name that is already occupied is **never adopted**: the restore takes the next sequence and
   rewrites the intent before any link exists;
 * recovery unlinks a recorded link only when it is listed in the intent, sits in a namespace the
   intent records, that namespace is a real directory named with this intent's PID, owned by the
-  current effective UID and private (`mode & 077 == 0`), and the file is a regular file whose
-  `(device, inode)` equals the recorded identity. Namespace directories are removed only when empty;
-* a schema-1 marker from an unreleased alpha development build is consumed without deleting
-  anything, because it records no identity (it cannot be validated, so it is not authority).
+  current effective UID, private (`mode & 077 == 0`) and holds exactly the recorded token, and the
+  file is a regular file whose `(device, inode)` equals the recorded identity;
+* a namespace directory is removed only when it passes that token check and holds nothing but its
+  own ownership token file. An empty pre-existing directory with the exact generated name, owner
+  and mode is **not** ownership and is left untouched — the review's second release gate;
+* a schema-1 marker from an unreleased alpha development build and a schema-2 marker from the
+  unqualified beta candidate are consumed without deleting anything, because neither records a
+  namespace ownership token, so neither can be validated as authority.
 
 ### Evidence
 
 | experiment | what it pins | result |
 | --- | --- | --- |
-| `linux_integration::a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery` | real `SIGKILL` at `after-intent` with a file planted at exactly the recorded namespace path: bytes, inode, both destinations, no leftover link, later reuse | PASS |
+| `linux_integration::a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery` | real `SIGKILL` at `after-intent` with a file planted at one recorded namespace path and an empty `0700` directory with the generated name at the other: bytes, inode, still-empty directory, both destinations, no leftover link, later reuse | PASS |
+| `tests::a_preexisting_empty_namespace_at_a_recorded_path_is_never_removed` | empty `0700` directory at the generated name, directory with a different token, directory with the recorded token plus foreign content: all preserved; a directory holding only its recorded token is removed | PASS |
+| `tests::previous_schema_marker_is_consumed_without_deleting_anything` | a schema-2 marker names a namespace and a link identity but no token: marker consumed, directory and link untouched | PASS |
 | `tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted` | a squatter at the next planned name forces a re-sequence; the squatter survives; the restore is clean | PASS |
 | `tests::recovery_removes_only_transaction_owned_backups` | unrelated file in the namespace, symlink, destination itself, legacy flat name, foreign-PID namespace, wrong-mode namespace, path outside: all preserved; only the recorded identity removed | PASS |
 | `linux_integration::restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record` | all six protocol boundaries under the new namespace | 6/6 PASS |

@@ -29,13 +29,17 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - Phase AF/AF1/AF2 work is on `research/phase-af`; the AF1 head and its workflow conclusions are in
   `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch and its release-gate follow-up in
   `docs/PHASE_AF2_REPORT.md` §1–§7.
-- **The last open correctness defect is closed (release gate).** Recovery of an interrupted restore
-  decided what to delete from a generated file name, so a pre-existing file at a planned backup
-  path could have been deleted, and the intent could name a path it did not create. Backups now
-  live in an exclusively created `0700` namespace per destination directory, the intent records
-  each link's `(device, inode)` identity, a taken name is never adopted, and recovery deletes only
-  a recorded identity inside a namespace it can prove it owns. Pinned by a real `SIGKILL` at
-  `after-intent` with a planted file, plus unit regressions for every rejected path shape.
+- **The last open correctness defects are closed (release gates).** Recovery of an interrupted
+  restore first decided what to delete from a generated file name, so a pre-existing file at a
+  planned backup path could have been deleted, and the intent could name a path it did not create.
+  Backups now live in an exclusively created `0700` namespace per destination directory, the intent
+  records each link's `(device, inode)` identity, and a taken name is never adopted. Recovery then
+  still accepted a directory on name, owner and mode alone, so an empty `0700` directory with the
+  generated name could be removed. Schema 3 (`restore-intent.v3.<pid>.json`) records an
+  unguessable 128-bit token written inside each directory the transaction created; recovery
+  requires that token, and requires the directory to hold nothing but it. Pinned by a real
+  `SIGKILL` at `after-intent` with a planted file at one namespace path and a planted empty
+  directory at the other, plus unit regressions for every rejected path and directory shape.
 - **Phase AF2 replaced the prefix-wide `TRACEJIT_TEST_*` identity exclusion.** It was unsound: an
   application-visible variable with that prefix was skipped in the lookup key while still reaching
   the child, so a record made while it was *absent* was replayed after it appeared (reproduced on
@@ -46,8 +50,8 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - **Phase AF2 made the restore intent write-ahead.** The intent is now persisted before the first
   hard-link backup exists and names every link the restore will create, so a killed restore cannot
   leave an unnamed second link. Recovery unlinks a recorded path only when it is provably a backup
-  of a recorded destination (right directory, generated name, regular file, not the destination),
-  and recovery takes the same `<cache root>/restore.lock` as restoration.
+  of a recorded destination (recorded namespace token, recorded inode identity, regular file, not
+  the destination), and recovery takes the same `<cache root>/restore.lock` as restoration.
 - Version under qualification: **`0.3.0-beta.1`**, a public research beta. The published beta
   `v0.2.0-beta.1` (`7a594b9`) is untouched and is not replaced.
 - Enforcement is qualified on a Landlock ABI 8 host, including enforced reuse, with the full

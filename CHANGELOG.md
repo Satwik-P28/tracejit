@@ -16,14 +16,21 @@ candidate; its artifact was never published and must not be published.
   occupied is never adopted (the restore re-sequences and rewrites the intent before any link
   exists), and the intent records each link's `(device, inode)` identity. Recovery unlinks a
   recorded link only when it sits in a namespace the intent records and the transaction owns, has
-  the recorded identity and is a regular file; it removes a namespace directory only when empty.
-  A schema-1 marker from an unreleased alpha development build is consumed without deleting
-  anything, because it records no identity.
+  the recorded identity and is a regular file.
+- **A pre-existing empty directory is never mistaken for a namespace (final release gate).**
+  Ownership by name, owner and mode is not ownership: an empty `0700` directory with the exact
+  generated name could still be removed by recovery. The intent now records an unguessable 128-bit
+  ownership token per directory, written inside the directory the transaction created (schema 3,
+  `restore-intent.v3.<pid>.json`); recovery requires that token and requires the directory to hold
+  nothing but it, so a directory that merely looks like a namespace is left untouched. Schema-1 and
+  schema-2 markers are consumed without deleting anything, because neither records a token.
+  `tests::a_preexisting_empty_namespace_at_a_recorded_path_is_never_removed` and
+  `tests::previous_schema_marker_is_consumed_without_deleting_anything` pin it.
 - **Deterministic collision regressions, one with a real kill.**
-  `linux_integration::a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery`
-  plants a file at exactly the namespace path the durable intent records while a real process is
-  paused at `after-intent`, kills it, and requires the file to survive recovery byte- and
-  inode-identical while the destinations are restored and later reused.
+  `linux_integration::a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery`
+  plants a file at one recorded namespace path and an empty private directory at the other while a
+  real process is paused at `after-intent`, kills it, and requires both to survive recovery (bytes,
+  inode, still-empty directory) while the destinations are restored and later reused.
   `tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted` covers the same
   collision without a kill, and `tests::recovery_removes_only_transaction_owned_backups` covers
   every rejected path shape.

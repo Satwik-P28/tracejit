@@ -46,13 +46,15 @@ Correctness:
 - **Restore intent is write-ahead.** The durable intent is persisted before the first backup link
   exists and names every link the restore will create, so a killed restore cannot orphan an
   unnamed second link.
-- **Backup ownership is proven, not inferred.** Backups now live in an exclusively created,
-  `0700`, per-transaction directory inside the destination's own directory, and the intent records
-  each link's `(device, inode)` identity. Recovery deletes a recorded path only when it is that
-  identity inside a namespace the intent records and this transaction owns; a pre-existing file, a
-  file that merely looks like a backup, or a namespace from another writer is left in place. A
-  real `SIGKILL` at the `after-intent` boundary with a planted file at the recorded namespace path
-  confirms it.
+- **Backup ownership is established, not inferred.** Backups live in an exclusively created, `0700`
+  per-transaction directory inside the destination's own directory. The intent records each link's
+  `(device, inode)` identity and, per directory, an unguessable 128-bit ownership token written
+  inside that directory. Recovery unlinks a recorded path only when it is that identity inside a
+  namespace whose token matches, and removes a namespace only when it holds nothing but its own
+  token: a pre-existing file, a file that merely looks like a backup, a namespace from another
+  writer, and an empty `0700` directory that happens to carry the generated name and owner are all
+  left in place. A real `SIGKILL` at the `after-intent` boundary with a planted file at one
+  recorded namespace path and a planted empty directory at the other confirms it.
 - Recovery and restoration share one exclusive lock, scoped to the cache root
   (`<root>/restore.lock`), not to the host.
 

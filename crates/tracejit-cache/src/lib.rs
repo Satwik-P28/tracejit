@@ -184,12 +184,12 @@ fn max_candidates_per_identity() -> usize {
         .unwrap_or(DEFAULT_MAX_CANDIDATES_PER_IDENTITY)
 }
 
-/// Prefix for per-process restore-intent markers (`restore-intent.v2.<pid>.json`).
+/// Prefix for per-process restore-intent markers (`restore-intent.v3.<pid>.json`).
 ///
 /// Present after hard kill mid-apply for that pid. Soft rollback clears the writer's file.
 /// Concurrent HIT restores in other live processes must not see each other's intents as
 /// interruption. Not a multi-file atomic journal.
-const RESTORE_INTENT_PREFIX: &str = "restore-intent.v2.";
+const RESTORE_INTENT_PREFIX: &str = "restore-intent.v3.";
 const RESTORE_INTENT_SUFFIX: &str = ".json";
 
 /// Marker written by the unreleased `0.3.0-alpha.1` development builds (payload schema 1).
@@ -198,12 +198,20 @@ const RESTORE_INTENT_SUFFIX: &str = ".json";
 /// without unlinking anything from it. See [`clear_dead_restore_intents`].
 const LEGACY_RESTORE_INTENT_PREFIX: &str = "restore-intent.v1.";
 
+/// Marker written by the unqualified `0.3.0-beta.1` candidate (payload schema 2).
+///
+/// Schema 2 recorded namespace directories and per-link identities but no per-namespace ownership
+/// token, so a directory at a recorded name could not be proven to belong to the transaction that
+/// wrote the marker. Recovery consumes such a marker and acts on nothing in it.
+const PREVIOUS_RESTORE_INTENT_PREFIX: &str = "restore-intent.v2.";
+
 /// Payload schema of a restore intent.
 ///
-/// Version 2 records the private backup directory of every planned link and the
-/// `(device, inode)` identity of the destination that link refers to. Recovery decides from that
-/// recorded identity, never from a name shape alone.
-const RESTORE_INTENT_VERSION: u32 = 2;
+/// Version 3 records the private backup directory of every planned link, the `(device, inode)`
+/// identity of the destination that link refers to, and per directory the unguessable token written
+/// inside it. Recovery decides from the recorded identity and token, never from a name shape, an
+/// owner and a mode alone.
+const RESTORE_INTENT_VERSION: u32 = 3;
 
 /// Name prefix of the private rollback namespace a restore creates in a destination directory.
 ///
@@ -215,6 +223,17 @@ const RESTORE_BACKUP_PREFIX: &str = ".tracejit-restore-backup.";
 
 /// Suffix that marks a private backup *directory* (never a link).
 const RESTORE_BACKUP_DIRECTORY_SUFFIX: &str = ".d";
+
+/// File inside a private backup directory that carries its ownership token.
+///
+/// The token is generated per directory, written there immediately after the directory is created
+/// with `create_new`, and recorded in the intent. It is what turns a directory into *established*
+/// transaction ownership instead of a name, an owner and a mode that recovery merely recognises: a
+/// directory that does not hold this transaction's token is left untouched.
+const BACKUP_OWNERSHIP_FILE: &str = ".tracejit-restore-backup-owner";
+
+/// Bytes of randomness in a namespace ownership token (128 bits, hex encoded).
+const BACKUP_OWNERSHIP_TOKEN_BYTES: usize = 16;
 
 /// How many namespace names one restore may try before it fails closed.
 const MAX_BACKUP_NAMESPACE_ATTEMPTS: u64 = 16;
@@ -232,12 +251,12 @@ struct RestoreIntent {
     #[serde(default)]
     starttime: u64,
     destinations: Vec<PathBuf>,
-    /// Private directories this restore created (or is about to create) to hold its backups.
+    /// Private directories this restore created to hold its backups, with their ownership tokens.
     ///
     /// Recorded so recovery can require a recorded link to live in a directory this transaction
-    /// owns — not merely in a directory that happens to contain a destination.
+    /// *established*, not merely in one that carries a generated name.
     #[serde(default)]
-    backup_directories: Vec<PathBuf>,
+    backup_directories: Vec<BackupNamespace>,
     /// Hard-link backups this restore planned, in destination order.
     ///
     /// The intent is written **before** the first link is created, so every backup that can exist
@@ -260,6 +279,16 @@ struct RestoreBackup {
     path: PathBuf,
     device: u64,
     inode: u64,
+}
+
+/// One private directory a restore created, and the token that proves it.
+///
+/// The path is derived before the directory exists and the token is generated with it, so the
+/// durable intent can name both before the first link is created.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+struct BackupNamespace {
+    path: PathBuf,
+    token: String,
 }
 
 pub struct Cache {
@@ -747,7 +776,7 @@ impl Cache {
             pid,
             starttime,
             destinations: outputs.iter().map(|output| output.path.clone()).collect(),
-            backup_directories: plan.directories.clone(),
+            backup_directories: plan.namespaces.clone(),
             backups: plan.backups.iter().flatten().cloned().collect(),
         };
         let path = self.restore_intent_path();
@@ -782,7 +811,7 @@ impl Cache {
     ) -> Result<(), CacheError> {
         let mut attempts = 0_u64;
         loop {
-            match create_backup_directories(&plan.directories) {
+            match create_backup_namespaces(&plan.namespaces) {
                 Ok(()) => return Ok(()),
                 Err(Some(occupied)) => {
                     attempts += 1;
@@ -1451,15 +1480,17 @@ fn restore_intent_is_interrupted(path: &Path, pid: u32) -> bool {
     }
 }
 
-/// Whether `name` is a marker the unreleased `0.3.0-alpha.1` development builds wrote.
-fn is_legacy_restore_intent_name(name: &str) -> bool {
-    let Some(rest) = name.strip_prefix(LEGACY_RESTORE_INTENT_PREFIX) else {
-        return false;
-    };
-    let Some(pid) = rest.strip_suffix(RESTORE_INTENT_SUFFIX) else {
-        return false;
-    };
-    pid.parse::<u32>().is_ok()
+/// Whether `name` is a marker whose payload this build cannot validate.
+///
+/// Schema 1 names bare backup paths; schema 2 names directories and link identities but no
+/// namespace ownership token. Neither can prove that a path belongs to the writer, so recovery
+/// consumes the marker and acts on nothing in it.
+fn is_unverifiable_restore_intent_name(name: &str) -> bool {
+    [LEGACY_RESTORE_INTENT_PREFIX, PREVIOUS_RESTORE_INTENT_PREFIX]
+        .iter()
+        .filter_map(|prefix| name.strip_prefix(prefix))
+        .filter_map(|rest| rest.strip_suffix(RESTORE_INTENT_SUFFIX))
+        .any(|pid| pid.parse::<u32>().is_ok())
 }
 
 fn dead_restore_intents_present(root: &Path) -> bool {
@@ -1473,7 +1504,7 @@ fn dead_restore_intents_present(root: &Path) -> bool {
         };
         // A schema-1 marker cannot be validated, so it is always treated as an interruption: the
         // caller refuses one HIT, retraces, and the marker is consumed. Fail closed, never guess.
-        if is_legacy_restore_intent_name(name) {
+        if is_unverifiable_restore_intent_name(name) {
             return true;
         }
         let Some(pid) = parse_restore_intent_pid(name) else {
@@ -1495,10 +1526,11 @@ fn clear_dead_restore_intents(root: &Path) {
         let Some(name) = name.to_str() else {
             continue;
         };
-        if is_legacy_restore_intent_name(name) {
-            // Unreleased development-build marker: its bare paths carry no recorded identity, so
-            // nothing can be proven to be this transaction's link. Consume the marker and unlink
-            // nothing. A stale link it left behind is reported by the next restoration as a
+        if is_unverifiable_restore_intent_name(name) {
+            // A schema-1 marker (unreleased alpha development build) records bare backup paths, and
+            // a schema-2 marker records no per-namespace ownership token: in neither case can
+            // anything be proven to be this transaction's link or directory. Consume the marker and
+            // delete nothing. A stale link it left behind is reported by the next restoration as a
             // refused multi-linked destination rather than being guessed away.
             let _ = fs::remove_file(entry.path());
             continue;
@@ -1518,11 +1550,10 @@ fn clear_dead_restore_intents(root: &Path) {
                     for backup in &intent.backups {
                         remove_recorded_backup(&intent, backup);
                     }
-                    for directory in &intent.backup_directories {
-                        // Only an empty directory this transaction owns can be removed here.
-                        if is_owned_backup_directory(&intent, directory) {
-                            let _ = fs::remove_dir(directory);
-                        }
+                    for namespace in &intent.backup_directories {
+                        // Only a directory whose recorded token proves this transaction created it,
+                        // and that holds nothing but that token, can be removed here.
+                        remove_owned_backup_namespace(&intent, namespace);
                     }
                 }
             }
@@ -1581,7 +1612,7 @@ fn apply_output(
 /// existed at planning time. The directory, not the link name, is the ownership boundary: it is
 /// created exclusively, so a path inside it cannot already be an unrelated file.
 struct BackupPlan {
-    directories: Vec<PathBuf>,
+    namespaces: Vec<BackupNamespace>,
     backups: Vec<Option<RestoreBackup>>,
     sequence: u64,
 }
@@ -1593,7 +1624,7 @@ impl BackupPlan {
 
     fn plan_with_sequence(outputs: &[OutputArtifact], sequence: u64) -> Result<Self, CacheError> {
         let mut plan = Self {
-            directories: Vec::new(),
+            namespaces: Vec::new(),
             backups: Vec::with_capacity(outputs.len()),
             sequence,
         };
@@ -1610,21 +1641,26 @@ impl BackupPlan {
                 .path
                 .parent()
                 .ok_or_else(|| CacheError::InvalidOutputPath(output.path.clone()))?;
-            let directory = match plan
-                .directories
+            let namespace = match plan
+                .namespaces
                 .iter()
-                .find(|directory| directory.parent() == Some(parent))
+                .find(|namespace| namespace.path.parent() == Some(parent))
             {
-                Some(directory) => directory.clone(),
+                Some(namespace) => namespace.clone(),
                 None => {
-                    let directory = backup_directory_for(parent, sequence);
-                    plan.directories.push(directory.clone());
-                    directory
+                    let path = backup_directory_for(parent, sequence);
+                    // The token is generated before the directory exists so the durable intent can
+                    // name it first: recovery may only remove a directory whose token file holds
+                    // exactly this value.
+                    let token = namespace_token().map_err(|source| io_error(&path, source))?;
+                    let namespace = BackupNamespace { path, token };
+                    plan.namespaces.push(namespace.clone());
+                    namespace
                 }
             };
             let (device, inode) = file_identity(&metadata);
             plan.backups.push(Some(RestoreBackup {
-                path: directory.join(index.to_string()),
+                path: namespace.path.join(index.to_string()),
                 device,
                 inode,
             }));
@@ -1665,21 +1701,94 @@ fn create_private_directory(path: &Path) -> io::Result<()> {
     }
 }
 
+/// Reads the ownership token written inside a private backup directory.
+fn read_backup_ownership_token(directory: &Path) -> Option<String> {
+    let bytes = fs::read(directory.join(BACKUP_OWNERSHIP_FILE)).ok()?;
+    let token = String::from_utf8(bytes).ok()?;
+    let token = token.trim_end_matches('\n').to_string();
+    is_well_formed_token(&token).then_some(token)
+}
+
+/// Whether `token` has the shape this build generates (128 bits, lower-case hex).
+fn is_well_formed_token(token: &str) -> bool {
+    token.len() == BACKUP_OWNERSHIP_TOKEN_BYTES * 2
+        && token
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+/// Generates one namespace ownership token from the kernel's random source.
+///
+/// `/dev/urandom` is the only source used: a guessable token would make the token check no stronger
+/// than the name and mode checks it replaces, so a failure to read randomness fails the restore
+/// instead of falling back to a value derived from the clock or the PID.
+fn namespace_token() -> io::Result<String> {
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        let mut bytes = [0_u8; BACKUP_OWNERSHIP_TOKEN_BYTES];
+        File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+        Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+    #[cfg(not(unix))]
+    {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "no random source for a backup namespace token",
+        ))
+    }
+}
+
+/// Writes the ownership token into a freshly created private directory.
+fn write_backup_ownership_token(directory: &Path, token: &str) -> io::Result<()> {
+    let path = directory.join(BACKUP_OWNERSHIP_FILE);
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+    }
+    file.write_all(token.as_bytes())?;
+    file.write_all(b"\n")?;
+    file.sync_all()
+}
+
+/// Creates one private directory and establishes its ownership token.
+fn install_backup_namespace(namespace: &BackupNamespace) -> io::Result<()> {
+    create_private_directory(&namespace.path)?;
+    match write_backup_ownership_token(&namespace.path, &namespace.token) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let _ = fs::remove_dir(&namespace.path);
+            Err(error)
+        }
+    }
+}
+
+/// Removes a directory this process just created itself (never one it merely found).
+fn discard_backup_namespace(namespace: &BackupNamespace) {
+    let _ = fs::remove_file(namespace.path.join(BACKUP_OWNERSHIP_FILE));
+    let _ = fs::remove_dir(&namespace.path);
+}
+
 /// Creates every directory of the namespace, or reports the occupied name after undoing itself.
 ///
 /// `Err(Some(path))` is a namespace collision (an entry already occupies the planned name) and is
 /// retryable with a fresh sequence; `Err(None)` is an I/O failure that cannot be retried.
-fn create_backup_directories(directories: &[PathBuf]) -> Result<(), Option<PathBuf>> {
-    let mut created: Vec<&PathBuf> = Vec::new();
-    for directory in directories {
-        match create_private_directory(directory) {
-            Ok(()) => created.push(directory),
+fn create_backup_namespaces(namespaces: &[BackupNamespace]) -> Result<(), Option<PathBuf>> {
+    let mut created: Vec<&BackupNamespace> = Vec::new();
+    for namespace in namespaces {
+        match install_backup_namespace(namespace) {
+            Ok(()) => created.push(namespace),
             Err(error) => {
-                for directory in created {
-                    let _ = fs::remove_dir(directory);
+                for namespace in created {
+                    discard_backup_namespace(namespace);
                 }
                 return if error.kind() == io::ErrorKind::AlreadyExists {
-                    Err(Some(directory.clone()))
+                    Err(Some(namespace.path.clone()))
                 } else {
                     Err(None)
                 };
@@ -1699,11 +1808,13 @@ fn remove_backup_namespace(plan: &BackupPlan) {
 
 /// Removes the private directories that hold no link any more.
 ///
-/// `remove_dir` refuses a non-empty directory, so a backup whose rollback failed keeps both the
-/// link and its directory — the link is the only copy of the caller's previous bytes.
+/// This runs only in the process that created them, from its in-memory plan. The ownership token is
+/// consumed first; `remove_dir` then refuses a directory that still holds a link, so a backup whose
+/// rollback failed keeps both the link and its directory — the link is the only copy of the
+/// caller's previous bytes.
 fn remove_backup_directories(plan: &BackupPlan) {
-    for directory in &plan.directories {
-        let _ = fs::remove_dir(directory);
+    for namespace in &plan.namespaces {
+        discard_backup_namespace(namespace);
     }
 }
 
@@ -1761,8 +1872,9 @@ fn rollback_restoration(applied: &[AppliedOutput], error: CacheError) -> CacheEr
 /// A link is used instead of a copy so rollback is cheap and preserves the previous inode, mode,
 /// ownership, and timestamps. The name is derived here, before the directory exists, so the
 /// durable restore intent can record it first. The directory is created exclusively, so a path
-/// inside it cannot already hold an unrelated file; [`is_owned_backup_directory`] re-checks the
-/// recorded ownership when recovery decides whether a recorded path may be unlinked.
+/// inside it cannot already hold an unrelated file; [`recorded_backup_namespace`] re-checks the
+/// recorded ownership token when recovery decides whether a recorded path may be unlinked or a
+/// directory removed.
 fn backup_directory_for(parent: &Path, sequence: u64) -> PathBuf {
     parent.join(format!(
         "{RESTORE_BACKUP_PREFIX}{}.{sequence}{RESTORE_BACKUP_DIRECTORY_SUFFIX}",
@@ -1770,19 +1882,22 @@ fn backup_directory_for(parent: &Path, sequence: u64) -> PathBuf {
     ))
 }
 
-/// Whether `directory` is a namespace this transaction created and still owns.
+/// The namespace entry this intent recorded at `directory`, when `directory` is provably the
+/// transaction's own.
 ///
-/// The recorded name must encode *this* intent's PID and a numeric sequence, the entry must be a
-/// real directory rather than a symlink, and it must carry the creation-time private mode and
-/// owner. Name shape alone is never accepted: the directory has to be named by the intent as well.
-fn is_owned_backup_directory(intent: &RestoreIntent, directory: &Path) -> bool {
-    if !intent
+/// Passing every check is *established ownership*, not recognition: the intent names the path and
+/// the token, the name encodes this intent's PID and a numeric sequence, the entry is a real
+/// directory owned by the current effective UID with no group/other bits, and it contains the token
+/// the intent recorded. A pre-existing empty directory that happens to carry the same name, owner
+/// and mode holds no such token and is therefore never owned.
+fn recorded_backup_namespace<'a>(
+    intent: &'a RestoreIntent,
+    directory: &Path,
+) -> Option<&'a BackupNamespace> {
+    let namespace = intent
         .backup_directories
         .iter()
-        .any(|recorded| recorded == directory)
-    {
-        return false;
-    }
+        .find(|recorded| recorded.path == directory)?;
     // The namespace lives in a destination's own directory; a recorded directory anywhere else is
     // not one this restore would have created.
     let owned_parent = intent
@@ -1790,52 +1905,90 @@ fn is_owned_backup_directory(intent: &RestoreIntent, directory: &Path) -> bool {
         .iter()
         .any(|destination| destination.parent() == directory.parent() && destination != directory);
     if !owned_parent {
-        return false;
+        return None;
     }
-    let Some(name) = directory.file_name().and_then(|name| name.to_str()) else {
-        return false;
-    };
-    let Some(rest) = name.strip_prefix(RESTORE_BACKUP_PREFIX) else {
-        return false;
-    };
-    let Some(rest) = rest.strip_suffix(RESTORE_BACKUP_DIRECTORY_SUFFIX) else {
-        return false;
-    };
+    let name = directory.file_name()?.to_str()?;
+    let rest = name.strip_prefix(RESTORE_BACKUP_PREFIX)?;
+    let rest = rest.strip_suffix(RESTORE_BACKUP_DIRECTORY_SUFFIX)?;
     let parts = rest.split('.').collect::<Vec<_>>();
     if parts.len() != 2 {
-        return false;
+        return None;
     }
-    let Ok(pid) = parts[0].parse::<u32>() else {
-        return false;
-    };
     // The encoded PID must be the intent's writer: a directory left by another transaction is not
     // ours to delete, even if it sits in the right place with a generated name.
-    if pid != intent.pid || parts[1].parse::<u64>().is_err() {
-        return false;
+    if parts[0].parse::<u32>().ok()? != intent.pid || parts[1].parse::<u64>().is_err() {
+        return None;
     }
-    match fs::symlink_metadata(directory) {
-        Ok(metadata) if metadata.file_type().is_dir() => {
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::MetadataExt;
-                // SAFETY: `geteuid` reads no memory and cannot fail.
-                let owned = metadata.uid() == unsafe { libc::geteuid() };
-                owned && metadata.mode() & 0o077 == 0
-            }
-            #[cfg(not(unix))]
-            {
-                false
-            }
-        }
-        _ => false,
+    let metadata = fs::symlink_metadata(directory).ok()?;
+    if !metadata.file_type().is_dir() || !is_private_owner(&metadata) {
+        return None;
     }
+    if !is_well_formed_token(&namespace.token) {
+        return None;
+    }
+    let recorded = read_backup_ownership_token(directory)?;
+    (recorded == namespace.token).then_some(namespace)
+}
+
+/// Whether `metadata` describes an entry this user owns with no group/other permission bits.
+///
+/// A supporting check only: the ownership token is what establishes that the entry was created by
+/// this transaction. The token can be checked only after the entry is known to be a real directory
+/// or file, which this refuses for a symlink (its metadata is the link, not its target).
+fn is_private_owner(metadata: &fs::Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: `geteuid` reads no memory and cannot fail.
+        metadata.uid() == unsafe { libc::geteuid() } && metadata.mode() & 0o077 == 0
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = metadata;
+        false
+    }
+}
+
+/// Removes a private backup directory this intent established, and nothing else.
+///
+/// The directory must pass [`recorded_backup_namespace`] and then hold exactly one entry: its own
+/// ownership token, a regular file owned by this user with no group/other bits. A directory that is
+/// empty, that holds a different token, or that holds anything else is left exactly as it is. The
+/// cost of leaving an uncertain directory is one hidden name; the cost of guessing wrong is the
+/// caller's data.
+fn remove_owned_backup_namespace(intent: &RestoreIntent, namespace: &BackupNamespace) {
+    if recorded_backup_namespace(intent, &namespace.path).is_none() {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(&namespace.path) else {
+        return;
+    };
+    let mut entries = entries.filter_map(|entry| entry.ok());
+    let Some(entry) = entries.next() else {
+        return;
+    };
+    if entries.next().is_some() {
+        return;
+    }
+    if entry.file_name() != BACKUP_OWNERSHIP_FILE {
+        return;
+    }
+    let Ok(metadata) = fs::symlink_metadata(entry.path()) else {
+        return;
+    };
+    if !metadata.file_type().is_file() || !is_private_owner(&metadata) {
+        return;
+    }
+    let _ = fs::remove_file(entry.path());
+    let _ = fs::remove_dir(&namespace.path);
 }
 
 /// Removes one backup link named by a dead writer's intent — and nothing else.
 ///
 /// The intent is an ordinary file in the cache directory, so it is treated as data, not as
 /// authority. A recorded path is unlinked only when all of these hold: it is listed in the intent,
-/// it sits directly inside a namespace directory the intent records and this transaction owns, its
+/// it sits directly inside a namespace directory the intent records and this transaction
+/// established by token, its
 /// name is a destination index, it is a regular file (never a symlink, directory or device), and
 /// its `(device, inode)` is exactly the identity recorded for that planned link, which can only be
 /// the destination's pre-restore inode. A truncated, hand-edited or hostile intent, a pre-existing
@@ -1848,7 +2001,7 @@ fn remove_recorded_backup(intent: &RestoreIntent, backup: &RestoreBackup) {
     let Some(directory) = backup.path.parent() else {
         return;
     };
-    if !is_owned_backup_directory(intent, directory) {
+    if recorded_backup_namespace(intent, directory).is_none() {
         return;
     }
     let Some(name) = backup.path.file_name().and_then(|name| name.to_str()) else {
@@ -2372,7 +2525,8 @@ mod tests {
     /// The intent names every kind of path a malformed, edited or hostile marker could point at,
     /// and only the one real backup link goes. An unrelated file with the right name, a path
     /// outside the namespace, the destination itself, a symlink, a directory, a namespace from
-    /// another PID and a namespace with the wrong mode are all left exactly where they are.
+    /// another PID, a namespace with the wrong mode and a namespace whose token does not match are
+    /// all left exactly where they are.
     #[cfg(unix)]
     #[test]
     fn recovery_removes_only_transaction_owned_backups() {
@@ -2397,7 +2551,13 @@ mod tests {
                 .to_string_lossy()
                 .replace(&format!("{}", std::process::id()), &dead_pid.to_string()),
         );
+        let owned_token = "11111111111111111111111111111111";
         create_private_directory(&owned).unwrap();
+        write_backup_ownership_token(&owned, owned_token).unwrap();
+        let owned_namespace = BackupNamespace {
+            path: owned.clone(),
+            token: owned_token.into(),
+        };
         let backup = owned.join("0");
         fs::hard_link(&destination, &backup).unwrap();
         assert_eq!(link_count(&fs::symlink_metadata(&destination).unwrap()), 2);
@@ -2411,15 +2571,27 @@ mod tests {
         let foreign = directory.path().join(format!(
             "{RESTORE_BACKUP_PREFIX}1.9{RESTORE_BACKUP_DIRECTORY_SUFFIX}"
         ));
+        let foreign_token = "22222222222222222222222222222222";
         create_private_directory(&foreign).unwrap();
+        write_backup_ownership_token(&foreign, foreign_token).unwrap();
+        let foreign_namespace = BackupNamespace {
+            path: foreign.clone(),
+            token: foreign_token.into(),
+        };
         let foreign_link = foreign.join("0");
         fs::hard_link(&unrelated_in_namespace, &foreign_link).unwrap();
         // A namespace whose name is right but whose mode is not private.
         let public = directory.path().join(format!(
             "{RESTORE_BACKUP_PREFIX}{dead_pid}.8{RESTORE_BACKUP_DIRECTORY_SUFFIX}"
         ));
+        let public_token = "33333333333333333333333333333333";
         create_private_directory(&public).unwrap();
+        write_backup_ownership_token(&public, public_token).unwrap();
         fs::set_permissions(&public, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let public_namespace = BackupNamespace {
+            path: public.clone(),
+            token: public_token.into(),
+        };
         let public_link = public.join("0");
         fs::hard_link(&unrelated_in_namespace, &public_link).unwrap();
 
@@ -2451,7 +2623,7 @@ mod tests {
                 pid: dead_pid,
                 starttime: 1,
                 destinations: vec![destination.clone()],
-                backup_directories: vec![owned.clone(), foreign.clone(), public.clone()],
+                backup_directories: vec![owned_namespace, foreign_namespace, public_namespace],
                 backups: vec![
                     backup_of(backup.clone(), identity.0, identity.1),
                     backup_of(unrelated_in_namespace.clone(), identity.0, identity.1),
@@ -2510,6 +2682,157 @@ mod tests {
             fs::symlink_metadata(&legacy_link).unwrap().ino(),
             "the legacy link is still a link of its own target"
         );
+    }
+
+    /// A pre-existing empty directory at a recorded namespace path survives recovery.
+    ///
+    /// A name, an owner and a mode are not ownership: a directory can carry the exact generated
+    /// name, belong to this user and be `0700` without ever having been created by the transaction
+    /// that recorded the name. The schema-3 intent records an unguessable token written inside each
+    /// directory the transaction created, and recovery removes a directory only when it holds
+    /// *that* token and nothing else. Every other shape below is left exactly as it is found: the
+    /// cost of leaving an uncertain directory is one hidden name, the cost of guessing wrong is the
+    /// caller's data.
+    #[cfg(unix)]
+    #[test]
+    fn a_preexisting_empty_namespace_at_a_recorded_path_is_never_removed() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache_root = directory.path().join("cache");
+        let _cache = Cache::open(&cache_root).unwrap();
+        let destination = directory.path().join("a.txt");
+        fs::write(&destination, b"user-a").unwrap();
+
+        let dead_pid = 2_147_483_646_u32;
+        assert!(
+            !process_is_alive(dead_pid),
+            "fixture pid must be dead for this test"
+        );
+        let namespace_for = |sequence: u64| {
+            directory.path().join(format!(
+                "{RESTORE_BACKUP_PREFIX}{dead_pid}.{sequence}{RESTORE_BACKUP_DIRECTORY_SUFFIX}"
+            ))
+        };
+        // Generated name, current owner, mode 0700, empty, and no token inside it.
+        let empty = namespace_for(1);
+        create_private_directory(&empty).unwrap();
+        // Generated name and a token file, but a token this intent never recorded.
+        let foreign_token = namespace_for(2);
+        create_private_directory(&foreign_token).unwrap();
+        write_backup_ownership_token(&foreign_token, "99999999999999999999999999999999").unwrap();
+        // The recorded token, but the directory also holds someone else's content.
+        let with_content = namespace_for(3);
+        create_private_directory(&with_content).unwrap();
+        write_backup_ownership_token(&with_content, "66666666666666666666666666666666").unwrap();
+        fs::write(with_content.join("keep.txt"), b"keep").unwrap();
+        // A directory this transaction established: recorded token, nothing else inside.
+        let established = namespace_for(4);
+        create_private_directory(&established).unwrap();
+        write_backup_ownership_token(&established, "77777777777777777777777777777777").unwrap();
+
+        let namespaces = [
+            (&empty, "44444444444444444444444444444444"),
+            (&foreign_token, "22222222222222222222222222222222"),
+            (&with_content, "66666666666666666666666666666666"),
+            (&established, "77777777777777777777777777777777"),
+        ];
+        let intent_path = cache_root.join(format!(
+            "{RESTORE_INTENT_PREFIX}{dead_pid}{RESTORE_INTENT_SUFFIX}"
+        ));
+        fs::write(
+            &intent_path,
+            serde_json::to_vec(&RestoreIntent {
+                version: RESTORE_INTENT_VERSION,
+                pid: dead_pid,
+                starttime: 1,
+                destinations: vec![destination.clone()],
+                backup_directories: namespaces
+                    .iter()
+                    .map(|(path, token)| BackupNamespace {
+                        path: path.to_path_buf(),
+                        token: token.to_string(),
+                    })
+                    .collect(),
+                backups: Vec::new(),
+            })
+            .unwrap(),
+        )
+        .unwrap();
+
+        let mut reopened = Cache::open(&cache_root).unwrap();
+        assert!(reopened.consume_interrupted_restore());
+
+        for (path, _) in namespaces.iter().take(3) {
+            assert!(
+                path.is_dir(),
+                "recovery removed a directory it did not establish: {}",
+                path.display()
+            );
+        }
+        assert!(
+            empty.read_dir().unwrap().next().is_none(),
+            "the pre-existing empty directory must still exist and still be empty"
+        );
+        assert_eq!(fs::read(with_content.join("keep.txt")).unwrap(), b"keep");
+        assert!(
+            !established.exists(),
+            "a directory holding exactly its recorded token is transaction-owned and removed"
+        );
+        assert!(!intent_path.is_file(), "the dead intent is consumed");
+    }
+
+    /// A schema-2 marker from the unqualified beta candidate is consumed and deletes nothing.
+    ///
+    /// Schema 2 recorded namespace directories and link identities but no per-directory ownership
+    /// token, so no directory and no link can be proven to be the writer's. Such a marker is an
+    /// interruption that is consumed without acting on anything it names.
+    #[cfg(unix)]
+    #[test]
+    fn previous_schema_marker_is_consumed_without_deleting_anything() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache_root = directory.path().join("cache");
+        let _cache = Cache::open(&cache_root).unwrap();
+        let destination = directory.path().join("a.txt");
+        fs::write(&destination, b"user-a").unwrap();
+        let identity = file_identity(&fs::symlink_metadata(&destination).unwrap());
+        let dead_pid = 2_147_483_646_u32;
+        let namespace = directory.path().join(format!(
+            "{RESTORE_BACKUP_PREFIX}{dead_pid}.5{RESTORE_BACKUP_DIRECTORY_SUFFIX}"
+        ));
+        create_private_directory(&namespace).unwrap();
+        let link = namespace.join("0");
+        fs::hard_link(&destination, &link).unwrap();
+        let marker = cache_root.join(format!(
+            "{PREVIOUS_RESTORE_INTENT_PREFIX}{dead_pid}{RESTORE_INTENT_SUFFIX}"
+        ));
+        fs::write(
+            &marker,
+            format!(
+                r#"{{"version":2,"pid":{dead_pid},"starttime":1,"destinations":["{}"],"backup_directories":["{}"],"backups":[{{"path":"{}","device":{},"inode":{}}}]}}"#,
+                destination.display(),
+                namespace.display(),
+                link.display(),
+                identity.0,
+                identity.1
+            ),
+        )
+        .unwrap();
+
+        let mut reopened = Cache::open(&cache_root).unwrap();
+        assert!(
+            reopened.has_interrupted_restore(),
+            "a schema-2 marker must be refused once, never ignored"
+        );
+        assert!(reopened.consume_interrupted_restore());
+        assert!(!marker.is_file(), "the schema-2 marker is consumed");
+        assert!(
+            link.is_file(),
+            "a schema-2 marker records no ownership token, so nothing it names may be deleted"
+        );
+        assert!(
+            namespace.is_dir(),
+            "a namespace cannot be proven to be the writer's without its token"
+        );
+        assert_eq!(link_count(&fs::symlink_metadata(&link).unwrap()), 2);
     }
 
     /// A pre-existing entry at the next planned namespace name is never adopted or deleted.

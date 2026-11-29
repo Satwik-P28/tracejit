@@ -178,8 +178,8 @@ is a second link to the same inode, the destination kept `nlink = 2`, so
 non-restorable output and no subsequent reuse was possible. The output was stuck forever, and the
 user's directory kept a TraceJIT-owned file.
 
-The intent records the backup paths (schema 2, absent in older intents, which are still accepted as
-interruptions but never authorise a deletion). Successful restoration drops the backups before
+The intent records the backup paths and the namespace ownership token (schema 3, absent in older
+intents, which are still accepted as interruptions but never authorise a deletion). Successful restoration drops the backups before
 clearing the intent; recovery from an intent whose writer is provably gone (dead pid, or a live pid
 with a mismatched start time) unlinks the links it names before the intent is cleared, and a failure
 to remove one is reported rather than silently leaving the link count wrong.
@@ -202,26 +202,40 @@ did not create. Both are gone:
   `.tracejit-restore-backup.<pid>.<sequence>.d`, mode `0700`. `create_dir` fails if *anything*
   occupies the name, and a restore never adopts what it finds: it moves to the next sequence and
   rewrites the intent **before any link exists**.
-* The intent (schema 2, marker `restore-intent.v2.<pid>.json`) records every namespace directory
-  and, for each planned link, the `(device, inode)` identity of the destination it links to.
-* Recovery unlinks a recorded link only when the path is listed in the intent, sits directly inside
-a namespace the intent records, that namespace is a real directory (not a symlink) named with this
-intent's PID, owned by the current effective UID with no group/other permission bits, and the file
-is a regular file whose `(device, inode)` equals the recorded identity. A pre-existing file, a file
-that merely looks like a backup, a namespace from another writer, a namespace with the wrong mode,
-a symlink, a directory and the destination itself are all left exactly where they are. A namespace
-directory is removed only when it is empty, which `remove_dir` enforces.
+* The intent (schema 3, marker `restore-intent.v3.<pid>.json`) records every namespace directory
+  with the **ownership token** written inside it (128 bits read from `/dev/urandom`, `0600`), and,
+  for each planned link, the `(device, inode)` identity of the destination it links to.
+* Ownership is *established*, never recognised. Recovery unlinks a recorded link only when the path
+is listed in the intent, sits directly inside a namespace the intent records, that namespace is a
+real directory (not a symlink) named with this intent's PID and a numeric sequence, owned by the
+current effective UID with no group/other permission bits, **and holds exactly the token the intent
+recorded**; the file must be a regular file whose `(device, inode)` equals the recorded identity. A
+pre-existing file, a file that merely looks like a backup, a namespace from another writer, a
+namespace with the wrong mode, a symlink, a directory and the destination itself are all left
+exactly where they are.
+* A namespace directory is removed only when it passes the same token check **and holds nothing but
+its own ownership token file**. An empty pre-existing directory that carries the exact planned
+name, the same owner and mode `0700` has no token and is left untouched: name, owner and mode are
+not ownership. The cost of leaving an uncertain directory is one hidden name; the cost of deleting
+the wrong one is the caller's data.
 
 Pinned by `tests::recovery_removes_only_transaction_owned_backups` (every rejected shape above),
+`tests::a_preexisting_empty_namespace_at_a_recorded_path_is_never_removed` (an empty `0700`
+directory with the exact generated name survives, as do a directory holding another token's value
+and a directory holding the recorded token plus foreign content; only a directory holding nothing
+but its own recorded token is removed), `tests::previous_schema_marker_is_consumed_without_deleting_anything`,
 `tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted` (a squatter at the next
 planned name forces a re-sequence and survives the restore), and
-`linux_integration::a_preexisting_file_at_a_recorded_backup_path_survives_kill_and_recovery` (a real
-`SIGKILL` at `after-intent` with a file planted at exactly the namespace path the intent records).
+`linux_integration::a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery`
+(a real `SIGKILL` at `after-intent` with a file planted at one recorded namespace path and an empty
+private directory at the other).
 
 A `restore-intent.v1.<pid>.json` marker written by an unreleased `0.3.0-alpha.1` development build
-is treated as an interruption, consumed, and used to delete nothing: its payload has no recorded
-identity. If such a build left a stray link, the next restoration reports the destination as
-multi-linked instead of guessing; the remedy is to remove the named link or the cache directory.
+and a `restore-intent.v2.<pid>.json` marker written by the unqualified `0.3.0-beta.1` candidate are
+treated as interruptions, consumed, and used to delete nothing: neither records a namespace
+ownership token, so nothing they name can be proven to be the writer's. If such a build left a
+stray link, the next restoration reports the destination as multi-linked instead of guessing; the
+remedy is to remove the named link or the cache directory.
 
 Net behaviour after a hard kill: the workspace really is mixed, the next run refuses the hit with
 the interrupted-restore reason, the retrace produces the correct bytes, no TraceJIT-owned file
