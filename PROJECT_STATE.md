@@ -24,8 +24,11 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after
-  the release-gate correctness fix below. **Unpublished**: publication needs explicit approval, and
-  the `v0.2.0-beta.1` release is unchanged.
+  the release-gate correctness fixes below. **Not yet published**: the repository owner authorised
+  publication, but this build environment has no GitHub credentials (no token, no `gh`, anonymous
+  reads only), so the tag and release could not be created here. The exact commands, at the release
+  revision `9f07f7b`, are `docs/RELEASE_QUALIFICATION_V03.md` §12. The `v0.2.0-beta.1` release is
+  unchanged.
 - Phase AF/AF1/AF2 work is on `research/phase-af`; the AF1 head and its workflow conclusions are in
   `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch and its release-gate follow-up in
   `docs/PHASE_AF2_REPORT.md` §1–§7.
@@ -86,6 +89,10 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - Public-beta material is in place: `docs/RESEARCH_GUIDELINES.md`,
   `docs/EXTERNAL_BENCHMARK_REPRODUCTION.md`, the research/branch policy in `ROADMAP.md`, the
   research and benchmark issue templates, and `docs/PUBLIC_RELEASE_AUDIT.md` for the release audit.
+- Research launch: `docs/RESEARCH_PROPOSALS.md` states the five open experiments (enforceably
+  immutable inputs, generalized runtime determinism, predictive economic admission, scientific
+  pipeline integration, independent benchmark reproduction) with hypothesis, prior art, harness and
+  acceptance criteria. None has been started.
 
 ## Phase AC (correctness recovery, output semantics, non-compiler workloads)
 

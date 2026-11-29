@@ -1,8 +1,12 @@
 # v0.3.0-alpha.1 release qualification
 
-Proposed release: `0.3.0-alpha.1`, **research prerelease, qualified but not published.** The
-published `v0.2.0-beta.1` tag and its evidence are untouched. This file records what was actually
-executed, on what tree, with what result; anything not executed is listed as not executed.
+Proposed release: `0.3.0-alpha.1`, renamed `0.3.0-beta.1` before publication, **research
+prerelease, qualified but not published.** The published `v0.2.0-beta.1` tag and its evidence are
+untouched. This file records what was actually executed, on what tree, with what result; anything
+not executed is listed as not executed.
+
+**§11 is the current, publishable artifact and §12 is the command list for publishing it.** §2, §8
+and §9 describe earlier builds and are kept only as history; none of them may be published.
 
 The Phase AF packaging run used a dirty working tree and qualified only the pipeline. Phase AF1
 rebuilt everything below from a fresh checkout of the committed candidate.
@@ -184,7 +188,7 @@ PR #45.
 
 §2's digests describe the superseded AF1 artifact and are kept only as history.
 
-## 9. v0.3.0-beta.1 rebuild (current release candidate; supersedes §2 and §8)
+## 9. v0.3.0-beta.1 rebuild (superseded by §11; kept as history)
 
 The release was renamed from the qualified `0.3.0-alpha.1` candidate to `0.3.0-beta.1` after the
 release-gate fix in `docs/PHASE_AF2_REPORT.md` §6 (backup ownership). §8's artifact was built from
@@ -214,10 +218,10 @@ artifact built from the merged release revision.
 The pull-request runs exist because the same head was also pushed as the PR branch before
 the fast-forward; GitHub marks PR #45 merged at `da18e75`.
 
-## 10. Publication checklist (requires explicit human approval)
+## 10. Publication checklist for the §9 artifact (superseded by §12; kept as history)
 
-Nothing below has been executed. The tag points at the release revision, not at this recording
-commit, because the artifact's manifest names `da18e75` as its source.
+Nothing below was executed against this artifact, and it must not be published: `9f07f7b` added
+the pre-existing-empty-directory gate. §12 is the current command list.
 
 ```bash
 # 1. tag the release revision (annotated or signed, at your option)
@@ -246,3 +250,78 @@ archive member and the manifest; `scripts/check-version-consistency.sh` PASS on 
 Nothing is published or tagged. Publication requires explicit human approval, and the four files
 to attach are the archive, `SHA256SUMS`, `RELEASE_MANIFEST.json` and `sbom.cdx.json` from this
 build, at tag `v0.3.0-beta.1` pointing at the source commit above.
+
+## 11. Final rebuild from the ownership-token gate (current artifact; supersedes §2, §8 and §9)
+
+A second release gate was found while writing the beta's safety case: recovery of an interrupted
+restore accepted a backup directory on its generated name, owner and mode alone, so an **empty
+`0700` directory that merely carried the name** could be removed even though the transaction had not
+created it. `9f07f7b` closes that: schema 3 records an unguessable per-directory ownership token
+written inside the directory the transaction created, recovery requires that token and requires the
+directory to hold nothing but it, and schema-1 and schema-2 markers are consumed without deleting
+anything. §9's artifact was built from `da18e75`, which predates the fix, and **must not be
+published**.
+
+| item | value |
+| --- | --- |
+| source commit | `9f07f7b1bad12fdd15691290b69033feff64ed23` (`main`) |
+| checkout | `git bundle create /tmp/rel.bundle HEAD`, fresh `git clone` of the bundle, local `main` at that commit, `git rev-parse HEAD` equal to it, `git status --porcelain` empty |
+| working tree at packaging time | **clean** (`working_tree_dirty: false`, `release.branch` = `main`) |
+| host | Ubuntu 24.04.5 LTS, kernel 7.0.0-38-generic, glibc 2.39-0ubuntu8.12, x86_64 |
+| toolchain | rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (3acc79c0c 2026-11-05) |
+| binary | 7,897,904 bytes — `5af3330cc48f78c3651564ff540a2128639d3ffc0c5f4e2911b4fb6fe67f4064` |
+| archive | 3,064,107 bytes — `4f18e2c53b0d8c1be460ec1db83ea65487684654ba3f28110bb1c772ce68c1cb` |
+| manifest | `19edd6854d0248830696767ddf1886da9057e469a06640c01de339b8c1b1ae1f` |
+| SBOM | `93241cfed75d88168d78b9b30d49dffe965054c0dac6f335ff220d1f4e7c0eaf`, CycloneDX 1.5, 110 components |
+| `SHA256SUMS` | `ae19df1138144772d6ae6cf759043c9c4a3b20013a34b7b03de2eb4fabcd4fcb` |
+| lockfile | `eb4592c1a1181e444aadfddbc44b03a91a01c4e8ee6f7882597f762e3ab2002b`, 110 locked packages |
+| `sha256sum -c SHA256SUMS` | OK for the archive, `RELEASE_MANIFEST.json` and `sbom.cdx.json` |
+| archive members | 13 files; every member's SHA-256 and size equals the manifest's `artifacts` entry — 0 mismatches |
+| clean install (`scripts/clean-install-verify.sh`) | **14/14 `RESULT` lines PASS plus `RESULT clean-install PASS`**, including `proven-capability (landlock abi 8)` |
+| installer failure paths (`scripts/test-install-release.sh`) | PASS — checksum mismatch, truncated archive and an unpublished version are refused; `installer test passed` |
+| gate suite on this tree | fmt PASS; clippy `--workspace --all-targets --all-features -D warnings` PASS; `cargo test --workspace` PASS, 0 failed (1 ignored), including 45 `tracejit-cache` tests and 90 Linux integration tests; `scripts/phase_k4_restore_fault.sh` 3/3 PASS; differential fuzz seeds 7/29/20261110 — 0 incorrect hits; `scripts/modelcheck/check_state_machines.py` PASS; TLA⁺ `reuse_hit` 9/9 and `restore_crash` 38/34, no error; publication tables 8/8 with integrity tests PASS; real-world harness and enforcement lifecycle (11/11) PASS; version consistency PASS (`0.3.0-beta.1`); paper 15 pages, no undefined reference |
+| hosted CI on this revision | CI push `46207300833` — success; Phase AE environment push `46207300745` — success |
+| hosted CI on the recording commit | recorded in the handoff; it changes documents only |
+
+The recording commit that adds this section is documentation-only, so the tag must point at
+`9f07f7b`, the revision the manifest names — not at the recording commit.
+
+## 12. Publication commands (final revision; requires GitHub authentication)
+
+Nothing below has been executed from this workspace: it has no GitHub token, no `gh`, and the
+remote accepts anonymous reads only, so a push, a tag and a release could not be created here.
+Run these where `gh auth status` succeeds, from a checkout of `main`.
+
+```bash
+gh auth status                        # must report a logged-in user
+
+# 1. tag the release revision, not the documentation commit
+git fetch origin main
+git cat-file -e 9f07f7b1bad12fdd15691290b69033feff64ed23
+git tag -a v0.3.0-beta.1 9f07f7b1bad12fdd15691290b69033feff64ed23 \
+  -m "TraceJIT v0.3.0-beta.1 research beta"
+git push origin v0.3.0-beta.1
+
+# 2. create the prerelease with exactly the four qualified files
+gh release create v0.3.0-beta.1 --prerelease --verify-tag \
+  --target 9f07f7b1bad12fdd15691290b69033feff64ed23 \
+  --title "TraceJIT v0.3.0-beta.1 (research beta)" \
+  --notes-file docs/RELEASE_NOTES_V0.3.0-BETA.1.md \
+  dist/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu.tar.gz \
+  dist/SHA256SUMS dist/RELEASE_MANIFEST.json dist/sbom.cdx.json
+
+# 3. verify the published files, not the local directory
+gh release download v0.3.0-beta.1 -p SHA256SUMS -p 'tracejit-*.tar.gz' -D /tmp/published
+(cd /tmp/published && sha256sum -c SHA256SUMS)
+gh workflow run "Public install check" -f version=0.3.0-beta.1
+gh run watch
+
+# 4. only once the release exists, drop the pending-publication wording
+#    README.md §3 ("the only path until the beta is published", "Once v0.3.0-beta.1 is published"),
+#    docs/INSTALL.md, docs/RELEASE_NOTES_V0.3.0-BETA.1.md ("once published") and PROJECT_STATE.md
+#    ("Unpublished").
+```
+
+Attach only those four files. Do not upload the extracted directory, `target/`, or any earlier
+`dist/` contents, and do not publish `v0.3.0-alpha.1` or the artifacts built from `713ea02`,
+`7ceb0dd` or `da18e75`.

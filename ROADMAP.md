@@ -42,6 +42,12 @@ results kept in the repository.
 Nothing in this table is a promise. An item moves only when evidence moves it, and a rejected
 hypothesis stays in the repository as a negative result.
 
+Five of these questions are written out as experiments anyone can claim in
+[docs/RESEARCH_PROPOSALS.md](docs/RESEARCH_PROPOSALS.md): enforceably immutable execution inputs,
+generalized runtime determinism, predictive economic admission, scientific pipeline integration and
+independent benchmark reproduction. They are proposals only — none has been started, and taking one
+on begins with the `research-proposal` issue template.
+
 ## Branch and release policy
 
 - `main` is the **stable line**. Only released or release-qualified code, its documentation, and
