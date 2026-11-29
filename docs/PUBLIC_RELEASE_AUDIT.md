@@ -6,10 +6,10 @@ no audit.
 
 ## 1. Scope
 
-- 1,326 tracked files, 337 commits (`git rev-list --all --count`), no submodules (`.gitmodules`
+- 1,335 tracked files, 344 commits (`git rev-list --all --count`), no submodules (`.gitmodules`
   absent), no Git LFS objects.
 - The working tree is clean apart from intentional release preparation; the release artifact is built
-  from a clean checkout of the merged revision (see `docs/RELEASE_QUALIFICATION_V03.md` §9).
+  from a clean checkout of the merged revision (see `docs/RELEASE_QUALIFICATION_V03.md` §11).
 
 ## 2. Secrets
 
@@ -21,11 +21,12 @@ sk-[A-Za-z0-9]{20,}                  -----BEGIN … PRIVATE KEY
 aws_secret_access_key                password = "…"
 ```
 
-**Result: 0 matches.** No `.env`, `.dev.vars`, key file, keystore or credential blob is tracked
-(`.gitignore` covers build output; environment files are never searched by the repository tooling
-and none is tracked). The same patterns were searched across all 337 commits' patches
-(`git log --all -p`): **0 matches**, so the history does not contain a credential that the current
-tree no longer shows.
+**Result: 0 credentials.** The scan was re-run at the final revision. Its only match is this section
+itself, which lists the pattern names as text (`docs/PUBLIC_RELEASE_AUDIT.md`: `aws_secret_access_key`),
+and the history scan (`git log --all -p`) returns that same single self-match. No `.env`, `.dev.vars`,
+key file, keystore or credential blob is tracked (`.gitignore` covers build output; environment files
+are never searched by the repository tooling and none is tracked), so the history does not contain a
+credential that the current tree no longer shows.
 
 CI uses the implicit `GITHUB_TOKEN` (`permissions: contents: read` on the release workflow), and no
 workflow embeds a literal token. The packaging scripts read no credentials.
@@ -51,6 +52,7 @@ workflow embeds a literal token. The packaging scripts read no credentials.
 | `PROVEN` descriptions | opportunistically implied equivalence | every public statement now says "the policy was installed and the execution observed under it", and `README.md` §6 puts "execution equivalence" in the does-not-hold column |
 | competitive claims | Firebuild presented as unable to cache in general | qualified per workload, with the losses in the same table as the wins (`README.md` §5, release notes) |
 | `0.3.0-alpha.1` in current-release documents | stale after the rename | updated to `0.3.0-beta.1`; phase reports and `docs/RELEASE_NOTES_V0.3.0-ALPHA.1.md` keep the historical name because they record that candidate |
+| `README.md` §3 quick start | `tracejit run -- echo hello` promised a `Reused` second run, and `tracejit explain -- <command>` was not a valid invocation | verified on a fresh `HOME` with the installed archive: coreutils such as `echo` and `cat` read entropy during startup and are `NONDETERMINISTIC`, so the quick start now uses `/bin/true` (Executed, then Reused) and `tracejit explain` with no argument |
 
 Claims that were already retracted stay retracted and are not revived: general replay-speed
 superiority over Firebuild, "wins the artifact niche outright", and any "atomic"/"race-free"
@@ -77,6 +79,8 @@ description of reuse.
 | benchmark scripts | `benchmarks/**/*.py`, `benchmarks/*.sh`, `scripts/*.sh` | in the repository |
 | reproducibility instructions | `docs/REPRODUCTION_PACKAGE.md`, `docs/BENCHMARK_REPRODUCTION.md`, `docs/EXTERNAL_BENCHMARK_REPRODUCTION.md` | in the repository |
 | research rules | `docs/RESEARCH_GUIDELINES.md`, `CONTRIBUTING.md` | in the repository |
+| open research proposals | `docs/RESEARCH_PROPOSALS.md` (five experiments, none started) | in the repository |
+| release evidence and digests | `docs/RELEASE_QUALIFICATION_V03.md` §11–§12 | in the repository |
 | roadmap and branch policy | `ROADMAP.md` | in the repository |
 
 No document is behind a request form, a mailing list or an external service. Nothing in the release
