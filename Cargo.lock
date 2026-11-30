@@ -817,6 +817,7 @@ dependencies = [
  "tracejit-core",
  "tracejit-effects",
  "tracejit-guards",
+ "tracejit-pack",
  "tracejit-sandbox",
  "tracing-subscriber",
 ]
