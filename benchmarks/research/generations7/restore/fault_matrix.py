@@ -70,8 +70,8 @@ def populate(fixture, work, cache, extra_env=None, absent=True):
             path = Path(work) / name
             if path.exists():
                 path.unlink()
-    first = clean_exec([TJ, "run", "--json", "--", fixture, work], env)
-    second = clean_exec([TJ, "run", "--json", "--", fixture, work], env)
+    first = clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, work], env)
+    second = clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, work], env)
     return json.loads(first.stdout), json.loads(second.stdout)
 
 
@@ -118,7 +118,7 @@ def main():
     populate(fixture, work, cache)
     os.chmod(work / "sub", 0o500)
     env = dict(os.environ, TRACEJIT_CACHE_DIR=cache)
-    run = clean_exec([TJ, "run", "--json", "--", fixture, str(work)], env)
+    run = clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)], env)
     report = json.loads(run.stdout) if run.stdout else {"cache_decision": "NO-REPORT"}
     # Both destinations already exist, so the command itself succeeds by truncating them; a
     # read-only directory only stops *creating* entries. The correct engine behaviour is to
@@ -147,7 +147,7 @@ def main():
     external.write_bytes(b"external\n")
     os.link(external, work / "a.txt")
     env = dict(os.environ, TRACEJIT_CACHE_DIR=cache)
-    report = json.loads(clean_exec([TJ, "run", "--json", "--", fixture, str(work)], env).stdout)
+    report = json.loads(clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)], env).stdout)
     okay = (work / "a.txt").read_bytes() == expected["a.txt"]
     cases["hardlink-precondition"] = {
         "status": "PASS" if okay else "FAIL",
@@ -164,7 +164,7 @@ def main():
         if object_path.is_file():
             object_path.write_bytes(object_path.read_bytes()[:4])
     env = dict(os.environ, TRACEJIT_CACHE_DIR=cache)
-    report = json.loads(clean_exec([TJ, "run", "--json", "--", fixture, str(work)], env).stdout)
+    report = json.loads(clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)], env).stdout)
     cases["truncated-cas-objects"] = {
         "status": "PASS" if matches(work, expected) else "FAIL",
         "detail": f"decision={report['cache_decision']} reason={report['decision_reason'][:48]}",
@@ -186,7 +186,7 @@ def main():
             TRACEJIT_CACHE_DIR=cache,
             TRACEJIT_TEST_RESTORE_FAIL_PATH=str(target),
         )
-        report = json.loads(clean_exec([TJ, "run", "--json", "--", fixture, str(work)], env).stdout)
+        report = json.loads(clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)], env).stdout)
         cases[name] = {
             "status": "PASS" if matches(work, expected) else "FAIL",
             "detail": f"decision={report['cache_decision']} reason={report['decision_reason'][:60]}",
@@ -215,7 +215,7 @@ def main():
         os.closerange(3, 1024)
 
     process = subprocess.Popen(
-        [TJ, "run", "--json", "--", fixture, str(work)],
+        [TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)],
         env=env,
         preexec_fn=child,
         stdout=subprocess.DEVNULL,
@@ -247,10 +247,10 @@ def main():
         process.wait(timeout=10)
         Path(str(handshake) + ".resume").write_text("resume\n")
         recovery = json.loads(
-            clean_exec([TJ, "run", "--json", "--", fixture, str(work)], dict(os.environ, TRACEJIT_CACHE_DIR=cache)).stdout
+            clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)], dict(os.environ, TRACEJIT_CACHE_DIR=cache)).stdout
         )
         after = json.loads(
-            clean_exec([TJ, "run", "--json", "--", fixture, str(work)], dict(os.environ, TRACEJIT_CACHE_DIR=cache)).stdout
+            clean_exec([TJ, "run", "--reuse", "conditional", "--json", "--", fixture, str(work)], dict(os.environ, TRACEJIT_CACHE_DIR=cache)).stdout
         )
         cases["hard-kill-after-backups"] = {
             "status": "PASS" if matches(work, expected) else "FAIL",

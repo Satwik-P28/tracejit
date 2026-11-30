@@ -1,0 +1,39 @@
+{
+  "generated_utc": "2026-11-30T20:56:18.348605+00:00",
+  "suites": [
+    "contract",
+    "tail",
+    "restore"
+  ],
+  "repository": {
+    "commit": "219ddf77fa60c3724465cc28726760992c032ca7",
+    "branch": "research/immutable-generations",
+    "dirty": true,
+    "main": "abc3198edb25bc624a8473f97219535380b8e3f6"
+  },
+  "binary": {
+    "path": "target/release/tracejit",
+    "sha256": "8022bf155d61092d2bdc108824771b51112ab2988f43e89be74df5242ebb1081",
+    "version": "tracejit 0.3.0-beta.1"
+  },
+  "contract_version": 7,
+  "host": {
+    "kernel": "7.0.0-38-generic",
+    "machine": "x86_64",
+    "cpus": 2,
+    "python": "3.12.3",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "glibc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39"
+  },
+  "seed": 0,
+  "artifacts": {
+    "README.md": "a4a0eeed3a66ff2c4284e450a765a46be57b3d2e3b136b6c03469f0859eb5cc3",
+    "ab-buffer.json": "dd33fa5bf9b97d6493be596adadbc452aed6f6fc2eafb3b59677e558163470f8",
+    "ab-startup.json": "a72e43dc25bb421817b8437ff7aac725ad99cd4e20b321823fa49465be0cce22",
+    "admission-tail.json": "c26e76c36f58d360fb759cffcc779e143dc636cfe967447f5aa522f712d4bf28",
+    "hotpath-baseline.json": "0e80dd810912c3c5ca3b571e8db5c038700511218a6e8fbc2bcce2c9e6a16555",
+    "hotpath-optimized.json": "622f81fc2d0f60be63a3c84dfdee3dfc0387f4a0ad026e05cf25cf5c26e06f61",
+    "storage-arms.json": "bdbc7113944a4f7dbbd705e0da059e751f65b2047913425b9c710ddcbfb5e88e"
+  }
+}

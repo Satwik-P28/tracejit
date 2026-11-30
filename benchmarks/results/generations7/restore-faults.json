@@ -21,12 +21,12 @@
   },
   "fail-output-1": {
     "status": "PASS",
-    "detail": "decision=Executed reason=cached output precondition failed at /tmp/p7-restore-vs1bzkd",
+    "detail": "decision=Executed reason=cached output precondition failed at /tmp/p7-restore-0v8utm8",
     "bytes_correct": true
   },
   "fail-output-2": {
     "status": "PASS",
-    "detail": "decision=Executed reason=cached output precondition failed at /tmp/p7-restore-vs1bzkd",
+    "detail": "decision=Executed reason=cached output precondition failed at /tmp/p7-restore-0v8utm8",
     "bytes_correct": true
   },
   "hard-kill-after-backups": {
