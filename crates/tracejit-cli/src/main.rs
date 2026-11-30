@@ -8,7 +8,9 @@ use std::process::ExitCode;
 use std::time::Instant;
 use tracejit_cache::{Cache, CacheDecision, OutputArtifact, OutputKind};
 
+mod batch;
 mod frozen;
+mod generation;
 mod policy;
 use tracejit_core::{
     analyze, certificate_from_record, compare_policies, doctor, explain, held_out_matrix,
@@ -50,6 +52,79 @@ enum Command {
     Refine(RefineArgs),
     /// Candidate action contracts: write one from the caller's declarations, or check one.
     Contract(ContractArgs),
+    /// Run a bounded list of requests through one persistent cache session.
+    Batch(BatchArgs),
+    /// Historical generations: capture, verify and reconstruct a recorded tree (experimental).
+    Generation(GenerationArgs),
+}
+
+#[derive(Args)]
+struct GenerationArgs {
+    #[command(subcommand)]
+    action: GenerationAction,
+}
+
+#[derive(Subcommand)]
+enum GenerationAction {
+    /// Record a directory tree as a named generation.
+    Save {
+        directory: PathBuf,
+        #[arg(long)]
+        name: String,
+        /// Parent generation name; when it recorded the same path, its bytes become a delta base.
+        #[arg(long)]
+        parent: Option<String>,
+        /// Declared output file, relative to the tree; repeat per output.
+        #[arg(long = "output")]
+        outputs: Vec<String>,
+        /// Named certificate as `name=path`; repeat per certificate.
+        #[arg(long = "certificate")]
+        certificates: Vec<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify every recorded object and relationship. Writes nothing.
+    Verify {
+        name: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Reconstruct a generation into an empty or absent directory.
+    Restore {
+        name: String,
+        destination: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    Stats {
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Args)]
+struct BatchArgs {
+    /// Versioned JSON manifest of requests.
+    manifest: PathBuf,
+    /// Default reuse mode for requests that do not name one. Defaults to `native`.
+    #[arg(long, value_enum)]
+    reuse: Option<ReuseModeArg>,
+    /// Default admission policy for requests that do not name one.
+    #[arg(long, value_enum)]
+    admission: Option<AdmissionArg>,
+    #[arg(long, value_enum)]
+    observation_model: Option<ObservationModelArg>,
+    #[arg(long, value_enum)]
+    contract: Option<ContractArg>,
+    #[arg(long)]
+    enforce: bool,
+    /// Write each request's captured stdout and stderr under this directory.
+    #[arg(long = "out-dir")]
+    out_dir: Option<PathBuf>,
 }
 
 #[derive(Args)]
@@ -622,6 +697,18 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
             }
             Ok(0)
         }
+        Command::Generation(args) => run_generation(args),
+        Command::Batch(args) => batch::run_batch(
+            &args.manifest,
+            &batch::BatchDefaults {
+                reuse: args.reuse.map(Into::into),
+                admission: args.admission.map(Into::into),
+                observation_model: args.observation_model.map(Into::into),
+                contract: args.contract.map(Into::into),
+                enforce: args.enforce,
+            },
+            args.out_dir.as_deref(),
+        ),
         Command::Contract(args) => match args.action {
             ContractAction::Freeze(args) => {
                 let contract = frozen::freeze(&args.command, &args.inputs, &args.outputs)?;
@@ -701,6 +788,152 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
                 DeploymentStatus::RejectedUnsafe => 2,
                 _ => 0,
             })
+        }
+    }
+}
+
+fn run_generation(args: GenerationArgs) -> Result<i32> {
+    let root = generation::default_root();
+    match args.action {
+        GenerationAction::Save {
+            directory,
+            name,
+            parent,
+            outputs,
+            certificates,
+            json,
+        } => {
+            let mut pairs = Vec::new();
+            for certificate in &certificates {
+                let (label, path) = certificate
+                    .split_once('=')
+                    .with_context(|| format!("certificate {certificate:?} must be name=path"))?;
+                pairs.push((label.to_string(), PathBuf::from(path)));
+            }
+            let mut store = generation::Store::open(root)?;
+            let started = Instant::now();
+            let recorded = store.save(&name, &directory, parent.as_deref(), &outputs, &pairs)?;
+            let elapsed_ns = u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX);
+            let (pack_bytes, manifest_bytes) = store.retained_bytes()?;
+            let logical = store.logical_bytes(&name)?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&json!({
+                        "name": name,
+                        "generation": recorded.id,
+                        "parent": recorded.parent,
+                        "entries": recorded.entries.len(),
+                        "objects": recorded.storage.len(),
+                        "logical_bytes": logical,
+                        "pack_bytes": pack_bytes,
+                        "manifest_bytes": manifest_bytes,
+                        "save_ns": elapsed_ns,
+                        "store": store.root().display().to_string(),
+                        "supported": recorded.supported,
+                        "unsupported": recorded.unsupported,
+                    }))?
+                );
+            } else {
+                println!("generation     {}", recorded.id);
+                println!("name           {name}");
+                println!("entries        {}", recorded.entries.len());
+                println!("objects        {}", recorded.storage.len());
+                println!("logical bytes  {logical}");
+                println!("pack bytes     {pack_bytes}");
+                println!("save           {}", format_duration(u128::from(elapsed_ns)));
+                println!("store          {}", store.root().display());
+                println!("unsupported    {}", recorded.unsupported.join("; "));
+            }
+            Ok(0)
+        }
+        GenerationAction::Verify { name, json } => {
+            let mut store = generation::Store::open(root)?;
+            let report = store.verify(&name)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                println!("generation {}", report.generation);
+                println!("ok         {}", report.ok);
+                println!("entries    {}", report.entries);
+                println!("objects    {}", report.objects);
+                for item in &report.rejected {
+                    println!("rejected   {item}");
+                }
+            }
+            Ok(if report.ok { 0 } else { 1 })
+        }
+        GenerationAction::Restore {
+            name,
+            destination,
+            json,
+        } => {
+            let mut store = generation::Store::open(root)?;
+            let started = Instant::now();
+            let restored = store.restore(&name, &destination)?;
+            let elapsed_ns = started.elapsed().as_nanos();
+            let digest = generation::tree_digest(&destination)?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&json!({
+                        "name": name,
+                        "destination": destination.display().to_string(),
+                        "entries": restored,
+                        "tree_digest": digest,
+                        "restore_ns": u64::try_from(elapsed_ns).unwrap_or(u64::MAX),
+                    }))?
+                );
+            } else {
+                println!(
+                    "restored   {restored} entries into {}",
+                    destination.display()
+                );
+                println!("treedigest {digest}");
+                println!("restore    {}", format_duration(elapsed_ns));
+            }
+            Ok(0)
+        }
+        GenerationAction::List { json } => {
+            let store = generation::Store::open(root)?;
+            let names = store.names()?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&json!(names))?);
+            } else {
+                for name in names {
+                    println!("{name}");
+                }
+            }
+            Ok(0)
+        }
+        GenerationAction::Stats { json } => {
+            let store = generation::Store::open(root)?;
+            let names = store.names()?;
+            let (pack_bytes, manifest_bytes) = store.retained_bytes()?;
+            let (physical, payload, depth, deltas) = store.integrity();
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&json!({
+                        "generations": names.len(),
+                        "pack_bytes": pack_bytes,
+                        "pack_encoded_bytes": physical,
+                        "pack_payload_bytes": payload,
+                        "manifest_bytes": manifest_bytes,
+                        "max_delta_depth": depth,
+                        "delta_objects": deltas,
+                        "retained_bytes": pack_bytes + manifest_bytes,
+                        "store": store.root().display().to_string(),
+                    }))?
+                );
+            } else {
+                println!("generations  {}", names.len());
+                println!("pack bytes   {pack_bytes}");
+                println!("manifest     {manifest_bytes}");
+                println!("delta depth  {depth}");
+                println!("store        {}", store.root().display());
+            }
+            Ok(0)
         }
     }
 }

@@ -20,6 +20,7 @@ tracejit-cache = { path = "../tracejit-cache" }
 tracejit-core = { path = "../tracejit-core" }
 tracejit-effects = { path = "../tracejit-effects" }
 tracejit-guards = { path = "../tracejit-guards" }
+tracejit-pack = { path = "../tracejit-pack" }
 
 [dev-dependencies]
 blake3.workspace = true

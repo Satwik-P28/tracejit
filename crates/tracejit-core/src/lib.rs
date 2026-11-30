@@ -437,7 +437,23 @@ pub fn process_startup_ns() -> u64 {
     }
 }
 
+/// Run one request with a cache connection this call owns.
+///
+/// This is the ordinary entry point; it opens and closes the cache for a single request.
 pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
+    run_inner(options, None)
+}
+
+/// Run one request against a cache connection the caller already opened.
+///
+/// Only the connection is amortized. The request still performs its own identity hashing,
+/// lookup, guard pass and restore, and no other state survives from one call to the next, so a
+/// shared session cannot widen what a record is allowed to authorize.
+pub fn run_in_session(options: RunOptions, cache: &mut Cache) -> Result<RunReport, CoreError> {
+    run_inner(options, Some(cache))
+}
+
+fn run_inner(options: RunOptions, shared: Option<&mut Cache>) -> Result<RunReport, CoreError> {
     let timing = phase_timing_enabled();
     let mark = Instant::now();
 
@@ -505,7 +521,16 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         options.policy_digest,
     )?;
     let identity_prepare_ns = phase_elapsed(timing, mark);
-    let mut cache = Cache::open(&options.cache_root)?;
+    // A session hands in an already-open cache. A cache that cannot be opened is a failure either
+    // way; the borrowed and owned paths differ only in who closes the connection.
+    let mut opened_cache;
+    let cache: &mut Cache = match shared {
+        Some(cache) => cache,
+        None => {
+            opened_cache = Cache::open(&options.cache_root)?;
+            &mut opened_cache
+        }
+    };
     let open = cache.open_timings;
     let mark = Instant::now();
     let lookup_key = prepared.lookup_key()?;
@@ -536,7 +561,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 );
                 return run_direct(
                     &prepared,
-                    &cache,
+                    cache,
                     lookup_key,
                     &reason,
                     options.contract,
@@ -554,7 +579,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             format!("inherited descriptor {fd} beyond stdin is not modelled; reuse refused");
         return run_direct(
             &prepared,
-            &cache,
+            cache,
             lookup_key,
             &reason,
             options.contract,
@@ -662,7 +687,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         if run_without_cache {
             return run_direct(
                 &prepared,
-                &cache,
+                cache,
                 lookup_key,
                 reason,
                 options.contract,
@@ -962,6 +987,75 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     execute_and_store(prepared, cache, lookup_key, None, Some(reason), None)
 }
 
+/// A persistent local execution session.
+///
+/// `Session::open` pays the SQLite connection and schema check once. Every `run` then spends its
+/// cost on the request itself. The session is deliberately not a service: it holds one connection,
+/// executes requests sequentially in the calling process, and exposes no network surface. Requests
+/// keep their own working directory because execution stays sequential.
+///
+pub struct Session {
+    cache_root: PathBuf,
+    cache: Option<Cache>,
+    open_timings: tracejit_cache::OpenTimings,
+}
+
+impl Session {
+    /// Create a session rooted at `cache_root`.
+    ///
+    /// Nothing is created or opened here. A session that is only asked to run native requests
+    /// never creates a cache directory, exactly like a single native `run`.
+    pub fn open(cache_root: impl Into<PathBuf>) -> Result<Self, CoreError> {
+        Ok(Self {
+            cache_root: cache_root.into(),
+            cache: None,
+            open_timings: tracejit_cache::OpenTimings::default(),
+        })
+    }
+
+    fn ensure_cache(&mut self) -> Result<&mut Cache, CoreError> {
+        if self.cache.is_none() {
+            let cache = Cache::open(&self.cache_root)?;
+            self.open_timings = cache.open_timings;
+            self.cache = Some(cache);
+        }
+        // `self.cache` was just populated when it was absent.
+        Ok(self.cache.as_mut().expect("cache is open"))
+    }
+
+    /// Run one request. Every field of `options` still applies; nothing is inherited from the
+    /// previous request except the connection.
+    ///
+    /// A request that cannot consult the cache (native mode, or the strict observation model)
+    /// takes the ordinary path, so a session cannot make a native invocation touch the cache.
+    pub fn run(&mut self, options: RunOptions) -> Result<RunReport, CoreError> {
+        let consults_cache = options.reuse != ReuseMode::Native
+            && options.observation_model != ObservationModel::Strict;
+        if !consults_cache {
+            return run(options);
+        }
+        let cache = match self.cache.is_some() {
+            true => self.cache.as_mut().expect("cache is open"),
+            false => self.ensure_cache()?,
+        };
+        run_in_session(options, cache)
+    }
+
+    pub fn cache_root(&self) -> &Path {
+        &self.cache_root
+    }
+
+    pub fn cache(&self) -> Option<&Cache> {
+        self.cache.as_ref()
+    }
+
+    /// Cost of the one-time open, so a caller can charge initialization rather than hide it.
+    /// Zero until the first request that consults the cache.
+    pub fn open_timings(&self) -> tracejit_cache::OpenTimings {
+        self.open_timings
+    }
+}
+
 pub fn analyze(command: Vec<OsString>) -> Result<RunReport, CoreError> {
     let prepared = PreparedExecution::new(
         &command,
@@ -1209,7 +1303,7 @@ fn run_native_bypass(options: &RunOptions, reason: &str) -> Result<RunReport, Co
 
 fn run_direct(
     prepared: &PreparedExecution,
-    cache: &Cache,
+    cache: &mut Cache,
     lookup_key: Hash,
     reason: &str,
     contract: Option<tracejit_trace::Contract>,
@@ -1275,7 +1369,7 @@ fn run_direct(
 
 fn execute_and_store(
     prepared: PreparedExecution,
-    mut cache: Cache,
+    cache: &mut Cache,
     lookup_key: Hash,
     guard_report: Option<GuardReport>,
     mut decision_reason: Option<String>,
@@ -1293,7 +1387,7 @@ fn execute_and_store(
     };
     store_outcome(
         prepared,
-        &mut cache,
+        cache,
         lookup_key,
         guard_report,
         decision_reason,
