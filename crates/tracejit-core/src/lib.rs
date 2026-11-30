@@ -52,6 +52,74 @@ pub enum CoreError {
     UnsafeOutput(PathBuf),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error("unsupported reuse request: {0}")]
+    UnsupportedReuse(String),
+}
+
+/// What this invocation is allowed to *do*, separate from whether a hit is economically worth
+/// pursuing (`Admission`).
+///
+/// Phase 7 left conditional reuse as the default, which meant an ordinary invocation silently
+/// assumed the target's only observable nondeterminism was syscall-mediated. Phase 8 makes replay
+/// an explicit choice: the default is `Native`, and every other mode names the contract it claims.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ReuseMode {
+    /// Run the command directly. No trace, no lookup, no record.
+    #[default]
+    Native,
+    /// Trace and store, but never replay. This is the recording mode: it produces evidence for a
+    /// contract review without authorizing reuse.
+    Discover,
+    /// Replay under the caller's declared, unverified assumption that observations are
+    /// syscall-mediated. Requires explicit selection.
+    Conditional,
+    /// Replay only inside a reviewed workload contract (`--contract`).
+    Audited,
+    /// Replay only when the sandbox was actually installed (`--enforce`).
+    Enforced,
+    /// Research-only reuse: conditional mechanics, a distinct cache identity, and no certified
+    /// claim in any output.
+    Empirical,
+}
+
+impl ReuseMode {
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Native => "native",
+            Self::Discover => "discover",
+            Self::Conditional => "conditional",
+            Self::Audited => "audited",
+            Self::Enforced => "enforced",
+            Self::Empirical => "empirical",
+        }
+    }
+
+    /// Whether this mode can serve a cached result at all. `Native` and `Discover` cannot.
+    pub fn may_replay(self) -> bool {
+        !matches!(self, Self::Native | Self::Discover)
+    }
+
+    /// The tier a record written under this mode claims.
+    pub fn tier(self) -> ContractTier {
+        match self {
+            Self::Audited => ContractTier::Audited,
+            Self::Enforced => ContractTier::Enforced,
+            Self::Native | Self::Discover | Self::Conditional | Self::Empirical => {
+                ContractTier::Conditional
+            }
+        }
+    }
+
+    pub fn describe(self) -> &'static str {
+        match self {
+            Self::Native => "native: no reuse was requested",
+            Self::Discover => "discover: recorded, replay not authorized",
+            Self::Conditional => "conditional: replay assumes syscall-mediated observations",
+            Self::Audited => "audited: replay is limited to the named workload contract",
+            Self::Enforced => "enforced: replay requires the sandbox to be installed",
+            Self::Empirical => "empirical: research-only reuse, never certified",
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -69,17 +137,24 @@ pub struct RunOptions {
     /// only model the engine can police. `Strict` requires a property the engine cannot establish,
     /// so it refuses reuse entirely rather than claiming more than it can prove.
     pub observation_model: ObservationModel,
+    /// What this invocation may do. `Native` runs the command and nothing else; replay requires an
+    /// explicit mode, so no ordinary invocation silently assumes a contract.
+    pub reuse: ReuseMode,
+    /// Digest of the project configuration file that selected this policy, if any. It joins the
+    /// reuse identity so a changed configuration cannot reach records written under another one.
+    pub policy_digest: Option<[u8; 32]>,
 }
 
 impl RunOptions {
     /// The strongest tier an invocation with these options can establish, before any execution.
+    ///
+    /// It follows the requested mode, not the presence of a flag: `--enforce` on a `conditional`
+    /// invocation does not raise its ceiling, because the caller did not ask for enforced reuse.
     pub fn tier_ceiling(&self) -> ContractTier {
-        if self.enforce {
-            ContractTier::Enforced
-        } else if self.contract.is_some() {
-            ContractTier::Audited
-        } else {
-            ContractTier::Conditional
+        match self.reuse {
+            ReuseMode::Audited => ContractTier::Audited,
+            ReuseMode::Enforced => ContractTier::Enforced,
+            _ => ContractTier::Conditional,
         }
     }
 }
@@ -366,6 +441,26 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     let timing = phase_timing_enabled();
     let mark = Instant::now();
 
+    // Replay is opt-in. `Native` is the default and the command simply runs; a caller who wants
+    // reuse names the contract it claims, and a mode whose precondition is absent fails loudly
+    // rather than silently downgrading to something weaker.
+    match options.reuse {
+        ReuseMode::Native => {
+            return run_native_bypass(&options, "native mode: no reuse requested");
+        }
+        ReuseMode::Audited if options.contract.is_none() => {
+            return Err(CoreError::UnsupportedReuse(
+                "audited reuse requires --contract <id>; no reviewed contract was named".into(),
+            ));
+        }
+        ReuseMode::Enforced if !options.enforce => {
+            return Err(CoreError::UnsupportedReuse(
+                "enforced reuse requires --enforce; no sandbox would be installed".into(),
+            ));
+        }
+        _ => {}
+    }
+
     // Strict observation model: the engine has no mechanism that establishes "only
     // syscall-mediated observations were made", so it refuses to reuse anything. The command
     // still runs, natively and unobserved, rather than being blocked.
@@ -406,6 +501,8 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         options.observation_model,
         options.tier_ceiling(),
         negative_admission_enabled(&options),
+        options.reuse,
+        options.policy_digest,
     )?;
     let identity_prepare_ns = phase_elapsed(timing, mark);
     let mut cache = Cache::open(&options.cache_root)?;
@@ -413,6 +510,19 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     let mark = Instant::now();
     let lookup_key = prepared.lookup_key()?;
     let lookup_key_ns = phase_elapsed(timing, mark);
+    // Discover records what a trace observes and never replays it. The lookup is skipped here, by
+    // construction, rather than by a later filter: a mode that cannot replay must not depend on
+    // the hit path's candidate logic to keep it from replaying.
+    if options.reuse == ReuseMode::Discover {
+        return execute_and_store(
+            prepared,
+            cache,
+            lookup_key,
+            None,
+            Some("discover mode: recorded, replay not authorized".into()),
+            None,
+        );
+    }
     // The first scan runs before Cache::open so internal cache fds cannot pollute the answer.
     // Re-scan afterwards: if Cache::open (or anything else) left a non-CLOEXEC descriptor above
     // stderr, the child would inherit it even though the preflight said the table was clean.
@@ -859,6 +969,8 @@ pub fn analyze(command: Vec<OsString>) -> Result<RunReport, CoreError> {
         ObservationModel::SyscallMediated,
         ContractTier::Conditional,
         false,
+        ReuseMode::Discover,
+        None,
     )?;
     let outcome = trace_command(prepared.trace_request(None))?;
     let mut trace = outcome.trace;
@@ -1458,6 +1570,9 @@ const SUPERVISOR_INSTRUMENTATION: &[&str] = &[
     "TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX",
     "TRACEJIT_TEST_CAS_PATH",
     "TRACEJIT_TEST_CAS_ACTION",
+    // Experiment knob for the exploration-policy ablation: it must not change the execution
+    // identity, or the two arms would stop sharing the record they are meant to compare against.
+    "TRACEJIT_NEGATIVE_EXPLORE",
 ];
 
 /// Whether `key` is one of the supervisor's own instrumentation knobs (see
@@ -1486,15 +1601,23 @@ struct PreparedExecution {
     advisory_key: Option<[u8; 32]>,
     /// Whether this invocation may consult and populate the negative admission store.
     record_negative: bool,
+    /// The requested reuse mode. It joins the lookup key so `empirical` and `conditional` records
+    /// of the same command never authorize each other.
+    reuse: ReuseMode,
+    /// Digest of the project configuration that selected this policy, if any.
+    policy_digest: Option<[u8; 32]>,
 }
 
 impl PreparedExecution {
+    #[allow(clippy::too_many_arguments)]
     fn new(
         command: &[OsString],
         contract: Option<tracejit_trace::Contract>,
         observation_model: ObservationModel,
         tier_ceiling: ContractTier,
         record_negative: bool,
+        reuse: ReuseMode,
+        policy_digest: Option<[u8; 32]>,
     ) -> Result<Self, CoreError> {
         let program = command.first().ok_or(CoreError::EmptyCommand)?;
         let cwd =
@@ -1534,6 +1657,8 @@ impl PreparedExecution {
             tier_ceiling,
             advisory_key,
             record_negative,
+            reuse,
+            policy_digest,
         })
     }
 
@@ -1564,6 +1689,17 @@ impl PreparedExecution {
         hash_component(&mut hasher, &CONTRACT_VERSION.to_le_bytes());
         hash_component(&mut hasher, self.tier_ceiling.id().as_bytes());
         hash_component(&mut hasher, self.observation_model.id().as_bytes());
+        // The requested mode and the configuration that selected it are part of the identity: an
+        // `empirical` record is a different artifact from a `conditional` one even though both
+        // claim T1, and editing the project configuration must not reach records written before.
+        hash_component(&mut hasher, self.reuse.id().as_bytes());
+        match &self.policy_digest {
+            Some(digest) => {
+                hash_component(&mut hasher, b"policy");
+                hash_component(&mut hasher, digest);
+            }
+            None => hash_component(&mut hasher, b"no-policy"),
+        }
         Ok(Hash::from(hasher.finalize()))
     }
 

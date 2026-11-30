@@ -82,14 +82,14 @@ export TRACEJIT_TEST_RESTORE_FAIL_PATH="$work/sub/b.txt"
 unset TRACEJIT_TEST_RESTORE_PAUSE_PATH
 
 # Discovery with the hook present: no candidate, so nothing is restored and the hook is inert.
-tracejit_run run -- "$work/two_outputs" "$work" >/dev/null
+tracejit_run run --reuse conditional -- "$work/two_outputs" "$work" >/dev/null
 # Second run shares the identity, finds the record and restores; the hook aborts the apply.
 # Its own report says MISS, because a failed apply rolls back and retraces -> the decision is
 # "Executed". That is the designed outcome, not a cache miss: the evidence that the restore path
 # ran is the injected-failure reason in the report, which only exists inside restore_outputs.
 # The injected reason is reported in the JSON channel only; plain mode prints the retrace, not
 # the cause. Asserting on it is what proves the restore path ran at all.
-tracejit_run run --json -- "$work/two_outputs" "$work" >"$state/soft_probe.json" 2>/dev/null
+tracejit_run run --reuse conditional --json -- "$work/two_outputs" "$work" >"$state/soft_probe.json" 2>/dev/null
 PHASE_K4_STATE="$state" python3 - <<'PY'
 import json, os
 from pathlib import Path
@@ -102,7 +102,7 @@ print("RESULT phase-k4-soft-fail-injection PASS: the restore path ran and was ab
 PY
 printf 'user-a\n' >"$work/a.txt"
 printf 'user-b\n' >"$work/sub/b.txt"
-tracejit_run run --json -- "$work/two_outputs" "$work" >"$state/soft.json" 2>"$state/soft2.err"
+tracejit_run run --reuse conditional --json -- "$work/two_outputs" "$work" >"$state/soft.json" 2>"$state/soft2.err"
 PHASE_K4_STATE="$state" PHASE_K4_WORK="$work" python3 - <<'PY'
 import json, os
 from pathlib import Path
@@ -137,14 +137,14 @@ export TRACEJIT_TEST_RESTORE_PAUSE_MARKER="$handshake"
 
 rm -f "$work/a.txt" "$work/sub/b.txt"
 # Discovery: outputs absent, so the record is created with the create-allowed pre-state.
-tracejit_run run -- "$work/two_outputs" "$work" >/dev/null
+tracejit_run run --reuse conditional -- "$work/two_outputs" "$work" >/dev/null
 # Same guarded class (a writable regular file), different bytes: the restore must apply.
 printf 'stale-first\n' >"$work/a.txt"
 printf 'stale-second\n' >"$work/sub/b.txt"
 rm -f "$handshake.paused" "$handshake.resume"
 
 set +e
-tracejit_exec_clean_fds run -- "$work/two_outputs" "$work" \
+tracejit_exec_clean_fds run --reuse conditional -- "$work/two_outputs" "$work" \
   >/dev/null 2>"$state/pause.err" &
 pid=$!
 set -e
@@ -186,7 +186,7 @@ done
 # Let a HIT that is (wrongly) reached after this point return immediately instead of waiting.
 printf 'resume\n' >"$handshake.resume"
 
-tracejit_run run --json -- "$work/two_outputs" "$work" >"$state/recover.json" 2>"$state/recover.err"
+tracejit_run run --reuse conditional --json -- "$work/two_outputs" "$work" >"$state/recover.json" 2>"$state/recover.err"
 PHASE_K4_STATE="$state" PHASE_K4_WORK="$work" python3 - <<'PY'
 import json, os
 from pathlib import Path
@@ -202,7 +202,7 @@ assert (work / "sub" / "b.txt").read_text() == "input one\n"
 print("RESULT phase-k4-hard-kill-recovery PASS: reuse refused, workspace restored by retrace")
 PY
 
-tracejit_run run --json -- "$work/two_outputs" "$work" >"$state/reuse.json" 2>"$state/reuse.err"
+tracejit_run run --reuse conditional --json -- "$work/two_outputs" "$work" >"$state/reuse.json" 2>"$state/reuse.err"
 PHASE_K4_STATE="$state" python3 - <<'PY'
 import json, os
 from pathlib import Path

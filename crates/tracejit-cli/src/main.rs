@@ -7,11 +7,13 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 use tracejit_cache::{Cache, CacheDecision, OutputArtifact, OutputKind};
+
+mod policy;
 use tracejit_core::{
     analyze, certificate_from_record, compare_policies, doctor, explain, held_out_matrix,
     parse_certificate, phase_timing_enabled, prefer_simpler, process_startup_ns, run,
     seal_certificate, verify_certificate, verify_certificate_strict, Admission, Contract,
-    PhaseTimings, RunKind, RunOptions, RunReport,
+    PhaseTimings, ReuseMode, RunKind, RunOptions, RunReport,
 };
 use tracejit_effects::{
     attach_retest, refine, reject_if_unsafe_model, CounterexampleInput, DeploymentStatus, Effect,
@@ -64,15 +66,24 @@ struct RunArgs {
     ///
     /// `auto` measures the command's direct runtime before paying for a trace, so commands too
     /// short to repay a cache hit are run directly and never traced.
-    #[arg(long, value_enum, default_value_t = AdmissionArg::Always)]
-    admission: AdmissionArg,
+    #[arg(long, value_enum)]
+    admission: Option<AdmissionArg>,
+    /// What this invocation is allowed to do.
+    ///
+    /// `native` (the default) runs the command and touches nothing. Replay is opt-in: `conditional`
+    /// claims the caller's unverified assumption that observations are syscall-mediated,
+    /// `discover` records without ever replaying, `audited` requires `--contract`, `enforced`
+    /// requires `--enforce`, and `empirical` is research-only reuse. A project `.tracejit.json` can
+    /// supply this instead of repeating the flag.
+    #[arg(long, value_enum)]
+    reuse: Option<ReuseModeArg>,
     /// Which observation model this invocation requires.
     ///
-    /// `syscall-mediated` (the default) is the model the tracer can police: every observation is
-    /// a syscall it sees. `strict` requires that unsupported channels be excluded or detected;
-    /// the engine has no mechanism that establishes that, so strict mode never reuses.
-    #[arg(long, value_enum, default_value_t = ObservationModelArg::SyscallMediated)]
-    observation_model: ObservationModelArg,
+    /// `syscall-mediated` is the model the tracer can police: every observation is a syscall it
+    /// sees. `strict` requires that unsupported channels be excluded or detected; the engine has no
+    /// mechanism that establishes that, so strict mode never reuses anything.
+    #[arg(long, value_enum)]
+    observation_model: Option<ObservationModelArg>,
     #[arg(long)]
     verbose: bool,
     #[arg(long)]
@@ -197,6 +208,35 @@ impl From<AdmissionArg> for Admission {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum ReuseModeArg {
+    /// Run the command directly. No trace, no lookup, no record. The default.
+    Native,
+    /// Trace and record, but never replay.
+    Discover,
+    /// Replay under the caller's unverified syscall-mediated assumption.
+    Conditional,
+    /// Replay only inside a reviewed workload contract (`--contract`).
+    Audited,
+    /// Replay only with the sandbox installed (`--enforce`).
+    Enforced,
+    /// Research-only reuse; distinct identity, never reported as certified.
+    Empirical,
+}
+
+impl From<ReuseModeArg> for ReuseMode {
+    fn from(value: ReuseModeArg) -> Self {
+        match value {
+            ReuseModeArg::Native => Self::Native,
+            ReuseModeArg::Discover => Self::Discover,
+            ReuseModeArg::Conditional => Self::Conditional,
+            ReuseModeArg::Audited => Self::Audited,
+            ReuseModeArg::Enforced => Self::Enforced,
+            ReuseModeArg::Empirical => Self::Empirical,
+        }
+    }
+}
+
 #[derive(Clone, Copy, ValueEnum)]
 enum ObservationModelArg {
     /// Reuse is conditioned on an explicitly declared restricted observation model.
@@ -242,7 +282,14 @@ fn main() -> ExitCode {
             .try_init()
             .ok();
     }
-    let process_startup_ns = process_startup_ns();
+    // Reading and parsing `/proc/self/stat` is only useful when phase timings are being recorded,
+    // and it is paid on every invocation of a warm hit. Skipping it when the instrumentation is
+    // off removes a file read and a parse from the product's startup path.
+    let process_startup_ns = if phase_timing_enabled() {
+        process_startup_ns()
+    } else {
+        0
+    };
     let parse_started = Instant::now();
     let cli = Cli::parse();
     let cli_parse_ns = u64::try_from(parse_started.elapsed().as_nanos()).unwrap_or(u64::MAX);
@@ -258,17 +305,26 @@ fn main() -> ExitCode {
 fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> {
     match cli.command {
         Command::Run(args) => {
+            let policy = policy::resolve(policy::CliOverrides {
+                reuse: args.reuse.map(Into::into),
+                observation_model: args.observation_model.map(Into::into),
+                admission: args.admission.map(Into::into),
+                contract: args.contract.map(Into::into),
+                enforce: args.enforce,
+            })?;
             let mut report = run(RunOptions {
                 command: args.command,
                 guard_mode: args.guard_mode.into(),
-                enforce: args.enforce,
+                enforce: policy.enforce,
                 cache_root: Cache::default_root(),
-                contract: args.contract.map(Into::into),
-                admission: args.admission.into(),
-                observation_model: args.observation_model.into(),
+                contract: policy.contract,
+                admission: policy.admission,
+                observation_model: policy.observation_model,
+                reuse: policy.reuse,
+                policy_digest: policy.digest,
             })?;
             let present_started = Instant::now();
-            present_report(&report, args.json, args.verbose)?;
+            present_report(&report, args.json, args.verbose, Some(&policy))?;
             if let Some(phases) = report.phases.as_mut() {
                 phases.process_startup_ns = process_startup_ns;
                 phases.cli_parse_ns = cli_parse_ns;
@@ -281,7 +337,7 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
         }
         Command::Analyze(args) => {
             let report = analyze(args.command)?;
-            present_report(&report, args.json, args.verbose)?;
+            present_report(&report, args.json, args.verbose, None)?;
             Ok(report.exit_code)
         }
         Command::Explain(args) => {
@@ -562,7 +618,12 @@ fn write_phase_file(phases: &PhaseTimings) -> Result<()> {
     Ok(())
 }
 
-fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Result<()> {
+fn present_report(
+    report: &RunReport,
+    json_output: bool,
+    verbose: bool,
+    policy: Option<&policy::ResolvedPolicy>,
+) -> Result<()> {
     if json_output {
         // A guard failure can embed a `FileFingerprint::absent()` sentinel, whose `i128::MIN`
         // timestamp is outside JSON's number range. Reporting must never panic, so such a
@@ -588,6 +649,16 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "contract": report.contract,
             "contract_tier": report.contract_tier.id(),
             "observation_model": report.observation_model.id(),
+            // The requested mode and whether it counts as a certified claim. `empirical` and
+            // `conditional` are explicitly not certified, and `enforced` is the only mode whose
+            // claim rests on something the engine checked (the sandbox actually installed).
+            "reuse_mode": policy.map(|policy| policy.reuse.id()),
+            "certified": policy.map(|policy| {
+                matches!(policy.reuse, ReuseMode::Enforced) && report.contract_tier == tracejit_cache::ContractTier::Enforced
+            }),
+            "policy_config": policy.and_then(|policy| {
+                policy.config.as_ref().map(|(path, _)| path.to_string_lossy().into_owned())
+            }),
             "stdout_bytes": report.stdout,
             "stderr_bytes": report.stderr,
             "exit_code": report.exit_code,
@@ -631,6 +702,26 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             report.contract_tier
         );
         let _ = writeln!(text, "observation    {}", report.observation_model);
+        if let Some(policy) = policy {
+            let _ = writeln!(
+                text,
+                "reuse          {} ({})",
+                policy.reuse.id(),
+                policy.reuse.describe()
+            );
+            if let Some((path, digest)) = &policy.config {
+                let _ = writeln!(
+                    text,
+                    "policy         {} blake3:{}…",
+                    path.display(),
+                    digest
+                        .iter()
+                        .take(6)
+                        .map(|byte| format!("{byte:02x}"))
+                        .collect::<String>()
+                );
+            }
+        }
         match report.kind {
             RunKind::Executed => {
                 if let Some(decision) = &report.cache_decision {

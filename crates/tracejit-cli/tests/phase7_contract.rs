@@ -50,6 +50,11 @@ fn run(cache: &Path, cwd: &Path, extra: &[&str], command: &[&str]) -> Value {
     let mut process = Command::new(tracejit());
     process.env("TRACEJIT_CACHE_DIR", cache).current_dir(cwd);
     process.args(["run", "--json"]);
+    // Replay is opt-in since Phase 8: every invocation that expects a record to be usable names
+    // the contract it relies on, exactly as a user must.
+    if !extra.contains(&"--reuse") {
+        process.args(["--reuse", "conditional"]);
+    }
     process.args(extra);
     process.arg("--");
     process.args(command);
@@ -130,15 +135,36 @@ fn strict_observation_model_never_reuses() {
         let report = run(
             &cache,
             directory.path(),
-            &["--observation-model", "strict"],
+            &["--reuse", "discover", "--observation-model", "strict"],
             &["/bin/true"],
         );
         assert_ne!(
             report["cache_decision"], "Reused",
             "strict mode must never reuse: {report}"
         );
-        assert_eq!(report["observation_model"], "strict", "{report}");
     }
+    // And a mode that would replay cannot be combined with a model it cannot establish: the
+    // contradiction is refused before anything runs instead of being silently resolved.
+    let mut process = Command::new(tracejit());
+    process
+        .args([
+            "run",
+            "--reuse",
+            "conditional",
+            "--observation-model",
+            "strict",
+            "--",
+            "/bin/true",
+        ])
+        .env("TRACEJIT_CACHE_DIR", &cache);
+    without_inherited_descriptors(&mut process);
+    let refused = process.output().unwrap();
+    assert!(!refused.status.success(), "the combination must be refused");
+    let message = String::from_utf8_lossy(&refused.stderr);
+    assert!(
+        message.contains("contradicts"),
+        "the refusal must name the contradiction, got {message:?}"
+    );
 }
 
 #[test]

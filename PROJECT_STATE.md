@@ -99,6 +99,32 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   storage equivalence, external competitors, power-loss injection, low-rank/multiscale models.
   Full report: `docs/research/PHASE7_REPORT.md`.
 
+## Phase 8 (research branch `research/immutable-generations`)
+
+- **Replay is opt-in; the default runs the command and touches nothing.** Modes: `native` (default),
+  `discover` (records, never replays), `conditional`, `audited` (needs `--contract`), `enforced`
+  (needs `--enforce`), `empirical` (separate identity, never certified). The mode and the digest of a
+  project `.tracejit.json` are part of the reuse key; a changed policy cannot reach older records.
+  The three Phase 6 hidden-channel hits are unreachable by default and the acceptance test asserts
+  it (no `Reused`, mode `native`, no cache directory). See `docs/research/SAFE_DEFAULT_CONTRACT.md`.
+- **Warm-hit profile** (engine instrumentation; no `perf` here): 1 MiB gzip hit ≈ 2.5–2.7 ms, of
+  which guard validation is 0.85 ms and SQLite 0.62 ms; 3.3 MB hashed per hit because the
+  dependency set includes `libc`. Two optimizations were implemented (file-sized content read
+  buffer; `/proc/self/stat` only when timings are on) and both measure **inside the noise floor**
+  on this 2-vCPU host (paired ratios 0.98–1.04). Not claimed as wins.
+- **Admission tail**: a doubling retrace interval (16…512) replaces fixed 1-in-16. On a 300-command
+  mixed sequence: p95 5.25 → 2.90 ms, p99 6.88 → 5.09 ms, total 0.72 → 0.64 s versus the fixed
+  policy; `always` costs 4.69 s.
+- **Independent holdout**: 20 chronological revisions of bitcoin/bips (398 MB logical). Adaptive
+  pack 12.435 MB vs `git gc` 13.659 MB (9.0 % smaller) and zstd CAS 20.095 MB, on a corpus that did
+  not shape the codec. Class A only; Git's gc CPU time unmeasured.
+- **Reproducibility**: `benchmarks/reproduce.sh` runs the suites and writes a provenance manifest
+  (commit, binary digest, contract version, host, seed, artifact digests).
+- Not attempted: descriptor re-audit, enforced observation mode (detection works, transparent
+  emulation does not), audited workload registry, Class B generation storage, packed-store
+  integration, external competitors, formal model, mathematical prediction experiment.
+  Full report: `docs/research/PHASE8_REPORT.md`.
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after

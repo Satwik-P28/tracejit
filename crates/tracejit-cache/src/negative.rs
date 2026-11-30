@@ -42,6 +42,29 @@ pub const MAX_ENTRIES: usize = 512;
 /// eligible (new executable content, new argv shape, a fixed input) is re-examined.
 pub const EXPLORE_EVERY: u32 = 16;
 
+/// How many bypasses may pass before the next retrace.
+///
+/// A fixed 1-in-16 retrace puts one full discovery of an ineligible command (10–25 ms) into every
+/// sixteenth invocation, and that single sample dominates p95 and p99 of a long sequence. Once a
+/// workload has been bypassed long enough that a change is unlikely, the interval doubles, and it
+/// is capped so no workload can go unexamined forever. `TRACEJIT_NEGATIVE_EXPLORE` pins a fixed
+/// interval for the ablation that compares the two policies; it is an experiment knob and is
+/// dropped from the child's environment like every other supervisor variable.
+pub fn explore_interval(attempts: u32) -> u32 {
+    if let Some(fixed) = fixed_explore() {
+        return fixed;
+    }
+    let doublings = (attempts.saturating_sub(1) / EXPLORE_EVERY).min(5);
+    EXPLORE_EVERY << doublings
+}
+
+fn fixed_explore() -> Option<u32> {
+    std::env::var("TRACEJIT_NEGATIVE_EXPLORE")
+        .ok()
+        .and_then(|value| value.parse::<u32>().ok())
+        .map(|value| value.clamp(1, 4096))
+}
+
 const MAGIC: &[u8; 8] = b"TJNEG\0\0\x01";
 const RECORD_BYTES: usize = 64;
 const KEY_OFFSET: usize = 0;
@@ -151,7 +174,7 @@ impl NegativeEntry {
         self.reason.may_bypass()
             && self.engine == NEGATIVE_ENGINE_VERSION
             && self.fresh(now_ms)
-            && self.attempts % EXPLORE_EVERY != 0
+            && self.attempts % explore_interval(self.attempts) != 0
     }
 }
 

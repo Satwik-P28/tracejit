@@ -106,7 +106,16 @@ impl Fixture {
     fn run_json(&self, case: &str) -> (Output, Value) {
         let output = invoke(
             &self.cache,
-            &["run", "--json", "--", self.binary_arg(), case, self.root()],
+            &[
+                "run",
+                "--reuse",
+                "conditional",
+                "--json",
+                "--",
+                self.binary_arg(),
+                case,
+                self.root(),
+            ],
         );
         let report = serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
             panic!(
@@ -342,6 +351,8 @@ fn phase_d_adversarial_scenarios_never_reuse_stale_observables() {
             &fixture.cache,
             &[
                 "run",
+                "--reuse",
+                "conditional",
                 "--json",
                 "--",
                 fixture.binary_arg(),
@@ -378,6 +389,8 @@ fn phase_d_adversarial_scenarios_never_reuse_stale_observables() {
                 &fixture.cache,
                 &[
                     "run",
+                    "--reuse",
+                    "conditional",
                     "--json",
                     "--",
                     fixture.binary_arg(),
@@ -393,6 +406,8 @@ fn phase_d_adversarial_scenarios_never_reuse_stale_observables() {
             &fixture.cache,
             &[
                 "run",
+                "--reuse",
+                "audited",
                 "--json",
                 "--contract",
                 "allocator-entropy-v1",
@@ -501,6 +516,8 @@ fn phase_d_concurrent_identical_cmds_and_candidate_readers() {
                 &fixture.cache,
                 &[
                     "run",
+                    "--reuse",
+                    "conditional",
                     "--json",
                     "--",
                     fixture.binary_arg(),
@@ -531,6 +548,8 @@ fn phase_d_concurrent_identical_cmds_and_candidate_readers() {
                 &fixture.cache,
                 &[
                     "run",
+                    "--reuse",
+                    "conditional",
                     "--json",
                     "--",
                     fixture.binary_arg(),
@@ -556,6 +575,8 @@ fn phase_d_concurrent_identical_cmds_and_candidate_readers() {
                 &fixture.cache,
                 &[
                     "run",
+                    "--reuse",
+                    "conditional",
                     "--json",
                     "--",
                     fixture.binary_arg(),
@@ -618,6 +639,8 @@ fn phase_d_concurrent_candidate_inserts_retain_safe_hits() {
                 &cache,
                 &[
                     "run",
+                    "--reuse",
+                    "conditional",
                     "--json",
                     "--",
                     binary.to_str().unwrap(),
@@ -724,6 +747,8 @@ fn phase_d_restore_under_contention_does_not_serve_corrupt_bytes() {
                     &fixture.cache,
                     &[
                         "run",
+                        "--reuse",
+                        "conditional",
                         "--json",
                         "--",
                         fixture.binary_arg(),

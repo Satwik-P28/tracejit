@@ -1,0 +1,51 @@
+{
+  "label": "buffer",
+  "a": "/tmp/p8-bufferoff",
+  "b": "/tmp/p8-both",
+  "workloads": {
+    "gzip-1MiB": {
+      "a": {
+        "min_ns": 2211717,
+        "median_ns": 2758522,
+        "p95_ns": 3297621,
+        "max_ns": 3473194,
+        "n": 25
+      },
+      "b": {
+        "min_ns": 2312252,
+        "median_ns": 2531942,
+        "p95_ns": 2997437,
+        "max_ns": 3087945,
+        "n": 25
+      },
+      "paired_median_ratio_a_over_b": 1.0439,
+      "paired_ratio_p10_p90": [
+        0.9687,
+        1.1442
+      ],
+      "outputs_identical": true
+    },
+    "gzip-4MiB": {
+      "a": {
+        "min_ns": 3020718,
+        "median_ns": 3394792,
+        "p95_ns": 3617472,
+        "max_ns": 4200261,
+        "n": 25
+      },
+      "b": {
+        "min_ns": 3115509,
+        "median_ns": 3403150,
+        "p95_ns": 3860872,
+        "max_ns": 6353212,
+        "n": 25
+      },
+      "paired_median_ratio_a_over_b": 0.9819,
+      "paired_ratio_p10_p90": [
+        0.888,
+        1.0905
+      ],
+      "outputs_identical": true
+    }
+  }
+}

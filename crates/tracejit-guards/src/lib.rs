@@ -227,13 +227,41 @@ pub struct GuardReport {
     pub failure: Option<GuardFailure>,
 }
 
-pub fn hash_reader(mut reader: impl Read) -> Result<Hash, io::Error> {
+pub fn hash_reader(reader: impl Read) -> Result<Hash, io::Error> {
+    hash_reader_with_hint(reader, 0)
+}
+
+/// Read buffer for content verification.
+///
+/// A fixed 64 KiB buffer is a compromise chosen for small files, but most of the bytes a hit
+/// hashes are shared libraries of 1–2 MiB: hashing `libc` alone costs 32 `read` calls at that size.
+/// The buffer follows the file size, capped so a pathological file cannot make one allocation large,
+/// and the digest is identical either way — only the number of syscalls and copies changes.
+pub const CONTENT_READ_CHUNK_MAX: u64 = 1024 * 1024;
+
+fn content_chunk_size(hint: u64) -> usize {
+    usize::try_from(hint.clamp(64 * 1024, CONTENT_READ_CHUNK_MAX)).unwrap_or(64 * 1024)
+}
+
+fn hash_reader_with_hint(mut reader: impl Read, hint: u64) -> Result<Hash, io::Error> {
     let _scope = profile::Scoped::start(profile::Slot::Content);
     profile::count_content();
     let mut hasher = blake3::Hasher::new();
-    let mut buffer = [0_u8; 64 * 1024];
+    let chunk = content_chunk_size(hint);
+    // Small reads keep the stack buffer, which is cheaper than an allocation for the common
+    // small-file case; large ones use one heap buffer sized to the file.
+    let mut stack = [0_u8; 64 * 1024];
+    let mut heap: Vec<u8> = Vec::new();
+    if chunk > stack.len() {
+        heap.resize(chunk, 0);
+    }
+    let buffer: &mut [u8] = if heap.is_empty() {
+        &mut stack
+    } else {
+        &mut heap
+    };
     loop {
-        let read = reader.read(&mut buffer)?;
+        let read = reader.read(buffer)?;
         profile::count_read();
         if read == 0 {
             break;
@@ -253,7 +281,10 @@ pub fn hash_file(path: &Path) -> Result<Hash, GuardError> {
             source,
         })?
     };
-    hash_reader(file).map_err(|source| GuardError::Io {
+    // `fstat` on the already-open descriptor: one cheap syscall that lets the read buffer match
+    // the file instead of guessing 64 KiB. The digest does not depend on it.
+    let hint = file.metadata().map(|metadata| metadata.len()).unwrap_or(0);
+    hash_reader_with_hint(file, hint).map_err(|source| GuardError::Io {
         path: path.to_path_buf(),
         source,
     })

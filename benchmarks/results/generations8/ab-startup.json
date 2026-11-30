@@ -1,0 +1,51 @@
+{
+  "label": "startup",
+  "a": "/tmp/p8-base",
+  "b": "/tmp/p8-both",
+  "workloads": {
+    "gzip-1MiB": {
+      "a": {
+        "min_ns": 2312907,
+        "median_ns": 2715858,
+        "p95_ns": 2929131,
+        "max_ns": 3272073,
+        "n": 25
+      },
+      "b": {
+        "min_ns": 2296045,
+        "median_ns": 2651574,
+        "p95_ns": 2968076,
+        "max_ns": 3559035,
+        "n": 25
+      },
+      "paired_median_ratio_a_over_b": 1.0073,
+      "paired_ratio_p10_p90": [
+        0.9337,
+        1.0434
+      ],
+      "outputs_identical": true
+    },
+    "gzip-4MiB": {
+      "a": {
+        "min_ns": 3330814,
+        "median_ns": 3829114,
+        "p95_ns": 6220301,
+        "max_ns": 6971978,
+        "n": 25
+      },
+      "b": {
+        "min_ns": 3370901,
+        "median_ns": 3802477,
+        "p95_ns": 5946135,
+        "max_ns": 7739291,
+        "n": 25
+      },
+      "paired_median_ratio_a_over_b": 0.9754,
+      "paired_ratio_p10_p90": [
+        0.9099,
+        1.1725
+      ],
+      "outputs_identical": true
+    }
+  }
+}

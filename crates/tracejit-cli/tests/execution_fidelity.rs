@@ -117,6 +117,8 @@ fn run_traced(
     command
         .args([
             "run",
+            "--reuse",
+            "audited",
             "--json",
             "--contract",
             "allocator-entropy-v1",

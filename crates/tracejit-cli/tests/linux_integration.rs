@@ -400,7 +400,14 @@ int main(void) {
     let cache = temporary.path().join("cache");
     let work = temporary.path().join("work");
     fs::create_dir(&work).unwrap();
-    let args = ["run", "--json", "--", binary.to_str().unwrap()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+    ];
     let cold = invoke_in_workdir(&cache, &work, &args);
     assert!(
         cold.status.success(),
@@ -481,7 +488,14 @@ int main(void) {
     let cache = temporary.path().join("cache");
     let work = temporary.path().join("work");
     fs::create_dir(&work).unwrap();
-    let args = ["run", "--json", "--", binary.to_str().unwrap()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+    ];
     let cold = invoke_in_workdir(&cache, &work, &args);
     assert!(
         cold.status.success(),
@@ -547,6 +561,8 @@ fn interrupted_restore_intent_refuses_hit() {
         &fixture.cache,
         &[
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -627,7 +643,15 @@ fn hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit() {
         ("TRACEJIT_TEST_RESTORE_PAUSE_PATH", pause_path.as_str()),
         ("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", marker_path.as_str()),
     ];
-    let args = ["run", "--json", "--", binary.as_str(), root.as_str()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        binary.as_str(),
+        root.as_str(),
+    ];
 
     // Every invocation pins stdin to /dev/null. The target of stdin is part of the execution
     // identity, and a backgrounded process would otherwise get a different one from the
@@ -888,7 +912,14 @@ int main(void) {
     assert!(status.success(), "environment probe compilation failed");
 
     let cache = directory.path().join("cache");
-    let args = ["run", "--json", "--", program.to_str().unwrap()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        program.to_str().unwrap(),
+    ];
     let run = |extra: &[(&str, &str)]| invoke_with_env(&cache, &args, extra);
     let report_of = |output: &Output| -> Value {
         serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
@@ -1097,6 +1128,8 @@ fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
         let marker = state_dir.path().join("handshake");
         let args = [
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             program.to_str().unwrap(),
@@ -1372,6 +1405,8 @@ fn a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_
     let marker = state_dir.path().join("handshake");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         program.to_str().unwrap(),
@@ -1580,6 +1615,8 @@ fn toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit() {
         &fixture.cache,
         &[
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -1635,6 +1672,8 @@ fn a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit() {
         &fixture.cache,
         &[
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -1685,6 +1724,8 @@ fn a_missing_cached_object_retraces_instead_of_aborting() {
     let _ = fs::remove_file(&output);
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -1735,6 +1776,8 @@ fn a_missing_cached_output_object_retraces_instead_of_aborting() {
     let _ = fs::remove_file(&output);
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -1795,6 +1838,8 @@ fn a_missing_cached_stderr_object_retraces_instead_of_aborting() {
     let _ = fs::remove_file(&output);
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -1856,6 +1901,8 @@ fn a_permission_denied_cached_object_fails_closed_without_running_the_command() 
     let _ = fs::remove_file(&output);
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -1912,6 +1959,8 @@ fn a_missing_object_in_a_multi_output_record_never_partially_restores() {
     fs::write(&output, b"previous\n").unwrap();
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -2042,7 +2091,14 @@ int main(void) {
         "exchange compilation failed"
     );
     let cache = temporary.path().join("cache");
-    let args = ["run", "--json", "--", binary.to_str().unwrap()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+    ];
     let work = temporary.path().join("work");
     fs::create_dir(&work).unwrap();
     let cold = invoke_in_workdir(&cache, &work, &args);
@@ -2115,6 +2171,8 @@ fn un_audited_program_does_not_reuse_across_its_output_presence_change() {
             &cache,
             &[
                 "run",
+                "--reuse",
+                "audited",
                 "--contract",
                 "compiler-runtime-v1",
                 "--json",
@@ -2160,6 +2218,8 @@ fn output_prestate_reuse_matches_native_filesystem_effects() {
     let other = temporary.path().join("other.bin");
     let args = [
         "run",
+        "--reuse",
+        "audited",
         "--contract",
         "compiler-runtime-v1",
         "--json",
@@ -2251,6 +2311,8 @@ fn output_prestate_refuses_non_file_destinations() {
     fs::write(&target, b"target contents\n").unwrap();
     let args = [
         "run",
+        "--reuse",
+        "audited",
         "--contract",
         "compiler-runtime-v1",
         "--json",
@@ -2347,6 +2409,8 @@ int main(int argc, char **argv) {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -2457,7 +2521,17 @@ fn real_gzip_workload_is_reused_and_invalidated() {
     };
 
     let expected = direct("");
-    let args = ["run", "--json", "--", "gzip", "-9", "-c", source_text];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        "gzip",
+        "-9",
+        "-c",
+        source_text,
+    ];
 
     let recorded = invoke(&cache, &args, None);
     let recorded: Value = serde_json::from_slice(&recorded.stdout).unwrap();
@@ -2514,7 +2588,17 @@ fn gzip_reuse_survives_creating_entries_beside_the_input() {
     let body = "directory-dependency-payload\n".repeat(8192);
     fs::write(&source, &body).unwrap();
     let source_text = source.to_str().unwrap();
-    let args = ["run", "--json", "--", "gzip", "-9", "-c", source_text];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        "gzip",
+        "-9",
+        "-c",
+        source_text,
+    ];
     let direct = || {
         Command::new("gzip")
             .args(["-9", "-c", source_text])
@@ -2566,7 +2650,15 @@ fn guarded_hit_deopt_restore_and_replay() {
     let cache = temporary.path().join("cache");
     let binary_text = binary.to_str().unwrap();
     let root = temporary.path().to_str().unwrap();
-    let args = ["run", "--", binary_text, "plain_file_read", root];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary_text,
+        "plain_file_read",
+        root,
+    ];
 
     let first = invoke(&cache, &args, None);
     assert!(
@@ -2597,13 +2689,30 @@ fn guarded_hit_deopt_restore_and_replay() {
     let changed_env = invoke(&cache, &args, Some(("TRACEJIT_FIXTURE_VALUE", "changed")));
     assert!(!String::from_utf8_lossy(&changed_env.stderr).contains("cache          HIT"));
 
-    let output_args = ["run", "--", binary_text, "stdout_only", root];
+    let output_args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary_text,
+        "stdout_only",
+        root,
+    ];
     let baseline_stdout = invoke(&cache, &output_args, None);
     let replayed_stdout = invoke(&cache, &output_args, None);
     assert_eq!(baseline_stdout.stdout, replayed_stdout.stdout);
     assert_eq!(replayed_stdout.stdout, b"stdout fixture\n");
 
-    let stderr_args = ["run", "--json", "--", binary_text, "stderr_only", root];
+    let stderr_args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--json",
+        "--",
+        binary_text,
+        "stderr_only",
+        root,
+    ];
     let baseline_stderr: Value =
         serde_json::from_slice(&invoke(&cache, &stderr_args, None).stdout).unwrap();
     let replayed_stderr: Value =
@@ -2614,7 +2723,15 @@ fn guarded_hit_deopt_restore_and_replay() {
     );
     assert_eq!(replayed_stderr["kind"], "Reused");
 
-    let nonzero_args = ["run", "--", binary_text, "nonzero_exit", root];
+    let nonzero_args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary_text,
+        "nonzero_exit",
+        root,
+    ];
     let baseline_nonzero = invoke(&cache, &nonzero_args, None);
     let replayed_nonzero = invoke(&cache, &nonzero_args, None);
     assert_eq!(baseline_nonzero.status.code(), Some(7));
@@ -2639,6 +2756,8 @@ fn alternating_inputs_reuse_a_retained_candidate() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -2704,6 +2823,8 @@ fn superseded_delete_does_not_pin_the_next_run_to_the_old_bytes() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -2773,6 +2894,8 @@ fn terminal_delete_still_requires_the_deleted_bytes() {
     fs::write(&output, b"keep one\n").unwrap();
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -2822,6 +2945,8 @@ fn rename_source_bytes_are_an_input_even_when_the_source_is_recreated() {
     fs::write(&output, b"old result\n").unwrap();
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -2881,7 +3006,15 @@ fn metadata_symlink_and_environment_changes_miss() {
     let binary_text = binary.to_str().unwrap();
     let root = temporary.path().to_str().unwrap();
 
-    let metadata_args = ["run", "--", binary_text, "file_mtime_changed", root];
+    let metadata_args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary_text,
+        "file_mtime_changed",
+        root,
+    ];
     assert!(invoke(&cache, &metadata_args, None).status.success());
     assert!(
         String::from_utf8_lossy(&invoke(&cache, &metadata_args, None).stderr)
@@ -2893,14 +3026,30 @@ fn metadata_symlink_and_environment_changes_miss() {
     assert!(String::from_utf8_lossy(&metadata_miss.stderr).contains("cache          DEOPT"));
 
     fs::write(temporary.path().join("alternate.txt"), b"alternate\n").unwrap();
-    let symlink_args = ["run", "--", binary_text, "symlink_target_changed", root];
+    let symlink_args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary_text,
+        "symlink_target_changed",
+        root,
+    ];
     assert!(invoke(&cache, &symlink_args, None).status.success());
     fs::remove_file(temporary.path().join("input-link")).unwrap();
     std::os::unix::fs::symlink("alternate.txt", temporary.path().join("input-link")).unwrap();
     let symlink_miss = invoke(&cache, &symlink_args, None);
     assert!(String::from_utf8_lossy(&symlink_miss.stderr).contains("cache          DEOPT"));
 
-    let environment_args = ["run", "--", binary_text, "environment_dependency", root];
+    let environment_args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary_text,
+        "environment_dependency",
+        root,
+    ];
     assert!(invoke(
         &cache,
         &environment_args,
@@ -2934,6 +3083,8 @@ fn nondeterministic_and_unknown_cases_never_reuse() {
     ] {
         let args = [
             "run",
+            "--reuse",
+            "conditional",
             "--",
             binary.to_str().unwrap(),
             case,
@@ -3006,6 +3157,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "enforced",
         "--enforce",
         "--json",
         "--",
@@ -3050,6 +3203,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
         &cache,
         &[
             "run",
+            "--reuse",
+            "enforced",
             "--enforce",
             "--",
             binary.to_str().unwrap(),
@@ -3106,6 +3261,8 @@ fn a_producer_that_replaces_an_existing_output_is_not_promoted() {
     // name would be resolved against the test runner's cwd instead of the temporary workspace.
     let guarded = [
         "run",
+        "--reuse",
+        "enforced",
         "--enforce",
         "--json",
         "--contract",
@@ -3198,6 +3355,8 @@ fn allocator_entropy_contract_reuses_a_glibc_tool() {
         .stdout;
     let args = [
         "run",
+        "--reuse",
+        "audited",
         "--json",
         "--contract",
         "allocator-entropy-v1",
@@ -3256,7 +3415,16 @@ fn allocator_entropy_contract_reuses_a_glibc_tool() {
     // Native mode has a different identity and must not reuse the controlled entry.
     let native = invoke(
         &cache,
-        &["run", "--json", "--", "sed", "s/alpha/ALPHA/", input_text],
+        &[
+            "run",
+            "--reuse",
+            "conditional",
+            "--json",
+            "--",
+            "sed",
+            "s/alpha/ALPHA/",
+            input_text,
+        ],
         None,
     );
     let native: Value = serde_json::from_slice(&native.stdout).unwrap();
@@ -3277,6 +3445,8 @@ fn a_contract_does_not_absorb_application_randomness() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "audited",
         "--json",
         "--contract",
         "allocator-entropy-v1",
@@ -3356,7 +3526,15 @@ impl Fixture {
     fn run(&self, case: &str) -> Output {
         invoke(
             &self.cache,
-            &["run", "--", self.binary_arg(), case, self.root()],
+            &[
+                "run",
+                "--reuse",
+                "conditional",
+                "--",
+                self.binary_arg(),
+                case,
+                self.root(),
+            ],
             None,
         )
     }
@@ -3366,6 +3544,8 @@ impl Fixture {
             &self.cache,
             &[
                 "run",
+                "--reuse",
+                "conditional",
                 "--guard-mode",
                 mode,
                 "--",
@@ -3400,7 +3580,11 @@ fn spawn_same_command(fixture: &Fixture, case: &'static str) -> Vec<Output> {
         handles.push(std::thread::spawn(move || {
             let binary = binary.to_str().unwrap();
             let root = root.to_str().unwrap();
-            invoke(&cache, &["run", "--", binary, case, root], None)
+            invoke(
+                &cache,
+                &["run", "--reuse", "conditional", "--", binary, case, root],
+                None,
+            )
         }));
     }
     handles
@@ -3477,6 +3661,8 @@ fn a_repointed_symlink_before_dotdot_is_never_a_cache_hit() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -3525,6 +3711,8 @@ fn a_repointed_symlink_chain_before_dotdot_is_never_a_cache_hit() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         binary.to_str().unwrap(),
@@ -3559,6 +3747,8 @@ fn an_absence_guard_reports_a_file_that_appeared() {
     fs::remove_file(fixture.input("input.txt")).unwrap();
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--",
         fixture.binary_arg(),
         "plain_file_read",
@@ -3621,7 +3811,16 @@ fn traced_execution_preserves_the_caller_supplied_argv0() {
     let cache = scratch.path().join("cache");
     let traced = invoke(
         &cache,
-        &["run", "--json", "--", link.to_str().unwrap(), "-c", script],
+        &[
+            "run",
+            "--reuse",
+            "conditional",
+            "--json",
+            "--",
+            link.to_str().unwrap(),
+            "-c",
+            script,
+        ],
         None,
     );
     assert!(traced.status.success(), "{}", stderr_of(&traced));
@@ -3655,6 +3854,8 @@ fn working_directory_change_is_a_miss() {
     let output = tracejit_command()
         .args([
             "run",
+            "--reuse",
+            "conditional",
             "--",
             fixture.binary_arg(),
             "plain_file_read",
@@ -3704,6 +3905,8 @@ fn a_symlinked_cache_root_is_refused() {
         &link,
         &[
             "run",
+            "--reuse",
+            "conditional",
             "--",
             fixture.binary_arg(),
             "plain_file_read",
@@ -3777,6 +3980,8 @@ fn run_with_stdin(fixture: &Fixture, case: &str, stdin: &Path) -> Output {
     command
         .args([
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -3798,6 +4003,8 @@ fn run_with_fd9(fixture: &Fixture, case: &str, source: Option<&File>, traced: bo
         let mut command = tracejit_command();
         command.args([
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -3893,6 +4100,8 @@ fn an_inheritable_parent_descriptor_is_refused() {
     let fixture = Fixture::new();
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -4017,6 +4226,8 @@ fn runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused() 
     let fixture = Fixture::new();
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--",
         fixture.binary_arg(),
@@ -4207,6 +4418,8 @@ fn close_on_exec_descriptor_is_not_an_inherited_boundary() {
         let mut command = tracejit_command();
         command.args([
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -4310,6 +4523,8 @@ fn descriptor_enumeration_failure_is_fail_closed() {
         command
             .args([
                 "run",
+                "--reuse",
+                "conditional",
                 "--json",
                 "--",
                 fixture.binary_arg(),
@@ -4548,6 +4763,8 @@ fn regular_file_stdin_seek_is_reused_as_an_offset_stream() {
         tracejit_command()
             .args([
                 "run",
+                "--reuse",
+                "conditional",
                 "--json",
                 "--",
                 fixture.binary_arg(),
@@ -4582,6 +4799,8 @@ fn observation_report(fixture: &Fixture, case: &str) -> Value {
     let output = tracejit_command()
         .args([
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             fixture.binary_arg(),
@@ -4717,6 +4936,8 @@ fn corrupt_stream_is_rejected_before_output_restoration() {
             &fixture.cache,
             &[
                 "run",
+                "--reuse",
+                "conditional",
                 "--json",
                 "--",
                 fixture.binary_arg(),
@@ -4758,7 +4979,15 @@ fn corrupt_stream_is_rejected_before_output_restoration() {
 #[test]
 fn a_self_killed_child_is_reported_and_never_reused() {
     let fixture = Fixture::new();
-    let args = ["run", "--", "sh", "-c", "kill -9 $$"];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        "sh",
+        "-c",
+        "kill -9 $$",
+    ];
     let first = invoke(&fixture.cache, &args, None);
     assert_eq!(first.status.code(), Some(137), "{}", stderr_of(&first));
     let second = invoke(&fixture.cache, &args, None);
@@ -4863,7 +5092,7 @@ fn a_traced_script_sees_the_callers_script_path() {
     let traced = run_with_etxtbsy_retry(|| {
         let mut command = tracejit_command();
         command
-            .args(["run", "--", "./echo-zero.sh"])
+            .args(["run", "--reuse", "conditional", "--", "./echo-zero.sh"])
             .current_dir(temporary.path())
             .env("TRACEJIT_CACHE_DIR", temporary.path().join("cache"))
             .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0");
@@ -4960,6 +5189,8 @@ fn access_check_is_replayed_as_a_predicate() {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "conditional",
         "--",
         binary.to_str().unwrap(),
         "access_check",
@@ -5022,6 +5253,8 @@ fn inherited_stdin_reuse_is_stable_across_fresh_sessions() {
         let expected = direct(&input);
         let args = [
             "run",
+            "--reuse",
+            "audited",
             "--json",
             "--contract",
             "allocator-entropy-v1",
@@ -5113,6 +5346,8 @@ fn allocator_double_free_detection_survives_the_contract() {
         &cache,
         &[
             "run",
+            "--reuse",
+            "audited",
             "--json",
             "--contract",
             "allocator-entropy-v1",
@@ -5198,6 +5433,8 @@ fn allocator_contract_preserves_allocator_diagnostics_byte_for_byte() {
         traced_command
             .args([
                 "run",
+                "--reuse",
+                "audited",
                 "--json",
                 "--contract",
                 "allocator-entropy-v1",
@@ -5284,6 +5521,8 @@ fn allocator_contract_refuses_an_unaudited_library_probe() {
         &command
             .args([
                 "run",
+                "--reuse",
+                "audited",
                 "--json",
                 "--contract",
                 "allocator-entropy-v1",
@@ -5359,6 +5598,8 @@ int main(int argc, char **argv) {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "audited",
         "--json",
         "--contract",
         "allocator-entropy-v1",
@@ -5440,6 +5681,8 @@ int main(void) {
     let cache = temporary.path().join("cache");
     let args = [
         "run",
+        "--reuse",
+        "audited",
         "--json",
         "--contract",
         "allocator-entropy-v1",
@@ -5486,6 +5729,8 @@ fn allocator_contract_records_do_not_satisfy_another_contract() {
         &cache,
         &[
             "run",
+            "--reuse",
+            "audited",
             "--json",
             "--contract",
             "allocator-entropy-v1",
@@ -5503,6 +5748,8 @@ fn allocator_contract_records_do_not_satisfy_another_contract() {
         &cache,
         &[
             "run",
+            "--reuse",
+            "audited",
             "--json",
             "--contract",
             "compiler-runtime-v1",
@@ -5532,6 +5779,8 @@ fn auto_admission_skips_short_commands_and_caches_expensive_ones() {
     let cache = temporary.path().join("cache");
     let short = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--admission",
         "auto",
@@ -5583,6 +5832,8 @@ fn auto_admission_skips_short_commands_and_caches_expensive_ones() {
     fs::write(&large, "alpha beta gamma\n".repeat(1_200_000)).unwrap();
     let long = [
         "run",
+        "--reuse",
+        "conditional",
         "--json",
         "--admission",
         "auto",
@@ -5654,6 +5905,8 @@ fn inherited_stdin_seek_model_reproduces_offsets_and_refuses_unsound_cases() {
         command
             .args([
                 "run",
+                "--reuse",
+                "audited",
                 "--json",
                 "--contract",
                 "allocator-entropy-v1",
@@ -5805,7 +6058,7 @@ fn inherited_stdin_seek_model_reproduces_offsets_and_refuses_unsound_cases() {
     shell
         .args([
             "-c",
-            "exec 3<&0; exec \"$1\" run --json --contract allocator-entropy-v1 -- \"$2\" alias-fd3",
+            "exec 3<&0; exec \"$1\" run --reuse audited --json --contract allocator-entropy-v1 -- \"$2\" alias-fd3",
             "sh",
             tracejit().to_str().unwrap(),
             binary.to_str().unwrap(),
@@ -5884,6 +6137,8 @@ fn vfork_exec_children_are_registered_before_their_first_stop() {
         &temporary.path().join("cache"),
         &[
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             binary.to_str().unwrap(),
@@ -5940,6 +6195,8 @@ fn vfork_children_that_exit_without_exec_do_not_stall() {
             "60",
             tracejit().to_str().unwrap(),
             "run",
+            "--reuse",
+            "conditional",
             "--json",
             "--",
             binary.to_str().unwrap(),
@@ -6007,6 +6264,8 @@ fn application_stack_entropy_is_never_admitted_by_a_contract() {
     for contract in ["allocator-entropy-v1", "compiler-runtime-v1"] {
         let args = [
             "run",
+            "--reuse",
+            "audited",
             "--json",
             "--contract",
             contract,
@@ -6112,7 +6371,13 @@ fn a_denied_create_is_certified_and_reused() {
     fs::set_permissions(&readonly, fs::Permissions::from_mode(0o555)).unwrap();
     let binary = compile_denied_create_fixture(&work);
     let cache = temporary.path().join("cache");
-    let args = ["run", "--", binary.to_str().unwrap()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary.to_str().unwrap(),
+    ];
 
     let cold = invoke_in_workdir(&cache, &work, &args);
     assert!(
@@ -6161,7 +6426,13 @@ fn a_denied_create_withdraws_when_the_directory_becomes_writable() {
     mode(0o555);
     let binary = compile_denied_create_fixture(&work);
     let cache = temporary.path().join("cache");
-    let args = ["run", "--", binary.to_str().unwrap()];
+    let args = [
+        "run",
+        "--reuse",
+        "conditional",
+        "--",
+        binary.to_str().unwrap(),
+    ];
 
     let cold = invoke_in_workdir(&cache, &work, &args);
     assert!(
@@ -6270,7 +6541,14 @@ fn a_stdin_descriptor_query_is_guarded_against_a_different_open_mode() {
         let stdin = file.open(&input).unwrap();
         let mut command = tracejit_command();
         command
-            .args(["run", "--json", "--", binary.to_str().unwrap()])
+            .args([
+                "run",
+                "--reuse",
+                "conditional",
+                "--json",
+                "--",
+                binary.to_str().unwrap(),
+            ])
             .current_dir(&work)
             .env("TRACEJIT_CACHE_DIR", &cache)
             .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")

@@ -1,0 +1,116 @@
+{
+  "label": "baseline",
+  "binary": "/workspace/chats/c49313e6a768948ef974b343/target/release/tracejit",
+  "workloads": {
+    "gzip-1MiB": {
+      "workload": [
+        "/usr/bin/gzip",
+        "-6",
+        "-c",
+        "/tmp/p8-corpus-fi873o8b/input-1048576.bin"
+      ],
+      "observations": 15,
+      "wall_ns": {
+        "median": 3106212,
+        "min": 2930065,
+        "max": 3663723
+      },
+      "phases_ns": {
+        "process_startup_ns": 4961320,
+        "cli_parse_ns": 90345,
+        "identity_prepare_ns": 151947,
+        "cache_prepare_ns": 10454,
+        "sqlite_open_ns": 88636,
+        "sqlite_schema_ns": 165587,
+        "lookup_key_ns": 4410,
+        "sqlite_query_ns": 194207,
+        "record_decode_ns": 168586,
+        "guard_validation_ns": 853599,
+        "guard_recheck_ns": 0,
+        "cas_restore_ns": 215,
+        "stdio_replay_ns": 22028,
+        "decision_persist_ns": 0,
+        "present_ns": 17713
+      },
+      "guards": {
+        "passes": 1,
+        "guards_interpreted": 41,
+        "stat_calls": 11,
+        "open_calls": 5,
+        "content_calls": 5,
+        "read_syscalls": 59,
+        "bytes_hashed": 3375796,
+        "guards_by_kind": {
+          "DirectoryOpened": 1,
+          "EnvironmentValue": 20,
+          "FileMetadata": 9,
+          "NoUnexpectedEffects": 1,
+          "RuntimeIdentity": 1,
+          "WorkingDirectory": 1
+        },
+        "unique_paths_by_kind": {
+          "DirectoryOpened": 1,
+          "FileMetadata": 5
+        },
+        "pass_ns": 852796,
+        "attributed_ns": 846847,
+        "other_ns": 0
+      }
+    },
+    "gzip-4MiB": {
+      "workload": [
+        "/usr/bin/gzip",
+        "-6",
+        "-c",
+        "/tmp/p8-corpus-fi873o8b/input-4194304.bin"
+      ],
+      "observations": 15,
+      "wall_ns": {
+        "median": 3899109,
+        "min": 3750201,
+        "max": 4168200
+      },
+      "phases_ns": {
+        "process_startup_ns": 4910654,
+        "cli_parse_ns": 87278,
+        "identity_prepare_ns": 151548,
+        "cache_prepare_ns": 10284,
+        "sqlite_open_ns": 86774,
+        "sqlite_schema_ns": 162075,
+        "lookup_key_ns": 4292,
+        "sqlite_query_ns": 198716,
+        "record_decode_ns": 167076,
+        "guard_validation_ns": 1645132,
+        "guard_recheck_ns": 0,
+        "cas_restore_ns": 270,
+        "stdio_replay_ns": 27215,
+        "decision_persist_ns": 0,
+        "present_ns": 26061
+      },
+      "guards": {
+        "passes": 1,
+        "guards_interpreted": 41,
+        "stat_calls": 11,
+        "open_calls": 5,
+        "content_calls": 5,
+        "read_syscalls": 107,
+        "bytes_hashed": 6521524,
+        "guards_by_kind": {
+          "DirectoryOpened": 1,
+          "EnvironmentValue": 20,
+          "FileMetadata": 9,
+          "NoUnexpectedEffects": 1,
+          "RuntimeIdentity": 1,
+          "WorkingDirectory": 1
+        },
+        "unique_paths_by_kind": {
+          "DirectoryOpened": 1,
+          "FileMetadata": 5
+        },
+        "pass_ns": 1643586,
+        "attributed_ns": 1602371,
+        "other_ns": 0
+      }
+    }
+  }
+}
