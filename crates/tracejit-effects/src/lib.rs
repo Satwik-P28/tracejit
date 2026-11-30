@@ -117,6 +117,8 @@ impl Effect {
             | Self::Read(ReadEffect::SymlinkMetadata(_))
             | Self::Read(ReadEffect::Symlink(_))
             | Self::Read(ReadEffect::Access(_))
+            | Self::Read(ReadEffect::FailedOpen(_))
+            | Self::Read(ReadEffect::DescriptorFlags(_))
             | Self::Read(ReadEffect::Environment(_))
             | Self::Read(ReadEffect::WorkingDirectory)
             | Self::Read(ReadEffect::KernelState(KernelStateRead::Hostname))
@@ -602,6 +604,8 @@ pub enum ReadEffect {
     SymlinkMetadata(FileMetadataRead),
     Symlink(SymlinkRead),
     Access(AccessCheck),
+    FailedOpen(FailedOpenRead),
+    DescriptorFlags(DescriptorFlagsRead),
     Ipc(IpcRead),
     Environment(EnvironmentRead),
     WorkingDirectory,
@@ -662,6 +666,19 @@ impl FileFingerprint {
             gid: u32::MAX,
             device_id: u64::MAX,
         }
+    }
+
+    /// The fields that decide a discretionary permission answer for this object.
+    ///
+    /// A denial is a function of who the object belongs to, what its mode bits say and which
+    /// object a path resolves to. Timestamps, size, block counts and link counts do not enter
+    /// that answer, so comparing them would refuse a cache hit for a change that cannot alter the
+    /// denial (a sibling file in the same directory, for instance, moves the directory's
+    /// timestamps without changing whether this process may create an entry in it). The tuple is
+    /// compared exactly, including the inode, so a path that now resolves to a different object
+    /// is withdrawn rather than re-explained.
+    pub const fn permission_identity(&self) -> (u64, u64, u32, u32, u32) {
+        (self.device, self.inode, self.mode, self.uid, self.gid)
     }
 
     pub const fn is_absent(&self) -> bool {
@@ -899,6 +916,70 @@ pub struct AccessCheck {
     pub credential: Option<Hash>,
 }
 
+/// Why a failed `open` failed, expressed as a property of discretionary access control.
+///
+/// The record keeps the state that made the call fail rather than the `errno` alone. Admission
+/// requires that the recorded mode bits are *sufficient* to deny the request, which makes the
+/// denial monotone: a POSIX access ACL can only widen a mode bit, so the absence of one (checked
+/// when the record is made and again at replay) leaves the mode bits as the whole discretionary
+/// answer; a process with an empty effective capability set cannot override them; and every
+/// other refusal mechanism (a read-only mount, an immutable inode, an LSM, a seccomp filter, a
+/// Landlock ruleset) can only add failures. Nothing is re-executed to test the denial, so a
+/// validation cannot create the file it is asking about.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum DenialBasis {
+    /// The target was absent and its parent directory denies creating an entry in it.
+    ParentDirectory,
+    /// The target exists and denies the requested access itself.
+    TargetObject,
+}
+
+/// A failed `open`/`openat` whose failure is explained by discretionary access control.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FailedOpenRead {
+    pub path: PathBuf,
+    /// The directory that would have contained the target.
+    pub parent: PathBuf,
+    /// The flags the program requested.
+    pub flags: i32,
+    /// The `errno` the program observed.
+    pub errno: i32,
+    pub basis: DenialBasis,
+    /// The parent directory's exact metadata when the denial was recorded.
+    pub parent_fingerprint: FileFingerprint,
+    /// The target's exact metadata, or `None` when the target was absent.
+    pub target_fingerprint: Option<FileFingerprint>,
+    /// Digest of the identity the denial belongs to.
+    pub credential: Option<Hash>,
+}
+
+/// Where the descriptor state a `fcntl` query observed came from.
+///
+/// The command's three standard descriptors do not have the same origin, and that difference
+/// decides whether the observed value is an input or a constant of the tracer.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum DescriptorOrigin {
+    /// Descriptor 0, inherited from whoever started TraceJIT: the same open file description a
+    /// direct run would receive, so the observed value is an input and is re-observed on
+    /// descriptor 0 of the replaying process.
+    InheritedStdin,
+    /// Descriptors 1 and 2, which TraceJIT replaces with the capture pipe it reads the command's
+    /// output from. Their descriptor flags and access mode are fixed by that construction.
+    TracerCapturePipe,
+}
+
+/// A `fcntl` query about a descriptor whose flags were previously unmodelled.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DescriptorFlagsRead {
+    pub fd: i32,
+    /// The `fcntl` command (`F_GETFD`, `F_GETFL`, …).
+    pub command: i32,
+    /// The value the kernel returned.
+    pub value: i64,
+    pub origin: DescriptorOrigin,
+    pub credential: Option<Hash>,
+}
+
 /// Bytes read from a pipe whose producer is part of the same traced execution.
 ///
 /// Such a read is not a dependency on external state: the bytes are a function of inputs that are
@@ -1130,6 +1211,25 @@ pub enum InputDependency {
         #[serde(default)]
         credential: Option<Hash>,
     },
+    /// A denied `open` whose failure the recorded discretionary state explains.
+    FailedOpen {
+        path: PathBuf,
+        parent: PathBuf,
+        flags: i32,
+        errno: i32,
+        basis: DenialBasis,
+        parent_fingerprint: FileFingerprint,
+        target_fingerprint: Option<FileFingerprint>,
+        credential: Option<Hash>,
+    },
+    /// A `fcntl` query about a standard descriptor, replayed on the same descriptor.
+    DescriptorFlags {
+        fd: i32,
+        command: i32,
+        value: i64,
+        origin: DescriptorOrigin,
+        credential: Option<Hash>,
+    },
     /// An incidental runtime observation that the compiler-runtime contract fixed.
     ControlledRuntime {
         observation: ControlledRuntimeObservation,
@@ -1287,6 +1387,8 @@ pub fn reconstruct_dependencies(effects: &[EffectRecord]) -> Vec<InputDependency
     let mut symlink_metadata = BTreeMap::new();
     let mut symlinks = BTreeMap::new();
     let mut access = BTreeMap::<(PathBuf, i32, i32), (Option<i32>, Option<Hash>)>::new();
+    let mut failed_opens = BTreeMap::<PathBuf, FailedOpenRead>::new();
+    let mut descriptor_flags = BTreeMap::<(i32, i32), DescriptorFlagsRead>::new();
     let mut controlled_entropy = Vec::<ControlledEntropyRead>::new();
     let mut controlled_runtime = Vec::<ControlledRuntimeRead>::new();
     for record in effects {
@@ -1378,6 +1480,21 @@ pub fn reconstruct_dependencies(effects: &[EffectRecord]) -> Vec<InputDependency
                 access
                     .entry((check.path.clone(), check.mode, check.flags))
                     .or_insert((check.errno, check.credential));
+            }
+            // A denial is about a path the execution did *not* write, so it is always an input.
+            // Repeated attempts on the same path collapse into one obligation.
+            Effect::Read(ReadEffect::FailedOpen(read)) => {
+                failed_opens
+                    .entry(read.path.clone())
+                    .or_insert(read.clone());
+            }
+            // The same query on the same descriptor answers the same question; the last answer
+            // is the one the final decision used, but a record where two answers differ is a
+            // descriptor that changed under the program and is left to the guard to compare.
+            Effect::Read(ReadEffect::DescriptorFlags(read)) => {
+                descriptor_flags
+                    .entry((read.fd, read.command))
+                    .or_insert(read.clone());
             }
             Effect::Read(ReadEffect::ControlledRuntime(read)) => {
                 if !controlled_runtime.contains(read) {
@@ -1496,6 +1613,29 @@ pub fn reconstruct_dependencies(effects: &[EffectRecord]) -> Vec<InputDependency
                 },
             ),
     );
+    dependencies.extend(
+        failed_opens
+            .into_iter()
+            .map(|(path, read)| InputDependency::FailedOpen {
+                path,
+                parent: read.parent,
+                flags: read.flags,
+                errno: read.errno,
+                basis: read.basis,
+                parent_fingerprint: read.parent_fingerprint,
+                target_fingerprint: read.target_fingerprint,
+                credential: read.credential,
+            }),
+    );
+    dependencies.extend(descriptor_flags.into_values().map(|read| {
+        InputDependency::DescriptorFlags {
+            fd: read.fd,
+            command: read.command,
+            value: read.value,
+            origin: read.origin,
+            credential: read.credential,
+        }
+    }));
     dependencies.extend(controlled_entropy.into_iter().map(|read| {
         InputDependency::ControlledEntropy {
             library: read.library,
@@ -1536,6 +1676,66 @@ fn clock_name(kind: ClockKind) -> String {
         ClockKind::Monotonic => "monotonic".into(),
         ClockKind::Other(id) => format!("clock {id}"),
     }
+}
+
+/// The discretionary permission bits the kernel would apply to a caller for a file whose mode is
+/// `mode` and whose owner is `uid:gid`: bit 4 is read, 2 is write, 1 is search or execute.
+///
+/// This is the POSIX owner/group/other selection, for a caller with no effective capabilities.
+/// It is not a complete permission model — ACLs narrow or widen it, mount options add failures,
+/// and capabilities bypass it — which is why every caller of it also checks those preconditions
+/// separately and treats a satisfied precondition as a *sufficient* reason to fail.
+pub fn dac_permission_bits(
+    mode: u32,
+    uid: u32,
+    gid: u32,
+    euid: u32,
+    egid: u32,
+    groups: &[u32],
+) -> u32 {
+    if euid == uid {
+        (mode >> 6) & 7
+    } else if egid == gid || groups.contains(&gid) {
+        (mode >> 3) & 7
+    } else {
+        mode & 7
+    }
+}
+
+/// Creating an entry in a directory needs write **and** search permission on the directory.
+pub fn dac_denies_create(
+    mode: u32,
+    uid: u32,
+    gid: u32,
+    euid: u32,
+    egid: u32,
+    groups: &[u32],
+) -> bool {
+    dac_permission_bits(mode, uid, gid, euid, egid, groups) & 0o3 != 0o3
+}
+
+/// Reading a file needs read permission on it.
+pub fn dac_denies_read(
+    mode: u32,
+    uid: u32,
+    gid: u32,
+    euid: u32,
+    egid: u32,
+    groups: &[u32],
+) -> bool {
+    dac_permission_bits(mode, uid, gid, euid, egid, groups) & 0o4 == 0
+}
+
+/// Writing a file needs write permission on it.
+pub fn dac_denies_write(
+    mode: u32,
+    uid: u32,
+    gid: u32,
+    euid: u32,
+    egid: u32,
+    groups: &[u32],
+) -> bool {
+    dac_permission_bits(mode, uid, gid, euid, egid, groups) & 0o2 == 0
 }
 
 fn random_name(source: &RandomSource) -> String {

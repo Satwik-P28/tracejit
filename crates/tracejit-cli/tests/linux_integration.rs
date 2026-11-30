@@ -6030,3 +6030,272 @@ fn application_stack_entropy_is_never_admitted_by_a_contract() {
     }
     eprintln!("RESULT application-stack-entropy PASS");
 }
+
+// ---------------------------------------------------------------------------------------------
+// Denied-effect contracts
+//
+// A failed `open` used to make an execution `Unknown`, which is why no workload that probes an
+// unwritable cache directory could ever reuse. The two tests below pin the replacement: the
+// denial is recorded as a predicate over discretionary state, re-validated without repeating the
+// call, and withdrawn the moment that state changes.
+// ---------------------------------------------------------------------------------------------
+
+fn compile_denied_create_fixture(directory: &Path) -> PathBuf {
+    let source = directory.join("denied_create.c");
+    fs::write(
+        &source,
+        // `write(1, ...)` instead of `printf`: glibc seeds its tcache key with `getrandom` on the
+        // first allocation, and that entropy probe is a genuine runtime observation which no
+        // `GLIBC_TUNABLES` setting suppresses. Keeping the fixture allocation-free leaves the
+        // denied `open` as the only effect under test.
+        r#"#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+static void emit(const char *bytes, int length) {
+    ssize_t written = write(1, bytes, (size_t)length);
+    (void)written;
+}
+static void put_int(int value) {
+    char digits[12];
+    int count = 0;
+    char reversed[12];
+    int reversed_count = 0;
+    if (value < 0) {
+        emit("-", 1);
+        value = -value;
+    }
+    do {
+        reversed[reversed_count++] = (char)('0' + value % 10);
+        value /= 10;
+    } while (value != 0);
+    while (reversed_count > 0) {
+        digits[count++] = reversed[--reversed_count];
+    }
+    digits[count++] = '\n';
+    emit(digits, count);
+}
+int main(void) {
+    int fd = open("readonly/out.bin", O_WRONLY | O_CREAT, 0644);
+    if (fd < 0) {
+        emit("denied ", 7);
+        put_int(errno);
+        return 0;
+    }
+    close(fd);
+    emit("created\n", 8);
+    return 0;
+}
+"#,
+    )
+    .unwrap();
+    let binary = directory.join("denied-create");
+    let status = Command::new("cc")
+        .args(["-O1", "-Wall", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&binary)
+        .status()
+        .expect("C compiler must be available");
+    assert!(status.success(), "denied-create fixture compilation failed");
+    binary
+}
+
+#[test]
+fn a_denied_create_is_certified_and_reused() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temporary = tempfile::tempdir().unwrap();
+    let work = temporary.path().join("work");
+    fs::create_dir(&work).unwrap();
+    let readonly = work.join("readonly");
+    fs::create_dir(&readonly).unwrap();
+    fs::set_permissions(&readonly, fs::Permissions::from_mode(0o555)).unwrap();
+    let binary = compile_denied_create_fixture(&work);
+    let cache = temporary.path().join("cache");
+    let args = ["run", "--", binary.to_str().unwrap()];
+
+    let cold = invoke_in_workdir(&cache, &work, &args);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&cold.stdout), "denied 13\n");
+    let cold_log = String::from_utf8_lossy(&cold.stderr);
+    assert!(
+        cold_log.contains("classified     GUARDED"),
+        "a denial explained by discretionary access control must be certifiable: {cold_log}"
+    );
+    assert!(
+        !cold_log.contains("Unknown")
+            && cold_log.contains("next run is eligible for guarded reuse"),
+        "{cold_log}"
+    );
+
+    let warm = invoke_in_workdir(&cache, &work, &args);
+    assert!(
+        warm.status.success(),
+        "{}",
+        String::from_utf8_lossy(&warm.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&warm.stdout), "denied 13\n");
+    assert!(
+        String::from_utf8_lossy(&warm.stderr).contains("cache          HIT"),
+        "{}",
+        String::from_utf8_lossy(&warm.stderr)
+    );
+    eprintln!("RESULT denied-create-recertifies PASS");
+}
+
+#[test]
+fn a_denied_create_withdraws_when_the_directory_becomes_writable() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temporary = tempfile::tempdir().unwrap();
+    let work = temporary.path().join("work");
+    fs::create_dir(&work).unwrap();
+    let readonly = work.join("readonly");
+    fs::create_dir(&readonly).unwrap();
+    let mode =
+        |bits: u32| fs::set_permissions(&readonly, fs::Permissions::from_mode(bits)).unwrap();
+    mode(0o555);
+    let binary = compile_denied_create_fixture(&work);
+    let cache = temporary.path().join("cache");
+    let args = ["run", "--", binary.to_str().unwrap()];
+
+    let cold = invoke_in_workdir(&cache, &work, &args);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&cold.stdout), "denied 13\n");
+    let warm = invoke_in_workdir(&cache, &work, &args);
+    assert!(String::from_utf8_lossy(&warm.stderr).contains("cache          HIT"));
+
+    // The recorded denial is no longer explained: the parent permits creating again, so the
+    // command must run natively and its new observation must be visible.
+    mode(0o755);
+    let changed = invoke_in_workdir(&cache, &work, &args);
+    assert!(
+        changed.status.success(),
+        "{}",
+        String::from_utf8_lossy(&changed.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&changed.stdout),
+        "created\n",
+        "a stale denial must never be served: {}",
+        String::from_utf8_lossy(&changed.stderr)
+    );
+
+    // A record now exists for an output inside `readonly`. With the directory read-only again
+    // and the output removed, the output precondition — not an I/O error — must stop the hit and
+    // the command must still run. Before that precondition existed this aborted the run.
+    fs::remove_file(readonly.join("out.bin")).unwrap();
+    mode(0o555);
+    let restored = invoke_in_workdir(&cache, &work, &args);
+    assert!(
+        restored.status.success(),
+        "an unrestorable output must deoptimize, not fail the command: {}",
+        String::from_utf8_lossy(&restored.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&restored.stdout), "denied 13\n");
+    eprintln!("RESULT denied-create-withdraws PASS");
+}
+
+fn compile_stdin_flags_fixture(directory: &Path) -> PathBuf {
+    let source = directory.join("stdin_flags.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+static void emit(const char *bytes, int length) {
+    ssize_t written = write(1, bytes, (size_t)length);
+    (void)written;
+}
+static void put_int(int value) {
+    char digits[12];
+    int count = 0;
+    char reversed[12];
+    int reversed_count = 0;
+    do {
+        reversed[reversed_count++] = (char)('0' + value % 10);
+        value /= 10;
+    } while (value != 0);
+    while (reversed_count > 0) {
+        digits[count++] = reversed[--reversed_count];
+    }
+    digits[count++] = '\n';
+    emit(digits, count);
+}
+int main(void) {
+    int status = fcntl(0, F_GETFL);
+    emit("getfl=", 6);
+    put_int(status);
+    return 0;
+}
+"#,
+    )
+    .unwrap();
+    let binary = directory.join("stdin-flags");
+    let status = Command::new("cc")
+        .args(["-O1", "-Wall", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&binary)
+        .status()
+        .expect("C compiler must be available");
+    assert!(status.success(), "stdin-flags fixture compilation failed");
+    binary
+}
+
+/// A `fcntl` query about descriptor 0 answers about the caller's open file description, so the
+/// same pathname opened with different file status flags must not reuse the same record.
+#[test]
+fn a_stdin_descriptor_query_is_guarded_against_a_different_open_mode() {
+    let temporary = tempfile::tempdir().unwrap();
+    let work = temporary.path().join("work");
+    fs::create_dir(&work).unwrap();
+    let binary = compile_stdin_flags_fixture(&work);
+    let input = work.join("input.txt");
+    fs::write(&input, b"").unwrap();
+    let cache = temporary.path().join("cache");
+    let run = |readwrite: bool| {
+        let mut file = fs::OpenOptions::new();
+        file.read(true);
+        if readwrite {
+            file.write(true);
+        }
+        let stdin = file.open(&input).unwrap();
+        let mut command = tracejit_command();
+        command
+            .args(["run", "--json", "--", binary.to_str().unwrap()])
+            .current_dir(&work)
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::from(stdin));
+        let output = command.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        report
+    };
+
+    let cold = run(false);
+    assert_eq!(cold["classification"], "Guarded", "{cold}");
+    assert_eq!(cold["kind"], "Executed", "{cold}");
+    let warm = run(false);
+    assert_eq!(warm["kind"], "Reused", "{warm}");
+
+    let changed = run(true);
+    assert_ne!(
+        changed["kind"], "Reused",
+        "the same file opened O_RDWR reports different status flags: {changed}"
+    );
+    assert_eq!(changed["classification"], "Guarded", "{changed}");
+    eprintln!("RESULT stdin-descriptor-query PASS");
+}

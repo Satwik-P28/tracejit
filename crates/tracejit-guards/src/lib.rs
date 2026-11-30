@@ -165,6 +165,40 @@ pub enum Guard {
         #[serde(default)]
         credential: Option<Hash>,
     },
+    /// A denied `open` re-validated from discretionary state, never by retrying the call.
+    ///
+    /// The call the program made is refused by the kernel for a reason the trace could not
+    /// observe directly. What the guard can establish is that the recorded denial is still
+    /// *explained*: the parent directory is the same object with the same metadata, it still
+    /// carries no access ACL, the target is still absent (or still the same unwritable object),
+    /// this process still has no effective capability to override the check, and the mode bits
+    /// still deny the request. Every other reason a create can fail only makes the denial more
+    /// certain, so a satisfied precondition is sufficient rather than merely correlated. The
+    /// guard never re-issues the `open`, so validation cannot create the file it asks about.
+    FailedOpen {
+        path: PathBuf,
+        parent: PathBuf,
+        flags: i32,
+        errno: i32,
+        basis: tracejit_effects::DenialBasis,
+        parent_fingerprint: FileFingerprint,
+        target_fingerprint: Option<FileFingerprint>,
+        #[serde(default)]
+        credential: Option<Hash>,
+    },
+    /// A `fcntl` query about a standard descriptor.
+    ///
+    /// Descriptor 0 belongs to whoever started TraceJIT, so the observed value is an input and is
+    /// re-observed on descriptor 0. Descriptors 1 and 2 are the capture pipe TraceJIT constructs,
+    /// so their answer is a constant of that construction and is checked against it.
+    DescriptorFlags {
+        fd: i32,
+        command: i32,
+        value: i64,
+        origin: tracejit_effects::DescriptorOrigin,
+        #[serde(default)]
+        credential: Option<Hash>,
+    },
     EnvironmentValue {
         key: OsString,
         expected: Option<OsString>,
@@ -557,6 +591,8 @@ impl Guard {
             Self::SymlinkTarget { .. } => 10,
             Self::SymlinkMetadata { .. } => 11,
             Self::AccessCheck { .. } => 12,
+            Self::FailedOpen { .. } => 17,
+            Self::DescriptorFlags { .. } => 18,
             Self::EnvironmentValue { .. } => 13,
             Self::WorkingDirectory { .. } => 14,
             Self::RuntimeIdentity { .. } => 15,
@@ -578,9 +614,11 @@ impl Guard {
             | Self::SymlinkTarget { path, .. }
             | Self::SymlinkMetadata { path, .. }
             | Self::AccessCheck { path, .. } => Some(path),
+            Self::FailedOpen { path, .. } => Some(path),
             Self::ControlledEntropy { library, .. } => Some(library),
             Self::ControlledRuntime { executable, .. } => Some(executable),
-            Self::EnvironmentValue { .. }
+            Self::DescriptorFlags { .. }
+            | Self::EnvironmentValue { .. }
             | Self::WorkingDirectory { .. }
             | Self::RuntimeIdentity { .. }
             | Self::NoUnexpectedEffects => None,
@@ -1306,9 +1344,361 @@ impl Guard {
                     })
                 }
             }
+            Self::FailedOpen {
+                path,
+                parent,
+                flags,
+                errno,
+                basis,
+                parent_fingerprint,
+                target_fingerprint,
+                credential,
+            } => {
+                let current = credential_identity(0);
+                if credential.is_none() || current.as_ref() != credential.as_ref() {
+                    return Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: "denied-open credentials changed".into(),
+                        expected: describe_credential(credential.as_ref()),
+                        actual: describe_credential(current.as_ref()),
+                    });
+                }
+                match effective_capabilities() {
+                    Some(0) => {}
+                    other => {
+                        return Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason:
+                                "a capability that could override the recorded denial is present"
+                                    .into(),
+                            expected: "CapEff=0".into(),
+                            actual: other.map_or_else(
+                                || "CapEff unreadable".into(),
+                                |value| format!("CapEff={value:#x}"),
+                            ),
+                        })
+                    }
+                }
+                let (euid, egid, groups) = unix_credentials();
+                let live_parent =
+                    observed_symlink_fingerprint(parent).map_err(|error| GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: "the denied parent directory could not be observed".into(),
+                        expected: format!("{parent_fingerprint:?}"),
+                        actual: error,
+                    })?;
+                if live_parent.permission_identity() != parent_fingerprint.permission_identity() {
+                    return Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: "the denied parent directory is a different object or has \
+                                 different permissions"
+                            .into(),
+                        expected: format!("{:?}", parent_fingerprint.permission_identity()),
+                        actual: format!("{:?}", live_parent.permission_identity()),
+                    });
+                }
+                if access_acl_present(parent) != Some(false) {
+                    return Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: "the parent directory now has (or cannot be shown not to have) an \
+                                 access ACL, so its mode bits no longer decide the denial"
+                            .into(),
+                        expected: "no access ACL".into(),
+                        actual: "present or unreadable".into(),
+                    });
+                }
+                match basis {
+                    tracejit_effects::DenialBasis::ParentDirectory => {
+                        match observed_symlink_fingerprint(path) {
+                            Ok(_) => {
+                                return Err(GuardFailure {
+                                    guard: Box::new(self.clone()),
+                                    reason: "the target of the denied create now exists".into(),
+                                    expected: "absent".into(),
+                                    actual: "present".into(),
+                                })
+                            }
+                            Err(error) if error.starts_with("NotFound") => {}
+                            Err(error) => {
+                                return Err(GuardFailure {
+                                    guard: Box::new(self.clone()),
+                                    reason: "the target of the denied create could not be observed"
+                                        .into(),
+                                    expected: "absent".into(),
+                                    actual: error,
+                                })
+                            }
+                        }
+                        let denied = tracejit_effects::dac_denies_create(
+                            live_parent.mode,
+                            live_parent.uid,
+                            live_parent.gid,
+                            euid,
+                            egid,
+                            &groups,
+                        );
+                        if denied {
+                            Ok(())
+                        } else {
+                            Err(GuardFailure {
+                                guard: Box::new(self.clone()),
+                                reason: "the parent directory now permits the denied create".into(),
+                                expected: "mode bits deny write or search".into(),
+                                actual: format!("mode {:#o}", live_parent.mode & 0o7777),
+                            })
+                        }
+                    }
+                    tracejit_effects::DenialBasis::TargetObject => {
+                        let Some(expected) = target_fingerprint else {
+                            return Err(GuardFailure {
+                                guard: Box::new(self.clone()),
+                                reason: "a target-object denial has no recorded target".into(),
+                                expected: "a target fingerprint".into(),
+                                actual: "none".into(),
+                            });
+                        };
+                        let live =
+                            observed_symlink_fingerprint(path).map_err(|error| GuardFailure {
+                                guard: Box::new(self.clone()),
+                                reason: "the denied target could not be observed".into(),
+                                expected: format!("{expected:?}"),
+                                actual: error,
+                            })?;
+                        if live.permission_identity() != expected.permission_identity() {
+                            return Err(GuardFailure {
+                                guard: Box::new(self.clone()),
+                                reason: "the denied target is a different object or has different \
+                                         permissions"
+                                    .into(),
+                                expected: format!("{:?}", expected.permission_identity()),
+                                actual: format!("{:?}", live.permission_identity()),
+                            });
+                        }
+                        if access_acl_present(path) != Some(false) {
+                            return Err(GuardFailure {
+                                guard: Box::new(self.clone()),
+                                reason:
+                                    "the denied target now has (or cannot be shown not to have) \
+                                         an access ACL"
+                                        .into(),
+                                expected: "no access ACL".into(),
+                                actual: "present or unreadable".into(),
+                            });
+                        }
+                        let writes = flags
+                            & (libc::O_WRONLY | libc::O_RDWR | libc::O_CREAT | libc::O_TRUNC)
+                            != 0;
+                        let denied = if writes {
+                            tracejit_effects::dac_denies_write(
+                                live.mode, live.uid, live.gid, euid, egid, &groups,
+                            )
+                        } else {
+                            tracejit_effects::dac_denies_read(
+                                live.mode, live.uid, live.gid, euid, egid, &groups,
+                            )
+                        };
+                        if denied {
+                            Ok(())
+                        } else {
+                            Err(GuardFailure {
+                                guard: Box::new(self.clone()),
+                                reason: "the target now permits the denied access".into(),
+                                expected: format!("mode bits deny the request (errno {errno})"),
+                                actual: format!("mode {:#o}", live.mode & 0o7777),
+                            })
+                        }
+                    }
+                }
+            }
+            Self::DescriptorFlags {
+                fd,
+                command,
+                value,
+                origin,
+                credential,
+            } => match origin {
+                tracejit_effects::DescriptorOrigin::TracerCapturePipe => {
+                    if *fd == 0 {
+                        return Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "a capture descriptor record names descriptor 0".into(),
+                            expected: "descriptor 1 or 2".into(),
+                            actual: format!("descriptor {fd}"),
+                        });
+                    }
+                    match tracer_capture_value(*fd, *command) {
+                        Some(expected) if expected == *value => Ok(()),
+                        Some(expected) => Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "the capture descriptor does not have its constructed flags"
+                                .into(),
+                            expected: format!("{expected}"),
+                            actual: format!("{value}"),
+                        }),
+                        None => Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "this query on a capture descriptor is not modelled".into(),
+                            expected: "a modelled query".into(),
+                            actual: format!("command {command}"),
+                        }),
+                    }
+                }
+                tracejit_effects::DescriptorOrigin::InheritedStdin => {
+                    if *fd != 0 {
+                        return Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "an inherited-stdin record names a descriptor other than 0"
+                                .into(),
+                            expected: "descriptor 0".into(),
+                            actual: format!("descriptor {fd}"),
+                        });
+                    }
+                    let current = credential_identity(0);
+                    if credential.is_none() || current.as_ref() != credential.as_ref() {
+                        return Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "stdin descriptor credentials changed".into(),
+                            expected: describe_credential(credential.as_ref()),
+                            actual: describe_credential(current.as_ref()),
+                        });
+                    }
+                    // SAFETY: `fcntl` with a query command reads descriptor state and retains no
+                    // pointer; the query commands carry no third argument.
+                    let answer = unsafe { libc::fcntl(0, *command) } as i64;
+                    if answer == -1 {
+                        return Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "the stdin descriptor query failed on replay".into(),
+                            expected: format!("{value}"),
+                            actual: io::Error::last_os_error().to_string(),
+                        });
+                    }
+                    if answer == *value {
+                        Ok(())
+                    } else {
+                        Err(GuardFailure {
+                            guard: Box::new(self.clone()),
+                            reason: "the inherited stdin descriptor flags changed".into(),
+                            expected: format!("{value}"),
+                            actual: format!("{answer}"),
+                        })
+                    }
+                }
+            },
             Self::NoUnexpectedEffects => Ok(()),
         }
     }
+}
+
+/// The value a `fcntl` query returns for a descriptor TraceJIT itself created.
+///
+/// The command's standard output and error descriptors are both ends of the capture pipe
+/// `Command::stdout(Stdio::piped())` creates: a fresh pipe holds no `FD_CLOEXEC` bit in the child
+/// (`dup2` clears it on the child's copy) and its write end is `O_WRONLY`. Anything else is not a
+/// property of that construction and is refused instead of guessed.
+fn tracer_capture_value(fd: i32, command: i32) -> Option<i64> {
+    if !(1..=2).contains(&fd) {
+        return None;
+    }
+    match command {
+        libc::F_GETFD => Some(0),
+        libc::F_GETFL => Some(i64::from(libc::O_WRONLY)),
+        _ => None,
+    }
+}
+
+#[cfg(unix)]
+pub fn unix_credentials() -> (u32, u32, Vec<u32>) {
+    // SAFETY: `geteuid`/`getegid`/`getgroups` read process state and retain no buffer.
+    let (euid, egid) = unsafe { (libc::geteuid(), libc::getegid()) };
+    let count = unsafe { libc::getgroups(0, std::ptr::null_mut()) };
+    if count <= 0 {
+        return (euid, egid, Vec::new());
+    }
+    let mut groups = vec![0 as libc::gid_t; count as usize];
+    let written = unsafe { libc::getgroups(count, groups.as_mut_ptr()) };
+    if written < 0 {
+        return (euid, egid, Vec::new());
+    }
+    groups.truncate(written as usize);
+    (euid, egid, groups.into_iter().collect())
+}
+
+#[cfg(not(unix))]
+pub fn unix_credentials() -> (u32, u32, Vec<u32>) {
+    (0, 0, Vec::new())
+}
+
+/// The effective capability set of this process, or `None` when it cannot be read.
+#[cfg(target_os = "linux")]
+pub fn effective_capabilities() -> Option<u64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = status.lines().find(|line| line.starts_with("CapEff:"))?;
+    u64::from_str_radix(line.trim_start_matches("CapEff:").trim(), 16).ok()
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn effective_capabilities() -> Option<u64> {
+    None
+}
+
+/// Whether `path` carries a POSIX access ACL.
+///
+/// `Some(false)` is the only answer that lets the mode bits decide a permission question. A
+/// present ACL widens or narrows them, and an unreadable one means the question cannot be
+/// answered, so both refuse.
+#[cfg(target_os = "linux")]
+pub fn access_acl_present(path: &Path) -> Option<bool> {
+    use std::os::unix::ffi::OsStrExt;
+    const ATTRIBUTE: &str = "system.posix_acl_access";
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let name = std::ffi::CString::new(ATTRIBUTE).ok()?;
+    // SAFETY: both arguments are valid NUL-terminated strings; a zero-sized query with a null
+    // buffer asks the kernel for the attribute's length only and writes nothing.
+    let answer = unsafe { libc::lgetxattr(path.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0) };
+    if answer >= 0 {
+        return Some(true);
+    }
+    match io::Error::last_os_error().raw_os_error() {
+        // ENODATA: no such attribute. ENOTSUP: the filesystem has no extended attributes at all,
+        // so it cannot carry an ACL. Both mean the mode bits are the whole answer.
+        Some(libc::ENODATA) | Some(libc::ENOTSUP) => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn access_acl_present(_path: &Path) -> Option<bool> {
+    None
+}
+
+#[cfg(unix)]
+fn observed_symlink_fingerprint(path: &Path) -> Result<FileFingerprint, String> {
+    symlink_fingerprint(path).map_err(|error| match error {
+        GuardError::Io { source, .. } => format!("{:?}: {source}", source.kind()),
+        other => other.to_string(),
+    })
+}
+
+#[cfg(not(unix))]
+fn observed_symlink_fingerprint(path: &Path) -> Result<FileFingerprint, String> {
+    path.metadata()
+        .map(|metadata| FileFingerprint {
+            device: 0,
+            inode: 0,
+            size: metadata.len(),
+            blocks: 0,
+            block_size: 0,
+            accessed_ns: 0,
+            modified_ns: 0,
+            changed_ns: 0,
+            mode: 0,
+            link_count: 0,
+            uid: 0,
+            gid: 0,
+            device_id: 0,
+        })
+        .map_err(|error| format!("{:?}: {error}", error.kind()))
 }
 
 fn validate_credential_and_namespace(
@@ -2155,6 +2545,38 @@ pub fn compile_guards(executable: PathBuf, identity: &ExecutionIdentity) -> Vec<
                 length: *length,
                 value: *value,
                 contract: contract.clone(),
+            }),
+            InputDependency::FailedOpen {
+                path,
+                parent,
+                flags,
+                errno,
+                basis,
+                parent_fingerprint,
+                target_fingerprint,
+                credential,
+            } => guards.push(Guard::FailedOpen {
+                path: path.clone(),
+                parent: parent.clone(),
+                flags: *flags,
+                errno: *errno,
+                basis: *basis,
+                parent_fingerprint: parent_fingerprint.clone(),
+                target_fingerprint: target_fingerprint.clone(),
+                credential: *credential,
+            }),
+            InputDependency::DescriptorFlags {
+                fd,
+                command,
+                value,
+                origin,
+                credential,
+            } => guards.push(Guard::DescriptorFlags {
+                fd: *fd,
+                command: *command,
+                value: *value,
+                origin: *origin,
+                credential: *credential,
             }),
             InputDependency::ControlledEntropy {
                 library,
@@ -3041,5 +3463,169 @@ mod tests {
         };
         let failure = guard.validate(GuardMode::Strict).unwrap_err();
         assert!(failure.reason.contains("credentials"), "{failure:?}");
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod denied_effect_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn denied_parent(directory: &Path, target: &Path) -> (Guard, FileFingerprint) {
+        let fingerprint = symlink_fingerprint(directory).unwrap();
+        let guard = Guard::FailedOpen {
+            path: target.to_path_buf(),
+            parent: directory.to_path_buf(),
+            flags: libc::O_WRONLY | libc::O_CREAT,
+            errno: libc::EACCES,
+            basis: tracejit_effects::DenialBasis::ParentDirectory,
+            parent_fingerprint: fingerprint.clone(),
+            target_fingerprint: None,
+            credential: credential_identity(0),
+        };
+        (guard, fingerprint)
+    }
+
+    #[test]
+    fn a_denied_create_guard_holds_while_the_directory_still_denies() {
+        if effective_capabilities() != Some(0) {
+            // A process that can override discretionary checks cannot use this contract.
+            return;
+        }
+        let temporary = tempfile::tempdir().unwrap();
+        let directory = temporary.path().join("readonly");
+        fs::create_dir(&directory).unwrap();
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
+        let target = directory.join("out.bin");
+        let (guard, _) = denied_parent(&directory, &target);
+        guard.validate(GuardMode::Strict).unwrap();
+    }
+
+    #[test]
+    fn a_denied_create_guard_refuses_when_the_target_appears() {
+        if effective_capabilities() != Some(0) {
+            return;
+        }
+        let temporary = tempfile::tempdir().unwrap();
+        let directory = temporary.path().join("readonly");
+        fs::create_dir(&directory).unwrap();
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
+        let target = directory.join("out.bin");
+        let (guard, fingerprint) = denied_parent(&directory, &target);
+        // Creating the target moves the directory's timestamps but not the fields that decide
+        // the denial, so the parent still matches and the target's absence is what must fail.
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(&target, b"appeared").unwrap();
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
+        assert_eq!(
+            symlink_fingerprint(&directory)
+                .unwrap()
+                .permission_identity(),
+            fingerprint.permission_identity()
+        );
+        let failure = guard.validate(GuardMode::Strict).unwrap_err();
+        assert!(
+            failure.reason.contains("now exists"),
+            "expected the target's appearance to withdraw the denial: {failure:?}"
+        );
+    }
+
+    #[test]
+    fn a_denied_create_guard_refuses_under_different_credentials() {
+        let temporary = tempfile::tempdir().unwrap();
+        let directory = temporary.path().join("readonly");
+        fs::create_dir(&directory).unwrap();
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
+        let target = directory.join("out.bin");
+        let (guard, _) = denied_parent(&directory, &target);
+        let unbound = match guard {
+            Guard::FailedOpen {
+                path,
+                parent,
+                flags,
+                errno,
+                basis,
+                parent_fingerprint,
+                target_fingerprint,
+                ..
+            } => Guard::FailedOpen {
+                path,
+                parent,
+                flags,
+                errno,
+                basis,
+                parent_fingerprint,
+                target_fingerprint,
+                credential: None,
+            },
+            other => panic!("unexpected guard {other:?}"),
+        };
+        let failure = unbound.validate(GuardMode::Strict).unwrap_err();
+        assert!(failure.reason.contains("credentials"), "{failure:?}");
+    }
+
+    #[test]
+    fn a_capture_descriptor_record_holds_only_its_constructed_values() {
+        for (command, value) in [
+            (libc::F_GETFD, 0_i64),
+            (libc::F_GETFL, i64::from(libc::O_WRONLY)),
+        ] {
+            Guard::DescriptorFlags {
+                fd: 1,
+                command,
+                value,
+                origin: tracejit_effects::DescriptorOrigin::TracerCapturePipe,
+                credential: None,
+            }
+            .validate(GuardMode::Strict)
+            .unwrap();
+        }
+        // A capture pipe cannot report a different access mode, and a query that the tracer does
+        // not construct a value for is refused rather than assumed.
+        let wrong = Guard::DescriptorFlags {
+            fd: 1,
+            command: libc::F_GETFL,
+            value: i64::from(libc::O_RDWR),
+            origin: tracejit_effects::DescriptorOrigin::TracerCapturePipe,
+            credential: None,
+        };
+        assert!(wrong.validate(GuardMode::Strict).is_err());
+        let unmodelled = Guard::DescriptorFlags {
+            fd: 2,
+            command: libc::F_GETPIPE_SZ,
+            value: 65536,
+            origin: tracejit_effects::DescriptorOrigin::TracerCapturePipe,
+            credential: None,
+        };
+        assert!(unmodelled.validate(GuardMode::Strict).is_err());
+    }
+
+    #[test]
+    fn an_inherited_descriptor_record_is_re_observed_on_descriptor_zero() {
+        let temporary = tempfile::tempdir().unwrap();
+        let input = temporary.path().join("input.txt");
+        fs::write(&input, b"").unwrap();
+        let file = fs::File::open(&input).unwrap();
+        // SAFETY: the test owns descriptor 0 only for the duration of this assertion; the file is
+        // opened read-only and never read.
+        let value = unsafe { libc::fcntl(std::os::fd::AsRawFd::as_raw_fd(&file), libc::F_GETFL) };
+        let record = |value: i64| Guard::DescriptorFlags {
+            fd: 0,
+            command: libc::F_GETFL,
+            value,
+            origin: tracejit_effects::DescriptorOrigin::InheritedStdin,
+            credential: credential_identity(0),
+        };
+        // Descriptor 0 of *this* process is whatever the test runner gave it, so the assertion is
+        // that the guard compares against the live answer rather than trusting the record: the
+        // recorded value must be the one the kernel reports now.
+        let live = unsafe { libc::fcntl(0, libc::F_GETFL) } as i64;
+        record(live).validate(GuardMode::Strict).unwrap();
+        let failure = record(live ^ 1).validate(GuardMode::Strict).unwrap_err();
+        assert!(
+            failure.reason.contains("flags changed") || failure.reason.contains("query failed"),
+            "{failure:?}"
+        );
+        let _ = value;
     }
 }

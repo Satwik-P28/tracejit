@@ -1506,6 +1506,16 @@ fn policy_from_record(record: &StoredExecution) -> Option<SandboxPolicy> {
                     readable.insert(path.clone());
                 }
             }
+            // A denied `open` names a path the command failed to reach. The guard re-reads
+            // metadata on it rather than opening it, so the policy only needs to admit the
+            // traversal a `stat` performs; the parent directory is where that happens.
+            InputDependency::FailedOpen { parent, .. } => {
+                if parent.exists() {
+                    readable.insert(parent.clone());
+                }
+            }
+            // A descriptor-flag query names no path.
+            InputDependency::DescriptorFlags { .. } => {}
             // Under the controlled contract the runtime library is read by the tracer, not by the
             // child, but a sandbox policy still has to let the child map it.
             InputDependency::ControlledEntropy { library, .. } => {

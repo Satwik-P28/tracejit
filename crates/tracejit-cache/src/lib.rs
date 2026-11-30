@@ -1367,7 +1367,16 @@ fn validate_output_precondition(output: &OutputArtifact) -> Result<(), CacheErro
     let metadata = match fs::symlink_metadata(&output.path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound && output.allows_create => {
-            return Ok(())
+            // The restore has to create this path, and staging writes the temporary object in
+            // the destination directory before renaming it into place. A directory that no
+            // longer permits creating an entry therefore cannot receive the output. Asking
+            // first turns a hard `Io` error — which aborted the user's command instead of
+            // retracing it, and was reachable whenever a previously writable output directory
+            // became read-only — into an output precondition, which the hit path treats as a
+            // deoptimization. The check is a permission query; nothing is created, so it cannot
+            // itself produce the filesystem state it is testing for.
+            require_creatable(parent, &output.path)?;
+            return Ok(());
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Err(CacheError::OutputPrecondition {
@@ -2256,6 +2265,69 @@ fn validate_output_parent(output: &OutputArtifact, parent: &Path) -> Result<(), 
     Ok(())
 }
 
+/// Prove that this process may create an entry in `directory`.
+///
+/// `faccessat2(AT_EACCESS)` asks the kernel about the *effective* credentials, which are the ones
+/// the staging write will use, and includes POSIX ACLs, supplementary groups and a read-only
+/// mount in its answer. Nothing is written, so the query has no effect of its own.
+#[cfg(target_os = "linux")]
+fn require_creatable(directory: &Path, output: &Path) -> Result<(), CacheError> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let path = std::ffi::CString::new(directory.as_os_str().as_bytes())
+        .map_err(|_| CacheError::InvalidOutputPath(output.to_path_buf()))?;
+    // SAFETY: `path` is a valid NUL-terminated string; the call reads no user buffer and retains
+    // no pointer.
+    let answer = unsafe {
+        libc::syscall(
+            libc::SYS_faccessat2,
+            libc::AT_FDCWD,
+            path.as_ptr(),
+            libc::W_OK | libc::X_OK,
+            libc::AT_EACCESS,
+        )
+    };
+    let allowed = if answer == 0 {
+        true
+    } else if io::Error::last_os_error().raw_os_error() == Some(libc::ENOSYS) {
+        // Kernels before 5.8 lack `faccessat2`. Plain `access(2)` answers for the *real* identity,
+        // which is the same identity only when no privilege transition happened; require that,
+        // otherwise the answer would not describe the write the restore is about to attempt.
+        // SAFETY: `path` is a valid NUL-terminated string.
+        let matched =
+            unsafe { libc::geteuid() == libc::getuid() && libc::getegid() == libc::getgid() };
+        matched && unsafe { libc::access(path.as_ptr(), libc::W_OK | libc::X_OK) } == 0
+    } else {
+        false
+    };
+    if allowed {
+        Ok(())
+    } else {
+        Err(CacheError::OutputPrecondition {
+            path: output.to_path_buf(),
+            reason: format!(
+                "the destination directory {} no longer permits creating an entry",
+                directory.display()
+            ),
+        })
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn require_creatable(directory: &Path, output: &Path) -> Result<(), CacheError> {
+    let writable = fs::metadata(directory)
+        .map(|metadata| !metadata.permissions().readonly())
+        .unwrap_or(false);
+    if writable {
+        Ok(())
+    } else {
+        Err(CacheError::OutputPrecondition {
+            path: output.to_path_buf(),
+            reason: "the destination directory is not writable".into(),
+        })
+    }
+}
+
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), CacheError> {
     let parent = path
         .parent()
@@ -2397,6 +2469,37 @@ mod tests {
             Err(CacheError::OutputPrecondition { .. })
         ));
         cache.restore_outputs(&[can_create]).unwrap();
+        assert_eq!(fs::read(&output).unwrap(), b"expected");
+    }
+
+    /// A recorded output whose directory has since become read-only must be a *deoptimization*,
+    /// not an I/O error that stops the command from running at all. Before this precondition
+    /// existed, staging created its temporary file in that directory and the failure escaped as
+    /// `CacheError::Io`, which the hit path propagates instead of retracing.
+    #[cfg(unix)]
+    #[test]
+    fn restoration_refuses_a_directory_that_no_longer_permits_creating() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let parent = directory.path().join("readonly");
+        fs::create_dir(&parent).unwrap();
+        let output = parent.join("artifact.bin");
+        fs::write(&output, b"expected").unwrap();
+        let artifact = output_from_path(&cache, &output, false, true).unwrap();
+        fs::remove_file(&output).unwrap();
+        fs::set_permissions(&parent, fs::Permissions::from_mode(0o555)).unwrap();
+        let result = cache.restore_outputs(std::slice::from_ref(&artifact));
+        fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            matches!(result, Err(CacheError::OutputPrecondition { .. })),
+            "expected an output precondition, got {result:?}"
+        );
+        // Once the directory permits creating again, the same record restores.
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact))
+            .unwrap();
         assert_eq!(fs::read(&output).unwrap(), b"expected");
     }
 

@@ -13,13 +13,38 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 - Path guards replay the pathname the process passed (no lexical `..` collapse). Uncertainty fails closed.
 - Controlled execution (`--contract`) is a separate tier: its results are reproducible under that contract and are never mixed with native records.
 - A status-flag rewrite is admitted only when it changes `O_NONBLOCK` alone, on a regular file this process opened, before it created any child.
-- A descriptor-flag query is process-local only for a description this execution created; on an inherited descriptor the flags belong to whoever started us and are not guarded, so the query refuses.
+- A descriptor-flag query is process-local only for a description this execution created. Descriptor 0 belongs to whoever started TraceJIT, so its answer is recorded and re-observed on descriptor 0 at replay; descriptors 1 and 2 are the capture pipe TraceJIT constructs, and a query is admitted only when its value is the one that construction fixes. Inherited descriptors above 2 still refuse.
 - Admission (`--admission`) is an economic pre-trace decision only; it can never promote a record, bypass a guard, or change a classification.
 
 ## Architecture
 
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`
 Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. Synchronous guards.
+
+## Phase 5 (research branch `research/immutable-generations`)
+
+- **The Rust toolchain block is gone.** `rustup` installed user-local from `rust-toolchain.toml`
+  (`stable`, minimal + clippy + rustfmt); `rustc 1.100.1`. The engine builds, `cargo fmt --check`,
+  `cargo clippy -D warnings`, `cargo test --workspace` and the 93-test integration suite pass.
+  Non-Rust tooling (`firebuild`, `strace`, `perf`, `xdelta3`, …) remains uninstallable: uid
+  `206223326`, `CapEff=0`, `NoNewPrivs=1`, so no `sudo`.
+- **Two semantic refusal classes resolved** (engine, not harness): a denied `open` is now a guarded
+  effect (`FailedOpen`, re-validated from discretionary state, never by retrying the call), and
+  `fcntl` queries about the standard descriptors are recorded with a typed origin. See
+  `docs/research/FAILED_EFFECT_CONTRACT.md` and `DESCRIPTOR_STATE_SPEC.md`.
+- **One newly discovered defect repaired**: a HIT that had to restore an output into a directory
+  that had become read-only aborted the user's command with a cache I/O error instead of
+  deoptimizing; the restore now proves create permission first.
+- **CPython is no longer `UNKNOWN`.** Its refusal composition is four genuine runtime observations
+  (`getrandom`, monotonic and realtime clock, `gettid`), down from 47 unmodelled syscalls. It is
+  still **not** eligible: certified Python coverage remains zero, and reporting the reason-count drop
+  as coverage would be wrong.
+- One workload is newly certified (a denied-create fixture) and is reused across runs; the record is
+  withdrawn when the directory becomes writable. Evidence: `benchmarks/results/generations5/`,
+  narrative in `docs/research/PHASE5_REPORT.md`.
+- Storage, packed generations, verification latency, crash injection, external competitors and the
+  holdout campaign were **not** attempted in this round; they are listed as untested, not as
+  results.
 
 ## Current state (public research beta, v0.3.0-beta.1)
 

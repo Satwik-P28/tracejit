@@ -1,0 +1,56 @@
+{
+  "binary": {
+    "path": "target/release/tracejit",
+    "profile": "release",
+    "sha256": "1d966952a6939a7f16cce08c86dbf3360d08921ea6c447bcd820a7b1ac442ab7",
+    "version": "tracejit 0.3.0-beta.1"
+  },
+  "host": {
+    "cap_effective": "CapEff:\t0000000000000000",
+    "cpu": "Intel(R) Xeon(R) E-2388G CPU @ 3.20GHz",
+    "cpu_count": 2,
+    "glibc": "2.39",
+    "kernel": "7.0.0-38-generic",
+    "machine": "x86_64",
+    "no_new_privs": "NoNewPrivs:\t1",
+    "os": "Ubuntu 24.04.5 LTS",
+    "uid": 206223326
+  },
+  "recorded_unix_s": 1796027118,
+  "repository": {
+    "base_commit": "a57e7c2589ed93e90fe34864e26c473e5ca541d1",
+    "branch": "research/immutable-generations",
+    "main_commit": "abc3198edb25bc624a8473f97219535380b8e3f6"
+  },
+  "reproduce": [
+    "rustup toolchain install stable --profile minimal --component clippy,rustfmt   # user-local; matches rust-toolchain.toml",
+    "cargo build --release --workspace",
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+    "cargo test --workspace",
+    "cargo test -p tracejit-cli --test linux_integration",
+    "git worktree add /tmp/base5 a57e7c2 && (cd /tmp/base5 && cargo build --release -p tracejit-cli)   # baseline arm"
+  ],
+  "toolchain": {
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "git": "git version 2.43.0",
+    "make": "GNU Make 4.3",
+    "minimum_supported_rust_version": "1.85 (Cargo.toml rust-version)",
+    "pkg_config": "1.8.1",
+    "python": "Python 3.12.3",
+    "rust_toolchain_file": "[toolchain]\nchannel = \"stable\"\nprofile = \"minimal\"\ncomponents = [\"clippy\", \"rustfmt\"]",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "zstd": "*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***"
+  },
+  "unavailable_tools": {
+    "ccache": "not installed (same installation limit)",
+    "firebuild": "not installed; `sudo` refuses because no_new_privs is set and the account is not root, so the Ubuntu package cannot be installed",
+    "hyperfine": "not installed (same installation limit)",
+    "perf": "not installed (same installation limit)",
+    "samtools_minimap2_seqkit": "not installed (same installation limit)",
+    "strace": "not installed (same installation limit)",
+    "xdelta3": "not installed (same installation limit)"
+  }
+}

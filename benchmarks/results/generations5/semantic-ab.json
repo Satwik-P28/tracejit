@@ -1,0 +1,241 @@
+{
+  "binaries": {
+    "baseline_a57e7c2": {
+      "commit": "a57e7c2",
+      "sha256": "5af3330cc48f78c3651564ff540a2128639d3ffc0c5f4e2911b4fb6fe67f4064"
+    },
+    "phase5": {
+      "commit": "working tree",
+      "sha256": "1d966952a6939a7f16cce08c86dbf3360d08921ea6c447bcd820a7b1ac442ab7"
+    }
+  },
+  "denied_effect_sequence": [
+    {
+      "cache": "MISS",
+      "child_stdout": "denied 13 Permission denied",
+      "exit_code": 0,
+      "step": "cold while the parent directory denies the create"
+    },
+    {
+      "cache": "HIT",
+      "child_stdout": "denied 13 Permission denied",
+      "exit_code": 0,
+      "step": "immediate repeat"
+    },
+    {
+      "cache": "DEOPT",
+      "child_stdout": "created",
+      "exit_code": 0,
+      "step": "parent directory becomes writable"
+    },
+    {
+      "cache": "HIT",
+      "child_stdout": "denied 13 Permission denied",
+      "exit_code": 0,
+      "step": "parent denies again, target absent"
+    },
+    {
+      "cache": "HIT",
+      "child_stdout": "denied 13 Permission denied",
+      "exit_code": 0,
+      "step": "immediate repeat"
+    }
+  ],
+  "host": {
+    "cpu_count": 2,
+    "glibc": "2.39",
+    "kernel": "7.0.0-38-generic",
+    "machine": "x86_64",
+    "python": "3.12.3"
+  },
+  "method": "Every arm runs the same argv twice in a fresh cache: the first execution records, the second is the reuse attempt. `--contract allocator-entropy-v1` is used only where the workload allocates (glibc's tcache key probe is a genuine runtime entropy read). No arm is retried, no timing is reported, and classification is taken from the first execution's report.",
+  "recorded_unix_s": 1796027172,
+  "workloads": {
+    "denied-create": {
+      "baseline_a57e7c2": {
+        "classification": "Unknown",
+        "cold_decision": "Ineligible",
+        "reason_count": 2,
+        "reasons": [
+          "failed filesystem effect is not guardable: /tmp/tjp/ro/cache.bin (errno 13)",
+          "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+        ],
+        "warm_decision": "Ineligible",
+        "warm_kind": "Executed"
+      },
+      "phase5": {
+        "classification": "Guarded",
+        "cold_decision": "Executed",
+        "reason_count": 2,
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs",
+          "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+        ],
+        "warm_decision": "Reused",
+        "warm_kind": "Reused"
+      }
+    },
+    "gzip-stdout": {
+      "baseline_a57e7c2": {
+        "classification": "Guarded",
+        "cold_decision": "Executed",
+        "reason_count": 2,
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs",
+          "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+        ],
+        "warm_decision": "Reused",
+        "warm_kind": "Reused"
+      },
+      "phase5": {
+        "classification": "Guarded",
+        "cold_decision": "Executed",
+        "reason_count": 2,
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs",
+          "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+        ],
+        "warm_decision": "Reused",
+        "warm_kind": "Reused"
+      }
+    },
+    "python-isolated": {
+      "baseline_a57e7c2": {
+        "classification": "Unknown",
+        "cold_decision": "Ineligible",
+        "reason_count": 47,
+        "reasons": [
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.133531272972416 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.133531272974096 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.133531272974320 (errno 13)",
+          "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+          "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+          "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded",
+          "failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.133531273690928 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.133531272976448 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc.133531272976672 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc.133531272978912 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc.133531272979696 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc.133531271580816 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc.133531271582640 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc.133531272981712 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc.133531272981712 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc.133531272087680 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc.133531272002032 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc.133531272002224 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc.133531272982720 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc.133531272088800 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc.133531272097760 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc.133531272096528 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc.133531270334768 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc.133531272097984 (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc.133531272098096 (errno 13)"
+        ],
+        "warm_decision": "Ineligible",
+        "warm_kind": "Executed"
+      },
+      "phase5": {
+        "classification": "Nondeterministic",
+        "cold_decision": "Ineligible",
+        "reason_count": 4,
+        "reasons": [
+          "process read randomness via getrandom",
+          "process read system clock: monotonic",
+          "process read process identity via gettid",
+          "process read system clock: realtime"
+        ],
+        "warm_decision": "Ineligible",
+        "warm_kind": "Executed"
+      }
+    },
+    "python-stdlib-B": {
+      "baseline_a57e7c2": {
+        "classification": "Unknown",
+        "cold_decision": "Ineligible",
+        "reason_count": 43,
+        "reasons": [
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)",
+          "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+          "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+          "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded",
+          "failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/abc.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/weakref.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/_weakrefset.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/string.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/threading.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/socket.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/selectors.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/subprocess.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/locale.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/signal.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ssl.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/base64.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/struct.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/email/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copy.cpython-312.pyc (errno 13)",
+          "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc (errno 13)"
+        ],
+        "warm_decision": "Ineligible",
+        "warm_kind": "Executed"
+      },
+      "phase5": {
+        "classification": "Nondeterministic",
+        "cold_decision": "Ineligible",
+        "reason_count": 4,
+        "reasons": [
+          "process read randomness via getrandom",
+          "process read system clock: monotonic",
+          "process read process identity via gettid",
+          "process read system clock: realtime"
+        ],
+        "warm_decision": "Ineligible",
+        "warm_kind": "Executed"
+      }
+    }
+  }
+}

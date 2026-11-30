@@ -740,6 +740,12 @@ fn input_dependency_line(dependency: &InputDependency) -> String {
         InputDependency::Access { path, mode, .. } => {
             format!("ACCESS {} (mode {mode:#x})", path.display())
         }
+        InputDependency::FailedOpen {
+            path, errno, basis, ..
+        } => format!("DENIED {} (errno {errno}, {basis:?})", path.display()),
+        InputDependency::DescriptorFlags {
+            fd, command, value, ..
+        } => format!("FDFLAG fd{fd} command {command} = {value}"),
         InputDependency::ControlledEntropy { library, .. } => {
             format!("ENTROPY {}", library.display())
         }
@@ -796,6 +802,12 @@ fn guard_line(guard: &Guard) -> String {
         Guard::ControlledEntropy { library, .. } => {
             format!("controlled allocator entropy {}", library.display())
         }
+        Guard::FailedOpen { path, basis, .. } => {
+            format!("denied open {} ({basis:?})", path.display())
+        }
+        Guard::DescriptorFlags {
+            fd, command, value, ..
+        } => format!("descriptor flags fd{fd} command {command} = {value}"),
         Guard::EnvironmentValue { key, .. } => {
             format!("environment key {}", key.to_string_lossy())
         }

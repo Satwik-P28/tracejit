@@ -106,4 +106,6 @@ pub fn trace_command(request: TraceRequest) -> Result<TraceOutcome, TraceError> 
 }
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod denial;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod linux;

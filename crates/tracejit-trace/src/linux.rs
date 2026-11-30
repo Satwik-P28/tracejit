@@ -18,9 +18,9 @@ use std::thread;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tracejit_effects::{
     ClockKind, ControlEffect, ControlledEntropyRead, ControlledRuntimeObservation,
-    ControlledRuntimeRead, DependencyEdge, DependencyKind, DirectoryEnumerationRead,
-    DirectoryEnumerationRequest, DirectoryOpen, Effect, EffectRecord, ExecutionMetadata,
-    FileMetadataRead, FileRead, FileWrite, FileWriteKind, FilesystemStatsRead,
+    ControlledRuntimeRead, DependencyEdge, DependencyKind, DescriptorFlagsRead, DescriptorOrigin,
+    DirectoryEnumerationRead, DirectoryEnumerationRequest, DirectoryOpen, Effect, EffectRecord,
+    ExecutionMetadata, FileMetadataRead, FileRead, FileWrite, FileWriteKind, FilesystemStatsRead,
     FilesystemStatsSource, InheritedStreamRead, IpcWrite, KernelStateRead, NetworkRead,
     NetworkWrite, ProcessExec, ProcessNode, ProcessSpawn, RandomSource, ReadEffect, SignalEffect,
     SymlinkRead, Trace, UnknownEffect, WriteEffect,
@@ -175,6 +175,13 @@ enum PendingSyscall {
     },
     Close {
         fd: i32,
+    },
+    /// A pure `fcntl` query about a standard descriptor. The answer is read from the return
+    /// value: for descriptor 0 it is an input inherited from the caller, and for descriptors 1
+    /// and 2 it is a constant of the capture pipe TraceJIT constructs.
+    DescriptorQuery {
+        fd: i32,
+        command: i32,
     },
     SetCloseOnExec {
         fd: i32,
@@ -1486,17 +1493,26 @@ fn decode_entry(
             ) =>
         {
             let fd = args[0] as i32;
+            let command = args[1] as i32;
             match state.fds.get(&fd) {
                 Some(FdState::File(_))
                 | Some(FdState::NullDevice(_))
                 | Some(FdState::InternalPipe { .. })
                 | Some(FdState::Epoll)
                 | Some(FdState::Network) => PendingSyscall::None,
+                // The three standard descriptors are not created by this execution. Descriptor
+                // 0 is inherited from whoever started TraceJIT and reaches the command through
+                // `Stdio::inherit()`, so a query about it is an input about that caller's open
+                // file description. Descriptors 1 and 2 are the ends of the capture pipe the
+                // tracer creates, so the answer is fixed by that construction. Both are recorded
+                // with their provenance and checked on replay; anything above 2 stays refused.
+                Some(FdState::InheritedFile(_)) | Some(FdState::Other) if (0..=2).contains(&fd) => {
+                    PendingSyscall::DescriptorQuery { fd, command }
+                }
                 _ => PendingSyscall::Unknown {
                     number,
                     detail: format!(
-                        "fcntl query {} on inherited or unclassified fd {fd}, whose flags are not guarded",
-                        args[1] as i32
+                        "fcntl query {command} on inherited or unclassified fd {fd}, whose flags are not guarded"
                     ),
                 },
             }
@@ -2525,6 +2541,56 @@ fn complete_syscall(
                 state.close_on_exec.remove(&fd);
             }
         }
+        // A query about a standard descriptor. Descriptor 0 answers about the open file
+        // description the caller of TraceJIT handed the command, so the value is recorded as an
+        // input; descriptors 1 and 2 answer about the capture pipe the tracer built, so the value
+        // must equal what that construction produces. A value that does not match is refused
+        // rather than recorded, which is what keeps the no-guard case sound.
+        PendingSyscall::DescriptorQuery { fd, command } => {
+            let origin = if fd == 0 {
+                DescriptorOrigin::InheritedStdin
+            } else {
+                DescriptorOrigin::TracerCapturePipe
+            };
+            let expected = match (origin, command) {
+                (DescriptorOrigin::InheritedStdin, _) => Some(result),
+                (DescriptorOrigin::TracerCapturePipe, libc::F_GETFD) => Some(0),
+                (DescriptorOrigin::TracerCapturePipe, libc::F_GETFL) => {
+                    Some(i64::from(libc::O_WRONLY))
+                }
+                (DescriptorOrigin::TracerCapturePipe, _) => None,
+            };
+            match expected {
+                Some(value) if value == result => collector.push(
+                    pid,
+                    Effect::Read(ReadEffect::DescriptorFlags(DescriptorFlagsRead {
+                        fd,
+                        command,
+                        value,
+                        origin,
+                        credential: credential_identity(pid.as_raw() as u32),
+                    })),
+                ),
+                Some(value) => collector.push(
+                    pid,
+                    Effect::Unknown(UnknownEffect {
+                        syscall: Some(libc::SYS_fcntl),
+                        detail: format!(
+                            "capture descriptor {fd} answered fcntl {command} with {result}, but the tracer's construction fixes {value}"
+                        ),
+                    }),
+                ),
+                None => collector.push(
+                    pid,
+                    Effect::Unknown(UnknownEffect {
+                        syscall: Some(libc::SYS_fcntl),
+                        detail: format!(
+                            "fcntl query {command} on capture descriptor {fd} is not fixed by the tracer's construction"
+                        ),
+                    }),
+                ),
+            }
+        }
         PendingSyscall::Rename {
             from,
             to,
@@ -3085,6 +3151,15 @@ fn complete_failed_syscall(
                 ),
             }),
         ),
+        PendingSyscall::DescriptorQuery { fd, command } => collector.push(
+            pid,
+            Effect::Unknown(UnknownEffect {
+                syscall: Some(libc::SYS_fcntl),
+                detail: format!(
+                    "failed fcntl query {command} on standard descriptor {fd} (errno {errno})"
+                ),
+            }),
+        ),
         PendingSyscall::Open { path, .. }
         | PendingSyscall::Metadata { path }
         | PendingSyscall::SymlinkMetadata { path }
@@ -3127,8 +3202,24 @@ fn complete_failed_syscall(
                 );
             }
         }
-        PendingSyscall::Open { path, .. }
-        | PendingSyscall::Metadata { path }
+        // A failed `open` is admitted only when discretionary access control explains it, and
+        // only through state that can be re-established without repeating the call.
+        PendingSyscall::Open { path, flags, .. } => {
+            match super::denial::derive(pid.as_raw() as u32, &path, flags, errno as i32) {
+                Ok(read) => collector.push(pid, Effect::Read(ReadEffect::FailedOpen(read))),
+                Err(reason) => collector.push(
+                    pid,
+                    Effect::Unknown(UnknownEffect {
+                        syscall: Some(libc::SYS_open),
+                        detail: format!(
+                            "failed filesystem effect is not guardable: {} (errno {errno}; {reason})",
+                            path.display()
+                        ),
+                    }),
+                ),
+            }
+        }
+        PendingSyscall::Metadata { path }
         | PendingSyscall::Chdir { path }
         | PendingSyscall::ExecAttempt { path }
         | PendingSyscall::Delete { path, .. }
@@ -4394,6 +4485,9 @@ fn pending_description(pending: &PendingSyscall) -> String {
         PendingSyscall::Pipe { .. } => "pipe creation".into(),
         PendingSyscall::EpollCreate { .. } => "epoll creation".into(),
         PendingSyscall::SetStatusFlags { fd } => format!("status-flag change on fd {fd}"),
+        PendingSyscall::DescriptorQuery { fd, command } => {
+            format!("fcntl query {command} on fd {fd}")
+        }
         PendingSyscall::Signal { signal, target } => {
             format!("signal {signal} to process {target}")
         }
@@ -4528,23 +4622,44 @@ mod tests {
 
         let mut inherited = base();
         inherited.fds.insert(0, FdState::Other);
-        assert!(
-            matches!(query(&inherited, 0), PendingSyscall::Unknown { .. }),
-            "flags of an inherited descriptor are not guarded"
-        );
-
-        // Phase AD implemented exactly this promotion: `F_GETFD` on an inherited descriptor is
-        // self-determined (FD_CLOEXEC is descriptor-local and cleared by exec), so it classified
-        // as `None`. It changed no eligibility cell in the frozen census -- `tar`'s binding
-        // refusals are a realtime clock read and an unmodelled socket control, and `xz` toggles
-        // status flags on its own pipes -- so the promotion was reverted rather than kept as
-        // unused surface. This assertion pins the refusal that the phase decided to retain.
-        assert!(
-            matches!(
-                query_command(&inherited, 0, libc::F_GETFD),
-                PendingSyscall::Unknown { .. }
+        // Phase AD promoted these queries to `None` (process-local, no record, no guard) and then
+        // reverted the promotion because no frozen-census cell moved. That reasoning no longer
+        // holds: CPython's `F_GETFD` on the three standard descriptors was one of the two refusal
+        // classes left standing after the bytecode-cache work, and it is not process-local for
+        // descriptor 0 -- the open file description belongs to whoever started TraceJIT. The
+        // replacement is deliberately *not* the reverted promotion: the observed answer is
+        // recorded and re-observed on descriptor 0 at replay, so a caller that hands the command
+        // a different description cannot be served the previous run's branch.
+        match query(&inherited, 0) {
+            PendingSyscall::DescriptorQuery { fd, command } => {
+                assert_eq!(fd, 0);
+                assert_eq!(command, libc::F_GETFL);
+            }
+            other => panic!(
+                "an inherited stdin query must be recorded, got {}",
+                pending_description(&other)
             ),
-            "F_GETFD on an inherited descriptor stays refused until a workload needs it"
+        }
+        match query_command(&inherited, 0, libc::F_GETFD) {
+            PendingSyscall::DescriptorQuery { fd, command } => {
+                assert_eq!(fd, 0);
+                assert_eq!(command, libc::F_GETFD);
+            }
+            other => panic!(
+                "F_GETFD on stdin must be recorded, got {}",
+                pending_description(&other)
+            ),
+        }
+
+        // Only the three standard descriptors have a modelled origin. A descriptor inherited above
+        // them was configured by an unobserved parent, and nothing records it.
+        let mut beyond = base();
+        beyond
+            .fds
+            .insert(4, FdState::InheritedFile(PathBuf::from("/tmp/inherited")));
+        assert!(
+            matches!(query(&beyond, 4), PendingSyscall::Unknown { .. }),
+            "an inherited descriptor above stderr stays refused"
         );
 
         let mut owned = base();

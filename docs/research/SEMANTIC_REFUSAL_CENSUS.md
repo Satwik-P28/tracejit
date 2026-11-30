@@ -1,3 +1,10 @@
+> **Partly superseded (Phase 5).** The two dominant classes counted here — failed `openat` EACCES on
+> unwritable `__pycache__` directories and `fcntl` queries about the standard descriptors — are
+> implemented and resolved. CPython still refuses, for genuine runtime nondeterminism, so this
+> document's *conclusions* about eligibility stand while its reason tables do not. Current numbers:
+> `docs/research/SEMANTIC_RECOVERY.md`; contracts: `FAILED_EFFECT_CONTRACT.md`,
+> `DESCRIPTOR_STATE_SPEC.md`.
+
 # Semantic refusal census (Research 04, Phase C)
 
 Evidence: `benchmarks/results/generations4/census.json`, produced by
