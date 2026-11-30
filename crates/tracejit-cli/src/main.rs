@@ -66,6 +66,13 @@ struct RunArgs {
     /// short to repay a cache hit are run directly and never traced.
     #[arg(long, value_enum, default_value_t = AdmissionArg::Always)]
     admission: AdmissionArg,
+    /// Which observation model this invocation requires.
+    ///
+    /// `syscall-mediated` (the default) is the model the tracer can police: every observation is
+    /// a syscall it sees. `strict` requires that unsupported channels be excluded or detected;
+    /// the engine has no mechanism that establishes that, so strict mode never reuses.
+    #[arg(long, value_enum, default_value_t = ObservationModelArg::SyscallMediated)]
+    observation_model: ObservationModelArg,
     #[arg(long)]
     verbose: bool,
     #[arg(long)]
@@ -191,6 +198,23 @@ impl From<AdmissionArg> for Admission {
 }
 
 #[derive(Clone, Copy, ValueEnum)]
+enum ObservationModelArg {
+    /// Reuse is conditioned on an explicitly declared restricted observation model.
+    SyscallMediated,
+    /// Require a property this engine cannot establish; never reuse.
+    Strict,
+}
+
+impl From<ObservationModelArg> for tracejit_cache::ObservationModel {
+    fn from(value: ObservationModelArg) -> Self {
+        match value {
+            ObservationModelArg::SyscallMediated => Self::SyscallMediated,
+            ObservationModelArg::Strict => Self::Strict,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
 enum ContractArg {
     /// Fix the runtime's internal allocator entropy probe.
     AllocatorEntropyV1,
@@ -208,11 +232,16 @@ impl From<ContractArg> for Contract {
 }
 
 fn main() -> ExitCode {
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-        .with_writer(io::stderr)
-        .try_init()
-        .ok();
+    // A tracing subscriber is not free: it parses the directive and installs a global only to
+    // discard every event in the normal no-`RUST_LOG` case. It is measured end to end on the
+    // warm path, so initialize it only when the operator asked for logs.
+    if std::env::var_os("RUST_LOG").is_some() {
+        tracing_subscriber::fmt()
+            .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+            .with_writer(io::stderr)
+            .try_init()
+            .ok();
+    }
     let process_startup_ns = process_startup_ns();
     let parse_started = Instant::now();
     let cli = Cli::parse();
@@ -236,6 +265,7 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
                 cache_root: Cache::default_root(),
                 contract: args.contract.map(Into::into),
                 admission: args.admission.into(),
+                observation_model: args.observation_model.into(),
             })?;
             let present_started = Instant::now();
             present_report(&report, args.json, args.verbose)?;
@@ -405,12 +435,22 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
         Command::VerifyCertificate(args) => {
             let bytes = std::fs::read(&args.path)
                 .with_context(|| format!("could not read {}", args.path.display()))?;
-            let certificate = parse_certificate(&bytes)?;
-            let report = if args.strict {
-                let cache = Cache::open(Cache::default_root())?;
-                verify_certificate_strict(&certificate, &cache)
-            } else {
-                verify_certificate(&certificate)
+            // A certificate that cannot even be decoded is a rejection, not a CLI failure: a
+            // caller scripting the checker needs a verdict it can read, and silence would look
+            // like "no opinion" for the very class of malformation the checker exists to catch.
+            let report = match parse_certificate(&bytes) {
+                Ok(certificate) if args.strict => {
+                    let cache = Cache::open(Cache::default_root())?;
+                    verify_certificate_strict(&certificate, &cache)
+                }
+                Ok(certificate) => verify_certificate(&certificate),
+                Err(error) => tracejit_core::VerificationReport {
+                    ok: false,
+                    mode: tracejit_core::VerificationMode::Structural,
+                    claim_strength: tracejit_core::ClaimStrength::CheckableEvidence,
+                    checked: Vec::new(),
+                    rejected: vec![format!("certificate could not be parsed: {error}")],
+                },
             };
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
@@ -546,6 +586,8 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "guards": guards,
             "reasons": report.reasons,
             "contract": report.contract,
+            "contract_tier": report.contract_tier.id(),
+            "observation_model": report.observation_model.id(),
             "stdout_bytes": report.stdout,
             "stderr_bytes": report.stderr,
             "exit_code": report.exit_code,
@@ -570,6 +612,25 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
         if let Some(contract) = &report.contract {
             let _ = writeln!(text, "contract       {contract}");
         }
+        // The tier is printed on every run, including a hit: a reader must never have to infer
+        // what a result establishes from the absence of a label.
+        let tier_note = match report.contract_tier {
+            tracejit_cache::ContractTier::Conditional => {
+                "conditional: assumes syscall-mediated observations (not verified)"
+            }
+            tracejit_cache::ContractTier::Audited => {
+                "audited: reproducible within the named contract only"
+            }
+            tracejit_cache::ContractTier::Enforced => {
+                "enforced: seccomp and Landlock installed and observed"
+            }
+        };
+        let _ = writeln!(
+            text,
+            "tier           {} ({tier_note})",
+            report.contract_tier
+        );
+        let _ = writeln!(text, "observation    {}", report.observation_model);
         match report.kind {
             RunKind::Executed => {
                 if let Some(decision) = &report.cache_decision {

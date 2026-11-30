@@ -18,8 +18,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use tracejit_cache::{
-    now_unix_ms, output_from_path, AdmissionCost, Cache, CacheDecision, CacheError, DecisionRecord,
-    OutputKind, StoredExecution,
+    now_unix_ms, output_from_path, AdmissionCost, Cache, CacheDecision, CacheError, ContractTier,
+    DecisionRecord, NegativeCache, NegativeReason, ObservationModel, OutputKind, StoredExecution,
+    CONTRACT_VERSION,
 };
 use tracejit_effects::{
     classify, reconstruct_dependencies, DeterminismClass, Effect, EffectRecord, EnvironmentRead,
@@ -64,6 +65,23 @@ pub struct RunOptions {
     /// share a record.
     pub contract: Option<tracejit_trace::Contract>,
     pub admission: Admission,
+    /// Which observation model this invocation requires. `SyscallMediated` is the default and the
+    /// only model the engine can police. `Strict` requires a property the engine cannot establish,
+    /// so it refuses reuse entirely rather than claiming more than it can prove.
+    pub observation_model: ObservationModel,
+}
+
+impl RunOptions {
+    /// The strongest tier an invocation with these options can establish, before any execution.
+    pub fn tier_ceiling(&self) -> ContractTier {
+        if self.enforce {
+            ContractTier::Enforced
+        } else if self.contract.is_some() {
+            ContractTier::Audited
+        } else {
+            ContractTier::Conditional
+        }
+    }
 }
 
 /// When a command is worth tracing and caching at all.
@@ -90,6 +108,14 @@ pub enum Admission {
 pub const HIT_COST_FLOOR_NS: u64 = 6_000_000;
 /// Stale cost samples are discarded rather than trusted forever.
 const ADMISSION_SAMPLE_TTL_MS: u128 = 30 * 24 * 60 * 60 * 1000;
+
+/// Whether this invocation consults and populates the negative admission store.
+///
+/// `always` keeps its documented meaning (trace every invocation); `never` runs nothing but the
+/// command. The economic policies are the ones that are allowed to skip discovery.
+fn negative_admission_enabled(options: &RunOptions) -> bool {
+    matches!(options.admission, Admission::Auto | Admission::AutoLegacy)
+}
 
 fn admission_is_profitable(cost: &AdmissionCost) -> bool {
     let hit = cost.hit_ns.max(HIT_COST_FLOOR_NS);
@@ -256,6 +282,10 @@ pub struct RunReport {
     pub reasons: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contract: Option<String>,
+    /// What this report's result establishes. Always present, so a reader is never left to infer
+    /// a guarantee from the absence of a label.
+    pub contract_tier: ContractTier,
+    pub observation_model: ObservationModel,
     #[serde(skip)]
     pub stdout: Vec<u8>,
     #[serde(skip)]
@@ -335,7 +365,48 @@ pub fn process_startup_ns() -> u64 {
 pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     let timing = phase_timing_enabled();
     let mark = Instant::now();
-    let prepared = PreparedExecution::new(&options.command, options.contract)?;
+
+    // Strict observation model: the engine has no mechanism that establishes "only
+    // syscall-mediated observations were made", so it refuses to reuse anything. The command
+    // still runs, natively and unobserved, rather than being blocked.
+    if options.observation_model == ObservationModel::Strict {
+        return run_native_bypass(
+            &options,
+            "strict observation model: reuse requires a property this engine cannot establish",
+        );
+    }
+
+    // Negative admission is consulted before any identity hashing or SQLite work, so a bypass
+    // costs process startup plus one small file read. It may only recommend native execution:
+    // the bypass path below exposes no cached byte and runs no guard.
+    //
+    // It belongs to the *economic* policies. `always` is documented as "trace and store every
+    // invocation" and keeps that meaning; changing it would silently drop the per-run diagnostic
+    // reasons a user sees on an ineligible command.
+    if negative_admission_enabled(&options) {
+        let now_ms = u64::try_from(now_unix_ms()).unwrap_or(u64::MAX);
+        if let Some(key) = advisory_identity(
+            &options.command,
+            options.contract,
+            options.observation_model,
+        ) {
+            let negatives = NegativeCache::open(&options.cache_root);
+            if let Some(entry) = negatives.lookup(&key, now_ms) {
+                if entry.may_bypass(now_ms) {
+                    let _ = negatives.note_bypass(&key, now_ms);
+                    return run_native_bypass(&options, entry.reason.describe());
+                }
+            }
+        }
+    }
+
+    let prepared = PreparedExecution::new(
+        &options.command,
+        options.contract,
+        options.observation_model,
+        options.tier_ceiling(),
+        negative_admission_enabled(&options),
+    )?;
     let identity_prepare_ns = phase_elapsed(timing, mark);
     let mut cache = Cache::open(&options.cache_root)?;
     let open = cache.open_timings;
@@ -353,7 +424,14 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 let reason = format!(
                     "inherited descriptor enumeration failed after cache open ({error}); reuse refused"
                 );
-                return run_direct(&prepared, &cache, lookup_key, &reason, options.contract);
+                return run_direct(
+                    &prepared,
+                    &cache,
+                    lookup_key,
+                    &reason,
+                    options.contract,
+                    Some(NegativeReason::UnsupportedSemantics),
+                );
             }
         },
     };
@@ -364,7 +442,14 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         // so no existing record can be used and no new record is written.
         let reason =
             format!("inherited descriptor {fd} beyond stdin is not modelled; reuse refused");
-        return run_direct(&prepared, &cache, lookup_key, &reason, options.contract);
+        return run_direct(
+            &prepared,
+            &cache,
+            lookup_key,
+            &reason,
+            options.contract,
+            Some(NegativeReason::UnsupportedSemantics),
+        );
     }
     // A leftover restore-intent means a prior HIT apply was hard-killed mid-rename. Workspace
     // bytes may be mixed; refuse HIT and re-execute rather than exposing a partial restore as
@@ -411,6 +496,9 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         });
         let mut run_without_cache = options.admission == Admission::Never;
         let mut reason = "admission policy disabled caching for this run";
+        // `None` means "do not write a negative entry": either caching is disabled entirely, or
+        // the policy has not measured the command yet and must not pre-empt its own measurement.
+        let mut negative_reason: Option<NegativeReason> = None;
         let measuring = matches!(options.admission, Admission::Auto | Admission::AutoLegacy);
         if measuring && !reusable {
             // A record that was classified ineligible has already answered the question: tracing
@@ -422,6 +510,19 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             {
                 run_without_cache = true;
                 reason = "admission policy: the recorded classification is not eligible for reuse";
+                // The class is known here, so the entry is precise rather than economic.
+                negative_reason =
+                    decoded_for_admission.iter().find_map(|candidate| {
+                        match candidate.classification {
+                            DeterminismClass::Nondeterministic => {
+                                Some(NegativeReason::KnownNondeterminism)
+                            }
+                            DeterminismClass::Unknown | DeterminismClass::EmpiricallyStable => {
+                                Some(NegativeReason::UnsupportedSemantics)
+                            }
+                            DeterminismClass::Proven | DeterminismClass::Guarded => None,
+                        }
+                    });
             }
         }
         if measuring && !reusable && !run_without_cache {
@@ -443,12 +544,20 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                     if !profitable {
                         run_without_cache = true;
                         reason = "admission policy estimates that a trace cannot repay itself for this identity";
+                        negative_reason = Some(NegativeReason::PoorExpectedReuse);
                     }
                 }
             }
         }
         if run_without_cache {
-            return run_direct(&prepared, &cache, lookup_key, reason, options.contract);
+            return run_direct(
+                &prepared,
+                &cache,
+                lookup_key,
+                reason,
+                options.contract,
+                negative_reason,
+            );
         }
     }
 
@@ -465,6 +574,30 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             .record_decode_ns
             .saturating_add(phase_elapsed(timing, mark));
         if candidate.contract.as_deref() != options.contract.map(|contract| contract.id()) {
+            continue;
+        }
+        // Contract identity is checked again, independently of the lookup key. The key already
+        // separates contract version, tier ceiling and observation model, but a hand-edited or
+        // transplanted record must not be able to claim a tier the current invocation cannot
+        // establish, or an observation model nobody established.
+        if candidate.contract_version != CONTRACT_VERSION
+            || candidate.contract_tier > prepared.tier_ceiling
+            || !candidate
+                .observation_model
+                .satisfies(options.observation_model)
+        {
+            if last_deopt_reason.is_none() {
+                last_deopt_reason = Some(format!(
+                    "record {} was written under contract v{} {} ({}) and cannot be served under v{} {} ({})",
+                    candidate.id,
+                    candidate.contract_version,
+                    candidate.contract_tier,
+                    candidate.observation_model,
+                    CONTRACT_VERSION,
+                    prepared.tier_ceiling,
+                    options.observation_model,
+                ));
+            }
             continue;
         }
         let can_reuse = candidate.classification.cache_eligible()
@@ -720,7 +853,13 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
 }
 
 pub fn analyze(command: Vec<OsString>) -> Result<RunReport, CoreError> {
-    let prepared = PreparedExecution::new(&command, None)?;
+    let prepared = PreparedExecution::new(
+        &command,
+        None,
+        ObservationModel::SyscallMediated,
+        ContractTier::Conditional,
+        false,
+    )?;
     let outcome = trace_command(prepared.trace_request(None))?;
     let mut trace = outcome.trace;
     add_discovery_effects(&mut trace, &prepared.environment, &prepared.cwd);
@@ -742,6 +881,8 @@ pub fn analyze(command: Vec<OsString>) -> Result<RunReport, CoreError> {
         dependency_count: dependencies.len(),
         output_count,
         contract: None,
+        contract_tier: ContractTier::of(classification.class, false),
+        observation_model: ObservationModel::SyscallMediated,
         guards: None,
         reasons: classification.reasons,
         stdout: outcome.stdout,
@@ -905,12 +1046,62 @@ pub fn explain(
 /// This is ordinary execution: the child inherits stdin, the prepared environment and working
 /// directory, and its bytes and status are passed through. It exists so that the admission policy
 /// never pays tracing cost for a command that cannot repay it.
+/// Runs the command natively, touching no cached byte and running no guard.
+///
+/// This is the only thing a negative admission entry can cause. It has no cache lookup, no SQLite
+/// open and no identity hashing, so it is the cheapest honest path the CLI has. Standard streams
+/// are captured and replayed exactly as the direct and traced paths do, so `--json` still emits
+/// one document rather than mixing the child's output into it.
+fn run_native_bypass(options: &RunOptions, reason: &str) -> Result<RunReport, CoreError> {
+    let program = options.command.first().ok_or(CoreError::EmptyCommand)?;
+    let cwd = std::env::current_dir()?;
+    let environment: BTreeMap<OsString, OsString> = std::env::vars_os()
+        .filter(|(key, _)| !is_supervisor_instrumentation(key))
+        .collect();
+    let started = Instant::now();
+    let output = std::process::Command::new(program)
+        .args(options.command.iter().skip(1))
+        .current_dir(cwd)
+        .env_clear()
+        .envs(environment)
+        .stdin(std::process::Stdio::inherit())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .output()?;
+    let runtime_ns = started.elapsed().as_nanos();
+    Ok(RunReport {
+        execution_id: "native-bypass".into(),
+        kind: RunKind::Executed,
+        cache_decision: Some(CacheDecision::Skipped),
+        decision_reason: Some(reason.into()),
+        classification: DeterminismClass::Unknown,
+        eligible_for_reuse: false,
+        runtime_ns,
+        baseline_runtime_ns: runtime_ns,
+        process_count: 1,
+        effect_counts: EffectCounts::default(),
+        irreversible_effect_count: 0,
+        dependency_count: 0,
+        output_count: 0,
+        guards: None,
+        reasons: vec![reason.into()],
+        contract: options.contract.map(|contract| contract.id().to_string()),
+        contract_tier: options.tier_ceiling(),
+        observation_model: options.observation_model,
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exit_code: output.status.code().unwrap_or(-1),
+        phases: None,
+    })
+}
+
 fn run_direct(
     prepared: &PreparedExecution,
     cache: &Cache,
     lookup_key: Hash,
     reason: &str,
     contract: Option<tracejit_trace::Contract>,
+    negative_reason: Option<NegativeReason>,
 ) -> Result<RunReport, CoreError> {
     let started = Instant::now();
     let output = std::process::Command::new(&prepared.executable)
@@ -931,6 +1122,19 @@ fn run_direct(
         true,
         false,
     )?;
+    // Only a policy that has actually concluded "do not trace" writes a negative entry. The
+    // first measuring run does not, so a slow command is still traced once its cost is known.
+    if let (true, Some(key), Some(negative_reason)) = (
+        prepared.record_negative,
+        prepared.advisory_key,
+        negative_reason,
+    ) {
+        let _ = NegativeCache::open(cache.root()).record(
+            key,
+            negative_reason,
+            u64::try_from(now_unix_ms()).unwrap_or(u64::MAX),
+        );
+    }
     Ok(RunReport {
         execution_id: "direct".into(),
         kind: RunKind::Executed,
@@ -948,6 +1152,8 @@ fn run_direct(
         guards: None,
         reasons: vec![reason.into()],
         contract: contract.map(|contract| contract.id().to_string()),
+        contract_tier: prepared.tier_ceiling,
+        observation_model: prepared.observation_model,
         stdout: output.stdout,
         stderr: output.stderr,
         exit_code: output.status.code().unwrap_or(-1),
@@ -1137,6 +1343,29 @@ fn store_outcome(
     );
     let id = canonical_hash(&execution_material)?.to_string()[..16].to_owned();
     let eligible = classification.class.cache_eligible();
+    // Negative admission: a structural refusal is recorded so the next invocation can skip
+    // discovery. Only structural refusals are stored; an economic guess never gates a bypass.
+    if prepared.record_negative {
+        if let Some(key) = prepared.advisory_key {
+            let negatives = NegativeCache::open(cache.root());
+            let now_ms = u64::try_from(now_unix_ms()).unwrap_or(u64::MAX);
+            if eligible {
+                // A workload that became eligible must lose any stale refusal.
+                let _ = negatives.forget(&key);
+            } else {
+                let reason = match classification.class {
+                    DeterminismClass::Nondeterministic => Some(NegativeReason::KnownNondeterminism),
+                    DeterminismClass::Unknown | DeterminismClass::EmpiricallyStable => {
+                        Some(NegativeReason::UnsupportedSemantics)
+                    }
+                    DeterminismClass::Proven | DeterminismClass::Guarded => None,
+                };
+                if let Some(reason) = reason {
+                    let _ = negatives.record(key, reason, now_ms);
+                }
+            }
+        }
+    }
     let decision = if guard_report
         .as_ref()
         .is_some_and(|report| report.failure.is_some())
@@ -1157,6 +1386,9 @@ fn store_outcome(
         classification_reasons: classification.reasons.clone(),
         effects: outcome.trace.effects.clone(),
         contract,
+        contract_version: CONTRACT_VERSION,
+        contract_tier: ContractTier::of(classification.class, prepared.contract.is_some()),
+        observation_model: prepared.observation_model,
         guards,
         outputs,
         stdout: stdout_hash,
@@ -1247,12 +1479,22 @@ struct PreparedExecution {
     runtime_identity_bytes: Vec<u8>,
     inherited_descriptor: Option<i32>,
     contract: Option<tracejit_trace::Contract>,
+    observation_model: ObservationModel,
+    tier_ceiling: ContractTier,
+    /// The cheap advisory identity a negative admission entry is stored under. Never used to
+    /// authorize reuse.
+    advisory_key: Option<[u8; 32]>,
+    /// Whether this invocation may consult and populate the negative admission store.
+    record_negative: bool,
 }
 
 impl PreparedExecution {
     fn new(
         command: &[OsString],
         contract: Option<tracejit_trace::Contract>,
+        observation_model: ObservationModel,
+        tier_ceiling: ContractTier,
+        record_negative: bool,
     ) -> Result<Self, CoreError> {
         let program = command.first().ok_or(CoreError::EmptyCommand)?;
         let cwd =
@@ -1270,6 +1512,14 @@ impl PreparedExecution {
         let runtime_identity_bytes =
             serde_json::to_vec(&runtime_identity).map_err(GuardError::Serialization)?;
         let inherited_descriptor = inherited_descriptor_beyond_stdin()?;
+        let advisory_key = advisory_key_from(
+            &executable,
+            command,
+            &cwd,
+            &environment,
+            contract,
+            observation_model,
+        );
         Ok(Self {
             command: command.to_vec(),
             executable,
@@ -1280,6 +1530,10 @@ impl PreparedExecution {
             runtime_identity_bytes,
             inherited_descriptor,
             contract,
+            observation_model,
+            tier_ceiling,
+            advisory_key,
+            record_negative,
         })
     }
 
@@ -1304,6 +1558,12 @@ impl PreparedExecution {
                 .map_or("native", |contract| contract.id())
                 .as_bytes(),
         );
+        // Contract identity: a record is only a hit for the contract version and tier it was
+        // written under. The ceiling (not the record's tier) is known before execution, so it is
+        // the value that can be part of the lookup key.
+        hash_component(&mut hasher, &CONTRACT_VERSION.to_le_bytes());
+        hash_component(&mut hasher, self.tier_ceiling.id().as_bytes());
+        hash_component(&mut hasher, self.observation_model.id().as_bytes());
         Ok(Hash::from(hasher.finalize()))
     }
 
@@ -1338,6 +1598,94 @@ fn hash_path(hasher: &mut blake3::Hasher, value: &Path) {
 fn hash_component(hasher: &mut blake3::Hasher, value: &[u8]) {
     hasher.update(&(value.len() as u64).to_le_bytes());
     hasher.update(value);
+}
+
+/// Cheap advisory identity for the negative admission store.
+///
+/// Deliberately *not* the exact cache identity: it uses the executable's stat identity (device,
+/// inode, size, mtime, ctime, mode) instead of hashing its content, because the only thing this key
+/// can cause is a bypass to native execution. A collision loses an acceleration opportunity or
+/// costs one extra trace; it can never serve cached output.
+fn advisory_identity(
+    command: &[OsString],
+    contract: Option<tracejit_trace::Contract>,
+    observation_model: ObservationModel,
+) -> Option<[u8; 32]> {
+    let program = command.first()?;
+    let cwd = std::env::current_dir().ok()?;
+    let environment: BTreeMap<OsString, OsString> = std::env::vars_os()
+        .filter(|(key, _)| !is_supervisor_instrumentation(key))
+        .collect();
+    let executable = resolve_executable(program, &cwd, &environment)?;
+    advisory_key_from(
+        &executable,
+        command,
+        &cwd,
+        &environment,
+        contract,
+        observation_model,
+    )
+}
+
+#[cfg(unix)]
+fn advisory_key_from(
+    executable: &Path,
+    command: &[OsString],
+    cwd: &Path,
+    environment: &BTreeMap<OsString, OsString>,
+    contract: Option<tracejit_trace::Contract>,
+    observation_model: ObservationModel,
+) -> Option<[u8; 32]> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = fs::metadata(executable).ok()?;
+    let mut hasher = blake3::Hasher::new();
+    hash_component(&mut hasher, b"negative-admission-v1");
+    hash_component(&mut hasher, &CONTRACT_VERSION.to_le_bytes());
+    hash_component(
+        &mut hasher,
+        contract
+            .map_or("native", |contract| contract.id())
+            .as_bytes(),
+    );
+    hash_component(&mut hasher, observation_model.id().as_bytes());
+    // Stat-level executable identity. Not content: see the function comment.
+    for value in [
+        metadata.dev(),
+        metadata.ino(),
+        metadata.size(),
+        metadata.mode().into(),
+    ] {
+        hash_component(&mut hasher, &value.to_le_bytes());
+    }
+    for value in [
+        metadata.mtime(),
+        metadata.mtime_nsec(),
+        metadata.ctime(),
+        metadata.ctime_nsec(),
+    ] {
+        hash_component(&mut hasher, &value.to_le_bytes());
+    }
+    for argument in command {
+        hash_os_string(&mut hasher, argument);
+    }
+    hash_path(&mut hasher, cwd);
+    for (key, value) in environment {
+        hash_os_string(&mut hasher, key);
+        hash_os_string(&mut hasher, value);
+    }
+    Some(*hasher.finalize().as_bytes())
+}
+
+#[cfg(not(unix))]
+fn advisory_key_from(
+    _executable: &Path,
+    _command: &[OsString],
+    _cwd: &Path,
+    _environment: &BTreeMap<OsString, OsString>,
+    _contract: Option<tracejit_trace::Contract>,
+    _observation_model: ObservationModel,
+) -> Option<[u8; 32]> {
+    None
 }
 
 fn resolve_executable(
@@ -1618,6 +1966,8 @@ fn report_from_record(
         guards,
         reasons: record.classification_reasons.clone(),
         contract: record.contract.clone(),
+        contract_tier: record.contract_tier,
+        observation_model: record.observation_model,
         stdout,
         stderr,
         exit_code: record.exit_code,

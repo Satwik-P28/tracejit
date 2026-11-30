@@ -8,3 +8,4 @@ description = "Research prototype: packed content-addressed store with bounded d
 
 [dependencies]
 blake3.workspace = true
+zstd = "0.13"

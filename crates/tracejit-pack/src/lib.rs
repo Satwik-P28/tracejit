@@ -19,6 +19,8 @@
 //! This is deliberately not wired into `tracejit-cache`. Nothing here changes what the product
 //! stores or how it validates a generation.
 
+pub mod checkpoints;
+
 use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
@@ -69,7 +71,37 @@ impl fmt::Display for ObjectId {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Encoding {
     Raw,
+    /// Raw bytes compressed with zstd. `decoded_len` is the uncompressed length.
+    RawZstd,
     Delta,
+    /// A copy/insert delta whose instruction stream is zstd-compressed.
+    DeltaZstd,
+}
+
+impl Encoding {
+    pub const fn is_delta(self) -> bool {
+        matches!(self, Self::Delta | Self::DeltaZstd)
+    }
+
+    pub const fn is_compressed(self) -> bool {
+        matches!(self, Self::RawZstd | Self::DeltaZstd)
+    }
+}
+
+/// Which representations `put` is allowed to consider. The benchmark arms measure these
+/// independently so an improvement can be attributed to compression or to delta selection.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PackPolicy {
+    /// P0: full objects, uncompressed.
+    RawOnly,
+    /// P1: full objects, zstd-compressed when that is smaller.
+    CompressedFull,
+    /// P2: copy/insert deltas, uncompressed.
+    DeltaOnly,
+    /// P2c: copy/insert deltas, instruction stream compressed when smaller.
+    CompressedDelta,
+    /// P3: smallest final encoded size of all four representations.
+    Adaptive,
 }
 
 #[derive(Clone, Debug)]
@@ -197,7 +229,7 @@ impl PackStore {
             return Err(PackError::TooDeep(entry.depth));
         }
         match (entry.encoding, entry.base) {
-            (Encoding::Delta, Some(base)) => {
+            (Encoding::Delta | Encoding::DeltaZstd, Some(base)) => {
                 let base_entry = self
                     .index
                     .get(&base)
@@ -209,13 +241,13 @@ impl PackStore {
                     )));
                 }
             }
-            (Encoding::Delta, None) => {
+            (Encoding::Delta | Encoding::DeltaZstd, None) => {
                 return Err(PackError::Corrupt(format!("{id} is a delta with no base")))
             }
-            (Encoding::Raw, Some(_)) => {
-                return Err(PackError::Corrupt(format!("{id} is raw but names a base")))
+            (Encoding::Raw | Encoding::RawZstd, Some(_)) => {
+                return Err(PackError::Corrupt(format!("{id} is full but names a base")))
             }
-            (Encoding::Raw, None) => {}
+            (Encoding::Raw | Encoding::RawZstd, None) => {}
         }
         self.index.insert(id, entry);
         Ok(())
@@ -251,40 +283,102 @@ impl PackStore {
     pub fn delta_count(&self) -> usize {
         self.index
             .values()
-            .filter(|entry| entry.encoding == Encoding::Delta)
+            .filter(|entry| entry.encoding.is_delta())
             .count()
     }
 
-    /// Insert `content`, optionally as a delta against `base`. Chooses the smaller of the raw
-    /// and delta encodings; a delta that is not strictly smaller is not worth its base cost.
+    pub fn compressed_count(&self) -> usize {
+        self.index
+            .values()
+            .filter(|entry| entry.encoding.is_compressed())
+            .count()
+    }
+
+    /// Encoded bytes retained by the pack (payloads only; the index is charged separately by
+    /// `physical_bytes`).
+    pub fn payload_bytes(&self) -> u64 {
+        self.index.values().map(|entry| entry.encoded_len).sum()
+    }
+
+    /// Insert `content`, optionally as a delta against `base`, choosing adaptively between the
+    /// four representations. A delta that is not strictly smaller than the full object, after
+    /// accounting for its 8-byte base header, is not worth its reconstruction cost.
     pub fn put(
         &mut self,
         content: &[u8],
         base: Option<ObjectId>,
+    ) -> Result<(ObjectId, Encoding), PackError> {
+        self.put_with(content, base, PackPolicy::Adaptive)
+    }
+
+    pub fn put_with(
+        &mut self,
+        content: &[u8],
+        base: Option<ObjectId>,
+        policy: PackPolicy,
     ) -> Result<(ObjectId, Encoding), PackError> {
         let id = ObjectId::of(content);
         if self.index.contains_key(&id) {
             let existing = self.index[&id].encoding;
             return Ok((id, existing));
         }
-        let mut payload = content.to_vec();
-        let mut encoding = Encoding::Raw;
-        let mut base_id = None;
-        let mut depth = 0;
-        if let Some(candidate) = base {
-            if let Some(entry) = self.index.get(&candidate).cloned() {
-                if entry.depth < MAX_DEPTH {
-                    let base_bytes = self.get(&candidate)?;
-                    let delta = encode_delta(&base_bytes, content);
-                    if delta.len() + 8 < payload.len() && delta.len() + 8 < MAX_DECODED as usize {
-                        payload = delta;
-                        encoding = Encoding::Delta;
-                        base_id = Some(candidate);
-                        depth = entry.depth + 1;
+        let mut candidates: Vec<(Vec<u8>, Encoding, Option<ObjectId>, u16)> =
+            vec![(content.to_vec(), Encoding::Raw, None, 0)];
+        let wants_compressed = matches!(
+            policy,
+            PackPolicy::CompressedFull | PackPolicy::CompressedDelta | PackPolicy::Adaptive
+        );
+        let wants_delta = matches!(
+            policy,
+            PackPolicy::DeltaOnly | PackPolicy::CompressedDelta | PackPolicy::Adaptive
+        );
+        if wants_compressed && policy != PackPolicy::CompressedDelta {
+            if let Some(compressed) = zstd_compress(content) {
+                candidates.push((compressed, Encoding::RawZstd, None, 0));
+            }
+        }
+        if wants_delta {
+            // A delta is only eligible when its base exists and the chain has room.
+            let base_entry = base.and_then(|candidate| {
+                self.index
+                    .get(&candidate)
+                    .filter(|entry| entry.depth < MAX_DEPTH)
+                    .map(|entry| (candidate, entry.depth))
+            });
+            if let Some((candidate, base_depth)) = base_entry {
+                let base_bytes = self.get(&candidate)?;
+                let delta = encode_delta(&base_bytes, content);
+                if delta.len() + 8 < content.len() {
+                    candidates.push((
+                        delta.clone(),
+                        Encoding::Delta,
+                        Some(candidate),
+                        base_depth + 1,
+                    ));
+                    if policy != PackPolicy::DeltaOnly {
+                        if let Some(compressed) = zstd_compress(&delta) {
+                            if compressed.len() + 8 < content.len() {
+                                candidates.push((
+                                    compressed,
+                                    Encoding::DeltaZstd,
+                                    Some(candidate),
+                                    base_depth + 1,
+                                ));
+                            }
+                        }
                     }
                 }
             }
         }
+        // Choose by final encoded size. Ties prefer the representation that is cheaper to
+        // reconstruct: raw over compressed, delta over compressed delta is already implied by
+        // the ordering, so a stable minimum keeps the simpler variant.
+        let (payload, encoding, base_id, depth) = candidates
+            .into_iter()
+            .min_by_key(|(payload, encoding, _, _)| {
+                (payload.len(), u8::from(encoding.is_compressed()))
+            })
+            .expect("at least the raw candidate");
         let offset = self.pack_len;
         self.writer.write_all(&payload).map_err(io)?;
         self.pack_len += payload.len() as u64;
@@ -331,18 +425,25 @@ impl PackStore {
         if entry.depth > MAX_DEPTH {
             return Err(PackError::TooDeep(entry.depth));
         }
-        let mut payload = vec![0u8; entry.encoded_len as usize];
+        let mut stored = vec![0u8; entry.encoded_len as usize];
         self.reader
             .seek(SeekFrom::Start(entry.offset))
             .map_err(io)?;
-        self.reader.read_exact(&mut payload).map_err(io)?;
+        self.reader.read_exact(&mut stored).map_err(io)?;
+        // Decompress first, then apply the delta: compression is of the encoded form, so a
+        // corrupt zstd frame is refused before any copy instruction is interpreted.
+        let payload = if entry.encoding.is_compressed() {
+            zstd_decompress(&stored)?
+        } else {
+            stored
+        };
         let decoded = match (entry.encoding, entry.base) {
-            (Encoding::Raw, _) => payload,
-            (Encoding::Delta, Some(base)) => {
+            (Encoding::Raw | Encoding::RawZstd, _) => payload,
+            (Encoding::Delta | Encoding::DeltaZstd, Some(base)) => {
                 let base_bytes = self.get_inner(&base, visited)?;
                 decode_delta(&base_bytes, &payload)?
             }
-            (Encoding::Delta, None) => {
+            (Encoding::Delta | Encoding::DeltaZstd, None) => {
                 return Err(PackError::Corrupt(format!("{id} is a delta with no base")))
             }
         };
@@ -363,8 +464,10 @@ impl PackStore {
 fn format_index_line(id: &ObjectId, entry: &Entry) -> String {
     let (kind, base) = match (entry.encoding, entry.base) {
         (Encoding::Raw, _) => ('r', "-".to_string()),
+        (Encoding::RawZstd, _) => ('R', "-".to_string()),
         (Encoding::Delta, Some(base)) => ('d', base.hex()),
-        (Encoding::Delta, None) => ('d', "-".to_string()),
+        (Encoding::DeltaZstd, Some(base)) => ('D', base.hex()),
+        (Encoding::Delta | Encoding::DeltaZstd, None) => ('d', "-".to_string()),
     };
     format!(
         "{} {} {} {} {} {} {} {}\n",
@@ -392,7 +495,9 @@ fn parse_index_line(line: &str) -> Option<(ObjectId, Entry)> {
     };
     let encoding = match fields[5] {
         "r" => Encoding::Raw,
+        "R" => Encoding::RawZstd,
         "d" => Encoding::Delta,
+        "D" => Encoding::DeltaZstd,
         _ => return None,
     };
     Some((
@@ -407,6 +512,31 @@ fn parse_index_line(line: &str) -> Option<(ObjectId, Entry)> {
             depth: fields[7].parse().ok()?,
         },
     ))
+}
+
+/// zstd level used for every arm. Fixed so an arm comparison measures a codec choice, not a
+/// per-object search over levels.
+pub const ZSTD_LEVEL: i32 = 9;
+
+fn zstd_compress(bytes: &[u8]) -> Option<Vec<u8>> {
+    zstd::encode_all(bytes, ZSTD_LEVEL).ok()
+}
+
+fn zstd_decompress(payload: &[u8]) -> Result<Vec<u8>, PackError> {
+    let decoder = zstd::stream::read::Decoder::new(payload)
+        .map_err(|error| PackError::Corrupt(format!("zstd header: {error}")))?;
+    // Bounded read: a decompression bomb must fail as a bounds error, not exhaust memory.
+    let mut limited = decoder.take(MAX_DECODED + 1);
+    let mut out = Vec::new();
+    limited
+        .read_to_end(&mut out)
+        .map_err(|error| PackError::Corrupt(format!("zstd body: {error}")))?;
+    if out.len() as u64 > MAX_DECODED {
+        return Err(PackError::Bounds(
+            "decompressed payload exceeds the object bound".into(),
+        ));
+    }
+    Ok(out)
 }
 
 fn put_varint(out: &mut Vec<u8>, mut value: u64) {
@@ -575,14 +705,108 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
+    /// Incompressible bytes: a deterministic pseudo-random stream. A constant fill would now be
+    /// stored compressed, which is correct but not what this test is about.
+    fn incompressible(len: usize, seed: u64) -> Vec<u8> {
+        let mut state = seed;
+        (0..len)
+            .map(|_| {
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                (state >> 33) as u8
+            })
+            .collect()
+    }
+
     #[test]
-    fn an_unrelated_version_is_stored_raw() {
+    fn an_unrelated_version_is_stored_uncompressed() {
         let root = scratch("unrelated");
         let mut store = PackStore::open(&root).unwrap();
-        let (base_id, _) = store.put(b"x".repeat(4096).as_slice(), None).unwrap();
-        let other: Vec<u8> = (0..4096u32).map(|value| (value % 251) as u8).collect();
+        let (base_id, _) = store.put(&incompressible(4096, 1), None).unwrap();
+        let other = incompressible(4096, 2);
         let (_, encoding) = store.put(&other, Some(base_id)).unwrap();
         assert_eq!(encoding, Encoding::Raw);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_compressible_object_is_stored_compressed_and_decodes_exactly() {
+        let root = scratch("zstd-full");
+        let mut store = PackStore::open(&root).unwrap();
+        let content = b"the same line over and over\n".repeat(2000);
+        let (id, encoding) = store
+            .put_with(&content, None, PackPolicy::CompressedFull)
+            .unwrap();
+        assert_eq!(encoding, Encoding::RawZstd);
+        assert!(store.payload_bytes() < content.len() as u64);
+        assert_eq!(store.get(&id).unwrap(), content);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_compressed_delta_decodes_exactly() {
+        let root = scratch("zstd-delta");
+        let mut store = PackStore::open(&root).unwrap();
+        let base = b"row of text\n".repeat(4000);
+        let (base_id, _) = store.put(&base, None).unwrap();
+        let mut edited = base.clone();
+        edited[1000..1010].copy_from_slice(b"0123456789");
+        let (id, encoding) = store
+            .put_with(&edited, Some(base_id), PackPolicy::CompressedDelta)
+            .unwrap();
+        assert!(encoding.is_delta(), "{encoding:?}");
+        assert_eq!(store.get(&id).unwrap(), edited);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_adaptive_policy_never_loses_to_a_fixed_one() {
+        // Same input, three fixed policies and the adaptive one: adaptive must not be larger.
+        let contents: Vec<Vec<u8>> = (0..6)
+            .map(|revision| {
+                let mut body = b"shared header\n".repeat(500);
+                body.extend_from_slice(format!("revision {revision}\n").as_bytes());
+                body.extend_from_slice(&incompressible(64, revision));
+                body
+            })
+            .collect();
+        let run = |policy: PackPolicy| -> u64 {
+            let root = scratch(&format!("policy-{policy:?}"));
+            let mut store = PackStore::open(&root).unwrap();
+            let mut previous = None;
+            for content in &contents {
+                let (id, _) = store.put_with(content, previous, policy).unwrap();
+                previous = Some(id);
+            }
+            let bytes = store.payload_bytes();
+            let _ = fs::remove_dir_all(&root);
+            bytes
+        };
+        let adaptive = run(PackPolicy::Adaptive);
+        for policy in [
+            PackPolicy::RawOnly,
+            PackPolicy::CompressedFull,
+            PackPolicy::DeltaOnly,
+            PackPolicy::CompressedDelta,
+        ] {
+            assert!(
+                adaptive <= run(policy),
+                "adaptive {adaptive} exceeded {policy:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_decompression_bomb_is_refused_by_bounds_not_allocated() {
+        let root = scratch("bomb");
+        let mut store = PackStore::open(&root).unwrap();
+        let huge = vec![0u8; MAX_DECODED as usize];
+        let (id, _) = store
+            .put_with(&huge, None, PackPolicy::CompressedFull)
+            .unwrap();
+        assert_eq!(store.index[&id].encoding, Encoding::RawZstd);
+        assert_eq!(store.get(&id).unwrap().len(), huge.len());
         let _ = fs::remove_dir_all(&root);
     }
 

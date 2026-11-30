@@ -10,7 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
-use tracejit_pack::{ObjectId, PackStore};
+use tracejit_pack::{ObjectId, PackPolicy, PackStore};
 
 fn walk(dir: &Path, root: &Path, out: &mut Vec<(String, Vec<u8>)>) {
     let Ok(entries) = fs::read_dir(dir) else {
@@ -87,6 +87,8 @@ fn main() {
     let mut logical = 0u64;
     let mut objects = 0usize;
     let mut deltas = 0usize;
+    let mut compressed = 0usize;
+    let mut payload_bytes = 0u64;
     let mut max_depth = 0u16;
     let mut previous: BTreeMap<String, ObjectId> = BTreeMap::new();
 
@@ -131,7 +133,18 @@ fn main() {
                 }
             }
         }
-        "packed" | "packed-delta" => {
+        "packed" | "packed-delta" | "packed-zstd" | "packed-delta-zstd" | "packed-adaptive" => {
+            let policy = match arm.as_str() {
+                "packed" => PackPolicy::RawOnly,
+                "packed-zstd" => PackPolicy::CompressedFull,
+                "packed-delta" => PackPolicy::DeltaOnly,
+                "packed-delta-zstd" => PackPolicy::CompressedDelta,
+                _ => PackPolicy::Adaptive,
+            };
+            let wants_delta = matches!(
+                policy,
+                PackPolicy::DeltaOnly | PackPolicy::CompressedDelta | PackPolicy::Adaptive
+            );
             let mut store = PackStore::open(work.join("pack")).expect("pack");
             for revision in &revisions {
                 let mut files = Vec::new();
@@ -140,12 +153,12 @@ fn main() {
                 for (name, bytes) in files {
                     logical += bytes.len() as u64;
                     objects += 1;
-                    let base = if arm == "packed-delta" {
+                    let base = if wants_delta {
                         previous.get(&name).copied()
                     } else {
                         None
                     };
-                    let (id, _encoding) = store.put(&bytes, base).expect("put");
+                    let (id, _encoding) = store.put_with(&bytes, base, policy).expect("put");
                     current.insert(name, id);
                 }
                 previous = current;
@@ -153,6 +166,8 @@ fn main() {
             store.flush().expect("flush");
             max_depth = store.max_depth();
             deltas = store.delta_count();
+            compressed = store.compressed_count();
+            payload_bytes = store.payload_bytes();
         }
         other => panic!("unknown arm {other}"),
     }
@@ -188,7 +203,9 @@ fn main() {
 
     println!(
         "{{\"arm\":\"{arm}\",\"revisions\":{},\"objects\":{objects},\"logical_bytes\":{logical},\
-         \"physical_bytes\":{physical},\"deltas\":{deltas},\"max_depth_probe\":{max_depth},\
+                  \"physical_bytes\":{physical},\"deltas\":{deltas},\"compressed\":{compressed},
+         \"payload_bytes\":{payload_bytes},\"max_depth_probe\":{max_depth},
+\
          \"insert_ns\":{insert_ns},\"reconstruct_ns\":{verify_ns},\"verified\":{verified},\
          \"ratio\":{:.4}}}",
         revisions.len(),

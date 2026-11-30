@@ -11,6 +11,117 @@ use tempfile::NamedTempFile;
 use tracejit_effects::{DeterminismClass, EffectRecord, ExecutionIdentity, Hash, Trace};
 use tracejit_guards::{hash_reader, Guard, GuardFailure};
 
+mod negative;
+pub use negative::{
+    NegativeCache, NegativeEntry, NegativeReason, EXPLORE_EVERY, NEGATIVE_ENGINE_VERSION,
+    NEGATIVE_TTL_MS,
+};
+
+/// Version of the reuse contract this build implements.
+///
+/// It is part of the cache identity, so a record written by an older contract is a different
+/// identity and can never be served by a newer one. Bump it whenever the meaning of "a hit is
+/// sound" changes.
+pub const CONTRACT_VERSION: u32 = 7;
+
+/// What a stored record actually establishes.
+///
+/// The engine has exactly one sound native tier and one audited tier. The tier is recorded, is
+/// part of the cache identity, and is required when a record is decoded: a record that does not
+/// carry one cannot be deserialized at all, so a historical record written before this field
+/// existed is never reused (see `CACHE_SCHEMA_VERSION`).
+///
+/// `T3` is not a stronger claim than `T2` about *the program*; it records that seccomp and
+/// Landlock were installed and observed for that execution, which is what `PROVEN` means.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
+pub enum ContractTier {
+    /// T1: conditional transparent reuse under an explicitly declared restricted observation
+    /// model. This is the weakest and the most common tier.
+    Conditional,
+    /// T2: audited workload-specific reuse, bound to a reviewed runtime identity.
+    Audited,
+    /// T3: enforced restricted execution; the sandbox policy was installed and observed.
+    Enforced,
+}
+
+impl ContractTier {
+    /// The tier an execution of this classification establishes.
+    pub fn of(classification: DeterminismClass, contract: bool) -> Self {
+        match classification {
+            DeterminismClass::Proven => Self::Enforced,
+            _ if contract => Self::Audited,
+            _ => Self::Conditional,
+        }
+    }
+
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Conditional => "T1",
+            Self::Audited => "T2",
+            Self::Enforced => "T3",
+        }
+    }
+
+    /// One line a caller can read without the source code.
+    pub const fn description(self) -> &'static str {
+        match self {
+            Self::Conditional => {
+                "conditional: assumes every observation the program makes is syscall-mediated; \
+                 that assumption is not verified"
+            }
+            Self::Audited => "audited: reproducible within the named controlled contract only",
+            Self::Enforced => {
+                "enforced: seccomp and Landlock were installed and observed for that execution"
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for ContractTier {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.id())
+    }
+}
+
+/// The observation model a tier's guarantee is conditioned on.
+///
+/// `SyscallMediated` is the model the tracer can actually police: every observation is a syscall
+/// it sees. `Strict` is a *requirement*, never an established fact: the engine has no mechanism
+/// that proves a program made only syscall-mediated observations, so no record satisfies it and
+/// strict mode never reuses. That is the honest answer, not a missing feature flag.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum ObservationModel {
+    /// Every observation of the outside world is a syscall the tracer observed.
+    SyscallMediated,
+    /// Stronger requirement: unsupported observation channels must be excluded or detected.
+    /// No record can currently establish it.
+    Strict,
+}
+
+impl ObservationModel {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::SyscallMediated => "syscall-mediated",
+            Self::Strict => "strict",
+        }
+    }
+
+    /// Whether a record that assumes `self` may be served when `required` was demanded.
+    pub const fn satisfies(self, required: Self) -> bool {
+        match required {
+            Self::SyscallMediated => matches!(self, Self::SyscallMediated),
+            // Nothing establishes the strict model, so nothing satisfies it.
+            Self::Strict => false,
+        }
+    }
+}
+
+impl std::fmt::Display for ObservationModel {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.id())
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum CacheError {
     #[error("cache I/O failed at {path}: {source}")]
@@ -103,6 +214,13 @@ pub struct StoredExecution {
     /// from different contracts are never reused for each other.
     #[serde(default)]
     pub contract: Option<String>,
+    /// Contract version. Required: a record from another contract version is not a hit.
+    pub contract_version: u32,
+    /// What this record actually establishes. Required, so a record written before the field
+    /// existed fails to decode and is skipped by the reuse path rather than guessed at.
+    pub contract_tier: ContractTier,
+    /// The observation model the record's guarantee is conditioned on. Required.
+    pub observation_model: ObservationModel,
     pub guards: Vec<Guard>,
     pub outputs: Vec<OutputArtifact>,
     pub stdout: Hash,
@@ -163,7 +281,11 @@ pub struct QueryTimings {
 
 /// Bumped when the SQLite schema changes, so `Cache::open` runs the migration batch once instead
 /// of on every invocation.
-const CACHE_SCHEMA_VERSION: i64 = 2;
+///
+/// 3: records gained a required contract tier and observation model, and the reuse identity gained
+/// both plus the contract version. Records written by 2 cannot be interpreted under the new
+/// contract, so the migration deletes them instead of decoding them.
+const CACHE_SCHEMA_VERSION: i64 = 3;
 
 /// Alternate guarded records retained for one command identity. Inputs are guards, not part of
 /// the lookup key, so alternating between two versions of an input must not evict the first
@@ -330,7 +452,12 @@ impl Cache {
             // and writes after this point rely on the 10 s busy timeout.
             let mut attempts: u64 = 0;
             loop {
-                match initialize_schema(&mut connection) {
+                let migration = if version < 2 {
+                    initialize_schema(&mut connection)
+                } else {
+                    migrate_contract_v3(&mut connection)
+                };
+                match migration {
                     Ok(()) => break,
                     Err(CacheError::Database(error))
                         if attempts < 20
@@ -886,8 +1013,23 @@ impl Cache {
                 // Test hook for the prune-versus-restore window: mutates the object *after*
                 // this descriptor is open. Unset in normal use.
                 fault::maybe_mutate_object(&source_path);
-                let mut temporary =
-                    NamedTempFile::new_in(parent).map_err(|source| io_error(parent, source))?;
+                // Prove the destination directory still permits creating an entry *before*
+                // staging there. The apply-time precondition already checked this, but staging
+                // runs first, so a directory that became read-only after discovery aborted the
+                // whole command with `CacheError::Io` (exit 1, no output at all) instead of
+                // deoptimising and letting the command run and fail on its own. Phase 7 found
+                // this with a read-only destination: the caller treats only
+                // `OutputPrecondition` as a retrace, so the staging failure has to be one.
+                require_creatable(parent, &output.path)?;
+                let mut temporary = NamedTempFile::new_in(parent).map_err(|source| {
+                    CacheError::OutputPrecondition {
+                        path: output.path.clone(),
+                        reason: format!(
+                            "could not stage the output in {}: {source}",
+                            parent.display()
+                        ),
+                    }
+                })?;
                 let mut hasher = blake3::Hasher::new();
                 let mut buffer = [0_u8; 64 * 1024];
                 loop {
@@ -1219,15 +1361,32 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), CacheError> {
              deopts INTEGER NOT NULL DEFAULT 0,
              updated_unix_ms TEXT NOT NULL
          );
-         PRAGMA user_version=2;",
+         -- Phase 7 contract v7: the record schema gained a required contract tier and
+         -- observation model, and the reuse identity gained both plus the contract version.
+         -- A pre-v7 record cannot be interpreted under the new contract, so it is deleted
+         -- rather than decoded and hoped about. Admission rows are keyed by a lookup key that
+         -- no longer exists, so they go too.
+         DELETE FROM executions;
+         DELETE FROM admission;
+         PRAGMA user_version=3;",
     )?;
     transaction.commit()?;
-    // Older caches predate the deoptimisation counter; adding it is idempotent and ignored when
-    // the column already exists.
-    let _ = connection.execute(
-        "ALTER TABLE admission ADD COLUMN deopts INTEGER NOT NULL DEFAULT 0",
-        [],
-    );
+    Ok(())
+}
+
+/// v2 -> v3: invalidate records whose schema predates the required contract tier.
+///
+/// This is deliberately a deletion, not a best-effort decode: a record that cannot name the
+/// contract it was produced under must not be reused under a contract this build cannot verify.
+fn migrate_contract_v3(connection: &mut Connection) -> Result<(), CacheError> {
+    let transaction = connection.transaction()?;
+    transaction.execute_batch(
+        "PRAGMA busy_timeout=10000;
+         DELETE FROM executions;
+         DELETE FROM admission;
+         PRAGMA user_version=3;",
+    )?;
+    transaction.commit()?;
     Ok(())
 }
 
@@ -2503,6 +2662,40 @@ mod tests {
         assert_eq!(fs::read(&output).unwrap(), b"expected");
     }
 
+    /// The same directory, but the destination already exists and is being *replaced*.
+    ///
+    /// This is the case Phase 7 found in the fault matrix: replacing a file does not need write
+    /// permission on the file, so the apply precondition passed, and the failure surfaced later
+    /// when staging tried to create its temporary entry in the read-only directory. The command
+    /// then aborted with `CacheError::Io` and never ran. Staging now proves create permission for
+    /// every output, not only for one that is absent.
+    #[cfg(unix)]
+    #[test]
+    fn replacing_an_existing_output_in_a_read_only_directory_is_a_precondition() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let parent = directory.path().join("readonly");
+        fs::create_dir(&parent).unwrap();
+        let output = parent.join("artifact.bin");
+        fs::write(&output, b"expected").unwrap();
+        // Captured while the file exists: the restore replaces it rather than creating it.
+        let artifact = output_from_path(&cache, &output, false, true).unwrap();
+        fs::set_permissions(&parent, fs::Permissions::from_mode(0o555)).unwrap();
+        let result = cache.restore_outputs(std::slice::from_ref(&artifact));
+        fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            matches!(result, Err(CacheError::OutputPrecondition { .. })),
+            "expected an output precondition, got {result:?}"
+        );
+        assert_eq!(fs::read(&output).unwrap(), b"expected");
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact))
+            .unwrap();
+        assert_eq!(fs::read(&output).unwrap(), b"expected");
+    }
+
     #[cfg(unix)]
     #[test]
     fn restoration_rejects_symlink_substitution() {
@@ -3587,8 +3780,12 @@ mod tests {
         );
     }
 
+    /// Contract v7 changed what a record *means*: it now has to name the tier and observation
+    /// model it was produced under. A v1/v2 record cannot name them, so the migration deletes it
+    /// rather than decoding an unknown guarantee. Losing a record only costs one retrace; serving
+    /// an unqualified record would be the defect this test exists to prevent.
     #[test]
-    fn v1_cache_is_migrated_without_losing_its_record() {
+    fn legacy_cache_records_are_invalidated_by_the_contract_migration() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path().join("cache");
         fs::create_dir_all(root.join("objects")).unwrap();
@@ -3623,12 +3820,23 @@ mod tests {
             .connection
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
         let count: i64 = cache
             .connection
             .query_row("SELECT COUNT(*) FROM executions", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(count, 1, "migration must preserve the existing record");
+        assert_eq!(
+            count, 0,
+            "a record without a contract tier must not survive the migration"
+        );
+        let admission: i64 = cache
+            .connection
+            .query_row("SELECT COUNT(*) FROM admission", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(
+            admission, 0,
+            "admission samples keyed by the old identity go too"
+        );
         cache
             .connection
             .execute(
@@ -3645,8 +3853,8 @@ mod tests {
             )
             .unwrap();
         assert_eq!(
-            count, 2,
-            "the migrated schema must allow alternate candidates"
+            count, 1,
+            "the migrated schema must key candidates by execution id, not lookup key"
         );
     }
 

@@ -1,0 +1,97 @@
+{
+  "host": {
+    "kernel": "7.0.0-38-generic",
+    "glibc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "cpu": "AMD Ryzen 7 3800X 8-Core Processor",
+    "cpus": 2,
+    "memory_kib": 4004696,
+    "filesystem_tmp": "overlayfs",
+    "privileges": [
+      "CapEff:\t0000000000000000",
+      "NoNewPrivs:\t1",
+      "Seccomp:\t0",
+      "Seccomp_filters:\t0"
+    ],
+    "yama_ptrace_scope": "1",
+    "user_namespaces": "1",
+    "tools": {
+      "strace": "absent",
+      "perf": "absent",
+      "hyperfine": "absent",
+      "firebuild": "absent",
+      "ccache": "absent",
+      "sccache": "absent",
+      "zstd": "/usr/bin/zstd",
+      "git": "/usr/bin/git",
+      "gcc": "/usr/bin/gcc",
+      "xdelta3": "absent"
+    }
+  },
+  "binaries": {
+    "phase6_baseline": "0b79344444b3a52f920759b7ab4d7ce080531c627f60b132af89558c54555936  /tmp/p7/base/target/release/tracejit",
+    "phase7_product": "6a826c15cad587cc9451b8bfe6f6a266279bbc5654d593647e3e825356d7fca8  target/release/tracejit",
+    "phase6_source_commit": "b866c64",
+    "phase6_source_parent": "9fe572e",
+    "main": "abc3198edb25bc624a8473f97219535380b8e3f6",
+    "published_tag": "v0.3.0-beta.1"
+  },
+  "tsc_probe": {
+    "default": {
+      "exit": 0,
+      "stdout": [
+        "mode=default trap_installed=1 faulted=1",
+        "restore=1 faulted_after_restore=0"
+      ],
+      "signal": false
+    },
+    "fork": {
+      "exit": 0,
+      "stdout": [
+        "mode=--fork trap_installed=1 faulted=1",
+        "mode=fork-child faulted=1",
+        "mode=fork-parent faulted=1 child_exit=0",
+        "restore=1 faulted_after_restore=0"
+      ],
+      "signal": false
+    },
+    "thread": {
+      "exit": 0,
+      "stdout": [
+        "mode=--thread trap_installed=1 faulted=1",
+        "thread_faulted=1",
+        "restore=1 faulted_after_restore=0"
+      ],
+      "signal": false
+    },
+    "exec": {
+      "exit": -11,
+      "stdout": [
+        "mode=--exec trap_installed=1 faulted=1"
+      ],
+      "signal": true
+    },
+    "dso": {
+      "exit": 0,
+      "stdout": [
+        "mode=--dso trap_installed=1 faulted=1",
+        "dso_faulted=1",
+        "restore=1 faulted_after_restore=0"
+      ],
+      "signal": false
+    },
+    "static": {
+      "exit": 0,
+      "stdout": [
+        "mode=default trap_installed=1 faulted=1",
+        "restore=1 faulted_after_restore=0"
+      ],
+      "signal": false
+    }
+  },
+  "notes": [
+    "No sudo, CapEff=0, NoNewPrivs=1: no strace, perf, hyperfine, Firebuild, ccache or sccache.",
+    "PR_SET_TSC is unprivileged here; RDTSC faults and the setting survives execve, fork, threads, DSOs and static binaries."
+  ]
+}

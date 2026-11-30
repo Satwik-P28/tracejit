@@ -1,0 +1,102 @@
+{
+  "baseline_ok": true,
+  "baseline_checked": [
+    "schema id matches reuse-certificate.v1",
+    "claim strength is not FullEquivalenceProof",
+    "contract version matches the verifier",
+    "observation model is syscall-mediated",
+    "contract tier agrees with classification and contract id",
+    "certificate states its assumptions",
+    "execution_id is non-empty",
+    "Reused decision has cache-eligible classification",
+    "guard report shows all guards passed",
+    "every listed guard is marked passed",
+    "stdout and stderr cas objects match their content identities",
+    "stdout content identity listed in cas_objects",
+    "stderr content identity listed in cas_objects",
+    "limitations section is present",
+    "embedded claim_strength is CheckedByVerifier (not independently authoritative)"
+  ],
+  "mutations": {
+    "unknown-schema": {
+      "detected": true,
+      "rejected": [
+        "unsupported schema reuse-certificate.v99 (expected tracejit.reuse-certificate.v1)"
+      ]
+    },
+    "contract-version-bumped": {
+      "detected": true,
+      "rejected": [
+        "certificate contract version 8 does not match this verifier's 7"
+      ]
+    },
+    "tier-claims-enforced-without-proven": {
+      "detected": true,
+      "rejected": [
+        "certificate could not be parsed: certificate is malformed: JSON decode failed: unknown variant `T3`, expected one of `Conditional`, `Audited`, `Enforced` at line 1 column 148"
+      ]
+    },
+    "tier-audited-without-contract": {
+      "detected": true,
+      "rejected": [
+        "certificate could not be parsed: certificate is malformed: JSON decode failed: unknown variant `T2`, expected one of `Conditional`, `Audited`, `Enforced` at line 1 column 148"
+      ]
+    },
+    "observation-model-strict": {
+      "detected": true,
+      "rejected": [
+        "certificate could not be parsed: certificate is malformed: JSON decode failed: unknown variant `strict`, expected `SyscallMediated` or `Strict` at line 1 column 188"
+      ]
+    },
+    "assumptions-removed": {
+      "detected": true,
+      "rejected": [
+        "certificate states no assumptions"
+      ]
+    },
+    "claim-full-equivalence": {
+      "detected": true,
+      "rejected": [
+        "certificate claims FullEquivalenceProof; TraceJIT V1 verifier never grants that"
+      ]
+    },
+    "stdout-digest-changed": {
+      "detected": true,
+      "rejected": [
+        "certificate could not be parsed: certificate is malformed: JSON decode failed: invalid type: string \"1111111111111111111111111111111111111111111111111111111111111111\", expected an array of length 32 at line 1 column 10274"
+      ]
+    },
+    "guard-marked-failed": {
+      "detected": true,
+      "rejected": [
+        "Reused decision lists a guard marked passed=false"
+      ]
+    },
+    "execution-id-empty": {
+      "detected": true,
+      "rejected": [
+        "execution_id is empty"
+      ]
+    },
+    "guard-report-inconsistent": {
+      "detected": true,
+      "rejected": [
+        "guard report inconsistent: checked=31 passed=30"
+      ]
+    },
+    "cas-object-removed": {
+      "detected": true,
+      "rejected": [
+        "stderr cas object does not carry the stderr content identity"
+      ]
+    },
+    "missing-required-field": {
+      "detected": true,
+      "rejected": [
+        "certificate could not be parsed: certificate is malformed: JSON decode failed: missing field `contract_tier` at line 1 column 11620"
+      ]
+    }
+  },
+  "classes": 13,
+  "undetected": 0
+}

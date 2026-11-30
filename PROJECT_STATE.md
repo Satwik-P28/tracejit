@@ -65,6 +65,40 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - Not attempted: deterministic execution mode, certificate checker, formal model, crash injection,
   guard scheduling, deep corpora, external competitors.
 
+## Phase 7 (research branch `research/immutable-generations`)
+
+- **Contract hierarchy implemented, not just documented.** Every stored execution now requires
+  `contract_version`, `contract_tier` and `observation_model`, and all three are part of the reuse
+  identity (schema v3; pre-hierarchy rows are deleted, and a record missing the fields fails to
+  decode). T1 conditional (default) / T2 audited / T3 enforced; every run prints its tier.
+  `--observation-model strict` asserts a property the engine cannot establish, so it never reuses.
+  The three Phase 6 hidden-channel hits are unchanged under T1 and are now a labelled contract
+  condition with a refusal mode. See `docs/research/EXECUTION_CONTRACT_HIERARCHY.md`.
+- **Negative admission.** Bounded advisory file (BLAKE3-checksummed, 512 entries, 7-day TTL,
+  `flock`, every 16th invocation re-traced) consulted before identity hashing; it can only recommend
+  native execution. Ineligible `cat`: 3.65 ms → 1.30 ms (2.65× native, floor = 0.79 ms CLI startup
+  + 0.49 ms command). `--admission always` unchanged by design.
+- **Packed compression.** `RawZstd`, `DeltaZstd`, and adaptive full-vs-delta selection by final
+  encoded size. 40-revision corpus: packed-delta 1.081 MB → compressed full 0.754 MB → adaptive
+  **0.553 MB**, versus `git gc` 0.589 MB and `git gc --aggressive` 0.588 MB. Class A only (content
+  history, not execution generations). The Phase 6 denominator is corrected here too: packed delta
+  was **84 % larger** than Git on the re-measured corpus, and Git was 45.5 % smaller.
+- **Bounded checkpoints.** Exact O(n·K) DP, validated against exhaustive enumeration on 40 seeds;
+  0.59–1.07 % smaller than periodic checkpoints at K = 4/8/16, and at K = 16 a read penalty keeps
+  the minimum-storage plan with 9.1 % fewer reconstruction steps.
+- **Restore fault matrix found and fixed a real defect**: replacing an existing output in a
+  read-only directory aborted the command with `CacheError::Io` instead of deoptimising. Staging now
+  proves create permission for every output and maps staging failure to `OutputPrecondition`.
+  Seven end-to-end cases pass, including `SIGKILL` during restore.
+- **Independent certificate checker**: contract version/tier/model/assumptions bound into the
+  certificate; 13/13 mutations rejected after two real checker gaps were found and repaired.
+- `PR_SET_TSC`/`PR_TSC_SIGSEGV` works unprivileged here and survives `execve`, `fork`, threads, DSOs
+  and static binaries — detection is feasible, but emulating a counter is not transparent, so no
+  enforcement mode was added. Dynamic binary instrumentation was unavailable.
+- Not attempted: deterministic execution, descriptor re-audit, deep corpora/holdouts, Class B
+  storage equivalence, external competitors, power-loss injection, low-rank/multiscale models.
+  Full report: `docs/research/PHASE7_REPORT.md`.
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after

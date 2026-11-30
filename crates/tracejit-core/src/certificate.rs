@@ -104,6 +104,14 @@ pub struct ReuseCertificate {
     pub schema: String,
     pub claim_strength: ClaimStrength,
     pub contract_id: Option<String>,
+    /// Contract version the record was produced under. A verifier refuses a certificate from
+    /// another version instead of reinterpreting it.
+    pub contract_version: u32,
+    /// What the record established, and the observation model that guarantee is conditioned on.
+    pub contract_tier: tracejit_cache::ContractTier,
+    pub observation_model: tracejit_cache::ObservationModel,
+    /// The assumptions a reader must accept for the claim to mean anything. Never empty.
+    pub assumptions: Vec<String>,
     pub execution_id: String,
     pub lookup_key: Hash,
     pub classification: DeterminismClass,
@@ -254,10 +262,24 @@ pub fn issue_certificate(
 
     let candidate_digest = digest_record(record)?;
 
+    let mut assumptions = vec![record.contract_tier.description().to_string()];
+    assumptions.push(format!("observation model: {}", record.observation_model));
+    if record.contract_tier == tracejit_cache::ContractTier::Conditional {
+        assumptions.push(
+            "the certificate does not assert that the traced program made only syscall-mediated \
+             observations; that assumption is the caller's"
+                .into(),
+        );
+    }
+
     Ok(ReuseCertificate {
         schema: REUSE_CERTIFICATE_SCHEMA.into(),
         claim_strength: ClaimStrength::CheckableEvidence,
         contract_id: record.contract.clone(),
+        contract_version: record.contract_version,
+        contract_tier: record.contract_tier,
+        observation_model: record.observation_model,
+        assumptions,
         execution_id: record.id.clone(),
         lookup_key: record.lookup_key,
         classification: record.classification,
@@ -342,6 +364,45 @@ fn verify_certificate_inner(
         checked.push("claim strength is not FullEquivalenceProof".into());
     }
 
+    if certificate.contract_version != tracejit_cache::CONTRACT_VERSION {
+        rejected.push(format!(
+            "certificate contract version {} does not match this verifier's {}",
+            certificate.contract_version,
+            tracejit_cache::CONTRACT_VERSION
+        ));
+    } else {
+        checked.push("contract version matches the verifier".into());
+    }
+
+    // The tier has to agree with the rest of the certificate. A record cannot be enforced without
+    // being reinsured as proven, cannot be audited without naming its contract, and cannot claim
+    // an observation model nothing establishes.
+    if certificate.observation_model != tracejit_cache::ObservationModel::SyscallMediated {
+        rejected.push("certificate claims an observation model the engine cannot establish".into());
+    } else {
+        checked.push("observation model is syscall-mediated".into());
+    }
+    let tier_consistent = match certificate.contract_tier {
+        tracejit_cache::ContractTier::Enforced => {
+            certificate.classification == DeterminismClass::Proven
+        }
+        tracejit_cache::ContractTier::Audited => certificate.contract_id.is_some(),
+        tracejit_cache::ContractTier::Conditional => certificate.contract_id.is_none(),
+    };
+    if tier_consistent {
+        checked.push("contract tier agrees with classification and contract id".into());
+    } else {
+        rejected.push(format!(
+            "contract tier {} disagrees with classification {} and contract {:?}",
+            certificate.contract_tier, certificate.classification, certificate.contract_id
+        ));
+    }
+    if certificate.assumptions.is_empty() {
+        rejected.push("certificate states no assumptions".into());
+    } else {
+        checked.push("certificate states its assumptions".into());
+    }
+
     if certificate.execution_id.is_empty() {
         rejected.push("execution_id is empty".into());
     } else {
@@ -402,6 +463,50 @@ fn verify_certificate_inner(
     let mut cas_hashes: BTreeSet<Hash> = BTreeSet::new();
     for object in &certificate.cas_objects {
         cas_hashes.insert(object.hash);
+    }
+    // Role and digest must agree. Checking only "the digest appears somewhere" accepted a
+    // certificate whose stdout identity was swapped for its stderr identity, because both
+    // digests are present in the object list: the mutation harness found that by swapping them.
+    let stdout_role = certificate
+        .cas_objects
+        .iter()
+        .find(|object| object.role == CasRole::Stdout)
+        .map(|object| object.hash);
+    let stderr_role = certificate
+        .cas_objects
+        .iter()
+        .find(|object| object.role == CasRole::Stderr)
+        .map(|object| object.hash);
+    if stdout_role != Some(certificate.content_identities.stdout) {
+        rejected.push("stdout cas object does not carry the stdout content identity".into());
+    }
+    if stderr_role != Some(certificate.content_identities.stderr) {
+        rejected.push("stderr cas object does not carry the stderr content identity".into());
+    }
+    if stdout_role == Some(certificate.content_identities.stdout)
+        && stderr_role == Some(certificate.content_identities.stderr)
+    {
+        checked.push("stdout and stderr cas objects match their content identities".into());
+    }
+    // Every recorded output with content must have an output-role object carrying that digest.
+    for (path, content) in &certificate.content_identities.outputs {
+        let Some(hash) = content else { continue };
+        let matched = certificate.cas_objects.iter().any(|object| {
+            object.role == CasRole::OutputFile
+                && object.hash == *hash
+                && object.path.as_deref() == Some(path.as_path())
+        });
+        if matched {
+            checked.push(format!(
+                "output {} is bound to a cas object",
+                path.display()
+            ));
+        } else {
+            rejected.push(format!(
+                "output {} has no cas object with its digest",
+                path.display()
+            ));
+        }
     }
     if !cas_hashes.contains(&certificate.content_identities.stdout) {
         rejected.push("stdout content identity missing from cas_objects".into());
@@ -617,6 +722,9 @@ mod tests {
             classification_reasons: vec![],
             effects: vec![],
             contract: None,
+            contract_version: tracejit_cache::CONTRACT_VERSION,
+            contract_tier: tracejit_cache::ContractTier::Conditional,
+            observation_model: tracejit_cache::ObservationModel::SyscallMediated,
             guards: vec![Guard::WorkingDirectory {
                 expected: PathBuf::from("/tmp"),
             }],

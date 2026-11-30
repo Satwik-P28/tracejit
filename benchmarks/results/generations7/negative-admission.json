@@ -1,0 +1,116 @@
+{
+  "binary": "622598c6c20a6c98f25e934918c924c7ed12e0e1ef308148ccc312c7ec30ebf8",
+  "workload": [
+    "/usr/bin/cat",
+    "/tmp/p7/negative-payload.txt"
+  ],
+  "populations": 5,
+  "observations_per_population": 20,
+  "native": {
+    "observations": 100,
+    "median_ns": 623501,
+    "p95_ns": 1007302,
+    "median_ci95_ns": [
+      614960,
+      643831
+    ]
+  },
+  "arms": {
+    "always": {
+      "first": {
+        "observations": 5,
+        "median_ns": 23622351,
+        "p95_ns": 37737981,
+        "median_ci95_ns": [
+          22229279,
+          37912880
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 19923967,
+        "p95_ns": 28105807,
+        "median_ci95_ns": [
+          18145434,
+          28959899
+        ]
+      },
+      "steady": {
+        "observations": 100,
+        "median_ns": 23470856,
+        "p95_ns": 41613036,
+        "median_ci95_ns": [
+          22220554,
+          24098667
+        ]
+      }
+    },
+    "auto": {
+      "first": {
+        "observations": 5,
+        "median_ns": 14484209,
+        "p95_ns": 14892410,
+        "median_ci95_ns": [
+          11908406,
+          15449991
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 9495993,
+        "p95_ns": 10669334,
+        "median_ci95_ns": [
+          7000849,
+          12177216
+        ]
+      },
+      "steady": {
+        "observations": 100,
+        "median_ns": 4281051,
+        "p95_ns": 8174851,
+        "median_ci95_ns": [
+          4086730,
+          4435706
+        ]
+      }
+    },
+    "auto-without-negatives": {
+      "first": {
+        "observations": 5,
+        "median_ns": 12835537,
+        "p95_ns": 29878960,
+        "median_ci95_ns": [
+          11415355,
+          61639803
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 13593208,
+        "p95_ns": 14901860,
+        "median_ci95_ns": [
+          8243371,
+          23676561
+        ]
+      },
+      "steady": {
+        "observations": 100,
+        "median_ns": 4813611,
+        "p95_ns": 12534307,
+        "median_ci95_ns": [
+          4500201,
+          5139852
+        ]
+      }
+    }
+  },
+  "startup": {
+    "observations": 200,
+    "median_ns": 786266,
+    "p95_ns": 2962684,
+    "median_ci95_ns": [
+      759991,
+      816611
+    ]
+  }
+}

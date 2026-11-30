@@ -1,0 +1,241 @@
+{
+  "binaries": {
+    "p7": "622598c6c20a6c98f25e934918c924c7ed12e0e1ef308148ccc312c7ec30ebf8",
+    "p6": "0b79344444b3a52f920759b7ab4d7ce080531c627f60b132af89558c54555936"
+  },
+  "workload": [
+    "/usr/bin/cat",
+    "/tmp/p7/before-after-payload.txt"
+  ],
+  "populations": 5,
+  "observations_per_population": 12,
+  "native": {
+    "observations": 60,
+    "median_ns": 489861,
+    "p95_ns": 579980,
+    "median_ci95_ns": [
+      485120,
+      504330
+    ]
+  },
+  "arms": {
+    "p6-always": {
+      "first": {
+        "observations": 5,
+        "median_ns": 11693336,
+        "p95_ns": 12263166,
+        "median_ci95_ns": [
+          11441245,
+          12923637
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 11515956,
+        "p95_ns": 11561336,
+        "median_ci95_ns": [
+          11072565,
+          12376057
+        ]
+      },
+      "steady": {
+        "observations": 60,
+        "median_ns": 14313624,
+        "p95_ns": 19479056,
+        "median_ci95_ns": [
+          13791958,
+          14721890
+        ]
+      }
+    },
+    "p6-auto": {
+      "first": {
+        "observations": 5,
+        "median_ns": 4150196,
+        "p95_ns": 4424806,
+        "median_ci95_ns": [
+          3839426,
+          4956157
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 3709855,
+        "p95_ns": 3945175,
+        "median_ci95_ns": [
+          3507315,
+          4144245
+        ]
+      },
+      "steady": {
+        "observations": 60,
+        "median_ns": 3650435,
+        "p95_ns": 4393066,
+        "median_ci95_ns": [
+          3567535,
+          3843195
+        ]
+      }
+    },
+    "p7-always": {
+      "first": {
+        "observations": 5,
+        "median_ns": 12737237,
+        "p95_ns": 12854677,
+        "median_ci95_ns": [
+          11696555,
+          17432983
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 12582047,
+        "p95_ns": 13844449,
+        "median_ci95_ns": [
+          11233465,
+          23288131
+        ]
+      },
+      "steady": {
+        "observations": 60,
+        "median_ns": 14790534,
+        "p95_ns": 18365744,
+        "median_ci95_ns": [
+          14389654,
+          15333490
+        ]
+      }
+    },
+    "p7-auto": {
+      "first": {
+        "observations": 5,
+        "median_ns": 4161975,
+        "p95_ns": 4294056,
+        "median_ci95_ns": [
+          3756285,
+          4435916
+        ]
+      },
+      "second": {
+        "observations": 5,
+        "median_ns": 1363162,
+        "p95_ns": 1437442,
+        "median_ci95_ns": [
+          1305762,
+          1671012
+        ]
+      },
+      "steady": {
+        "observations": 60,
+        "median_ns": 1296052,
+        "p95_ns": 1490062,
+        "median_ci95_ns": [
+          1289761,
+          1310542
+        ]
+      }
+    }
+  },
+  "decisions": [
+    {
+      "arm": "p6-always",
+      "population": 0,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p6-auto",
+      "population": 0,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p7-always",
+      "population": 0,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p7-auto",
+      "population": 0,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p6-always",
+      "population": 1,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p6-auto",
+      "population": 1,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p7-always",
+      "population": 1,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p7-auto",
+      "population": 1,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p6-always",
+      "population": 2,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p6-auto",
+      "population": 2,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p7-always",
+      "population": 2,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p7-auto",
+      "population": 2,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p6-always",
+      "population": 3,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p6-auto",
+      "population": 3,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p7-always",
+      "population": 3,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p7-auto",
+      "population": 3,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p6-always",
+      "population": 4,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p6-auto",
+      "population": 4,
+      "decision": "Skipped"
+    },
+    {
+      "arm": "p7-always",
+      "population": 4,
+      "decision": "Ineligible"
+    },
+    {
+      "arm": "p7-auto",
+      "population": 4,
+      "decision": "Skipped"
+    }
+  ]
+}

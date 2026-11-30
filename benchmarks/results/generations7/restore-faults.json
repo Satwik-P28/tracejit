@@ -1,0 +1,37 @@
+{
+  "control": {
+    "status": "PASS",
+    "detail": "decision=Reused",
+    "bytes_correct": true
+  },
+  "read-only-destination": {
+    "status": "PASS",
+    "detail": "decision=Executed exit=0 cache_io_abort=False",
+    "bytes_correct": true
+  },
+  "hardlink-precondition": {
+    "status": "PASS",
+    "detail": "decision=Ineligible",
+    "bytes_correct": true
+  },
+  "truncated-cas-objects": {
+    "status": "PASS",
+    "detail": "decision=Executed reason=cached object 4a8ea10af9b378320af3ad5b85673f0abe",
+    "bytes_correct": true
+  },
+  "fail-output-1": {
+    "status": "PASS",
+    "detail": "decision=Executed reason=cached output precondition failed at /tmp/p7-restore-vs1bzkd",
+    "bytes_correct": true
+  },
+  "fail-output-2": {
+    "status": "PASS",
+    "detail": "decision=Executed reason=cached output precondition failed at /tmp/p7-restore-vs1bzkd",
+    "bytes_correct": true
+  },
+  "hard-kill-after-backups": {
+    "status": "PASS",
+    "detail": "recovery_decision=Executed later_decision=Reused",
+    "bytes_correct": true
+  }
+}
