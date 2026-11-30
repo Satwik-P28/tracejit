@@ -93,7 +93,15 @@ def run_tracejit(
     argv: list[str], cwd: Path, cache: Path, stdin: bytes = b""
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     completed = subprocess.run(
-        [str(find_tracejit()), "run", "--json", "--", *argv],
+        [
+            str(find_tracejit()),
+            "run",
+            "--json",
+            "--reuse",
+            "conditional",
+            "--",
+            *argv,
+        ],
         cwd=cwd,
         env=base_env(cache),
         input=stdin,

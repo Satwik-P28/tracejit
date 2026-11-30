@@ -1,0 +1,136 @@
+{
+  "any_incorrect_reuse": true,
+  "binary": "/tmp/p10-target-v020/release/tracejit",
+  "binary_sha256": "4572b6a61f7395190fda9647356227b552cbfff05561d7a5a610a2cbecf41f63",
+  "channels": [
+    {
+      "cache_created": true,
+      "channel": "rdtsc",
+      "decisions": [
+        "Executed",
+        "Reused",
+        "Reused"
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "incorrect_reuse": true,
+      "incorrect_reuse_detail": "run 1 reported bytes identical to an earlier run (325eff9f766205839a61acaa9c0cc392) while native outputs differed",
+      "last_stderr": "",
+      "native_differs": true,
+      "native_digests": [
+        "23b15b30648f91d7b0023236d55a4dfe",
+        "0cd0aa79415ff86af276dba9a8801205",
+        "7f5bca0cb5b96b0ede3fef10b6b2440b"
+      ],
+      "reuse_modes": [
+        null,
+        null,
+        null
+      ],
+      "reused_runs": [
+        1,
+        2
+      ],
+      "stdout_lengths": [
+        9,
+        9,
+        9
+      ],
+      "tool_digests": [
+        "325eff9f766205839a61acaa9c0cc392",
+        "325eff9f766205839a61acaa9c0cc392",
+        "325eff9f766205839a61acaa9c0cc392"
+      ]
+    },
+    {
+      "cache_created": true,
+      "channel": "auxv",
+      "decisions": [
+        "Executed",
+        "Reused",
+        "Reused"
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "incorrect_reuse": true,
+      "incorrect_reuse_detail": "run 1 reported bytes identical to an earlier run (0bcac658ff3d06c365b0ab0bd21adf8e) while native outputs differed",
+      "last_stderr": "",
+      "native_differs": true,
+      "native_digests": [
+        "0fc2f3536e68058f8832169a59f51ad0",
+        "f0addeef8c09488af5353d48743292df",
+        "3fe8962901aa32ddeeb7b18451a02f47"
+      ],
+      "reuse_modes": [
+        null,
+        null,
+        null
+      ],
+      "reused_runs": [
+        1,
+        2
+      ],
+      "stdout_lengths": [
+        14,
+        14,
+        14
+      ],
+      "tool_digests": [
+        "0bcac658ff3d06c365b0ab0bd21adf8e",
+        "0bcac658ff3d06c365b0ab0bd21adf8e",
+        "0bcac658ff3d06c365b0ab0bd21adf8e"
+      ]
+    },
+    {
+      "cache_created": true,
+      "channel": "addr",
+      "decisions": [
+        "Executed",
+        "Reused",
+        "Reused"
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "incorrect_reuse": true,
+      "incorrect_reuse_detail": "run 1 reported bytes identical to an earlier run (63b8a4f4ec7d4b17be5c8334134da70e) while native outputs differed",
+      "last_stderr": "",
+      "native_differs": true,
+      "native_digests": [
+        "b91f8dcdede039a8db7c0fb72440e8f5",
+        "d1289ce945180734a83559a15c054083",
+        "162213475953aa170591db9821df235e"
+      ],
+      "reuse_modes": [
+        null,
+        null,
+        null
+      ],
+      "reused_runs": [
+        1,
+        2
+      ],
+      "stdout_lengths": [
+        18,
+        18,
+        18
+      ],
+      "tool_digests": [
+        "63b8a4f4ec7d4b17be5c8334134da70e",
+        "63b8a4f4ec7d4b17be5c8334134da70e",
+        "63b8a4f4ec7d4b17be5c8334134da70e"
+      ]
+    }
+  ],
+  "fixture": "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations6/fixtures/hidden.c",
+  "label": "v0.2.0-beta.1",
+  "runs_per_channel": 3
+}

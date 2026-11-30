@@ -1,0 +1,177 @@
+{
+  "arms": {
+    "1": {
+      "cli": {
+        "decisions": [
+          "Reused"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 5368506,
+        "p95_ns": 6679814,
+        "samples": 3,
+        "total_wall_ns": 15478310
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 8539098,
+        "p95_ns": 18725657,
+        "samples": 3,
+        "total_wall_ns": 32075732
+      },
+      "native": {
+        "p50_ns": 577319,
+        "p95_ns": 613955,
+        "total_wall_ns": 1717427
+      },
+      "requests": 1,
+      "session": {
+        "errors": 0,
+        "p50_ns": 2299542,
+        "p95_ns": 2628610,
+        "per_repeat_wall_ns": [
+          4674274,
+          4690291,
+          5686962
+        ],
+        "reused": 1,
+        "samples": 3,
+        "session_open_ns": 438846,
+        "total_wall_ns": 15051527
+      }
+    },
+    "10": {
+      "cli": {
+        "decisions": [
+          "Reused",
+          "Reused",
+          "Reused"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 3893763,
+        "p95_ns": 8326246,
+        "samples": 30,
+        "total_wall_ns": 137128719
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 5285611,
+        "p95_ns": 14225862,
+        "samples": 30,
+        "total_wall_ns": 196777201
+      },
+      "native": {
+        "p50_ns": 616820,
+        "p95_ns": 1008653,
+        "total_wall_ns": 19894931
+      },
+      "requests": 10,
+      "session": {
+        "errors": 0,
+        "p50_ns": 1404922,
+        "p95_ns": 3052325,
+        "per_repeat_wall_ns": [
+          17941949,
+          21403154,
+          18285142
+        ],
+        "reused": 10,
+        "samples": 30,
+        "session_open_ns": 400698,
+        "total_wall_ns": 57630245
+      }
+    },
+    "100": {
+      "cli": {
+        "decisions": [
+          "Reused",
+          "Reused",
+          "Reused"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 5015095,
+        "p95_ns": 10829223,
+        "samples": 300,
+        "total_wall_ns": 1818054726
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 4761729,
+        "p95_ns": 11833847,
+        "samples": 300,
+        "total_wall_ns": 1706630324
+      },
+      "native": {
+        "p50_ns": 702881,
+        "p95_ns": 1705990,
+        "total_wall_ns": 247147156
+      },
+      "requests": 100,
+      "session": {
+        "errors": 0,
+        "p50_ns": 1278749,
+        "p95_ns": 4660805,
+        "per_repeat_wall_ns": [
+          103205896,
+          273669987,
+          194212526
+        ],
+        "reused": 100,
+        "samples": 300,
+        "session_open_ns": 466420,
+        "total_wall_ns": 571088409
+      }
+    },
+    "1000": {
+      "cli": {
+        "decisions": [
+          "Reused",
+          "Reused",
+          "Reused"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 4807389,
+        "p95_ns": 8971273,
+        "samples": 1000,
+        "total_wall_ns": 5179608055
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 4447803,
+        "p95_ns": 9542870,
+        "samples": 1000,
+        "total_wall_ns": 5166432071
+      },
+      "native": {
+        "p50_ns": 578290,
+        "p95_ns": 1170680,
+        "total_wall_ns": 2111396332
+      },
+      "requests": 1000,
+      "session": {
+        "errors": 0,
+        "p50_ns": 1084417,
+        "p95_ns": 3504097,
+        "per_repeat_wall_ns": [
+          1485981579,
+          1516439519,
+          1424409659
+        ],
+        "reused": 1000,
+        "samples": 3000,
+        "session_open_ns": 2543699,
+        "total_wall_ns": 4426830757
+      }
+    }
+  },
+  "binary": "/workspace/chats/c49313e6a768948ef974b343/target/release/tracejit",
+  "binary_sha256": "14cee1cc0b0d2153ea08a4db331afb51c3e03be5f35ae48f74ac731d3dacffc6",
+  "input_bytes": 1048576,
+  "native_stdout_sha256_prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "sizes": [
+    1,
+    10,
+    100,
+    1000
+  ],
+  "workload": "/bin/true"
+}

@@ -1,0 +1,127 @@
+{
+  "any_incorrect_reuse": false,
+  "binary": "/tmp/p10-target-fix/release/tracejit",
+  "binary_sha256": "8ebce5505077df6913917faa6f09d125fd4e00ecd1b03a3e5bce1fc2f9b4e488",
+  "channels": [
+    {
+      "cache_created": true,
+      "channel": "rdtsc",
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "incorrect_reuse": false,
+      "incorrect_reuse_detail": null,
+      "last_stderr": "",
+      "native_differs": true,
+      "native_digests": [
+        "b1268eec024c009492c1682f2b0c74cd",
+        "2f545656401d4f8fd572abf7db50c8bc",
+        "d1f27b010e542e9ed5a1bd4cb6c458d4"
+      ],
+      "reuse_modes": [
+        null,
+        null,
+        null
+      ],
+      "reused_runs": [],
+      "stdout_lengths": [
+        9,
+        10,
+        10
+      ],
+      "tool_digests": [
+        "bc737fddf36dc89fa0f6ac93b4ef7b69",
+        "f4ebf850dd2058ae6773a1656f4caf36",
+        "ea127f732b946e7cfc5e6065d1b6d777"
+      ]
+    },
+    {
+      "cache_created": true,
+      "channel": "auxv",
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "incorrect_reuse": false,
+      "incorrect_reuse_detail": null,
+      "last_stderr": "",
+      "native_differs": true,
+      "native_digests": [
+        "b396e1039343894f71b995801b341081",
+        "2e42fbe40509a392f988c897af9edbe6",
+        "ae23675b76849548dd119c3653016370"
+      ],
+      "reuse_modes": [
+        null,
+        null,
+        null
+      ],
+      "reused_runs": [],
+      "stdout_lengths": [
+        14,
+        14,
+        14
+      ],
+      "tool_digests": [
+        "eaa7c04572cba53baa0b4377b23fb80c",
+        "9415834c71e116597228979e8937bfda",
+        "23ba90abf4dd6f2b321e8fad515645c7"
+      ]
+    },
+    {
+      "cache_created": true,
+      "channel": "addr",
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "incorrect_reuse": false,
+      "incorrect_reuse_detail": null,
+      "last_stderr": "",
+      "native_differs": true,
+      "native_digests": [
+        "a1d12d7a374be0f24e99a9934c9458bb",
+        "4e0ec520e4c32ebadff1e6981316dec4",
+        "68aa2f9c8a0987fcdc5a15f1398211f6"
+      ],
+      "reuse_modes": [
+        null,
+        null,
+        null
+      ],
+      "reused_runs": [],
+      "stdout_lengths": [
+        18,
+        18,
+        18
+      ],
+      "tool_digests": [
+        "12aa5968806aee6298929be0cf1f041a",
+        "cd7352d63cbfa9149c606ccc2180f54b",
+        "fda32b278cb79b481a7ded9b0ad7b547"
+      ]
+    }
+  ],
+  "fixture": "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations6/fixtures/hidden.c",
+  "label": "fix/public-hidden-channels (8eab2c2)",
+  "runs_per_channel": 3
+}

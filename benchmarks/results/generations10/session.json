@@ -1,0 +1,177 @@
+{
+  "arms": {
+    "1": {
+      "cli": {
+        "decisions": [
+          "Ineligible"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 22595255,
+        "p95_ns": 35104904,
+        "samples": 3,
+        "total_wall_ns": 78451778
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 32128947,
+        "p95_ns": 34110973,
+        "samples": 3,
+        "total_wall_ns": 95711315
+      },
+      "native": {
+        "p50_ns": 7369596,
+        "p95_ns": 10628739,
+        "total_wall_ns": 20779219
+      },
+      "requests": 1,
+      "session": {
+        "errors": 0,
+        "p50_ns": 30414697,
+        "p95_ns": 30523681,
+        "per_repeat_wall_ns": [
+          38115513,
+          34396452,
+          23991478
+        ],
+        "reused": 0,
+        "samples": 3,
+        "session_open_ns": 418493,
+        "total_wall_ns": 96503443
+      }
+    },
+    "10": {
+      "cli": {
+        "decisions": [
+          "Ineligible",
+          "Ineligible",
+          "Ineligible"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 40258201,
+        "p95_ns": 53357017,
+        "samples": 30,
+        "total_wall_ns": 1231269158
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 34451673,
+        "p95_ns": 69475805,
+        "samples": 30,
+        "total_wall_ns": 1136365372
+      },
+      "native": {
+        "p50_ns": 2503964,
+        "p95_ns": 7903673,
+        "total_wall_ns": 107481414
+      },
+      "requests": 10,
+      "session": {
+        "errors": 0,
+        "p50_ns": 29253113,
+        "p95_ns": 50395794,
+        "per_repeat_wall_ns": [
+          319414047,
+          391596659,
+          282953281
+        ],
+        "reused": 0,
+        "samples": 30,
+        "session_open_ns": 363595,
+        "total_wall_ns": 993963987
+      }
+    },
+    "100": {
+      "cli": {
+        "decisions": [
+          "Ineligible",
+          "Ineligible",
+          "Ineligible"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 33223828,
+        "p95_ns": 52066444,
+        "samples": 300,
+        "total_wall_ns": 10466603103
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 31147569,
+        "p95_ns": 46318291,
+        "samples": 300,
+        "total_wall_ns": 9831423047
+      },
+      "native": {
+        "p50_ns": 2252701,
+        "p95_ns": 3695523,
+        "total_wall_ns": 740969309
+      },
+      "requests": 100,
+      "session": {
+        "errors": 0,
+        "p50_ns": 25377230,
+        "p95_ns": 42752695,
+        "per_repeat_wall_ns": [
+          2664037623,
+          2855022953,
+          2671193794
+        ],
+        "reused": 0,
+        "samples": 300,
+        "session_open_ns": 358164,
+        "total_wall_ns": 8190254370
+      }
+    },
+    "1000": {
+      "cli": {
+        "decisions": [
+          "Ineligible",
+          "Ineligible",
+          "Ineligible"
+        ],
+        "outputs_match_native": true,
+        "p50_ns": 34099236,
+        "p95_ns": 65395054,
+        "samples": 1000,
+        "total_wall_ns": 38593170671
+      },
+      "frozen": {
+        "outputs_match_native": true,
+        "p50_ns": 42276194,
+        "p95_ns": 75220493,
+        "samples": 1000,
+        "total_wall_ns": 46394811904
+      },
+      "native": {
+        "p50_ns": 2386569,
+        "p95_ns": 4934462,
+        "total_wall_ns": 8421180950
+      },
+      "requests": 1000,
+      "session": {
+        "errors": 0,
+        "p50_ns": 29483482,
+        "p95_ns": 55970345,
+        "per_repeat_wall_ns": [
+          36069905850,
+          32523689627,
+          28653320396
+        ],
+        "reused": 0,
+        "samples": 3000,
+        "session_open_ns": 374745,
+        "total_wall_ns": 97246915873
+      }
+    }
+  },
+  "binary": "/workspace/chats/c49313e6a768948ef974b343/target/release/tracejit",
+  "binary_sha256": "14cee1cc0b0d2153ea08a4db331afb51c3e03be5f35ae48f74ac731d3dacffc6",
+  "input_bytes": 1048576,
+  "native_stdout_sha256_prefix": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83",
+  "sizes": [
+    1,
+    10,
+    100,
+    1000
+  ],
+  "workload": "sha256sum input.bin"
+}
