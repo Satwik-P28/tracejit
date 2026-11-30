@@ -1387,14 +1387,14 @@ impl Guard {
                         expected: format!("{parent_fingerprint:?}"),
                         actual: error,
                     })?;
-                if live_parent.permission_identity() != parent_fingerprint.permission_identity() {
+                if live_parent.denial_identity() != parent_fingerprint.denial_identity() {
                     return Err(GuardFailure {
                         guard: Box::new(self.clone()),
                         reason: "the denied parent directory is a different object or has \
                                  different permissions"
                             .into(),
-                        expected: format!("{:?}", parent_fingerprint.permission_identity()),
-                        actual: format!("{:?}", live_parent.permission_identity()),
+                        expected: format!("{:?}", parent_fingerprint.denial_identity()),
+                        actual: format!("{:?}", live_parent.denial_identity()),
                     });
                 }
                 if access_acl_present(parent) != Some(false) {
@@ -1464,14 +1464,14 @@ impl Guard {
                                 expected: format!("{expected:?}"),
                                 actual: error,
                             })?;
-                        if live.permission_identity() != expected.permission_identity() {
+                        if live.denial_identity() != expected.denial_identity() {
                             return Err(GuardFailure {
                                 guard: Box::new(self.clone()),
                                 reason: "the denied target is a different object or has different \
                                          permissions"
                                     .into(),
-                                expected: format!("{:?}", expected.permission_identity()),
-                                actual: format!("{:?}", live.permission_identity()),
+                                expected: format!("{:?}", expected.denial_identity()),
+                                actual: format!("{:?}", live.denial_identity()),
                             });
                         }
                         if access_acl_present(path) != Some(false) {
@@ -3512,8 +3512,9 @@ mod denied_effect_tests {
         fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
         let target = directory.join("out.bin");
         let (guard, fingerprint) = denied_parent(&directory, &target);
-        // Creating the target moves the directory's timestamps but not the fields that decide
-        // the denial, so the parent still matches and the target's absence is what must fail.
+        // A target cannot appear in a directory without moving that directory's change time, so
+        // the recorded guard now refuses one step earlier. Both refusals are correct; the
+        // stricter one is what an ordinary appearance produces.
         fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).unwrap();
         fs::write(&target, b"appeared").unwrap();
         fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
@@ -3523,7 +3524,24 @@ mod denied_effect_tests {
                 .permission_identity(),
             fingerprint.permission_identity()
         );
-        let failure = guard.validate(GuardMode::Strict).unwrap_err();
+        assert!(
+            guard.validate(GuardMode::Strict).is_err(),
+            "an appeared target must withdraw the record"
+        );
+        // Reach the absence check itself by recording the directory as it is now, so the
+        // target's existence is the only thing left to fail on.
+        let live = symlink_fingerprint(&directory).unwrap();
+        let refreshed = Guard::FailedOpen {
+            path: target.clone(),
+            parent: directory.clone(),
+            flags: libc::O_WRONLY | libc::O_CREAT,
+            errno: libc::EACCES,
+            basis: tracejit_effects::DenialBasis::ParentDirectory,
+            parent_fingerprint: live,
+            target_fingerprint: None,
+            credential: credential_identity(0),
+        };
+        let failure = refreshed.validate(GuardMode::Strict).unwrap_err();
         assert!(
             failure.reason.contains("now exists"),
             "expected the target's appearance to withdraw the denial: {failure:?}"

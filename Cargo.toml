@@ -2,6 +2,7 @@
 members = [
     "crates/tracejit-cache",
     "crates/tracejit-cli",
+    "crates/tracejit-pack",
     "crates/tracejit-core",
     "crates/tracejit-effects",
     "crates/tracejit-guards",

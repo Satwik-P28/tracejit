@@ -850,6 +850,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tracejit-pack"
+version = "0.3.0-beta.1"
+dependencies = [
+ "blake3",
+]
+
+[[package]]
 name = "tracejit-sandbox"
 version = "0.3.0-beta.1"
 dependencies = [

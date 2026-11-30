@@ -93,12 +93,26 @@ would not cover it.
 
 Every refusal is a deoptimization: the command runs natively, and the previous record is not served.
 
-## What is deliberately *not* compared
+## Identity
 
-Timestamps, size, block counts and link counts are excluded from the comparison
-(`FileFingerprint::permission_identity`). They do not enter a permission answer, and comparing them
-would deoptimize when a sibling file is created in the same directory — a change that cannot alter
-the denial. The inode *is* compared, so a path that now resolves to a different object is caught.
+The guard compares `denial_identity()`: `(device, inode, mode, uid, gid, changed_ns)`.
+
+Phase 6 added the inode change time after the audit found a **reused record for a replaced
+directory**: removing a directory and recreating it in the same place is routinely handed the freed
+inode number back, and a same-mode same-owner replacement matched `(device, inode, mode, uid, gid)`
+exactly. The observable errno happened to agree in that case; the *proof obligation* did not hold,
+which is the defect. The change time is fresh for a new inode and moves on any chmod, chown, write
+or link-count change, so the replaced case now deoptimizes.
+
+Residual assumption, stated rather than hidden: an object created in the same coarse clock tick
+that also wins the inode-recycle race is still indistinguishable. `statx` generation numbers are
+not exposed by this kernel. The repair raises the attack cost; it does not prove identity.
+
+Timestamps other than `changed_ns` are still excluded, deliberately. Creating a sibling file moves
+a directory's `mtime` and `atime` without changing whether an entry may be created, and a file's
+`mtime` changing does not change its permission answer; including them would refuse records for
+changes that cannot alter the denial. `changed_ns` is included precisely because it is the one
+timestamp an object cannot acquire a *new* inode without.
 
 ## Test matrix
 
@@ -110,7 +124,7 @@ Executed (all pass):
 | withdrawn when the parent becomes writable | `a_denied_create_withdraws_when_the_directory_becomes_writable` (integration) + adversarial sequence in `semantic-ab.json` |
 | refused when the target appears | `a_denied_create_guard_refuses_when_the_target_appears` (guard unit) |
 | refused under unbound/different credentials | `a_denied_create_guard_refuses_under_different_credentials` (guard unit) |
-| still holds when only the directory's timestamps moved | same guard unit test, before the target is created |
+| refuses a directory recreated in place (same mode, recycled inode) | audit case `parent_replaced` in `benchmarks/results/generations6/failed-open-audit.json`, and the ctime field of `denial_identity` |
 | unrestorable output deoptimizes instead of aborting | `restoration_refuses_a_directory_that_no_longer_permits_creating` (cache unit) + integration step 4 |
 
 Not executed on this host, and therefore not claimed: ACL added between record and replay

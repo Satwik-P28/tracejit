@@ -46,6 +46,25 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   holdout campaign were **not** attempted in this round; they are listed as untested, not as
   results.
 
+## Phase 6 (research branch `research/immutable-generations`)
+
+- **Failed-open contract audited adversarially**: 14 mutation cases through the real binary, 3
+  confirmed hits, 0 incorrect hits. One proof-obligation defect found and repaired — a directory
+  recreated in place can receive the recycled inode, so the denial guard now also compares the
+  inode change time. Hit rate went down; the proof got stronger.
+- **Undisclosed contract boundary measured**: `RDTSC`, `AT_RANDOM` and address observation are
+  classified `Guarded` and reused with stale values. Transparent reuse is sound only for
+  syscall-mediated observations; the vDSO clock is already disarmed by the tracer, these channels
+  need no syscall and cannot be intercepted. See `docs/research/HIDDEN_NONDETERMINISM_AUDIT.md`.
+- **First real warm-hit measurement**: 3.2–5.5 ms per hit (1.6 ms of it is CLI startup). Reuse is
+  1.8×–12× faster than native above ~4 ms of native runtime and 3–5× *slower* below it. An
+  ineligible command pays 30× native on every invocation (15.6× with `--admission auto`).
+- **Packed store prototype** `crates/tracejit-pack`: append-only pack, bounded delta chains,
+  validated index, digest-checked reconstruction, 9 tests. 1.08 MB vs 1.98 MB per-object CAS vs
+  0.68 MB for `git gc` on the same 40-revision corpus. Research-only; not wired into the cache.
+- Not attempted: deterministic execution mode, certificate checker, formal model, crash injection,
+  guard scheduling, deep corpora, external competitors.
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after

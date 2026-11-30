@@ -1,0 +1,7 @@
+{
+  "workload": "cat 64KiB (ineligible)",
+  "native_ms": 0.488,
+  "default_ms": 14.805,
+  "admission_auto_ms": 7.608,
+  "observations": 12
+}

@@ -1,0 +1,98 @@
+{
+  "corpus": {
+    "root": "docs/ at sampled commits of this repository",
+    "revisions": 40,
+    "logical_bytes": 24486527,
+    "first_commit": "36c14fc9aa2e63f8dfd9e31ae3b96087f02a4d99",
+    "last_commit": "9fe572e624fddb605631852329de669e0f667514"
+  },
+  "arms": [
+    {
+      "arm": "snapshot",
+      "revisions": 40,
+      "objects": 3788,
+      "logical_bytes": 24486527,
+      "physical_bytes": 24719360,
+      "deltas": 0,
+      "max_depth_probe": 0,
+      "insert_ns": 50667211,
+      "reconstruct_ns": 5936580,
+      "verified": 40,
+      "ratio": 1.0095
+    },
+    {
+      "arm": "zstd-snapshot",
+      "revisions": 40,
+      "objects": 3788,
+      "logical_bytes": 24486527,
+      "physical_bytes": 9994240,
+      "deltas": 0,
+      "max_depth_probe": 0,
+      "insert_ns": 373645783,
+      "reconstruct_ns": 37199,
+      "verified": 0,
+      "ratio": 0.4082
+    },
+    {
+      "arm": "cas",
+      "revisions": 40,
+      "objects": 3788,
+      "logical_bytes": 24486527,
+      "physical_bytes": 1982464,
+      "deltas": 0,
+      "max_depth_probe": 0,
+      "insert_ns": 73716606,
+      "reconstruct_ns": 2181538,
+      "verified": 219,
+      "ratio": 0.081
+    },
+    {
+      "arm": "zstd-cas",
+      "revisions": 40,
+      "objects": 3788,
+      "logical_bytes": 24486527,
+      "physical_bytes": 1245184,
+      "deltas": 0,
+      "max_depth_probe": 0,
+      "insert_ns": 5871534896,
+      "reconstruct_ns": 114326,
+      "verified": 0,
+      "ratio": 0.0509
+    },
+    {
+      "arm": "packed",
+      "revisions": 40,
+      "objects": 3788,
+      "logical_bytes": 24486527,
+      "physical_bytes": 1556480,
+      "deltas": 0,
+      "max_depth_probe": 0,
+      "insert_ns": 37466797,
+      "reconstruct_ns": 1044468,
+      "verified": 219,
+      "ratio": 0.0636
+    },
+    {
+      "arm": "packed-delta",
+      "revisions": 40,
+      "objects": 3788,
+      "logical_bytes": 24486527,
+      "physical_bytes": 1081344,
+      "deltas": 67,
+      "max_depth_probe": 9,
+      "insert_ns": 87037147,
+      "reconstruct_ns": 1612977,
+      "verified": 219,
+      "ratio": 0.0442
+    },
+    {
+      "arm": "git-gc-aggressive",
+      "revisions": 40,
+      "objects": null,
+      "logical_bytes": 24486527,
+      "physical_bytes": 675840,
+      "ratio": 0.0276,
+      "note": "git gc --aggressive on the same 40 file-tree commits, .git blocks*512"
+    }
+  ]
+}

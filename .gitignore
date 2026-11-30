@@ -36,3 +36,4 @@ proptest-regressions/
 benchmarks/research/generations2/chunker
 benchmarks/research/generations2/seqstat
 benchmarks/research/generations/genwalk
+.tmp6/

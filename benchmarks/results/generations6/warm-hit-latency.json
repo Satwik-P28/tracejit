@@ -1,0 +1,67 @@
+{
+  "binary": "0b79344444b3a52f920759b7ab4d7ce080531c627f60b132af89558c54555936",
+  "timer": "time.perf_counter_ns around subprocess.run",
+  "results": {
+    "denied-create": {
+      "warm_decision": "Reused",
+      "classification": "Guarded",
+      "observations": 30,
+      "native_ns": {
+        "median": 995870,
+        "p95": 1252716
+      },
+      "warm_ns": {
+        "median": 5509771,
+        "p95": 6833905
+      },
+      "ratio_warm_over_native": 5.533,
+      "ratio_ci95": [
+        4.492,
+        7.227
+      ],
+      "order": "NWNWNWNWWNNWWNNWNWNWNWWNWNWNNWWNNWWNNWWNWNWNNWNWNWNWNWWNNWNW"
+    },
+    "gzip-64k": {
+      "warm_decision": "Reused",
+      "classification": "Guarded",
+      "observations": 30,
+      "native_ns": {
+        "median": 1033590,
+        "p95": 1505302
+      },
+      "warm_ns": {
+        "median": 3243163,
+        "p95": 4185723
+      },
+      "ratio_warm_over_native": 3.138,
+      "ratio_ci95": [
+        2.573,
+        3.553
+      ],
+      "order": "NWWNNWWNWNNWWNWNWNWNWNNWWNNWNWWNNWNWWNWNWNWNNWNWNWNWNWNWWNNW"
+    },
+    "cat-64k": {
+      "warm_decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "observations": 30,
+      "native_ns": {
+        "median": 886554,
+        "p95": 1261656
+      },
+      "warm_ns": {
+        "median": 21742371,
+        "p95": 30090117
+      },
+      "ratio_warm_over_native": 24.525,
+      "ratio_ci95": [
+        20.207,
+        28.915
+      ],
+      "order": "NWWNNWNWWNWNNWNWNWWNWNWNWNNWWNNWNWWNWNNWNWNWWNWNWNWNNWWNWNWN"
+    },
+    "cli_startup_ns": {
+      "median": 1603831,
+      "observations": 200
+    }
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "binary": "0b79344444b3a52f920759b7ab4d7ce080531c627f60b132af89558c54555936",
+  "cases": [
+    {
+      "case": "unchanged",
+      "recorded_state": "denied",
+      "variant": "unchanged",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Reused",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "parent_writable",
+      "recorded_state": "denied",
+      "variant": "parent_writable",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "ok fd 3"
+      ],
+      "native_exit": 0,
+      "tracejit_stdout": [
+        "ok fd 3"
+      ],
+      "tracejit_exit": 0,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "ancestor_unsearchable",
+      "recorded_state": "denied",
+      "variant": "ancestor_unsearchable",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "ancestor_removed",
+      "recorded_state": "denied",
+      "variant": "ancestor_removed",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 2"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 2"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "parent_removed",
+      "recorded_state": "denied",
+      "variant": "parent_removed",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 2"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 2"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "parent_is_file",
+      "recorded_state": "denied",
+      "variant": "parent_is_file",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 20"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 20"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "parent_replaced",
+      "recorded_state": "denied",
+      "variant": "parent_replaced",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "parent_is_symlink",
+      "recorded_state": "denied",
+      "variant": "parent_is_symlink",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "target_object_unchanged",
+      "recorded_state": "target_readonly",
+      "variant": "unchanged",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Reused",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "target_object_removed",
+      "recorded_state": "target_readonly",
+      "variant": "target_removed",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "ok fd 3"
+      ],
+      "native_exit": 0,
+      "tracejit_stdout": [
+        "ok fd 3"
+      ],
+      "tracejit_exit": 0,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "target_object_writable",
+      "recorded_state": "target_readonly",
+      "variant": "target_writable",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "ok fd 3"
+      ],
+      "native_exit": 0,
+      "tracejit_stdout": [
+        "ok fd 3"
+      ],
+      "tracejit_exit": 0,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "target_object_replaced",
+      "recorded_state": "target_readonly",
+      "variant": "target_replaced",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "target_object_hardlinked",
+      "recorded_state": "target_readonly",
+      "variant": "target_hardlink_to_writable",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Deoptimized",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    },
+    {
+      "case": "target_object_parent_denied",
+      "recorded_state": "target_readonly_parent_denied",
+      "variant": "unchanged",
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "warm_decision": "Reused",
+      "recorded_stdout": [
+        "errno 13"
+      ],
+      "recorded_exit": 1,
+      "variant_decision": "Reused",
+      "native_stdout": [
+        "errno 13"
+      ],
+      "native_exit": 1,
+      "tracejit_stdout": [
+        "errno 13"
+      ],
+      "tracejit_exit": 1,
+      "agrees_with_native": true,
+      "reused_while_disagreeing": false,
+      "status": "ok"
+    }
+  ],
+  "incorrect_hits": 0,
+  "disagreements": 0,
+  "records_unavailable": 0
+}

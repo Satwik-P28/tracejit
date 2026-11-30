@@ -681,6 +681,27 @@ impl FileFingerprint {
         (self.device, self.inode, self.mode, self.uid, self.gid)
     }
 
+    /// Identity for a *denial* obligation: the permission identity plus the inode change time.
+    ///
+    /// `(device, inode)` alone does not name an object. A directory that is removed and recreated
+    /// in place is commonly handed the freed inode number back, and if the recreated object also
+    /// has the recorded mode and ownership, the permission identity is indistinguishable from the
+    /// original. That is not hypothetical: the Phase 6 audit observed a replaced directory reuse
+    /// the denied record. The change time is fresh on any new inode and also moves on a chmod,
+    /// chown, link-count change or write, so an object that was touched at all is refused. A
+    /// same-second recreation is not excluded by this alone, which is why the contract states the
+    /// residual assumption instead of claiming identity is proven.
+    pub const fn denial_identity(&self) -> (u64, u64, u32, u32, u32, i128) {
+        (
+            self.device,
+            self.inode,
+            self.mode,
+            self.uid,
+            self.gid,
+            self.changed_ns,
+        )
+    }
+
     pub const fn is_absent(&self) -> bool {
         self.device == u64::MAX
             && self.inode == u64::MAX
