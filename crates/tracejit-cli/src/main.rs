@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 use tracejit_cache::{Cache, CacheDecision, OutputArtifact, OutputKind};
 
+mod frozen;
 mod policy;
 use tracejit_core::{
     analyze, certificate_from_record, compare_policies, doctor, explain, held_out_matrix,
@@ -47,6 +48,44 @@ enum Command {
     AdmissionEval(AdmissionEvalArgs),
     /// Offline CEGAR refinement from a counterexample JSON file (never auto-deploys).
     Refine(RefineArgs),
+    /// Candidate action contracts: write one from the caller's declarations, or check one.
+    Contract(ContractArgs),
+}
+
+#[derive(Args)]
+struct ContractArgs {
+    #[command(subcommand)]
+    action: ContractAction,
+}
+
+#[derive(Subcommand)]
+enum ContractAction {
+    /// Write a versioned candidate contract naming the executable, argv and declared inputs.
+    Freeze(FreezeArgs),
+    /// Check every declared identity against the filesystem; runs nothing.
+    Verify(VerifyContractArgs),
+}
+
+#[derive(Args)]
+struct FreezeArgs {
+    /// Declared input file; repeat for each one.
+    #[arg(long = "input")]
+    inputs: Vec<PathBuf>,
+    /// Expected output path; repeat for each one. Informational only.
+    #[arg(long = "output")]
+    outputs: Vec<String>,
+    /// Where to write the contract.
+    #[arg(long = "out")]
+    out: PathBuf,
+    #[arg(last = true, required = true, num_args = 1..)]
+    command: Vec<String>,
+}
+
+#[derive(Args)]
+struct VerifyContractArgs {
+    path: PathBuf,
+    #[arg(long)]
+    json: bool,
 }
 
 #[derive(Args)]
@@ -84,6 +123,9 @@ struct RunArgs {
     /// mechanism that establishes that, so strict mode never reuses anything.
     #[arg(long, value_enum)]
     observation_model: Option<ObservationModelArg>,
+    /// Run under a frozen-input contract: refuse unless every declared identity still matches.
+    #[arg(long = "frozen")]
+    frozen: Option<PathBuf>,
     #[arg(long)]
     verbose: bool,
     #[arg(long)]
@@ -312,6 +354,32 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
                 contract: args.contract.map(Into::into),
                 enforce: args.enforce,
             })?;
+            let mut policy = policy;
+            if let Some(path) = args.frozen.as_deref() {
+                let contract = frozen::load(path)?;
+                let command: Vec<String> = args
+                    .command
+                    .iter()
+                    .map(|argument| argument.to_string_lossy().into_owned())
+                    .collect();
+                if contract.argv != command {
+                    anyhow::bail!(
+                        "the command does not match the frozen contract\n  contract: {}\n  command:  {}",
+                        contract.argv.join(" "),
+                        command.join(" ")
+                    );
+                }
+                let differences = frozen::differences(&contract);
+                if !differences.is_empty() {
+                    eprintln!(
+                        "frozen contract does not apply:\n{}",
+                        frozen::describe(&differences)
+                    );
+                    return Ok(2);
+                }
+                policy.reuse = ReuseMode::Conditional;
+                policy.digest = frozen::digest_bytes(&contract.digest);
+            }
             let mut report = run(RunOptions {
                 command: args.command,
                 guard_mode: args.guard_mode.into(),
@@ -554,6 +622,42 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
             }
             Ok(0)
         }
+        Command::Contract(args) => match args.action {
+            ContractAction::Freeze(args) => {
+                let contract = frozen::freeze(&args.command, &args.inputs, &args.outputs)?;
+                let encoded = serde_json::to_vec_pretty(&contract)?;
+                std::fs::write(&args.out, encoded)?;
+                println!("contract {} written", args.out.display());
+                println!("  inputs        {}", contract.inputs.len());
+                println!("  digest        {}", contract.digest);
+                println!(
+                    "  basis         caller declarations; the tool verified only the digests it recorded"
+                );
+                Ok(0)
+            }
+            ContractAction::Verify(args) => {
+                let contract = frozen::load(&args.path)?;
+                let differences = frozen::differences(&contract);
+                if args.json {
+                    let report = serde_json::json!({
+                        "contract": args.path.display().to_string(),
+                        "digest": contract.digest,
+                        "inputs": contract.inputs.len(),
+                        "applies": differences.is_empty(),
+                        "differences": differences,
+                    });
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else if differences.is_empty() {
+                    println!("contract applies: {} input(s) match", contract.inputs.len());
+                } else {
+                    println!(
+                        "contract does not apply:\n{}",
+                        frozen::describe(&differences)
+                    );
+                }
+                Ok(if differences.is_empty() { 0 } else { 2 })
+            }
+        },
         Command::Refine(args) => {
             let bytes = std::fs::read(&args.input)
                 .with_context(|| format!("could not read {}", args.input.display()))?;
