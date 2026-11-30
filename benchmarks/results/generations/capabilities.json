@@ -1,0 +1,114 @@
+{
+  "chattr_immutable": {
+    "available": false,
+    "stderr": "chattr: Operation not permitted while setting flags on /tmp/generations-capabilities/.immutable-probe"
+  },
+  "filesystems": {
+    "scratch": {
+      "block_size": 4096,
+      "blocks": 2554693,
+      "free_bytes": 10428866560,
+      "fstype": "overlay",
+      "mount_point": "/",
+      "path": "/tmp/generations-capabilities"
+    },
+    "workspace": {
+      "block_size": 4096,
+      "blocks": 2038647,
+      "free_bytes": 7197032448,
+      "fstype": "ext4",
+      "mount_point": "/workspace",
+      "path": "/workspace/chats/c49313e6a768948ef974b343"
+    }
+  },
+  "fs_verity": {
+    "scratch": {
+      "available": false,
+      "errno": null,
+      "message": "FS_IOC_ENABLE_VERITY failed: errno 25"
+    },
+    "workspace": {
+      "available": false,
+      "errno": null,
+      "message": "FS_IOC_ENABLE_VERITY failed: errno 95"
+    }
+  },
+  "isolation": [
+    {
+      "available": true,
+      "external_inplace_write_visible": false,
+      "external_rename_replace_visible": false,
+      "external_truncate_visible": false,
+      "generation_writable_by_owner": false,
+      "immutability": "advisory (write bits cleared; owner can restore them)",
+      "strategy": "copy"
+    },
+    {
+      "available": true,
+      "external_inplace_write_visible": true,
+      "external_rename_replace_visible": false,
+      "external_truncate_visible": false,
+      "generation_writable_by_owner": true,
+      "immutability": "none (shares the live inode; in-place writes are visible)",
+      "strategy": "hardlink"
+    },
+    {
+      "available": false,
+      "message": "FICLONE failed: errno 95",
+      "strategy": "reflink"
+    },
+    {
+      "available": false,
+      "message": "FS_IOC_ENABLE_VERITY failed: errno 25",
+      "strategy": "verity"
+    }
+  ],
+  "kernel": "7.0.0-38-generic",
+  "overlayfs": {
+    "attempts": [
+      {
+        "options": "lowerdir=$P/lower,upperdir=$P/upper,workdir=$P/work",
+        "stderr": "mount: /tmp/generations-capabilities/overlay/overlay/merged: wrong fs type, bad option, bad superblock on overlay, missing codepage or helper program, or other error.\n       dmesg(1) may have more inf",
+        "stdout": ""
+      },
+      {
+        "options": "userxattr,lowerdir=$P/lower,upperdir=$P/upper,workdir=$P/work",
+        "stderr": "mount: /tmp/generations-capabilities/overlay/overlay/merged: wrong fs type, bad option, bad superblock on overlay, missing codepage or helper program, or other error.\n       dmesg(1) may have more inf",
+        "stdout": ""
+      }
+    ],
+    "available": false,
+    "stderr": "mount: /tmp/generations-capabilities/overlay/overlay/merged: wrong fs type, bad option, bad superblock on overlay, missing codepage or helper program, or other error.\n       dmesg(1) may have more inf"
+  },
+  "reflink": {
+    "scratch": {
+      "available": false,
+      "errno": 95,
+      "message": "Operation not supported"
+    },
+    "workspace": {
+      "available": false,
+      "errno": 95,
+      "message": "Operation not supported"
+    }
+  },
+  "schema": "tracejit.research.generations.capabilities/v1",
+  "timestamp": "2026-11-30T00:28:38Z",
+  "tools": {
+    "btrfs": false,
+    "chattr": true,
+    "fsverity": false,
+    "mkfs.btrfs": false,
+    "mount": true,
+    "unshare": true,
+    "zfs": false
+  },
+  "user_namespace": {
+    "available": true,
+    "readonly_bind": true,
+    "stderr": "sh: 1: cannot create /tmp/generations-capabilities/userns/inner/new.txt: Read-only file system",
+    "stdout": "mounted-ro\nwrite-refused",
+    "userns": true,
+    "write_through_readonly_bind": true
+  }
+}

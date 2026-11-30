@@ -68,6 +68,21 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - The authoritative current status is `docs/PHASE_AF1_REPORT.md`; the contract is
   `docs/FINAL_CORRECTNESS_CONTRACT.md`; release evidence is `docs/RELEASE_QUALIFICATION_V03.md`.
 
+## Research: generation-bound reuse (`research/immutable-generations`, not merged)
+
+- Experiment 1 measured whether reuse bound to an immutable generation of the automatically
+  discovered dependency set beats the released guarded reuse. 222 adversarial interleavings with
+  the published `v0.3.0-beta.1` binary as the live arm: the released contract served stale bytes in
+  45/45 post-validation interleavings (reproducing the documented race from the released artifact);
+  a verified copy generation was correct 55/55 under its own contract; a hard-linked generation
+  leaked in-place writes (20/45); a re-hash-then-replay manifest leaked 44/45.
+- Construction is the weak point: copying while a writer alternated two consistent states produced
+  a state that never existed in 21/30 attempts, and re-hash-and-retry reduced that to 2/30 at 51
+  retries. Generation reuse cost 4.5–5.7× guarded reuse at 100 MiB–1 GiB, missing the 15 % target.
+- reflink and fs-verity are unavailable on this host (`EOPNOTSUPP`/`ENOTTY`); unprivileged user
+  namespaces and read-only bind mounts do work. Reports: `docs/research/GENERATION_*.md`, evidence
+  `benchmarks/results/generations/`, reproduction `benchmarks/research/generations/run_all.sh`.
+
 ## Phase AF (from `b81242d`)
 
 - Enforcement lifecycle qualified end to end on a capable host: GUARDED → `PROVEN` → Reused

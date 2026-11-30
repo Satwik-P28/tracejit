@@ -75,6 +75,19 @@ these would be dishonest.
   would make a replayed observation describe a workspace that no longer exists
   (measured divergence of 2 s in `benchmarks/results/phaseac/metadata_observation_allocator_entropy.json`).
 
+## Research results not adopted: generation-bound reuse
+
+- A generation store built by copying the discovered dependency set is correct under its own
+  contract but is **not a snapshot**: against a writer alternating two consistent states,
+  construction produced a state that never existed in 21 of 30 attempts (2 of 30 with
+  re-hash-and-retry), and its hit path cost 4.5–5.7× the released guarded reuse at 100 MiB–1 GiB.
+- Hard-linked generations are not immutable: 20 of 45 post-validation interleavings exposed stale
+  bytes, because the generation shares the live inode.
+- reflink (`FICLONE`) and fs-verity were unavailable on the test host, so snapshot-backed and
+  verified-content variants are unmeasured, not refuted.
+- Nothing from `research/immutable-generations` is merged or released; the evidence and the
+  falsifiable next experiment are in `docs/research/GENERATION_FEASIBILITY_REPORT.md`.
+
 ## Release-engineering boundaries
 
 - Byte-for-byte reproducible builds are not claimed; the manifest exists so a
