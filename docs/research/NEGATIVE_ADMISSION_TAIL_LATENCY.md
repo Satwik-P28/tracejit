@@ -29,10 +29,25 @@ three repeats per arm, medians of the per-run statistics
 | `auto`, fixed 1-in-16 | 2.01 ms | 5.25 ms | 6.88 ms | 9.25 ms | 0.72 s |
 | `auto`, doubling | **1.93 ms** | **2.90 ms** | **5.09 ms** | 7.50 ms | **0.64 s** |
 
+(run 1 of 2; run 2 is below)
+
 **EMPIRICAL FINDING.** Against the fixed interval the doubling policy cuts p95 by 45 %, p99 by 26 %
 and total sequence cost by 11 %, at the same median. Against `always` the economic policy with
-doubling is 6.5× cheaper over the sequence and 8.6× better at p95. The remaining p99 is dominated by
-the retrace slots that the policy still pays on purpose.
+doubling is 6.5× cheaper over the sequence and 8.6× better at p95.
+
+A second, independent run of the same experiment (same command, minutes later, host under different
+load) reproduced the *ordering* but not the absolute level:
+
+| arm | p50 | p95 | p99 | total |
+| --- | ---: | ---: | ---: | ---: |
+| `always` | 29.63 ms | 57.66 ms | 91.24 ms | 9.62 s |
+| `auto`, fixed 1-in-16 | 3.14 ms | 10.65 ms | 23.72 ms | 1.36 s |
+| `auto`, doubling | 3.15 ms | 9.26 ms | 16.27 ms | 1.22 s |
+
+Every absolute figure is 1.6–2.4× higher than in the first run, which is what a shared 2-vCPU VM
+does to sub-10 ms measurements. The doubling arm is better on p95, p99 and total in both runs, by
+13–45 % depending on the run and the statistic. That direction is the finding; the percentages are
+not. The remaining p99 is dominated by the retrace slots the policy still pays on purpose.
 
 ## What is not claimed
 

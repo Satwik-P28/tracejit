@@ -72,7 +72,10 @@ sequence of 300 invocations (4 ineligible `cat` : 1 eligible `gzip`), 3 repeats:
 | `auto` doubling | 1.93 ms | 2.90 ms | 5.09 ms | 0.64 s |
 
 **EMPIRICAL FINDING:** −45 % p95, −26 % p99, −11 % total versus the fixed interval, at the same
-median. [NEGATIVE_ADMISSION_TAIL_LATENCY.md](NEGATIVE_ADMISSION_TAIL_LATENCY.md).
+median. A second run minutes later reproduced the ordering with all absolutes 1.6–2.4× higher
+(doubling still better: p95 9.26 vs 10.65 ms, p99 16.27 vs 23.72 ms, total 1.22 vs 1.36 s), so the
+direction is the result and the percentages are not. Run-to-run variance on this host is large and
+is reported rather than averaged away. [NEGATIVE_ADMISSION_TAIL_LATENCY.md](NEGATIVE_ADMISSION_TAIL_LATENCY.md).
 
 ## 5. Storage on an independent corpus (holdout)
 

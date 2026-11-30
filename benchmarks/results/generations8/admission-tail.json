@@ -3,37 +3,37 @@
   "repeats": 3,
   "arms": {
     "always": {
-      "p50_ns": 21875825,
-      "p90_ns": 35707083,
-      "p95_ns": 44095603,
-      "p99_ns": 58815032,
-      "max_ns": 236165393,
-      "total_ns": 7016488656,
-      "mean_ns": 23388295,
-      "spikes_over_8ms": 245,
-      "retrace_rate": 0.83
+      "p50_ns": 29631940,
+      "p90_ns": 48679072,
+      "p95_ns": 57664484,
+      "p99_ns": 91234869,
+      "max_ns": 421795911,
+      "total_ns": 9622167166,
+      "mean_ns": 32073890,
+      "spikes_over_8ms": 250,
+      "retrace_rate": 0.8433
     },
     "auto-fixed16": {
-      "p50_ns": 2254257,
-      "p90_ns": 4494965,
-      "p95_ns": 6639608,
-      "p99_ns": 10397295,
-      "max_ns": 12464134,
-      "total_ns": 898586129,
-      "mean_ns": 2995287,
-      "spikes_over_8ms": 10,
-      "retrace_rate": 0.0433
+      "p50_ns": 3135856,
+      "p90_ns": 7364491,
+      "p95_ns": 10650625,
+      "p99_ns": 23720849,
+      "max_ns": 38544718,
+      "total_ns": 1362957962,
+      "mean_ns": 4543193,
+      "spikes_over_8ms": 29,
+      "retrace_rate": 0.1233
     },
     "auto-backoff": {
-      "p50_ns": 2604586,
-      "p90_ns": 5194504,
-      "p95_ns": 7304814,
-      "p99_ns": 11858619,
-      "max_ns": 12491518,
-      "total_ns": 972523878,
-      "mean_ns": 3241746,
-      "spikes_over_8ms": 10,
-      "retrace_rate": 0.04
+      "p50_ns": 3149196,
+      "p90_ns": 6654366,
+      "p95_ns": 9260865,
+      "p99_ns": 16274102,
+      "max_ns": 33942576,
+      "total_ns": 1223143356,
+      "mean_ns": 4077144,
+      "spikes_over_8ms": 23,
+      "retrace_rate": 0.0933
     }
   }
 }

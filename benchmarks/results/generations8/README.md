@@ -14,6 +14,10 @@ in `docs/research/REPRODUCIBILITY.md` and is hashed in `provenance.json`.
 | `storage-arms.json` | `storage/holdout.py 20` | 11 storage arms over 20 BIPs revisions, with corpus commits |
 | `provenance.json` | `benchmarks/reproduce.sh` | commit, binary digest, host, seed, artifact digests |
 
+`provenance.json` records `dirty: true` when the run rewrote the tracked artifacts it just hashed;
+the `commit` field still identifies the source tree. Two `admission-tail.json` generations exist in
+history: the report quotes run 1 and both are summarised in the tail-latency document.
+
 The Phase 7 restore matrix (`benchmarks/results/generations7/restore-faults.json`) and the Phase 7
 certificate mutations still pass and were not regenerated this round; the Phase 8 report says so
 rather than presenting them as new evidence.
