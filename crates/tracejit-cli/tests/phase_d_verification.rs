@@ -37,6 +37,8 @@ fn close_descriptors_above_stderr() {
 
 fn invoke(cache: &Path, args: &[&str]) -> Output {
     let mut command = Command::new(tracejit());
+    // Reuse is opt-in since the corrective default; these tests exercise the reuse path.
+    command.env("TRACEJIT_ADMISSION", "always");
     command
         .args(args)
         .env("TRACEJIT_CACHE_DIR", cache)

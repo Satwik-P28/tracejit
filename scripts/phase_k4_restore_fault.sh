@@ -19,7 +19,8 @@
 # intermediate state, including that a later run reuses again.
 #
 # Usage: phase_k4_restore_fault.sh [path-to-tracejit]
-set -eu
+set -euo pipefail
+export TRACEJIT_ADMISSION=always
 
 cd "$(dirname "$0")/.."
 tracejit=${1:-./target/release/tracejit}

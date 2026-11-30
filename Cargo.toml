@@ -19,7 +19,7 @@ rust-version = "1.85"
 [workspace.dependencies]
 anyhow = "1.0"
 blake3 = "1.5"
-clap = { version = "4.5", features = ["derive"] }
+clap = { version = "4.5", features = ["derive", "env"] }
 libc = "0.2"
 nix = { version = "0.29", features = ["fs", "process", "ptrace", "signal"] }
 # fallible_uint restores u64 ToSql/FromSql with i64::try_from (same as 0.32): values

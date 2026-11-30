@@ -62,9 +62,15 @@ struct RunArgs {
     contract: Option<ContractArg>,
     /// Cache admission policy.
     ///
-    /// `auto` measures the command's direct runtime before paying for a trace, so commands too
-    /// short to repay a cache hit are run directly and never traced.
-    #[arg(long, value_enum, default_value_t = AdmissionArg::Always)]
+    /// Defaults to `never`: v0.3.0-beta.1 admitted and served records for workloads whose
+    /// nondeterministic inputs it cannot observe (`RDTSC`, `AT_RANDOM`, an observed code
+    /// address), so an ordinary invocation could replay an incorrect result. Reuse is now an
+    /// explicit opt-in; `auto` measures the command's direct runtime before paying for a trace,
+    /// so commands too short to repay a cache hit are run directly and never traced.
+    ///
+    /// `TRACEJIT_ADMISSION` supplies the same value when the flag is absent, which lets a harness
+    /// state the policy it exercises without threading a flag through every invocation.
+    #[arg(long, value_enum, default_value_t = AdmissionArg::Never, env = "TRACEJIT_ADMISSION")]
     admission: AdmissionArg,
     #[arg(long)]
     verbose: bool,
