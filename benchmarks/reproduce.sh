@@ -13,6 +13,9 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
+# A non-interactive shell does not read the profile that adds rustup's bin directory, so a
+# fresh reproduction would report "cargo: command not found" instead of building.
+export PATH="$HOME/.cargo/bin:$PATH"
 RESULTS="$ROOT/benchmarks/results/generations8"
 mkdir -p "$RESULTS"
 
