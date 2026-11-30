@@ -364,3 +364,26 @@ Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 - Reports: `docs/research/PHASE9_REPORT.md` (+ `PUBLISHED_RELEASE_CORRECTNESS_AUDIT`,
   `DESCRIPTOR_SOUNDNESS_RESULTS`, `DISCOVERY_TO_CONTRACT`, `PACKED_STORAGE_DEEP_HISTORIES`,
   `MATHEMATICAL_TRANSFER_RESULTS`).
+
+## Phase 10 (corrective release, session, generation recovery)
+
+- Published defect reproduced from tag `9f07f7b` (binary sha256 `5af3330c…`): `rdtsc`, `auxv` and
+  `addr` are Executed then Reused with the previous run's bytes. `v0.2.0-beta.1` is affected too.
+  Corrective branch `fix/public-hidden-channels` (`8eab2c2`) returns Skipped for all three.
+- Corrective patch: `--admission` default `never` plus `TRACEJIT_ADMISSION`; flag beats environment
+  in both directions, unknown values fail closed, streams and exit status preserved. Four
+  regression tests. Schema unchanged; legacy records are not invalidated.
+- D1 descriptor case: parent-side mutation of the inherited stdin description is refused with
+  native-equivalent output. Descriptors above stderr still refuse reuse.
+- `tracejit_core::Session` + `tracejit batch`: one open cache, many requests, lazy open, bounded
+  versioned manifest. `/bin/true` hits: 4.81 ms (CLI) → 1.08 ms (session) at 1000 requests.
+  `sha256sum` is Nondeterministic (`getrandom`), so it cannot be measured on the hit path.
+- `tracejit generation save|verify|restore|list|stats`: exact Class B recovery for a stated metadata
+  contract; 40/40 generations across two corpora restored with 0 mismatches; corrupt object refused
+  without creating the destination.
+- Fair cold construction (both arms from empty, same 20 revisions): Git 0.332/0.903 MiB after `gc`
+  vs generation 0.550/1.586 MiB, and Git 2–5x faster to build. Phase 9's storage advantage does not
+  generalise to small-text corpora.
+- Not done this phase: D2–D4 descriptors, adversarial frozen-contract matrix, discovery-generated
+  contracts, declared-input baseline, SQLite query-plan profiling, obligation deduplication, bounded
+  formal model, new optimisation, hosted CI, MSRV.
