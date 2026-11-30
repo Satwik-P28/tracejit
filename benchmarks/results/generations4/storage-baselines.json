@@ -1,0 +1,18 @@
+{
+  "cpython": {
+    "S0_plain_two_versions": 2389424,
+    "S1_zstd19_two_versions": 581790,
+    "compression_ratio": 0.243,
+    "git_pack_bytes": 358621,
+    "subset": "cpython-subset",
+    "tree_a_bytes": 1193688
+  },
+  "ir": {
+    "S0_plain_two_versions": 6178824,
+    "S1_zstd19_two_versions": 1987126,
+    "compression_ratio": 0.322,
+    "git_pack_bytes": 1468170,
+    "subset": null,
+    "tree_a_bytes": 3027492
+  }
+}

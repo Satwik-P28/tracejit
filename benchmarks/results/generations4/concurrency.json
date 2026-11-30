@@ -1,0 +1,107 @@
+{
+  "checks": {
+    "cas_admits_exactly_one_winner": true,
+    "corruption_refused": true,
+    "final_root_has_no_missing_objects": true,
+    "lease_survives_collection": true,
+    "publishers_all_exit_zero": true,
+    "readers_ok_during_publication": true,
+    "sigkill_leaves_loadable_store": true,
+    "stale_temp_collected": true
+  },
+  "durability_scope": "process interruption + fsync; no OS/disk crash was simulated",
+  "passed": true,
+  "results": {
+    "compare_and_swap": {
+      "conflicts": 1,
+      "exits": [
+        0,
+        3
+      ],
+      "root": "3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893",
+      "winners": 1
+    },
+    "concurrent_publishers": {
+      "exits": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "final_root_loadable": true,
+      "missing_objects": [],
+      "publishers": 8
+    },
+    "corruption_refused": {
+      "mismatches": [
+        "doc-000.txt"
+      ],
+      "refused": true
+    },
+    "gc_with_lease": {
+      "after_bytes": 597813,
+      "before_bytes": 597706,
+      "collector": {
+        "manifests_retained": 8,
+        "policy": "conservative: manifests retained",
+        "reclaimed_manifests": 0,
+        "removed_content_objects": 0,
+        "removed_stale_temporaries": 0
+      },
+      "leased_root": "3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893",
+      "leased_roots_seen": [
+        "3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893"
+      ],
+      "materialise_ok": true
+    },
+    "readers_during_publication": {
+      "all_ok": true,
+      "outcomes": [
+        {
+          "err": "",
+          "exit": 0,
+          "out": "{\"ok\": true, \"digest\": \"3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893\", \"files\": 24}"
+        },
+        {
+          "err": "",
+          "exit": 0,
+          "out": "{\"ok\": true, \"digest\": \"3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893\", \"files\": 24}"
+        },
+        {
+          "err": "",
+          "exit": 0,
+          "out": "{\"ok\": true, \"digest\": \"3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893\", \"files\": 24}"
+        },
+        {
+          "err": "",
+          "exit": 0,
+          "out": "{\"ok\": true, \"digest\": \"3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893\", \"files\": 24}"
+        }
+      ]
+    },
+    "sigkill_publication": {
+      "attempts": 8,
+      "loadable": true,
+      "returncodes": [
+        -9,
+        -9,
+        -9,
+        -9,
+        -9,
+        -9,
+        -9,
+        -9
+      ],
+      "root": "3e635506ae5f06825c77abd2b7c689447d89558274eb540b82b3a5fa77c51893"
+    },
+    "stale_temporaries": {
+      "remaining": [],
+      "removed": 1
+    }
+  },
+  "schema": "tracejit.research.generations4.concurrency/v1"
+}

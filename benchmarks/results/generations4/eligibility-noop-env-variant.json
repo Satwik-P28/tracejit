@@ -1,0 +1,159 @@
+{
+  "cpython": {
+    "subset": "cpython-subset",
+    "variants": {
+      "baseline": {
+        "buckets": {
+          "failed_fs_effect_errno13": 65,
+          "fcntl_inherited": 3,
+          "other": 1
+        },
+        "classification": "Unknown",
+        "coverage": {
+          "directory_enum": 14,
+          "directory_open": 14,
+          "entropy": 0,
+          "executable": 1,
+          "file": 132,
+          "metadata": 193,
+          "symlink": 2,
+          "symlink_metadata": 6
+        },
+        "exit": 0,
+        "guards": 507,
+        "output_sha256": "7c7bc42040a549aee37414448f804cab952f6ff5ff12b67e3c69486dc67459e3",
+        "reasons": 69,
+        "unique_reasons": 69
+      },
+      "no_bytecode": {
+        "buckets": {
+          "failed_fs_effect_errno13": 65,
+          "fcntl_inherited": 3,
+          "other": 1
+        },
+        "classification": "Unknown",
+        "coverage": {
+          "directory_enum": 14,
+          "directory_open": 14,
+          "entropy": 0,
+          "executable": 1,
+          "file": 132,
+          "metadata": 193,
+          "symlink": 2,
+          "symlink_metadata": 6
+        },
+        "exit": 0,
+        "guards": 507,
+        "output_sha256": "7c7bc42040a549aee37414448f804cab952f6ff5ff12b67e3c69486dc67459e3",
+        "reasons": 69,
+        "unique_reasons": 69
+      }
+    }
+  },
+  "genomics": {
+    "subset": null,
+    "variants": {
+      "baseline": {
+        "buckets": {
+          "other": 2
+        },
+        "classification": "Guarded",
+        "coverage": {
+          "directory_enum": 0,
+          "directory_open": 0,
+          "entropy": 0,
+          "executable": 1,
+          "file": 3,
+          "metadata": 4,
+          "symlink": 0,
+          "symlink_metadata": 0
+        },
+        "exit": 0,
+        "guards": 23,
+        "output_sha256": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+        "reasons": 2,
+        "unique_reasons": 2
+      },
+      "no_bytecode": {
+        "buckets": {
+          "other": 2
+        },
+        "classification": "Guarded",
+        "coverage": {
+          "directory_enum": 0,
+          "directory_open": 0,
+          "entropy": 0,
+          "executable": 1,
+          "file": 3,
+          "metadata": 4,
+          "symlink": 0,
+          "symlink_metadata": 0
+        },
+        "exit": 0,
+        "guards": 23,
+        "output_sha256": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+        "reasons": 2,
+        "unique_reasons": 2
+      }
+    }
+  },
+  "ir": {
+    "subset": null,
+    "variants": {
+      "baseline": {
+        "buckets": {
+          "clone_fd": 3,
+          "failed_fs_effect_errno13": 76,
+          "fcntl_inherited": 3,
+          "other": 1,
+          "pipe": 1,
+          "unmodeled_436": 2,
+          "unmodeled_5": 2
+        },
+        "classification": "Unknown",
+        "coverage": {
+          "directory_enum": 10,
+          "directory_open": 10,
+          "entropy": 0,
+          "executable": 2,
+          "file": 79,
+          "metadata": 144,
+          "symlink": 2,
+          "symlink_metadata": 1
+        },
+        "exit": 0,
+        "guards": 341,
+        "output_sha256": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+        "reasons": 88,
+        "unique_reasons": 86
+      },
+      "no_bytecode": {
+        "buckets": {
+          "clone_fd": 3,
+          "failed_fs_effect_errno13": 76,
+          "fcntl_inherited": 3,
+          "other": 1,
+          "pipe": 1,
+          "unmodeled_436": 2,
+          "unmodeled_5": 2
+        },
+        "classification": "Unknown",
+        "coverage": {
+          "directory_enum": 10,
+          "directory_open": 10,
+          "entropy": 0,
+          "executable": 2,
+          "file": 79,
+          "metadata": 144,
+          "symlink": 2,
+          "symlink_metadata": 1
+        },
+        "exit": 0,
+        "guards": 341,
+        "output_sha256": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+        "reasons": 88,
+        "unique_reasons": 86
+      }
+    }
+  }
+}

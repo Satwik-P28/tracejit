@@ -1,0 +1,45 @@
+{
+  "checks": 249,
+  "contract_ok": true,
+  "environment": {
+    "python": "3.12.3"
+  },
+  "parallel": {
+    "2": {
+      "all_ok": true,
+      "min_ms": 21.681463999811967,
+      "p50_ms": 35.67808800016792
+    },
+    "4": {
+      "all_ok": true,
+      "min_ms": 23.607308999999077,
+      "p50_ms": 38.34881700004189
+    },
+    "8": {
+      "all_ok": true,
+      "min_ms": 25.702810999973735,
+      "p50_ms": 33.115325999460765
+    }
+  },
+  "reps": 9,
+  "schema": "tracejit.research.generations4.verify-profile/v1",
+  "serial": {
+    "p50_ms": 29.526368999540864,
+    "phases_p50_ms": {
+      "cached_output": 0.00015376999999716645,
+      "directory_enumeration": 0.0020276479999665753,
+      "executable": 0.00954204200024833,
+      "file_content_and_stat": 0.014489425999272498,
+      "metadata_negative_and_directory_open": 0.002015306999965105,
+      "symlink": 7.902400011516875e-05
+    }
+  },
+  "speedup": {
+    "2": 0.8275771111782083,
+    "4": 0.7699421079797223,
+    "8": 0.8916224771582094
+  },
+  "subset": null,
+  "verdicts_agree": true,
+  "workload": "ir"
+}

@@ -224,3 +224,19 @@ Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 - Published engine reused nothing on the two Python workloads (`MISS`) and 8.8× on genomics (`HIT`, mixed with `DEOPT`).
 - Storage: whole CAS 1.4–2.0× source; no storage advantage. Concurrency gate open.
 - Report: `docs/research/VERIFIED_GENERATIONS_REPORT.md`. No release, no merge.
+
+## Research 04 (branch `research/immutable-generations`)
+
+- Refusal census: bytecode-cache EACCES writes are 86%/94% of IR/CPython reasons; `-B` and
+  `-X pycache_prefix` cut reasons to 23/15 but classification stays `Unknown` (tail: fcntl,
+  clone, close_range, fstat-on-pipe). Certified coverage unchanged.
+- Warm verification profile: 29.5 ms p50 (file hashing 14.5, executable 9.5). Parallel hashing
+  is 12-30% slower: negative result.
+- Concurrency/durability: 8/8 process-level checks (CAS, leases, SIGKILL, stale temps, readers);
+  directory fsync added. No power-loss or block-level crash evidence.
+- Storage: per-file zstd 0.24-0.32x and git pack 0.15-0.24x beat whole-file CAS (1.5x after
+  removing a double-charged tree snapshot). Storage hypothesis rejected.
+- Artifacts: `docs/research/{NEXT_GENERATION_REPORT,SEMANTIC_REFUSAL_CENSUS,
+  REPLAY_CERTIFICATE_SPEC,CONCURRENCY_AND_DURABILITY,ADAPTIVE_STORAGE_REPORT,EXTERNAL_BASELINES,
+  NEGATIVE_RESULTS,RIEMANN_TRANSFER_EXPERIMENTS,PRIOR_ART_MATRIX,REPRODUCIBILITY}.md`.
+- No product change (no Rust toolchain). No promotion, no merge, no release.

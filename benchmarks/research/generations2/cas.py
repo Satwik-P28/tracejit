@@ -45,6 +45,16 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def fsync_dir(path: Path) -> None:
+    """Make a directory entry durable.  Rename atomicity is visibility, not durability."""
+
+    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -115,6 +125,7 @@ class Store:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        fsync_dir(path.parent)
         self.bytes_written += len(data)
 
     def chunk_path(self, identifier: str) -> Path:
@@ -245,6 +256,7 @@ class Store:
             temporary_previous.write_text(target.read_text())
             os.replace(temporary_previous, previous)
         temporary = target.with_name(target.name + f".tmp.{unique}")
+        temporary = target.with_name(f"{name}.{unique}.tmp")
         temporary.write_text(manifest["digest"] + "\n")
         handle = os.open(temporary, os.O_RDONLY)
         try:
@@ -252,6 +264,7 @@ class Store:
         finally:
             os.close(handle)
         os.replace(temporary, target)
+        fsync_dir(target.parent)
         directory = os.open(self.refs, os.O_RDONLY)
         try:
             os.fsync(directory)
@@ -377,18 +390,29 @@ class Store:
                     reachable_chunks.add(identifier)
         removed = 0
         for path in self.blobs.rglob("*"):
-            if path.is_file() and path.name not in reachable_blobs:
+            if path.is_file() and ".tmp" not in path.name and path.name not in reachable_blobs:
                 path.unlink()
                 removed += 1
         for path in self.chunks.rglob("*"):
-            if path.is_file() and path.name not in reachable_chunks:
+            if path.is_file() and ".tmp" not in path.name and path.name not in reachable_chunks:
                 path.unlink()
                 removed += 1
         for path in self.deltas.iterdir():
-            if path.is_file() and path.name not in reachable_deltas:
+            if path.is_file() and ".tmp" not in path.name and path.name not in reachable_deltas:
                 path.unlink()
                 removed += 1
+        stale = 0
+        for directory in (self.blobs, self.manifests, self.chunks, self.trees, self.refs):
+            if not directory.is_dir():
+                continue
+            for temporary in directory.rglob("*.tmp*"):
+                try:
+                    temporary.unlink()
+                    stale += 1
+                except OSError:
+                    pass
         return {"removed_content_objects": removed, "manifests_retained": manifests,
+                "removed_stale_temporaries": stale,
                 "reclaimed_manifests": 0, "policy": "conservative: manifests retained"}
 
     def storage(self) -> dict:

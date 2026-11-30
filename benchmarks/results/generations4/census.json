@@ -1,0 +1,473 @@
+{
+  "schema": "tracejit.research.generations4.census/v1",
+  "tracejit": "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+  "workloads": {
+    "cpython": {
+      "change_count": 12,
+      "provenance": {
+        "license": "PSF-2.0",
+        "releases": {
+          "A": "3.12.7",
+          "B": "3.12.8"
+        },
+        "sha256": {
+          "3.12.7": "73ac8fe780227bf371add8373c3079f42a0dc62deff8d612cd15a618082ab623",
+          "3.12.8": "5978435c479a376648cb02854df3b892ace9ed7d32b1fead652712bee9d03a45"
+        }
+      },
+      "subset": "cpython-subset",
+      "variants": {
+        "baseline": {
+          "argv_variant": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py"
+          ],
+          "buckets": {
+            "failed_fs_effect_errno13": 65,
+            "fcntl_inherited_fd": 3,
+            "other": 1
+          },
+          "classification": "Unknown",
+          "coverage": {
+            "directory_enum": 14,
+            "directory_open": 14,
+            "entropy": 0,
+            "executable": 1,
+            "file": 132,
+            "metadata": 193,
+            "symlink": 2,
+            "symlink_metadata": 6
+          },
+          "exit": 0,
+          "guards": 507,
+          "other_reasons": [
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": "7c7bc42040a549aee37414448f804cab952f6ff5ff12b67e3c69486dc67459e3",
+          "reasons": 69,
+          "top_directories": {
+            "/usr/lib/python3.12/__pycache__": 32,
+            "/usr/lib/python3.12/encodings/__pycache__": 7,
+            "/usr/lib/python3.12/json/__pycache__": 8,
+            "/usr/lib/python3.12/re/__pycache__": 10,
+            "/usr/lib/python3.12/urllib/__pycache__": 4
+          },
+          "unique_reasons": 69
+        },
+        "no_bytecode": {
+          "argv_variant": [
+            "python3",
+            "-B",
+            "-I"
+          ],
+          "buckets": {
+            "failed_fs_effect_errno13": 30,
+            "fcntl_inherited_fd": 3,
+            "other": 1
+          },
+          "classification": "Unknown",
+          "coverage": {
+            "directory_enum": 14,
+            "directory_open": 14,
+            "entropy": 0,
+            "executable": 1,
+            "file": 132,
+            "metadata": 186,
+            "symlink": 2,
+            "symlink_metadata": 6
+          },
+          "exit": 0,
+          "guards": 500,
+          "other_reasons": [
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": "7c7bc42040a549aee37414448f804cab952f6ff5ff12b67e3c69486dc67459e3",
+          "reasons": 34,
+          "top_directories": {
+            "/usr/lib/python3.12/__pycache__": 14,
+            "/usr/lib/python3.12/encodings/__pycache__": 3,
+            "/usr/lib/python3.12/json/__pycache__": 4,
+            "/usr/lib/python3.12/re/__pycache__": 5,
+            "/usr/lib/python3.12/urllib/__pycache__": 2
+          },
+          "unique_reasons": 34
+        },
+        "pycache_prefix": {
+          "argv_variant": [
+            "python3",
+            "-X",
+            "pycache_prefix=/tmp/census4/cpython-pycache_prefix/pycache"
+          ],
+          "buckets": {
+            "fcntl_inherited_fd": 3,
+            "other": 12
+          },
+          "classification": "Unknown",
+          "coverage": {
+            "directory_enum": 14,
+            "directory_open": 14,
+            "entropy": 0,
+            "executable": 1,
+            "file": 127,
+            "metadata": 263,
+            "symlink": 2,
+            "symlink_metadata": 6
+          },
+          "exit": 0,
+          "guards": 567,
+          "other_reasons": [
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution",
+            "non-file output cannot be restored: /tmp/census4/cpython-pycache_prefix/pycache/usr",
+            "non-file output cannot be restored: /tmp/census4/cpython-pycache_prefix/pycache/usr/lib",
+            "non-file output cannot be restored: /tmp/census4/cpython-pycache_prefix/pycache/usr/lib/python3"
+          ],
+          "output_sha256": "7c7bc42040a549aee37414448f804cab952f6ff5ff12b67e3c69486dc67459e3",
+          "reasons": 15,
+          "top_directories": {},
+          "unique_reasons": 15
+        }
+      }
+    },
+    "genomics": {
+      "change_count": 1,
+      "provenance": {
+        "accessions": {
+          "A": "GCF_000005845.2_ASM584v2",
+          "B": "GCF_000006765.1_ASM676v1"
+        },
+        "license": "NCBI RefSeq public data (US Government work; no restrictions)",
+        "sha256": {
+          "k12": "53bb6a51b6e92139ced1e38f74b7938781027c52200922ff03718c2237d23bb4",
+          "o157": "3e9335fb76772d324537b0c4c8cc7935e8b467b2acb0fae0c6e6dbeb2f227117"
+        }
+      },
+      "subset": null,
+      "variants": {
+        "baseline": {
+          "argv_variant": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/census4/genomics-baseline/live/genome.fna",
+            "/tmp/census4/genomics-baseline/out/stats.json"
+          ],
+          "buckets": {
+            "other": 2
+          },
+          "classification": "Guarded",
+          "coverage": {
+            "directory_enum": 0,
+            "directory_open": 0,
+            "entropy": 0,
+            "executable": 1,
+            "file": 3,
+            "metadata": 4,
+            "symlink": 0,
+            "symlink_metadata": 0
+          },
+          "exit": 0,
+          "guards": 23,
+          "other_reasons": [
+            "all observed dependencies are guardable or captured outputs",
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "reasons": 2,
+          "top_directories": {},
+          "unique_reasons": 2
+        },
+        "no_bytecode": {
+          "argv_variant": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "-B",
+            "/tmp/census4/genomics-no_bytecode/live/genome.fna"
+          ],
+          "buckets": {
+            "other": 2
+          },
+          "classification": "Guarded",
+          "coverage": {
+            "directory_enum": 0,
+            "directory_open": 0,
+            "entropy": 0,
+            "executable": 1,
+            "file": 2,
+            "metadata": 3,
+            "symlink": 0,
+            "symlink_metadata": 0
+          },
+          "exit": 2,
+          "guards": 19,
+          "other_reasons": [
+            "all observed dependencies are guardable or captured outputs",
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": null,
+          "reasons": 2,
+          "top_directories": {},
+          "unique_reasons": 2
+        },
+        "pycache_prefix": {
+          "argv_variant": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "-X",
+            "pycache_prefix=/tmp/census4/genomics-pycache_prefix/pycache"
+          ],
+          "buckets": {
+            "other": 2
+          },
+          "classification": "Guarded",
+          "coverage": {
+            "directory_enum": 0,
+            "directory_open": 0,
+            "entropy": 0,
+            "executable": 1,
+            "file": 2,
+            "metadata": 3,
+            "symlink": 0,
+            "symlink_metadata": 0
+          },
+          "exit": 2,
+          "guards": 19,
+          "other_reasons": [
+            "all observed dependencies are guardable or captured outputs",
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": null,
+          "reasons": 2,
+          "top_directories": {},
+          "unique_reasons": 2
+        }
+      }
+    },
+    "ir": {
+      "change_count": 24,
+      "provenance": {
+        "cutoff": "2024-06-01T00:00:00Z",
+        "license": "CC BY-SA 4.0",
+        "revisions": {
+          "Antibiotic resistance": {
+            "new": 1364587252,
+            "old": 1136841039
+          },
+          "Black hole": {
+            "new": 1388698856,
+            "old": 1226543988
+          },
+          "Byzantine Empire": {
+            "new": 1386612810,
+            "old": 1226629891
+          },
+          "CRISPR": {
+            "new": 1388675858,
+            "old": 1224740628
+          },
+          "Coral reef": {
+            "new": 1387676946,
+            "old": 1226021082
+          },
+          "Epigenetics": {
+            "new": 1385587931,
+            "old": 1225326334
+          },
+          "Genetic code": {
+            "new": 1385969287,
+            "old": 1225570097
+          },
+          "Holocene extinction": {
+            "new": 1388380906,
+            "old": 1226188428
+          },
+          "Industrial Revolution": {
+            "new": 1384305441,
+            "old": 1225640717
+          },
+          "Machine learning": {
+            "new": 1388774336,
+            "old": 1226025845
+          },
+          "Maya civilization": {
+            "new": 1383488324,
+            "old": 1224168047
+          },
+          "Mitochondrion": {
+            "new": 1361691869,
+            "old": 1206908194
+          },
+          "Ocean acidification": {
+            "new": 1388439281,
+            "old": 1224222914
+          },
+          "Photosynthesis": {
+            "new": 1385696147,
+            "old": 1225382799
+          },
+          "Plate tectonics": {
+            "new": 1387207751,
+            "old": 1225429598
+          },
+          "Prion": {
+            "new": 1385753709,
+            "old": 1225570883
+          },
+          "Protein folding": {
+            "new": 1388241044,
+            "old": 1225998575
+          },
+          "Quantum computing": {
+            "new": 1388396641,
+            "old": 1226434408
+          },
+          "Renaissance": {
+            "new": 1386952823,
+            "old": 1225593813
+          },
+          "Roman Republic": {
+            "new": 1387717458,
+            "old": 1226619157
+          },
+          "Semiconductor": {
+            "new": 1387658601,
+            "old": 1221312571
+          },
+          "Silk Road": {
+            "new": 1384733341,
+            "old": 1224174705
+          },
+          "Standard Model": {
+            "new": 1388464686,
+            "old": 1224183186
+          },
+          "Vaccine": {
+            "new": 1388106520,
+            "old": 1225380695
+          }
+        }
+      },
+      "subset": "cpython-subset",
+      "variants": {
+        "baseline": {
+          "argv_variant": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py"
+          ],
+          "buckets": {
+            "clone_fd_sharing": 3,
+            "failed_fs_effect_errno13": 76,
+            "fcntl_inherited_fd": 3,
+            "other": 1,
+            "pipe": 1,
+            "unmodeled_syscall_436_close_range": 2,
+            "unmodeled_syscall_5_fstat": 2
+          },
+          "classification": "Unknown",
+          "coverage": {
+            "directory_enum": 10,
+            "directory_open": 10,
+            "entropy": 0,
+            "executable": 2,
+            "file": 79,
+            "metadata": 144,
+            "symlink": 2,
+            "symlink_metadata": 1
+          },
+          "exit": 0,
+          "guards": 341,
+          "other_reasons": [
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "reasons": 88,
+          "top_directories": {
+            "/usr/lib/python3.12/__pycache__": 41,
+            "/usr/lib/python3.12/collections/__pycache__": 4,
+            "/usr/lib/python3.12/encodings/__pycache__": 7,
+            "/usr/lib/python3.12/json/__pycache__": 8,
+            "/usr/lib/python3.12/re/__pycache__": 10
+          },
+          "unique_reasons": 86
+        },
+        "no_bytecode": {
+          "argv_variant": [
+            "python3",
+            "-B",
+            "-I"
+          ],
+          "buckets": {
+            "clone_fd_sharing": 3,
+            "failed_fs_effect_errno13": 37,
+            "fcntl_inherited_fd": 3,
+            "other": 1,
+            "pipe": 1,
+            "unmodeled_syscall_436_close_range": 2,
+            "unmodeled_syscall_5_fstat": 2
+          },
+          "classification": "Unknown",
+          "coverage": {
+            "directory_enum": 10,
+            "directory_open": 10,
+            "entropy": 0,
+            "executable": 2,
+            "file": 79,
+            "metadata": 137,
+            "symlink": 2,
+            "symlink_metadata": 1
+          },
+          "exit": 0,
+          "guards": 335,
+          "other_reasons": [
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+          ],
+          "output_sha256": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "reasons": 49,
+          "top_directories": {
+            "/usr/lib/python3.12/__pycache__": 20,
+            "/usr/lib/python3.12/collections/__pycache__": 2,
+            "/usr/lib/python3.12/encodings/__pycache__": 3,
+            "/usr/lib/python3.12/json/__pycache__": 4,
+            "/usr/lib/python3.12/re/__pycache__": 5
+          },
+          "unique_reasons": 47
+        },
+        "pycache_prefix": {
+          "argv_variant": [
+            "python3",
+            "-X",
+            "pycache_prefix=/tmp/census4/ir-pycache_prefix/pycache"
+          ],
+          "buckets": {
+            "clone_fd_sharing": 3,
+            "fcntl_inherited_fd": 3,
+            "other": 12,
+            "pipe": 1,
+            "unmodeled_syscall_436_close_range": 2,
+            "unmodeled_syscall_5_fstat": 2
+          },
+          "classification": "Unknown",
+          "coverage": {
+            "directory_enum": 10,
+            "directory_open": 10,
+            "entropy": 0,
+            "executable": 2,
+            "file": 77,
+            "metadata": 225,
+            "symlink": 2,
+            "symlink_metadata": 1
+          },
+          "exit": 0,
+          "guards": 418,
+          "other_reasons": [
+            "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution",
+            "non-file output cannot be restored: /tmp/census4/ir-pycache_prefix/pycache/usr",
+            "non-file output cannot be restored: /tmp/census4/ir-pycache_prefix/pycache/usr/lib",
+            "non-file output cannot be restored: /tmp/census4/ir-pycache_prefix/pycache/usr/lib/python3"
+          ],
+          "output_sha256": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "reasons": 23,
+          "top_directories": {},
+          "unique_reasons": 21
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "arch": "x86_64",
+  "branch": "research/immutable-generations",
+  "caps": "CapEff:\t0000000000000000",
+  "commit": "29c1a71ed99d6e9525bfae8641394073b4e088e4",
+  "cpu_model": "Intel(R) Xeon(R) E-2388G CPU @ 3.20GHz",
+  "fs": "ext2/ext3",
+  "git": "git version 2.43.0",
+  "governor": "unavailable",
+  "kernel": "7.0.0-38-generic",
+  "mount_opts": "overlay / overlay rw,relatime,lowerdir=/image,upperdir=/write/upper,workdir=/write/work,uuid=on,nouserxattr 0 0",
+  "python": "3.12.3",
+  "python_exe_sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+  "rustc": "none",
+  "smt": "2",
+  "tracejit": "tracejit 0.3.0-beta.1",
+  "tracejit_sha256": "bb0afc4a409e74be53cd1dc46775cbc341de2d0b0173f6e72ae27d82a4b38079",
+  "uid": 206223326,
+  "zstd": "*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***"
+}
