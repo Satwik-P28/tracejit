@@ -1,0 +1,954 @@
+{
+  "change_count": 152,
+  "changes": [
+    {
+      "new": [
+        "d4945c8410c4bab351741b04bca3de066f7c27ed7e38df89e206a96617102ffb",
+        32089
+      ],
+      "old": [
+        "90324ee3e1c4ca5319f7242d4b7c1e90eb8418b3f999d07c853aa488356282e6",
+        32082
+      ],
+      "rel": "_collections_abc.py"
+    },
+    {
+      "new": [
+        "90e198b80dc2464e36565460f813f4c546116dfc775539d22196042c9e9bee7d",
+        28493
+      ],
+      "old": [
+        "302a4b9cf8fa7511c9142b110601f069fe195fec8217a49de46b340df2eafc32",
+        24615
+      ],
+      "rel": "_strptime.py"
+    },
+    {
+      "new": [
+        "7cc582dcb3b76e2c957f78a3f74e9809d6c311d6aab7bcaa2c9954d0cbff5f30",
+        101155
+      ],
+      "old": [
+        "de868aaccfaa38b3158d48a856d89abb1c9af3a545eb5eb369f6d5e1d09509bf",
+        102268
+      ],
+      "rel": "argparse.py"
+    },
+    {
+      "new": [
+        "c1e67c3b5f5d964029b407e71397d9d93d8b545abde482ffb0eab02dd16ad820",
+        3491
+      ],
+      "old": [
+        "2756ebb39309818f9e4ec9d2cff8218dac84e5a6e8928edfcaea7a8240329791",
+        3378
+      ],
+      "rel": "asyncio/__main__.py"
+    },
+    {
+      "new": [
+        "279f1df5062f03e9c43aff4b1ede1d5a673dc0fa2705a793011f9e747895e02f",
+        78202
+      ],
+      "old": [
+        "d6b57afdbf9899d3cc529d53b051ffc498bab00d0ef8c76c05d28338671bb826",
+        77931
+      ],
+      "rel": "asyncio/base_events.py"
+    },
+    {
+      "new": [
+        "f6daaf2a051fc61ea146811d7d4b4db1cac31d7f4777aa4d10617812d78bd943",
+        14340
+      ],
+      "old": [
+        "07d84ab63d32e044a93a02a8ff40731526e83af821627b25427bec7138c82025",
+        14384
+      ],
+      "rel": "asyncio/futures.py"
+    },
+    {
+      "new": [
+        "6c7fa1b81dc41850281cbf284c99ca18e824939fa5778860327040f3a80f6218",
+        31899
+      ],
+      "old": [
+        "c747273038c3d27d0447f84eace19faf6c0e2730a0aa89639f9a40af41b5d180",
+        31739
+      ],
+      "rel": "asyncio/sslproto.py"
+    },
+    {
+      "new": [
+        "29a327773cf367528107b13117f1a63c75bf43255f44f832d18681337c532828",
+        6287
+      ],
+      "old": [
+        "c707d294e5002fd26e1c280aca9ed42e687cefe16921b271a1d0ac62ee1b5dfe",
+        5687
+      ],
+      "rel": "asyncio/staggered.py"
+    },
+    {
+      "new": [
+        "c67e5875d1b57cce8933c585f3c2b91e49683700b2d0e9d3d997fa0516e04ed7",
+        9381
+      ],
+      "old": [
+        "04895039b4870219ba5b94d42f3dccf996b4bf26108a54c47f30326eae4af0cc",
+        8747
+      ],
+      "rel": "asyncio/taskgroups.py"
+    },
+    {
+      "new": [
+        "685df22670a4450b0e8606e7edb9d4f7704407b2c21702d7cb5e863fc15c0aa5",
+        32808
+      ],
+      "old": [
+        "49a9ff991f55461c6c3ad437f7ef33019af7de410f8795672575d00e98c6d922",
+        32725
+      ],
+      "rel": "bdb.py"
+    },
+    {
+      "new": [
+        "0010004d32c694e4afa554db2434952040819c09c438e88d465dcf6d9fb63718",
+        25864
+      ],
+      "old": [
+        "3091dbd1070a928698261699d4bc9376d005638cd2ecb5db2fa995abfd859f05",
+        25440
+      ],
+      "rel": "calendar.py"
+    },
+    {
+      "new": [
+        "66b4fe880563a604ac4a094b72c6535b56b3bb8b14f4b6025705d53d28816fba",
+        35854
+      ],
+      "old": [
+        "d902a4365e8380d839b2dda00419e286b6d292ca17a00a56bee7b7dac8ad5aa7",
+        36351
+      ],
+      "rel": "concurrent/futures/process.py"
+    }
+  ],
+  "provenance": {
+    "license": "PSF-2.0",
+    "releases": {
+      "A": "3.12.7",
+      "B": "3.12.8"
+    },
+    "sha256": {
+      "3.12.7": "73ac8fe780227bf371add8373c3079f42a0dc62deff8d612cd15a618082ab623",
+      "3.12.8": "5978435c479a376648cb02854df3b892ace9ed7d32b1fead652712bee9d03a45"
+    }
+  },
+  "raw": [
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 46063737,
+      "live_bytes": 40747400,
+      "rows": [
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 72124,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "cold",
+          "seconds": 16.285641749000206,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 0.10336920200006716,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 0.07167716300045868,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 0.07790646000012202,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": false,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 72320,
+          "output": "d1ec444ccc025c59dff11b3c6119dfe0721d9df1672ecfd888aedf6670834055",
+          "phase": "update",
+          "seconds": 23.85869458900015,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": false,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "d1ec444ccc025c59dff11b3c6119dfe0721d9df1672ecfd888aedf6670834055",
+          "phase": "warm_after_update",
+          "seconds": 0.13224181799978396,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-cas_chunk/store/chunks/37/3715d5dbb8831132'",
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "rows": [],
+      "storage": null
+    },
+    {
+      "arm": "live",
+      "cache_bytes": 39217209,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 40747400,
+      "rows": [
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-live/live",
+            "/tmp/generations2-economics/cpython/series-00-live/out/index.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 72304,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "cold",
+          "seconds": 28.431828828000107,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     UNKNOWN\ndependencies   4540\noutputs        1\nunknown        70\nruntime        28.28s\n\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.129538885437792 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.129538885439472 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.129538885439696 (errno 13)\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/ascii.cpython-312.pyc.129538885441040 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.129538883979184 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.129538885443168 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/__future__.cpython-312.pyc.129538885443168 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ast.cpython-312.pyc.129538884010608 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc.129538884436912 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc.129538884014544 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc.129538884455856 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc.129538884438928 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc.129538884438928 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc.129538884444080 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc.129538884314256 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc.129538884314448 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc.129538884450016 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc.129538884448000 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc.129538883061440 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc.129538883060320 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc.129538884318096 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc.129538883061664 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc.129538882836432 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc.129538883063568 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc.129538883065248 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc.129538883065472 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc.129538883065584 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/tokenize.cpython-312.pyc.129538883065584 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/token.cpython-312.pyc.129538882838448 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc.129538882840560 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc.129538882842672 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc.129538883068048 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc.129538883068048 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc.129538883069504 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc.129538883309888 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/koi8_r.cpython-312.pyc.129538875313488 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/cp1252.cpython-312.pyc.129538871141056 (errno 13)\nreuse disabled: executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-live/live",
+            "/tmp/generations2-economics/cpython/series-00-live/out/index.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 72064,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 37.675618340000256,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     UNKNOWN\ndependencies   4540\noutputs        1\nunknown        70\nruntime        37.27s\n\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.128840894433632 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.128840894435312 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.128840894435536 (errno 13)\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/ascii.cpython-312.pyc.128840894436880 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.128840892958640 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.128840894439008 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/__future__.cpython-312.pyc.128840894439008 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ast.cpython-312.pyc.128840892990064 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc.128840893416368 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc.128840892994000 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc.128840893435312 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc.128840893418384 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc.128840893418384 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc.128840893423536 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc.128840893293712 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc.128840893293904 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc.128840893429472 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc.128840893427456 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc.128840891909824 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc.128840891908704 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc.128840893297552 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc.128840891910048 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc.128840891684816 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc.128840891911952 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc.128840891913632 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc.128840891913856 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc.128840891913968 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/tokenize.cpython-312.pyc.128840891913968 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/token.cpython-312.pyc.128840891686832 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc.128840891688944 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc.128840891691056 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc.128840891916432 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc.128840891916432 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc.128840891917888 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc.128840892141888 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/koi8_r.cpython-312.pyc.128840884178256 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/cp1252.cpython-312.pyc.128840883790528 (errno 13)\nreuse disabled: executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-live/live",
+            "/tmp/generations2-economics/cpython/series-00-live/out/index.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 72332,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 44.06880929199997,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     UNKNOWN\ndependencies   4540\noutputs        1\nunknown        70\nruntime        43.29s\n\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.138690693433696 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.138690693435376 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.138690693435600 (errno 13)\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/ascii.cpython-312.pyc.138690693436944 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.138690691975088 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.138690693439072 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/__future__.cpython-312.pyc.138690693439072 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ast.cpython-312.pyc.138690692006512 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc.138690692432816 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc.138690692010448 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc.138690692451760 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc.138690692434832 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc.138690692434832 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc.138690692439984 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc.138690692310160 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc.138690692310352 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc.138690692445920 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc.138690692443904 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc.138690691057344 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc.138690691056224 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc.138690692314000 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc.138690691057568 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc.138690690832336 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc.138690691059472 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc.138690691061152 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc.138690691061376 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc.138690691061488 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/tokenize.cpython-312.pyc.138690691061488 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/token.cpython-312.pyc.138690690834352 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc.138690690836464 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc.138690690838576 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc.138690691063952 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc.138690691063952 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc.138690691065408 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc.138690691305792 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/koi8_r.cpython-312.pyc.138690678541648 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/cp1252.cpython-312.pyc.138690672927424 (errno 13)\nreuse disabled: executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-live/live",
+            "/tmp/generations2-economics/cpython/series-00-live/out/index.json"
+          ],
+          "arm": "live",
+          "correct": false,
+          "decision": "MISS",
+          "exit": 1,
+          "maxrss_kb": 75960,
+          "output": null,
+          "phase": "warm",
+          "seconds": 5.482243608000317,
+          "status": "completed",
+          "stderr": "tracejit: cache I/O failed at /tmp/generations2-economics/cpython/series-00-live/cache/objects: No such file or directory (os error 2) at path \"/tmp/generations2-economics/cpython/series-00-live/cache/objects/.tmptMuiwg\": No such file or directory (os error 2) at path \"/tmp/generations2-economics/cpython/series-00-live/cache/objects/.tmptMuiwg\"\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-live/live",
+            "/tmp/generations2-economics/cpython/series-00-live/out/index.json"
+          ],
+          "arm": "live",
+          "correct": false,
+          "decision": "MISS",
+          "exit": 1,
+          "maxrss_kb": 72132,
+          "output": null,
+          "phase": "update",
+          "seconds": 106.89701611300006,
+          "status": "completed",
+          "stderr": "Traceback (most recent call last):\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 85, in <module>\n    raise SystemExit(main(sys.argv[1:]))\n                     ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 80, in main\n    out.write_bytes(payload + b\"\\n\")\n  File \"/usr/lib/python3.12/pathlib.py\", line 1038, in write_bytes\n    with self.open(mode='wb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1015, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-live/out/index.json'\n\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     UNKNOWN\ndependencies   4533\noutputs        0\nunknown        69\nruntime        106.51s\n\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.129743687944544 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.129743687946224 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.129743687946448 (errno 13)\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/ascii.cpython-312.pyc.129743687947792 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.129743686485936 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.129743687949920 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/__future__.cpython-312.pyc.129743687949920 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ast.cpython-312.pyc.129743686517360 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc.129743686943664 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc.129743686521296 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc.129743686962608 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc.129743686945680 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc.129743686945680 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc.129743686950832 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc.129743686821008 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc.129743686821200 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc.129743686956768 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc.129743686954752 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc.129743685568192 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc.129743685567072 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc.129743686824848 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc.129743685568416 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc.129743685343184 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc.129743685570320 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc.129743685572000 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc.129743685572224 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc.129743685572336 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/tokenize.cpython-312.pyc.129743685572336 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/token.cpython-312.pyc.129743685345200 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc.129743685347312 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc.129743685349424 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc.129743685574800 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc.129743685574800 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc.129743685576256 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc.129743685816640 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/koi8_r.cpython-312.pyc.129743672119392 (errno 13)\nreuse disabled: executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-live/live",
+            "/tmp/generations2-economics/cpython/series-00-live/out/index.json"
+          ],
+          "arm": "live",
+          "correct": false,
+          "decision": "MISS",
+          "exit": 1,
+          "maxrss_kb": 71916,
+          "output": null,
+          "phase": "warm_after_update",
+          "seconds": 95.02966008000021,
+          "status": "completed",
+          "stderr": "Traceback (most recent call last):\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 85, in <module>\n    raise SystemExit(main(sys.argv[1:]))\n                     ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 80, in main\n    out.write_bytes(payload + b\"\\n\")\n  File \"/usr/lib/python3.12/pathlib.py\", line 1038, in write_bytes\n    with self.open(mode='wb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1015, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-live/out/index.json'\n\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     UNKNOWN\ndependencies   4533\noutputs        0\nunknown        69\nruntime        94.56s\n\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.137192948205920 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.137192948207600 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.137192948207824 (errno 13)\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded\nreuse disabled: unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/ascii.cpython-312.pyc.137192948209168 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.137192946747312 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.137192948211296 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/__future__.cpython-312.pyc.137192948211296 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ast.cpython-312.pyc.137192946778736 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/__init__.cpython-312.pyc.137192947205040 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/enum.cpython-312.pyc.137192946782672 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/types.cpython-312.pyc.137192947223984 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/operator.cpython-312.pyc.137192947207056 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/functools.cpython-312.pyc.137192947207056 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/collections/__pycache__/__init__.cpython-312.pyc.137192947212208 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/keyword.cpython-312.pyc.137192947082384 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/reprlib.cpython-312.pyc.137192947082576 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_compiler.cpython-312.pyc.137192947218144 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_parser.cpython-312.pyc.137192947216128 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_constants.cpython-312.pyc.137192945829568 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/re/__pycache__/_casefix.cpython-312.pyc.137192945828448 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/copyreg.cpython-312.pyc.137192947086224 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/contextlib.cpython-312.pyc.137192945829792 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/hashlib.cpython-312.pyc.137192945604560 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/__init__.cpython-312.pyc.137192945831696 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/decoder.cpython-312.pyc.137192945833376 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/scanner.cpython-312.pyc.137192945833600 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/json/__pycache__/encoder.cpython-312.pyc.137192945833712 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/tokenize.cpython-312.pyc.137192945833712 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/token.cpython-312.pyc.137192945606576 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/pathlib.cpython-312.pyc.137192945608688 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/fnmatch.cpython-312.pyc.137192945610800 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/warnings.cpython-312.pyc.137192945836176 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/__init__.cpython-312.pyc.137192945836176 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/urllib/__pycache__/parse.cpython-312.pyc.137192945837632 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/ipaddress.cpython-312.pyc.137192946078016 (errno 13)\nreuse disabled: failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/koi8_r.cpython-312.pyc.137192932528224 (errno 13)\nreuse disabled: executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution\n",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_delta",
+      "cache_bytes": 0,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-cas_delta/store/blobs/98/981d4c398849f9ebcab72300d9c1fe288fd6d7f28957b3b3fa3a493a5836d95c'",
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "rows": [],
+      "storage": null
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-managed/store/refs/current.tmp.25570'",
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "rows": [],
+      "storage": null
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 40747400,
+      "rows": [
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-native/live",
+            "/tmp/generations2-economics/cpython/series-00-native/out/index.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 71916,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "cold",
+          "seconds": 40.10196915100005,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-native/live",
+            "/tmp/generations2-economics/cpython/series-00-native/out/index.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 72176,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 38.15874128299947,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-native/live",
+            "/tmp/generations2-economics/cpython/series-00-native/out/index.json"
+          ],
+          "arm": "native",
+          "correct": false,
+          "decision": "EXECUTED",
+          "exit": 1,
+          "maxrss_kb": 72324,
+          "output": null,
+          "phase": "warm",
+          "seconds": 35.87092382799983,
+          "status": "completed",
+          "stderr": "Traceback (most recent call last):\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 85, in <module>\n    raise SystemExit(main(sys.argv[1:]))\n                     ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 78, in main\n    document = index(root)\n               ^^^^^^^^^^^\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 49, in index\n    payload = path.read_bytes()\n              ^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1021, in read_bytes\n    with self.open(mode='rb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1015, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-native/live/test/test_email/test_generator.py'\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-native/live",
+            "/tmp/generations2-economics/cpython/series-00-native/out/index.json"
+          ],
+          "arm": "native",
+          "correct": false,
+          "decision": "EXECUTED",
+          "exit": 127,
+          "maxrss_kb": 38772,
+          "output": null,
+          "phase": "warm",
+          "seconds": 0.003990567999608174,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-native/live",
+            "/tmp/generations2-economics/cpython/series-00-native/out/index.json"
+          ],
+          "arm": "native",
+          "correct": false,
+          "decision": "EXECUTED",
+          "exit": 1,
+          "maxrss_kb": 72008,
+          "output": null,
+          "phase": "update",
+          "seconds": 40.206483474999914,
+          "status": "completed",
+          "stderr": "Traceback (most recent call last):\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 85, in <module>\n    raise SystemExit(main(sys.argv[1:]))\n                     ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 80, in main\n    out.write_bytes(payload + b\"\\n\")\n  File \"/usr/lib/python3.12/pathlib.py\", line 1038, in write_bytes\n    with self.open(mode='wb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1015, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-native/out/index.json'\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py",
+            "/tmp/generations2-economics/cpython/series-00-native/live",
+            "/tmp/generations2-economics/cpython/series-00-native/out/index.json"
+          ],
+          "arm": "native",
+          "correct": false,
+          "decision": "EXECUTED",
+          "exit": 1,
+          "maxrss_kb": 72056,
+          "output": null,
+          "phase": "warm_after_update",
+          "seconds": 44.78627322200009,
+          "status": "completed",
+          "stderr": "Traceback (most recent call last):\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 85, in <module>\n    raise SystemExit(main(sys.argv[1:]))\n                     ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/pyindex.py\", line 80, in main\n    out.write_bytes(payload + b\"\\n\")\n  File \"/usr/lib/python3.12/pathlib.py\", line 1038, in write_bytes\n    with self.open(mode='wb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/pathlib.py\", line 1015, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-native/out/index.json'\n",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/cpython/series-00-cas_whole/store/refs/current.tmp.25570'",
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "rows": [],
+      "storage": null
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 86678123,
+      "live_bytes": 40747400,
+      "rows": [
+        {
+          "arm": "copy",
+          "correct": false,
+          "decision": "MISS",
+          "exit": 1,
+          "maxrss_kb": 51152,
+          "output": null,
+          "phase": "cold",
+          "seconds": 15.439354711000306,
+          "status": "failed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 72396,
+          "output": "77283d0cab46c493e7198db3b2dbf6048695a3d0477ca03c490aefffe72d22b4",
+          "phase": "warm",
+          "seconds": 38.80931230199985,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": false,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 72124,
+          "output": "d1ec444ccc025c59dff11b3c6119dfe0721d9df1672ecfd888aedf6670834055",
+          "phase": "warm",
+          "seconds": 38.72224007600016,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": false,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "d1ec444ccc025c59dff11b3c6119dfe0721d9df1672ecfd888aedf6670834055",
+          "phase": "warm",
+          "seconds": 0.19711172200004512,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": false,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 71976,
+          "output": "d1ec444ccc025c59dff11b3c6119dfe0721d9df1672ecfd888aedf6670834055",
+          "phase": "update",
+          "seconds": 37.54603159200087,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": false,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "d1ec444ccc025c59dff11b3c6119dfe0721d9df1672ecfd888aedf6670834055",
+          "phase": "warm_after_update",
+          "seconds": 0.23576944600063143,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    }
+  ],
+  "schema": "tracejit.research.generations2.economics/v1",
+  "series": 1,
+  "summaries": [
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 72124,
+        "n": 1,
+        "p50": 16.285641749000206,
+        "p95": 16.285641749000206,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 46063737,
+      "live_bytes": 40747400,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 72320,
+        "n": 1,
+        "p50": 23.85869458900015,
+        "p95": 23.85869458900015,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 3,
+        "p50": 0.07790646000012202,
+        "p95": 0.10336920200006716,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.13224181799978396,
+        "p95": 0.13224181799978396,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "storage": null
+    },
+    {
+      "arm": "live",
+      "cache_bytes": 39217209,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 72304,
+        "n": 1,
+        "p50": 28.431828828000107,
+        "p95": 28.431828828000107,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 40747400,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 72132,
+        "n": 1,
+        "p50": 106.89701611300006,
+        "p95": 106.89701611300006,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 2,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 75960,
+        "n": 3,
+        "p50": 37.675618340000256,
+        "p95": 44.06880929199997,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 71916,
+        "n": 1,
+        "p50": 95.02966008000021,
+        "p95": 95.02966008000021,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_delta",
+      "cache_bytes": 0,
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "storage": null
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "storage": null
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 71916,
+        "n": 1,
+        "p50": 40.10196915100005,
+        "p95": 40.10196915100005,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 40747400,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 72008,
+        "n": 1,
+        "p50": 40.206483474999914,
+        "p95": 40.206483474999914,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 2,
+        "invalid": 0,
+        "maxrss_kb": 72324,
+        "n": 3,
+        "p50": 35.87092382799983,
+        "p95": 38.15874128299947,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 72056,
+        "n": 1,
+        "p50": 44.78627322200009,
+        "p95": 44.78627322200009,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "storage": null
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 0,
+        "correct": 0,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 1,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 51152,
+        "n": 1,
+        "p50": null,
+        "p95": null,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 86678123,
+      "live_bytes": 40747400,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 71976,
+        "n": 1,
+        "p50": 37.54603159200087,
+        "p95": 37.54603159200087,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 1,
+        "decisions": [
+          "HIT",
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 2,
+        "invalid": 0,
+        "maxrss_kb": 72396,
+        "n": 3,
+        "p50": 38.72224007600016,
+        "p95": 38.80931230199985,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 0,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 1,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.23576944600063143,
+        "p95": 0.23576944600063143,
+        "stale": 0,
+        "unsupported": 0
+      }
+    }
+  ],
+  "toolchain": {
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "kernel": "7.0.0-38-generic",
+    "python": "Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "zstd": "*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***"
+  },
+  "tracejit": "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+  "warm_reps": 3,
+  "workload": "cpython"
+}

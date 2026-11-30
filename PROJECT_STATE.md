@@ -216,3 +216,11 @@ python3 benchmarks/realworld_v2/runner.py --tracejit target/release/tracejit --m
 
 Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 `benchmarks/results/`.
+
+## Research 03 (branch `research/immutable-generations`)
+
+- Repaired seven contract defects; 7/7 regressions in `benchmarks/results/generations3/regressions.json`.
+- Verified-closure engine over real discovery: warm 7–33 ms vs 0.34–2.09 s native on genomics, IR and a predeclared CPython subset; zero incorrect hits.
+- Published engine reused nothing on the two Python workloads (`MISS`) and 8.8× on genomics (`HIT`, mixed with `DEOPT`).
+- Storage: whole CAS 1.4–2.0× source; no storage advantage. Concurrency gate open.
+- Report: `docs/research/VERIFIED_GENERATIONS_REPORT.md`. No release, no merge.

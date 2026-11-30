@@ -302,11 +302,27 @@ def ensure_tools(log: dict) -> None:
                     "index_docs": str(_tool_path("index_docs.py"))}
 
 
-def prepare(name: str, log: dict) -> Workload:
+SUBSETS = {
+    # Predeclared before running, so the smaller corpus is not chosen after seeing results.
+    "cpython-subset": ["asyncio", "json", "email", "unittest"],
+}
+
+
+def prepare(name: str, log: dict, subset: str | None = None) -> Workload:
     if name == "cpython":
         records = log.get("cpython") or fetch_cpython(log)
         tree_a = Path(records["3.12.7"]["lib"])
         tree_b = Path(records["3.12.8"]["lib"])
+        if subset:
+            root = CACHE / "cpython" / subset
+            shutil.rmtree(root, ignore_errors=True)
+            for label, source in (("A", tree_a), ("B", tree_b)):
+                target = root / label
+                target.mkdir(parents=True)
+                for module in SUBSETS[subset]:
+                    if (source / module).is_dir():
+                        shutil.copytree(source / module, target / module)
+            tree_a, tree_b = root / "A", root / "B"
         return Workload("cpython", tree_a, tree_b,
                         ["python3", "-I", str(_tool_path("pyindex.py")), "{input}", "{out}"],
                         "index.json",

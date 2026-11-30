@@ -1,3 +1,5 @@
+> **Superseded in part by [VERIFIED_GENERATIONS_REPORT.md](VERIFIED_GENERATIONS_REPORT.md) (Research 03).** The IR workload's committed evidence contains **one** measurement series, not two; the storage figures below charged only object storage and therefore understate amplification; and the dependency sets were predefined inventories rather than syscall-derived discovery. The original measurements are preserved unchanged below for audit.
+
 # Generation consistency and incremental economics: experiment 2
 
 Branch `research/immutable-generations`. Baseline: published `v0.3.0-beta.1` (`9f07f7b`),

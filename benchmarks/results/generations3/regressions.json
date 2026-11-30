@@ -1,0 +1,113 @@
+{
+  "environment": {
+    "kernel": "7.0.0-38-generic",
+    "python": "3.12.3"
+  },
+  "passed": true,
+  "results": [
+    {
+      "defect": "includes files the process never read; unrelated edits would miss",
+      "detail": {
+        "discovered": [
+          "src/read.txt"
+        ],
+        "legacy_inventory": [
+          "src/read.txt",
+          "src/unrelated.txt"
+        ],
+        "verify_after_unrelated_edit": true
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R1_discovery_not_inventory"
+    },
+    {
+      "defect": "apply_update ignored paths absent from the initial relative list",
+      "detail": {
+        "fixed_changed": [
+          "pkg/added.txt"
+        ],
+        "legacy_changed": []
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R2_update_includes_added_files"
+    },
+    {
+      "defect": "a warm replay published cached bytes without checking their digest",
+      "detail": {
+        "legacy_accepts": true,
+        "mismatches": [
+          "metadata: /tmp/gen3-reg-hy11ghdo/r3/out.txt",
+          "cached output content"
+        ]
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R3_cached_output_verified"
+    },
+    {
+      "defect": "corrupted storage materialised silently because verify defaulted to False",
+      "detail": {
+        "default": true,
+        "mismatches": [
+          "f.bin"
+        ]
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R4_materialise_verifies_by_default"
+    },
+    {
+      "defect": "predictable <name>.tmp could be clobbered or adopted after interruption",
+      "detail": {
+        "leftovers": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tmp"
+        ],
+        "legacy_temp_name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tmp",
+        "orphan_untouched": true
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R5_unique_temp_objects"
+    },
+    {
+      "defect": "summary charged only object storage, omitting generations, outputs and versions",
+      "detail": {
+        "charge": {
+          "cached_outputs": 4096,
+          "engine_cache": 4096,
+          "generations": 4096,
+          "materialised_generations": 1,
+          "objects": 0,
+          "retained_versions": 1,
+          "total": 12288
+        },
+        "legacy": {
+          "store": 0
+        }
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R6_all_storage_charged"
+    },
+    {
+      "defect": "report claimed two series while the committed evidence contained one",
+      "detail": {
+        "fixed_count": 1,
+        "legacy_count": 2
+      },
+      "fixed_passes": true,
+      "legacy_fails": true,
+      "passed": true,
+      "test": "R7_series_count_is_evidence"
+    }
+  ],
+  "schema": "tracejit.research.generations3.regressions/v1"
+}

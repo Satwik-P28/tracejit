@@ -33,6 +33,7 @@ import shutil
 import stat
 import subprocess
 import threading
+import uuid
 import time
 from pathlib import Path
 
@@ -99,11 +100,20 @@ class Store:
     # -- primitives -------------------------------------------------------- #
 
     def _put(self, path: Path, data: bytes) -> None:
+        """Publish an immutable object atomically with an unpredictable temporary name.
+
+        A predictable ``<name>.tmp`` is unsafe: two shared-lock holders can write the same
+        temporary and one can rename the other's partial bytes into place (defect 5).
+        """
+
         if path.exists():
             return
         path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(path.name + ".tmp")
-        temporary.write_bytes(data)
+        temporary = path.with_name(f"{path.name}.tmp.{os.getpid()}.{uuid.uuid4().hex[:12]}")
+        with temporary.open("wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(temporary, path)
         self.bytes_written += len(data)
 
@@ -199,7 +209,26 @@ class Store:
         return {**document, "digest": digest, "ingest_seconds": time.monotonic() - started,
                 "bytes_read": sum(entry["size"] for entry in entries)}
 
-    def publish(self, name: str, manifest: dict) -> None:
+    class Conflict(Exception):
+        """The root changed since the caller's expected value: compare-and-swap failed."""
+
+    def publish(self, name: str, manifest: dict, expected: str | None = None) -> None:
+        """Publish a root, optionally as a compare-and-swap against ``expected``.
+
+        With ``expected`` the update is serialised by the store lock and refuses if the current
+        root differs; without it the last writer wins (atomic but not CAS).
+        """
+
+        if expected is not None:
+            with self.locked(exclusive=True):
+                current = self.read_ref(name)
+                if current != expected:
+                    raise Store.Conflict(f"root {name}: expected {expected}, found {current}")
+                self._publish(name, manifest)
+            return
+        self._publish(name, manifest)
+
+    def _publish(self, name: str, manifest: dict) -> None:
         """Atomically expose a generation root, retaining the previous one for readers.
 
         A reader may have resolved the old root just before publication and still be reading it.
@@ -209,7 +238,7 @@ class Store:
         """
 
         target = self.refs / name
-        unique = f"{os.getpid()}.{threading.get_ident()}"
+        unique = f"{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:8]}"
         if target.is_file():
             previous = self.refs / "previous"
             temporary_previous = previous.with_name(f"{previous.name}.tmp.{unique}")
@@ -238,7 +267,13 @@ class Store:
 
     # -- materialisation --------------------------------------------------- #
 
-    def materialise(self, manifest: dict, destination: Path, verify: bool = False) -> dict:
+    def materialise(self, manifest: dict, destination: Path, verify: bool = True) -> dict:
+        """Materialise a generation; verification is on by default (defect 4).
+
+        Callers that want the unverified cost must ask for ``verify=False`` explicitly, and the
+        economics harness reports that arm separately.
+        """
+
         with self.locked():
             return self._materialise(manifest, destination, verify)
 
@@ -274,6 +309,37 @@ class Store:
                 "verified": verify, "mismatches": mismatches}
 
     # -- maintenance ------------------------------------------------------- #
+
+    def lease(self, root: str, ttl: float = 30.0) -> Path:
+        """Register a reader's interest in a root so collection cannot remove it."""
+
+        directory = self.root / "leases"
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / f"{os.getpid()}-{uuid.uuid4().hex[:10]}.json"
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(json.dumps({"root": root, "expires": time.time() + ttl}))
+        os.replace(temporary, path)
+        return path
+
+    def release(self, lease: Path) -> None:
+        Path(lease).unlink(missing_ok=True)
+
+    def leased_roots(self) -> list[str]:
+        roots = []
+        directory = self.root / "leases"
+        if not directory.is_dir():
+            return roots
+        now = time.time()
+        for path in directory.glob("*.json"):
+            try:
+                record = json.loads(path.read_text())
+            except (OSError, json.JSONDecodeError):
+                continue
+            if record.get("expires", 0) > now:
+                roots.append(record["root"])
+            else:
+                path.unlink(missing_ok=True)
+        return roots
 
     def gc(self, keep: list[str] | None = None) -> dict:
         """Conservative content collector.
