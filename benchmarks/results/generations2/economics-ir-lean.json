@@ -1,0 +1,1236 @@
+{
+  "change_count": 24,
+  "changes": [
+    {
+      "new": [
+        "757db17387f204cd4bf7610ddc1b97d9481c77cee38e86fc3ae07d5977004e84",
+        141
+      ],
+      "old": [
+        "ba41afc6b12403c5b81db3361f078291b867996f8eda78f9ef000cbf586cece6",
+        111
+      ],
+      "rel": "Antibiotic_resistance.wikitext"
+    },
+    {
+      "new": [
+        "d230699f280d737cb798de0a984a2185c48217cf95e752e4dd277ea93ef03b5a",
+        206893
+      ],
+      "old": [
+        "5cbb84d4becafb5a56a458710352de4cd3a11cf4c3a1a1d6d0e0b947ea671dd0",
+        168335
+      ],
+      "rel": "Black_hole.wikitext"
+    },
+    {
+      "new": [
+        "8fd7d9974a0c42fe13a42c04e816a9f84c548af8da2819bf4ad5efe131e4c477",
+        158669
+      ],
+      "old": [
+        "f6fb1f4a5a235c2b9ff0150f7c783d4989104acbb490a767e2ea67da5ad5ec0d",
+        180368
+      ],
+      "rel": "Byzantine_Empire.wikitext"
+    },
+    {
+      "new": [
+        "8dbb6dd3b4d170a3ce952f129d5d05df3ab0cf938215d11c235d2489be488758",
+        116873
+      ],
+      "old": [
+        "1d9582703d8efcac69bc098bbea2e44fc99570b8949e229c248c3120e9c02562",
+        156311
+      ],
+      "rel": "CRISPR.wikitext"
+    },
+    {
+      "new": [
+        "f5326d81fb0cc8862fdf3b601885dc5465868e71b4304ad8a5338019a5a6e7f6",
+        173222
+      ],
+      "old": [
+        "e8cc9369f2dd309380c9ae4487de2c0274869a5cec5974545248b3991a96624e",
+        165181
+      ],
+      "rel": "Coral_reef.wikitext"
+    },
+    {
+      "new": [
+        "4a84949f6a61055d25cdec42f9e6266a19c059f2bc9da7fd8a53e4122d8acab0",
+        150763
+      ],
+      "old": [
+        "9911d7fac7ba961db6f4bf00efa9dff96f8346517ca9c322135f5083758e6cd3",
+        164962
+      ],
+      "rel": "Epigenetics.wikitext"
+    },
+    {
+      "new": [
+        "f14c18adf08c597a95e2eebdfa6e3e7fad34befbd743f60427166d39d14b6029",
+        76658
+      ],
+      "old": [
+        "9ff88a5355bfdba8f7eaa99a64ece8aad3a2bba73a13488eaaf9e3435786e3e0",
+        74983
+      ],
+      "rel": "Genetic_code.wikitext"
+    },
+    {
+      "new": [
+        "5b5e339035726f9d7aab64d4bdf94e2619b456d4296e6415c97d6211dd2bee20",
+        273021
+      ],
+      "old": [
+        "25503742144e10616966f9e636b7fc90f77d8d7cc34e4a0aecb843e545ccd055",
+        228395
+      ],
+      "rel": "Holocene_extinction.wikitext"
+    },
+    {
+      "new": [
+        "dd3ed82d9abb837d8c088a591babd6deee80ee40889a80ac205312c54cb5464e",
+        217946
+      ],
+      "old": [
+        "9d3df7f3abd689caeebef040c9bcdde46afe90e53886843303eb7847c9f93849",
+        246363
+      ],
+      "rel": "Industrial_Revolution.wikitext"
+    },
+    {
+      "new": [
+        "cfc561ab2bbc79f3b99ec5bfc4d66d828ebd0d73a77cbc75686de91ca375c14a",
+        147533
+      ],
+      "old": [
+        "b0ddd15858a7463486e6c645355583fd83431929f7f185460da109040f337a99",
+        137906
+      ],
+      "rel": "Machine_learning.wikitext"
+    },
+    {
+      "new": [
+        "1eb2e4d9df6461a8686c5e55bb92e693d99509e71f536fdd14796364a556ab6b",
+        192768
+      ],
+      "old": [
+        "38d746587f47ca1e73407d5f1f5e23acd0f03f67e5c4e48e04afe160f547fb99",
+        187725
+      ],
+      "rel": "Maya_civilization.wikitext"
+    },
+    {
+      "new": [
+        "0747d9464ce6ae581717c8d30dd3824fd1c96dd71a012013772eec9a5eb05609",
+        89
+      ],
+      "old": [
+        "ebe474d6d63e361158907749deef17073d4a2f0088315c443aad077b3cb6d51c",
+        141
+      ],
+      "rel": "Mitochondrion.wikitext"
+    }
+  ],
+  "provenance": {
+    "cutoff": "2024-06-01T00:00:00Z",
+    "license": "CC BY-SA 4.0",
+    "revisions": {
+      "Antibiotic resistance": {
+        "new": 1364587252,
+        "old": 1136841039
+      },
+      "Black hole": {
+        "new": 1388698856,
+        "old": 1226543988
+      },
+      "Byzantine Empire": {
+        "new": 1386612810,
+        "old": 1226629891
+      },
+      "CRISPR": {
+        "new": 1388675858,
+        "old": 1224740628
+      },
+      "Coral reef": {
+        "new": 1387676946,
+        "old": 1226021082
+      },
+      "Epigenetics": {
+        "new": 1385587931,
+        "old": 1225326334
+      },
+      "Genetic code": {
+        "new": 1385969287,
+        "old": 1225570097
+      },
+      "Holocene extinction": {
+        "new": 1388380906,
+        "old": 1226188428
+      },
+      "Industrial Revolution": {
+        "new": 1384305441,
+        "old": 1225640717
+      },
+      "Machine learning": {
+        "new": 1388774336,
+        "old": 1226025845
+      },
+      "Maya civilization": {
+        "new": 1383488324,
+        "old": 1224168047
+      },
+      "Mitochondrion": {
+        "new": 1361691869,
+        "old": 1206908194
+      },
+      "Ocean acidification": {
+        "new": 1388439281,
+        "old": 1224222914
+      },
+      "Photosynthesis": {
+        "new": 1385696147,
+        "old": 1225382799
+      },
+      "Plate tectonics": {
+        "new": 1387207751,
+        "old": 1225429598
+      },
+      "Prion": {
+        "new": 1385753709,
+        "old": 1225570883
+      },
+      "Protein folding": {
+        "new": 1388241044,
+        "old": 1225998575
+      },
+      "Quantum computing": {
+        "new": 1388396641,
+        "old": 1226434408
+      },
+      "Renaissance": {
+        "new": 1386952823,
+        "old": 1225593813
+      },
+      "Roman Republic": {
+        "new": 1387717458,
+        "old": 1226619157
+      },
+      "Semiconductor": {
+        "new": 1387658601,
+        "old": 1221312571
+      },
+      "Silk Road": {
+        "new": 1384733341,
+        "old": 1224174705
+      },
+      "Standard Model": {
+        "new": 1388464686,
+        "old": 1224183186
+      },
+      "Vaccine": {
+        "new": 1388106520,
+        "old": 1225380695
+      }
+    }
+  },
+  "raw": [
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "cold_bytes_written": 6185433,
+      "generation_bytes": 6456852,
+      "live_bytes": 3151332,
+      "rows": [
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 87624,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "cold",
+          "seconds": 5.260370168000009,
+          "status": "completed",
+          "store_bytes": 3027492
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.005910222999773396,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.0049379370002498035,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.0048573340000075405,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 87524,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "update",
+          "seconds": 2.1246232910007166,
+          "status": "completed",
+          "store_bytes": 3151332
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "warm_after_update",
+          "seconds": 0.008601298999565188,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 6178824,
+        "bytes_written_this_session": 6185433,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 6185563,
+        "trees": 6609
+      }
+    },
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 3429360,
+      "live_bytes": 3151332,
+      "rows": [
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 87808,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "cold",
+          "seconds": 1.707330612000078,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.005384443000366446,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.004518757999903755,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.004669433000344725,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 87536,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "update",
+          "seconds": 1.6835042259999682,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "warm_after_update",
+          "seconds": 0.005640354999741248,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "cold_bytes_written": 6185433,
+      "generation_bytes": 0,
+      "live_bytes": 3027492,
+      "rows": [
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 87620,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "cold",
+          "seconds": 4.302219431000594,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.0007049980004012468,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.0008437630003754748,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.0005454259999169153,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 87680,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "update",
+          "seconds": 3.137764416000209,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "warm_after_update",
+          "seconds": 0.0004258939998180722,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 6178824,
+        "bytes_written_this_session": 6185433,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 6185563,
+        "trees": 6609
+      }
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 3151332,
+      "rows": [
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py",
+            "/tmp/generations2-economics/ir/series-00-native/live",
+            "/tmp/generations2-economics/ir/series-00-native/out/index.json.zst"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 87628,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "cold",
+          "seconds": 2.492568788999961,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py",
+            "/tmp/generations2-economics/ir/series-00-native/live",
+            "/tmp/generations2-economics/ir/series-00-native/out/index.json.zst"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 87548,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 2.260823347999576,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py",
+            "/tmp/generations2-economics/ir/series-00-native/live",
+            "/tmp/generations2-economics/ir/series-00-native/out/index.json.zst"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 87696,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 1.730351772999711,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py",
+            "/tmp/generations2-economics/ir/series-00-native/live",
+            "/tmp/generations2-economics/ir/series-00-native/out/index.json.zst"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 87696,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 1.6592523700001038,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py",
+            "/tmp/generations2-economics/ir/series-00-native/live",
+            "/tmp/generations2-economics/ir/series-00-native/out/index.json.zst"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 87580,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "update",
+          "seconds": 1.5955646149996028,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "python3",
+            "-I",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/index_docs.py",
+            "/tmp/generations2-economics/ir/series-00-native/live",
+            "/tmp/generations2-economics/ir/series-00-native/out/index.json.zst"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 87496,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "warm_after_update",
+          "seconds": 2.791805546999967,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "cold_bytes_written": 9796,
+      "generation_bytes": 6456852,
+      "live_bytes": 3151332,
+      "rows": [
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 87512,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "cold",
+          "seconds": 3.529647216999365,
+          "status": "completed",
+          "store_bytes": 3027492
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.009167836999949941,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.008534767999663018,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.007999215999916487,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 87696,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "update",
+          "seconds": 2.7247486810001647,
+          "status": "completed",
+          "store_bytes": 3151332
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "warm_after_update",
+          "seconds": 0.004814677000467782,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 0,
+        "bytes_written_this_session": 9796,
+        "chunks": 6178824,
+        "deltas": 0,
+        "logical_bytes": 6188750,
+        "trees": 9796
+      }
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 6456852,
+      "live_bytes": 3151332,
+      "rows": [
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 87700,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "cold",
+          "seconds": 2.4930347710005663,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.0047383399996761,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.004215318000206025,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "21b156819a308d06333680b4f626b31facc1c11051afe3549567a64ed93493c3",
+          "phase": "warm",
+          "seconds": 0.004300307999983488,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 87584,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "update",
+          "seconds": 1.8794288499993854,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "2dc64836281ae2a4396aa91216e195bf72428b2e4636d132146a0ba63e926d3e",
+          "phase": "warm_after_update",
+          "seconds": 0.012224445999891032,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    }
+  ],
+  "schema": "tracejit.research.generations2.economics/v1",
+  "series": 1,
+  "summaries": [
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87624,
+        "n": 1,
+        "p50": 5.260370168000009,
+        "p95": 5.260370168000009,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 6456852,
+      "live_bytes": 3151332,
+      "storage": {
+        "blobs": 6178824,
+        "bytes_written_this_session": 6185433,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 6185563,
+        "trees": 6609
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87524,
+        "n": 1,
+        "p50": 2.1246232910007166,
+        "p95": 2.1246232910007166,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 3,
+        "p50": 0.0049379370002498035,
+        "p95": 0.005910222999773396,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.008601298999565188,
+        "p95": 0.008601298999565188,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87808,
+        "n": 1,
+        "p50": 1.707330612000078,
+        "p95": 1.707330612000078,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 3429360,
+      "live_bytes": 3151332,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87536,
+        "n": 1,
+        "p50": 1.6835042259999682,
+        "p95": 1.6835042259999682,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 3,
+        "p50": 0.004669433000344725,
+        "p95": 0.005384443000366446,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.005640354999741248,
+        "p95": 0.005640354999741248,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87620,
+        "n": 1,
+        "p50": 4.302219431000594,
+        "p95": 4.302219431000594,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 3027492,
+      "storage": {
+        "blobs": 6178824,
+        "bytes_written_this_session": 6185433,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 6185563,
+        "trees": 6609
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87680,
+        "n": 1,
+        "p50": 3.137764416000209,
+        "p95": 3.137764416000209,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "HIT(explicit-root)"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 3,
+        "p50": 0.0007049980004012468,
+        "p95": 0.0008437630003754748,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "HIT(explicit-root)"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.0004258939998180722,
+        "p95": 0.0004258939998180722,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87628,
+        "n": 1,
+        "p50": 2.492568788999961,
+        "p95": 2.492568788999961,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 3151332,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87580,
+        "n": 1,
+        "p50": 1.5955646149996028,
+        "p95": 1.5955646149996028,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87696,
+        "n": 3,
+        "p50": 1.730351772999711,
+        "p95": 2.260823347999576,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87496,
+        "n": 1,
+        "p50": 2.791805546999967,
+        "p95": 2.791805546999967,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87512,
+        "n": 1,
+        "p50": 3.529647216999365,
+        "p95": 3.529647216999365,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 6456852,
+      "live_bytes": 3151332,
+      "storage": {
+        "blobs": 0,
+        "bytes_written_this_session": 9796,
+        "chunks": 6178824,
+        "deltas": 0,
+        "logical_bytes": 6188750,
+        "trees": 9796
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87696,
+        "n": 1,
+        "p50": 2.7247486810001647,
+        "p95": 2.7247486810001647,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 3,
+        "p50": 0.008534767999663018,
+        "p95": 0.009167836999949941,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.004814677000467782,
+        "p95": 0.004814677000467782,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87700,
+        "n": 1,
+        "p50": 2.4930347710005663,
+        "p95": 2.4930347710005663,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 6456852,
+      "live_bytes": 3151332,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 87584,
+        "n": 1,
+        "p50": 1.8794288499993854,
+        "p95": 1.8794288499993854,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 3,
+        "correct": 3,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 3,
+        "p50": 0.004300307999983488,
+        "p95": 0.0047383399996761,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 1,
+        "p50": 0.012224445999891032,
+        "p95": 0.012224445999891032,
+        "stale": 0,
+        "unsupported": 0
+      }
+    }
+  ],
+  "toolchain": {
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "kernel": "7.0.0-38-generic",
+    "python": "Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "zstd": "*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***"
+  },
+  "tracejit": "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+  "warm_reps": 3,
+  "workload": "ir"
+}

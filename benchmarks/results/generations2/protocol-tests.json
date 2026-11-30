@@ -1,0 +1,68 @@
+{
+  "environment": {
+    "python": "3.12.3"
+  },
+  "passed": true,
+  "results": [
+    {
+      "failures": 0,
+      "passed": true,
+      "roots_observed": 2,
+      "rounds": 40,
+      "test": "T1"
+    },
+    {
+      "failures": 0,
+      "interrupted": 8,
+      "passed": true,
+      "test": "T2"
+    },
+    {
+      "failures": 0,
+      "final_root_resolves": true,
+      "passed": true,
+      "rounds": 30,
+      "test": "T3"
+    },
+    {
+      "orphan_removed": true,
+      "passed": true,
+      "published_resolves": true,
+      "removed": 1,
+      "test": "T3b"
+    },
+    {
+      "detected": true,
+      "mismatches": [
+        "d0/f00.txt"
+      ],
+      "passed": true,
+      "test": "T4"
+    },
+    {
+      "passed": true,
+      "reappeared": false,
+      "removed_from_root": [
+        "d0/f00.txt"
+      ],
+      "test": "T5",
+      "verify_mismatches": []
+    },
+    {
+      "final_ok": true,
+      "passed": true,
+      "readers_concurrent": false,
+      "rounds": 24,
+      "test": "T6"
+    },
+    {
+      "failures": 0,
+      "passed": true,
+      "reads": 152,
+      "sequences": 12,
+      "steps": 60,
+      "test": "T7"
+    }
+  ],
+  "schema": "tracejit.research.generations2.protocol-tests/v1"
+}

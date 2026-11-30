@@ -68,6 +68,25 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - The authoritative current status is `docs/PHASE_AF1_REPORT.md`; the contract is
   `docs/FINAL_CORRECTNESS_CONTRACT.md`; release evidence is `docs/RELEASE_QUALIFICATION_V03.md`.
 
+## Research: generation consistency (second experiment, not merged)
+
+- Corrected the first experiment's oracle: it conflated point-in-time, committed-generation,
+  per-file and cross-file consistency. Deterministic schedules now produce captures that provably
+  never existed, and separate captures that existed briefly but were never committed.
+- Authentic workloads: CPython 3.12.7→3.12.8 (152 files, 11.4 MB), two public E. coli genomes
+  (v1 of the first does not exist upstream), 24 pinned Wikipedia revisions (3.15 MB).
+- Published baseline refuses Python reuse on this host (`UNKNOWN`, every run a MISS); for the C
+  genomics workload it reuses and generation reuse is 3–8× faster warm (5–17 ms vs 42–56 ms).
+  Cold construction ≈ native; storage ≈2×; managed explicit-root lookup is 0.2–0.8 ms but is a
+  different contract. CDC adds cold cost without measurable warm benefit on these revisions.
+- No snapshot filesystem here (no btrfs/reflink/fs-verity/CAP_SYS_ADMIN); the decisive
+  snapshot-backed construction experiment is blocked and documented.
+- Protocol + bounded model: guarded protocol reaches no violation at depth 8; 8/8 implementation
+  tests pass; concurrent GC lost a chunk before the store lock (negative result, fixed), and
+  concurrent publishers with concurrent readers remains unverified.
+- Reports: `docs/research/GENERATION_{METHODOLOGY_CORRECTION,CONSISTENCY_REPORT,PROTOCOL,
+  WORKLOADS,NOVELTY_ASSESSMENT_2}.md`; code `benchmarks/research/generations2/`.
+
 ## Research: generation-bound reuse (`research/immutable-generations`, not merged)
 
 - Experiment 1 measured whether reuse bound to an immutable generation of the automatically

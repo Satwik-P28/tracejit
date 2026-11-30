@@ -31,3 +31,8 @@ proptest-regressions/
 .phaseae-replay/
 .phaseae-toctou/
 .phaseae-probe/
+
+# research prototype build artifacts
+benchmarks/research/generations2/chunker
+benchmarks/research/generations2/seqstat
+benchmarks/research/generations/genwalk

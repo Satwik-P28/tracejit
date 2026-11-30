@@ -1,0 +1,47 @@
+{
+  "guarded": {
+    "depth": 8,
+    "guarded": true,
+    "reachable": [],
+    "states": 715,
+    "violations": {
+      "p1": 0,
+      "p2": 0,
+      "p3": 0,
+      "p4": 0,
+      "p5": 0
+    }
+  },
+  "model": "explicit-state breadth-first, exhaustive within bound",
+  "properties": {
+    "P1": "no execution of a root with missing blobs",
+    "P2": "no mixed-generation execution",
+    "P3": "no collection of a reachable blob",
+    "P4": "no publication by an interrupted builder",
+    "P5": "no replay after a failed integrity check"
+  },
+  "schema": "tracejit.research.generations2.protocol-model/v1",
+  "unguarded": {
+    "depth": 8,
+    "guarded": false,
+    "reachable": [
+      "p1",
+      "p3",
+      "p4",
+      "p5"
+    ],
+    "states": 3237,
+    "violations": {
+      "p1": 1794,
+      "p2": 0,
+      "p3": 1206,
+      "p4": 770,
+      "p5": 634
+    }
+  },
+  "verdict": {
+    "guarded_has_no_reachable_violation": true,
+    "holds": true,
+    "model_can_reach_failures": true
+  }
+}

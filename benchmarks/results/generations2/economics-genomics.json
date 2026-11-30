@@ -1,0 +1,3028 @@
+{
+  "change_count": 1,
+  "changes": [
+    {
+      "new": [
+        "3e9335fb76772d324537b0c4c8cc7935e8b467b2acb0fae0c6e6dbeb2f227117",
+        6342768
+      ],
+      "old": [
+        "53bb6a51b6e92139ced1e38f74b7938781027c52200922ff03718c2237d23bb4",
+        4699745
+      ],
+      "rel": "genome.fna"
+    }
+  ],
+  "provenance": {
+    "accessions": {
+      "A": "GCF_000005845.2_ASM584v2",
+      "B": "GCF_000006765.1_ASM676v1"
+    },
+    "license": "NCBI RefSeq public data (US Government work; no restrictions)",
+    "sha256": {
+      "k12": "53bb6a51b6e92139ced1e38f74b7938781027c52200922ff03718c2237d23bb4",
+      "o157": "3e9335fb76772d324537b0c4c8cc7935e8b467b2acb0fae0c6e6dbeb2f227117"
+    }
+  },
+  "raw": [
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 6346106,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 35680,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.3680408529999113,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.02149075199940853,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01878852200024994,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01703800900031638,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01914455599944631,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.019038016999729734,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 35832,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.9575918949994957,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.04816349200063996,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.041233439999814436,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "cold_bytes_written": 4632,
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 35836,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.0202184960007799,
+          "status": "completed",
+          "store_bytes": 4699745
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.010317853999367799,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.011616795000009006,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.009906751000016811,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.010087304000080621,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.010354185000323923,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 35684,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.3127274849994137,
+          "status": "completed",
+          "store_bytes": 6342768
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.016629427999760082,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.014390518999789492,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 0,
+        "bytes_written_this_session": 4632,
+        "chunks": 11042513,
+        "deltas": 0,
+        "logical_bytes": 11047275,
+        "trees": 4632
+      }
+    },
+    {
+      "arm": "live",
+      "cache_bytes": 142575,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 35836,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.0209258180002507,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     GUARDED\ndependencies   9\noutputs        1\nunknown        0\nruntime        916.67ms\n\nnext run is eligible for guarded reuse\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 35684,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.05466264799997589,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        20.61ms\nsaved          896.06ms\nspeedup        44.5x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 35684,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.03415443599988066,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        23.05ms\nsaved          893.62ms\nspeedup        39.8x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 35684,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.05911982900033763,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        46.38ms\nsaved          870.29ms\nspeedup        19.8x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 35684,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.06204512000022078,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        46.58ms\nsaved          870.08ms\nspeedup        19.7x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 35684,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.056375205000222195,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        42.64ms\nsaved          874.03ms\nspeedup        21.5x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "DEOPT",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.469149099999413,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          DEOPT\nclassified     GUARDED\ndependencies   9\noutputs        1\nunknown        0\nruntime        1.41s\n\nnext run is eligible for guarded reuse\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.06197914800031867,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        31.69ms\nsaved          1.38s\nspeedup        44.6x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.04769996800041554,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        31.09ms\nsaved          1.38s\nspeedup        45.4x\n",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_delta",
+      "cache_bytes": 0,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/genomics/series-00-cas_delta/store/blobs/53/53bb6a51b6e92139ced1e38f74b7938781027c52200922ff03718c2237d23bb4'",
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "rows": [],
+      "storage": null
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "cold_bytes_written": 11042931,
+      "generation_bytes": 0,
+      "live_bytes": 4699745,
+      "rows": [
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.9262791299997843,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.005950944999312924,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.005501335000190011,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.0008975800001280732,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.00487539799996739,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.0008034430002226145,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 2.5920335419996263,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.0048919639993982855,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.0005772089998572483,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      }
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.7112683450004624,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 1.665970780999487,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 1.804936247999649,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 1.974964904999979,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 1.3087709260007614,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 1.6734852290001072,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.2526774939997267,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 1.1142446240000936,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-00-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-00-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 1.2490214039999046,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "cold_bytes_written": 11042931,
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.087792661000094,
+          "status": "completed",
+          "store_bytes": 4699745
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.011961696000071242,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.009710550999443512,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.009774049999577983,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.009394595000230765,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.009948124999937136,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 2.4619427990000986,
+          "status": "completed",
+          "store_bytes": 6342768
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.026756965000458877,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.021362782000323932,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      }
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.3418254550006168,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01657790900026157,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01711539499956416,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01014748099987628,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.015255735999744502,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.014182550000441552,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.4035769510001046,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.019515721000061603,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.02375995999955194,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "cold_bytes_written": 4632,
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 0.9554880019995835,
+          "status": "completed",
+          "store_bytes": 4699745
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.012582552000822034,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.010788372000206436,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.008843138999509392,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.010900370999479492,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.008874031999766885,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.0855904599993664,
+          "status": "completed",
+          "store_bytes": 6342768
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.014350931000080891,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_chunk",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.01749460600058228,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 0,
+        "bytes_written_this_session": 4632,
+        "chunks": 11042513,
+        "deltas": 0,
+        "logical_bytes": 11047275,
+        "trees": 4632
+      }
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 0.6093671309999991,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.006084204999751819,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.02159678200041526,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.018839192999621446,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.00572231699970871,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.005267288999675657,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.5655125279999993,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.018962385000122595,
+          "status": "completed"
+        },
+        {
+          "arm": "copy",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.013331755999388406,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 0.8187756679999438,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.7819156089999524,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.8675820899998143,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.878311410000606,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.7540190859999711,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.8191132960000687,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.0990261120005016,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 1.086989974000062,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-native/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-native/out/stats.json"
+          ],
+          "arm": "native",
+          "correct": true,
+          "decision": "EXECUTED",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 1.0260824779998075,
+          "status": "completed",
+          "stderr": "",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "cold_bytes_written": 11042931,
+      "generation_bytes": 0,
+      "live_bytes": 4699745,
+      "rows": [
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 0.870122827999694,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.00036952199934603414,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.00020318499991844874,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.00020357799985504244,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.0002347230001760181,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.0002118379998137243,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.0714356729995416,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.0011147670002173982,
+          "status": "completed"
+        },
+        {
+          "arm": "managed",
+          "correct": true,
+          "decision": "HIT(explicit-root)",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.000319910999678541,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      }
+    },
+    {
+      "arm": "live",
+      "cache_bytes": 142584,
+      "cold_bytes_written": null,
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 1.1090424320000238,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          MISS\nclassified     GUARDED\ndependencies   9\noutputs        1\nunknown        0\nruntime        1.03s\n\nnext run is eligible for guarded reuse\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.06348332699963066,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        24.38ms\nsaved          1.00s\nspeedup        42.1x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.04221025999959238,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        28.46ms\nsaved          998.08ms\nspeedup        36.1x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.05275292199985415,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        36.39ms\nsaved          990.15ms\nspeedup        28.2x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.03882830400016246,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        23.63ms\nsaved          1.00s\nspeedup        43.4x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.04091554299975542,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        23.58ms\nsaved          1.00s\nspeedup        43.5x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "DEOPT",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.6492014409996045,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\ncache          DEOPT\nclassified     GUARDED\ndependencies   9\noutputs        1\nunknown        0\nruntime        1.60s\n\nnext run is eligible for guarded reuse\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.06056814899966412,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        30.41ms\nsaved          1.57s\nspeedup        52.5x\n",
+          "stdout": ""
+        },
+        {
+          "argv": [
+            "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+            "run",
+            "--contract",
+            "allocator-entropy-v1",
+            "--",
+            "/workspace/chats/c49313e6a768948ef974b343/benchmarks/research/generations2/seqstat",
+            "/tmp/generations2-economics/genomics/series-01-live/live/genome.fna",
+            "/tmp/generations2-economics/genomics/series-01-live/out/stats.json"
+          ],
+          "arm": "live",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.0521092540002428,
+          "status": "completed",
+          "stderr": "\nTraceJIT\n\ncontract       tracejit.allocator-entropy.v1\nguards         23/23 passed\nclassified     GUARDED\ncache          HIT\nruntime        36.05ms\nsaved          1.56s\nspeedup        44.3x\n",
+          "stdout": ""
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold_bytes_written": null,
+      "generation_bytes": 6346106,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 0.6710756700003913,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.009290937000514532,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.005082646999653662,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.00492579699948692,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.004919556999993802,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.005060196000158612,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 0.9475027590005993,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.023159254000347573,
+          "status": "completed"
+        },
+        {
+          "arm": "link",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.02088774599997123,
+          "status": "completed"
+        }
+      ],
+      "storage": null
+    },
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "cold_bytes_written": 11042931,
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "rows": [
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "MISS",
+          "exit": 0,
+          "maxrss_kb": 36624,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "cold",
+          "seconds": 0.8424863620002725,
+          "status": "completed",
+          "store_bytes": 4699745
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.017404810999323672,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.012758151000525686,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.014664856999843323,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.01709101100004773,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "68b250a397b77b62e4895c70b277613637cdb95b137877c1aa4519066cc02b67",
+          "phase": "warm",
+          "seconds": 0.017067241000404465,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "MISS-AFTER-UPDATE",
+          "exit": 0,
+          "maxrss_kb": 36472,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "update",
+          "seconds": 1.1297773999995115,
+          "status": "completed",
+          "store_bytes": 6342768
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.015177888999460265,
+          "status": "completed"
+        },
+        {
+          "arm": "cas_whole",
+          "correct": true,
+          "decision": "HIT",
+          "exit": 0,
+          "maxrss_kb": 0,
+          "output": "5dcdbecd0e98c4ae12ebcf516b71c34063152aad111c9395eb44efe9dafc1c45",
+          "phase": "warm_after_update",
+          "seconds": 0.012565076000100817,
+          "status": "completed"
+        }
+      ],
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      }
+    },
+    {
+      "arm": "cas_delta",
+      "cache_bytes": 0,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/generations2-economics/genomics/series-01-cas_delta/store/blobs/53/53bb6a51b6e92139ced1e38f74b7938781027c52200922ff03718c2237d23bb4'",
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "rows": [],
+      "storage": null
+    }
+  ],
+  "schema": "tracejit.research.generations2.economics/v1",
+  "series": 2,
+  "summaries": [
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 35680,
+        "n": 1,
+        "p50": 1.3680408529999113,
+        "p95": 1.3680408529999113,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 6346106,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 35832,
+        "n": 1,
+        "p50": 1.9575918949994957,
+        "p95": 1.9575918949994957,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.019038016999729734,
+        "p95": 0.02149075199940853,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.0446984660002272,
+        "p95": 0.04816349200063996,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 35836,
+        "n": 1,
+        "p50": 1.0202184960007799,
+        "p95": 1.0202184960007799,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "storage": {
+        "blobs": 0,
+        "bytes_written_this_session": 4632,
+        "chunks": 11042513,
+        "deltas": 0,
+        "logical_bytes": 11047275,
+        "trees": 4632
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 35684,
+        "n": 1,
+        "p50": 1.3127274849994137,
+        "p95": 1.3127274849994137,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.010317853999367799,
+        "p95": 0.011616795000009006,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.015509973499774787,
+        "p95": 0.016629427999760082,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "live",
+      "cache_bytes": 142575,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 35836,
+        "n": 1,
+        "p50": 1.0209258180002507,
+        "p95": 1.0209258180002507,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "DEOPT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 1.469149099999413,
+        "p95": 1.469149099999413,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 35684,
+        "n": 5,
+        "p50": 0.056375205000222195,
+        "p95": 0.06204512000022078,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 2,
+        "p50": 0.054839558000367106,
+        "p95": 0.06197914800031867,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_delta",
+      "cache_bytes": 0,
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "storage": null
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 1.9262791299997843,
+        "p95": 1.9262791299997843,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 4699745,
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 2.5920335419996263,
+        "p95": 2.5920335419996263,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT(explicit-root)"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.00487539799996739,
+        "p95": 0.005950944999312924,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT(explicit-root)"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.002734586499627767,
+        "p95": 0.0048919639993982855,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.7112683450004624,
+        "p95": 1.7112683450004624,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 1.2526774939997267,
+        "p95": 1.2526774939997267,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 5,
+        "p50": 1.6734852290001072,
+        "p95": 1.974964904999979,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 2,
+        "p50": 1.181633013999999,
+        "p95": 1.2490214039999046,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 1.087792661000094,
+        "p95": 1.087792661000094,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 2.4619427990000986,
+        "p95": 2.4619427990000986,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.009774049999577983,
+        "p95": 0.011961696000071242,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.024059873500391404,
+        "p95": 0.026756965000458877,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.3418254550006168,
+        "p95": 1.3418254550006168,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.4035769510001046,
+        "p95": 1.4035769510001046,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.015255735999744502,
+        "p95": 0.01711539499956416,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.02163784049980677,
+        "p95": 0.02375995999955194,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_chunk",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.9554880019995835,
+        "p95": 0.9554880019995835,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "storage": {
+        "blobs": 0,
+        "bytes_written_this_session": 4632,
+        "chunks": 11042513,
+        "deltas": 0,
+        "logical_bytes": 11047275,
+        "trees": 4632
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.0855904599993664,
+        "p95": 1.0855904599993664,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.010788372000206436,
+        "p95": 0.012582552000822034,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.015922768500331586,
+        "p95": 0.01749460600058228,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "copy",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.6093671309999991,
+        "p95": 0.6093671309999991,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.5655125279999993,
+        "p95": 1.5655125279999993,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.006084204999751819,
+        "p95": 0.02159678200041526,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.0161470704997555,
+        "p95": 0.018962385000122595,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "native",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.8187756679999438,
+        "p95": 0.8187756679999438,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.0990261120005016,
+        "p95": 1.0990261120005016,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 5,
+        "p50": 0.8191132960000687,
+        "p95": 0.878311410000606,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "EXECUTED"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 2,
+        "p50": 1.0565362259999347,
+        "p95": 1.086989974000062,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "managed",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.870122827999694,
+        "p95": 0.870122827999694,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 4699745,
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.0714356729995416,
+        "p95": 1.0714356729995416,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT(explicit-root)"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.0002118379998137243,
+        "p95": 0.00036952199934603414,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT(explicit-root)"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.0007173389999479696,
+        "p95": 0.0011147670002173982,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "live",
+      "cache_bytes": 142584,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 1.1090424320000238,
+        "p95": 1.1090424320000238,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 0,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "DEOPT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 1.6492014409996045,
+        "p95": 1.6492014409996045,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 5,
+        "p50": 0.04221025999959238,
+        "p95": 0.06348332699963066,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 2,
+        "p50": 0.05633870149995346,
+        "p95": 0.06056814899966412,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "link",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.6710756700003913,
+        "p95": 0.6710756700003913,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 6346106,
+      "live_bytes": 6342768,
+      "storage": null,
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.9475027590005993,
+        "p95": 0.9475027590005993,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.005060196000158612,
+        "p95": 0.009290937000514532,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.0220235000001594,
+        "p95": 0.023159254000347573,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_whole",
+      "cache_bytes": 0,
+      "cold": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36624,
+        "n": 1,
+        "p50": 0.8424863620002725,
+        "p95": 0.8424863620002725,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "generation_bytes": 11045851,
+      "live_bytes": 6342768,
+      "storage": {
+        "blobs": 11042513,
+        "bytes_written_this_session": 11042931,
+        "chunks": 0,
+        "deltas": 0,
+        "logical_bytes": 11043061,
+        "trees": 418
+      },
+      "update": {
+        "completed": 1,
+        "correct": 1,
+        "decisions": [
+          "MISS-AFTER-UPDATE"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 36472,
+        "n": 1,
+        "p50": 1.1297773999995115,
+        "p95": 1.1297773999995115,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm": {
+        "completed": 5,
+        "correct": 5,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 5,
+        "p50": 0.017067241000404465,
+        "p95": 0.017404810999323672,
+        "stale": 0,
+        "unsupported": 0
+      },
+      "warm_after_update": {
+        "completed": 2,
+        "correct": 2,
+        "decisions": [
+          "HIT"
+        ],
+        "failed": 0,
+        "incorrect": 0,
+        "invalid": 0,
+        "maxrss_kb": 0,
+        "n": 2,
+        "p50": 0.01387148249978054,
+        "p95": 0.015177888999460265,
+        "stale": 0,
+        "unsupported": 0
+      }
+    },
+    {
+      "arm": "cas_delta",
+      "cache_bytes": 0,
+      "generation_bytes": 0,
+      "live_bytes": 0,
+      "storage": null
+    }
+  ],
+  "toolchain": {
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "kernel": "7.0.0-38-generic",
+    "python": "Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "zstd": "*** Zstandard CLI (64-bit) v1.5.5, by Yann Collet ***"
+  },
+  "tracejit": "/tmp/base/tracejit-v0.3.0-beta.1-x86_64-unknown-linux-gnu/tracejit",
+  "warm_reps": 5,
+  "workload": "genomics"
+}

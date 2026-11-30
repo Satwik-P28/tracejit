@@ -88,6 +88,24 @@ these would be dishonest.
 - Nothing from `research/immutable-generations` is merged or released; the evidence and the
   falsifiable next experiment are in `docs/research/GENERATION_FEASIBILITY_REPORT.md`.
 
+## Research results not adopted: generation consistency (second experiment)
+
+- The four consistency notions (point-in-time, committed generation, per-file, cross-file) differ:
+  a copy read in reverse order was point-in-time consistent but never a committed generation in
+  6/6 random trials, while a copy in manifest order produced captures that provably never existed.
+- Copy-based generation construction is not atomic: no snapshot mechanism is available on this
+  host (no btrfs, no reflink, no fs-verity, no `CAP_SYS_ADMIN`), so construction remains
+  copy-and-hope. Verification only helps when the expected manifest predates the copy.
+- Incremental storage maintenance (structural sharing, CDC, bounded deltas) does not reduce
+  transparent lookup cost, which is dominated by re-hashing the dependency set; only an explicit
+  managed-workspace root gives O(1) lookup, under a different contract.
+- The published v0.3.0-beta.1 refuses reuse for CPython processes on this host (bytecode-cache
+  writes and `fcntl` on inherited descriptors), so the Python workloads have no functioning guarded
+  reuse baseline. Firebuild, workflow-native caches and filesystem snapshots were unavailable and
+  are reported as such, not simulated.
+- Concurrent collection and concurrent publication-with-readers are not fully verified; see
+  `docs/research/GENERATION_PROTOCOL.md` for the open questions.
+
 ## Release-engineering boundaries
 
 - Byte-for-byte reproducible builds are not claimed; the manifest exists so a
