@@ -344,3 +344,23 @@ Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
   REPLAY_CERTIFICATE_SPEC,CONCURRENCY_AND_DURABILITY,ADAPTIVE_STORAGE_REPORT,EXTERNAL_BASELINES,
   NEGATIVE_RESULTS,RIEMANN_TRANSFER_EXPERIMENTS,PRIOR_ART_MATRIX,REPRODUCIBILITY}.md`.
 - No product change (no Rust toolchain). No promotion, no merge, no release.
+
+## Phase 9 (branch `research/immutable-generations`)
+
+- Published `v0.3.0-beta.1` serves **incorrect replays** for `rdtsc`/`auxv`/`addr` under the default
+  `--admission always`, reproduced on a tag build. Corrective branch `fix/public-hidden-channels`
+  (`8eab2c2`): default `never`, `TRACEJIT_ADMISSION` for harnesses, green workspace suite. Not merged.
+- Descriptor audit executed with native oracles: four classes admitted and byte-identical, two
+  (`F_DUPFD_CLOEXEC`+`F_SETFL`, `close_range`) refused. `CLONE_FILES` and parent-side description
+  mutation remain untested.
+- Frozen-input contracts: `contract freeze|verify`, `run --frozen`; refuses on content/size/mode,
+  argv or body changes. Conditional basis only, caller-declared.
+- Storage on three independent 30-revision histories: adaptive 2.314/0.164/3.092 MB vs `git gc`
+  2.461/0.172/3.152 MB and compressed CAS 5.956/1.008/6.984 MB; loses to `git gc --aggressive` on
+  django by 0.3 %. Class A only.
+- M1: mutation matrices are low-rank (stable rank 1.27-3.00) but a forward-only low-rank predictor
+  does not beat recency/frequency. Negative result.
+- Not done: sessions, SQLite profiling, Class B, external baselines, restore/certificate expansion.
+- Reports: `docs/research/PHASE9_REPORT.md` (+ `PUBLISHED_RELEASE_CORRECTNESS_AUDIT`,
+  `DESCRIPTOR_SOUNDNESS_RESULTS`, `DISCOVERY_TO_CONTRACT`, `PACKED_STORAGE_DEEP_HISTORIES`,
+  `MATHEMATICAL_TRANSFER_RESULTS`).
