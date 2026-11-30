@@ -1,0 +1,14 @@
+{
+ "sqlite": {
+  "gc_s": 0.04,
+  "aggressive_s": 3.06
+ },
+ "flask": {
+  "gc_s": 0.02,
+  "aggressive_s": 0.16
+ },
+ "django": {
+  "gc_s": 0.05,
+  "aggressive_s": 4.76
+ }
+}

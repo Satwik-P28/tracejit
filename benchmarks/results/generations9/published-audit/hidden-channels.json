@@ -1,0 +1,82 @@
+{
+  "rdtsc": {
+    "native_distinct_outputs": 3,
+    "t1": {
+      "classification": "Guarded",
+      "first_decision": "Executed",
+      "second_decision": "Reused",
+      "hit_bytes": "tsc 10239",
+      "native_first": "tsc 28892",
+      "incorrect_hit": true
+    },
+    "strict": {
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "reused": false,
+      "outputs_match_native": false
+    }
+  },
+  "auxv": {
+    "native_distinct_outputs": 3,
+    "t1": {
+      "classification": "Guarded",
+      "first_decision": "Executed",
+      "second_decision": "Reused",
+      "hit_bytes": "rand fd8c3090",
+      "native_first": "rand c22008ba",
+      "incorrect_hit": true
+    },
+    "strict": {
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "reused": false,
+      "outputs_match_native": false
+    }
+  },
+  "addr": {
+    "native_distinct_outputs": 3,
+    "t1": {
+      "classification": "Guarded",
+      "first_decision": "Executed",
+      "second_decision": "Reused",
+      "hit_bytes": "addr 6383d2a0c100",
+      "native_first": "addr 57fdeb6ba100",
+      "incorrect_hit": true
+    },
+    "strict": {
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "reused": false,
+      "outputs_match_native": false
+    }
+  },
+  "getcpu": {
+    "native_distinct_outputs": 1,
+    "t1": {
+      "classification": "Guarded",
+      "first_decision": "Executed",
+      "second_decision": "Reused",
+      "hit_bytes": "cpu 0",
+      "native_first": "cpu 0",
+      "incorrect_hit": false
+    },
+    "strict": {
+      "decisions": [
+        "Skipped",
+        "Skipped",
+        "Skipped"
+      ],
+      "reused": false,
+      "outputs_match_native": true
+    }
+  }
+}

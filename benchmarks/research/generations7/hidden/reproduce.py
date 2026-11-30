@@ -22,15 +22,19 @@ import shutil
 import subprocess
 import sys
 
-TJ = os.path.abspath("target/release/tracejit")
+TJ = os.environ.get("TRACEJIT_BINARY") or os.path.abspath("target/release/tracejit")
 FIXTURE = "/tmp/p7/hidden"
-RESULTS = "benchmarks/results/generations7"
+RESULTS = os.environ.get("TRACEJIT_RESULTS", "benchmarks/results/generations7")
 
 
 def run(argv, env, json_mode=True, strict=False):
     command = [TJ, "run"]
     if strict:
-        command += ["--observation-model", "strict"]
+        # The flag that makes reuse impossible differs by release: Phase 8 added
+        # `--observation-model strict`, v0.3.0-beta.1 only has `--admission never`.
+        command += os.environ.get(
+            "TRACEJIT_STRICT_ARGS", "--observation-model strict"
+        ).split()
     command += (["--json"] if json_mode else []) + ["--"] + argv
     proc = subprocess.run(command, capture_output=True, env=env)
     if json_mode:

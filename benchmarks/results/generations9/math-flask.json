@@ -1,0 +1,76 @@
+{
+  "corpus": {
+    "repo": "/tmp/p9-flask",
+    "path": "src",
+    "revisions": 30,
+    "files": 26,
+    "transitions": 29,
+    "revision_range": [
+      "ed1c9e95",
+      "49943b5a"
+    ],
+    "changed_per_revision": [
+      5,
+      11,
+      3,
+      1,
+      2,
+      3,
+      2,
+      1,
+      4,
+      1,
+      1,
+      3,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      3,
+      1,
+      1,
+      2,
+      1
+    ]
+  },
+  "spectrum": {
+    "singular_values": [
+      22.201975204298012,
+      9.281553100443315,
+      6.172796305434743,
+      4.586812706742801,
+      4.149565262495203,
+      3.6905299529993005,
+      2.5853269601766735,
+      1.8424156357091834,
+      0.9999999999999999,
+      0.9395712696597706
+    ],
+    "numerical_rank": 10,
+    "stable_rank": 2.5425911829246126,
+    "effective_rank": 6.504940450187776,
+    "first_component_share": 0.39329956255482296
+  },
+  "prediction": {
+    "precision_at_k": {
+      "frequency": 0.3076923076923077,
+      "recency": 0.28205128205128205,
+      "directory": 0.02564102564102564,
+      "low-rank-1": 0.2948717948717949,
+      "low-rank-2": 0.24358974358974358,
+      "low-rank-4": 0.25,
+      "low-rank-8": 0.3237179487179487
+    },
+    "evaluated_steps": 26
+  },
+  "model_cost_ms_per_step": 15.628221961527252,
+  "method": "forward-only: every score at step t uses columns < t only"
+}

@@ -1,0 +1,76 @@
+{
+  "corpus": {
+    "repo": "/tmp/p9-django",
+    "path": "docs",
+    "revisions": 30,
+    "files": 734,
+    "transitions": 29,
+    "revision_range": [
+      "9c0674b6",
+      "7028aa69"
+    ],
+    "changed_per_revision": [
+      2,
+      1,
+      1,
+      2,
+      1,
+      1,
+      124,
+      1,
+      2,
+      1,
+      2,
+      1,
+      1,
+      1,
+      3,
+      1,
+      3,
+      2,
+      4,
+      1,
+      1,
+      1,
+      1,
+      1,
+      3,
+      1,
+      1,
+      1,
+      2
+    ]
+  },
+  "spectrum": {
+    "singular_values": [
+      124.15013213975547,
+      10.399826582611665,
+      5.6499132554369025,
+      4.466233873229739,
+      2.6180339887498953,
+      2.34351873419456,
+      1.9997133912330793,
+      1.9763573909858765,
+      1.9999999999999964,
+      1.5902815394223466
+    ],
+    "numerical_rank": 10,
+    "stable_rank": 1.2661606410427872,
+    "effective_rank": 2.5350400446294308,
+    "first_component_share": 0.7897892001890202
+  },
+  "prediction": {
+    "precision_at_k": {
+      "frequency": 0.18941273779983459,
+      "recency": 0.1990281224152192,
+      "directory": 0.009925558312655087,
+      "low-rank-1": 0.09966914805624483,
+      "low-rank-2": 0.09966914805624483,
+      "low-rank-4": 0.086848635235732,
+      "low-rank-8": 0.14423076923076922
+    },
+    "evaluated_steps": 26
+  },
+  "model_cost_ms_per_step": 17.72059115387492,
+  "method": "forward-only: every score at step t uses columns < t only"
+}

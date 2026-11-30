@@ -1,0 +1,76 @@
+{
+  "corpus": {
+    "repo": "/tmp/p9-sqlite",
+    "path": "src",
+    "revisions": 30,
+    "files": 154,
+    "transitions": 29,
+    "revision_range": [
+      "54df57f9",
+      "dcb85226"
+    ],
+    "changed_per_revision": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "spectrum": {
+    "singular_values": [
+      6.999999999999998,
+      3.0,
+      3.0,
+      2.0000000000000004,
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0000000000000004,
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0000000000000002
+    ],
+    "numerical_rank": 10,
+    "stable_rank": 3.000000000000001,
+    "effective_rank": 7.508100308431945,
+    "first_component_share": 0.33333333333333326
+  },
+  "prediction": {
+    "precision_at_k": {
+      "frequency": 0.21153846153846154,
+      "recency": 0.19230769230769232,
+      "directory": 0.019230769230769232,
+      "low-rank-1": 0.21153846153846154,
+      "low-rank-2": 0.1346153846153846,
+      "low-rank-4": 0.11538461538461539,
+      "low-rank-8": 0.11538461538461539
+    },
+    "evaluated_steps": 26
+  },
+  "model_cost_ms_per_step": 14.977976307722411,
+  "method": "forward-only: every score at step t uses columns < t only"
+}
