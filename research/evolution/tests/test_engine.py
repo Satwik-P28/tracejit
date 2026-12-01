@@ -331,7 +331,11 @@ class TestOrchestrator(unittest.TestCase):
         self.assertTrue(coord.acquire("discover"))
         self.assertFalse(coord.acquire("discover"))
         body = json.loads((coord.lease_dir / "discover.lease.json").read_text())
+        # Phase 16 leases carry an explicit heartbeat timestamp; zero both names so the
+        # test keeps testing staleness rather than which field the reader prefers.
         body["at"] = 0
+        body["heartbeat_at"] = 0
+        body["started_at"] = 0
         (coord.lease_dir / "discover.lease.json").write_text(json.dumps(body))
         self.assertIn("discover", coord.reclaim_stale_leases(ttl=1))
         self.assertTrue(coord.acquire("discover"))

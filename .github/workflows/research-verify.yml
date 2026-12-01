@@ -1,0 +1,58 @@
+name: research-verify
+
+# Independent verification: a clean checkout, the discovery bundle from a *different*
+# run, the bounded SMT checks, and the Phase 16 test suite. Reproduction happens here
+# or not at all; a claim that only reproduces in the producing process is not reproduced.
+
+on:
+  workflow_dispatch:
+    inputs:
+      discovery_run_id:
+        description: run_id of the discovery artifact to verify
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: research-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check z3-solver pyyaml
+      - uses: actions/download-artifact@v4
+        if: inputs.discovery_run_id != ''
+        with:
+          name: discovery-${{ inputs.discovery_run_id }}
+          path: incoming
+      - name: Run the corrected mathematical checks
+        run: |
+          set -euo pipefail
+          python research/evolution/campaigns16.py --root research/evolution --campaign A --json > verify_A.json
+          python - <<'PY'
+          import json
+          a = json.load(open("verify_A.json"))
+          assert a["summary"]["A2_corrected_witness_valid"] is True
+          assert a["summary"]["C_oracle_mismatches"] == 0
+          assert a["summary"]["smt_closure_without_target"] == "sat"
+          print("corrected statements hold")
+          PY
+      - name: Run the Phase 16 tests
+        run: |
+          set -euo pipefail
+          cd research/evolution && python -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ github.run_id }}
+          path: verify_A.json
+          retention-days: 14

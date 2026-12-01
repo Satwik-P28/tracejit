@@ -1,7 +1,9 @@
-# TraceJIT research state — Phase 15
+# TraceJIT research state — Phase 16
 
-Updated by the Phase 15 campaign. `research/` is the persistent scientific memory; the campaign report
-is `PHASE15_REPORT.md` at the repository root.
+Updated by the Phase 16 campaign. `research/` is the persistent scientific memory; the Phase 16 report is
+`research/evolution/PHASE16_REPORT.md` and the corrected mathematics is
+`research/evolution/FORMAL_RESULTS_PHASE16.md`. Phase 15 documents are retained as history and are
+superseded where they disagree; nothing was rewritten in place.
 
 ## Current identity
 
@@ -73,3 +75,21 @@ is `PHASE15_REPORT.md` at the repository root.
 Authentic dynamic graph cuts: measure survival `p` and warm-start miss cost on a real sequence with
 ground truth (Waterloo dynamic max-flow sets). Falsifier: `p < H/W ≈ 0.005`, or warm-start miss cost
 above recomputation.
+
+## Phase 16 (current)
+
+| Item | Value |
+| --- | --- |
+| Branch | `research/phase16-continuous-discovery`, branched from `30cb163` |
+| Corrections | A–F, all with executable checks; see `FORMAL_RESULTS_PHASE16.md` §1 |
+| Machine-checked | exchange lemma, closure soundness, repair witness exists iff `n > k+1` (bounded SMT, Z3 5.4.1) |
+| New problem | adaptive certificate-guided dependency validation under partial observability (`tj_evolve/observation.py`) |
+| Headline withdrawn | cone intersection is `1.128×`/`1.445×` vs full recompute but `0.523×`/`0.670×` vs lazy reverse |
+| Learning | 100/1 000/10 000 evaluations per arm, 9 allocators, no arm beats uniform → uniform stays default |
+| Discovery | tiers 0–6 activated, 17 unique behaviours, 12 negative-memory entries, state reused across processes |
+| Scheduler | atomic leases, monotonic fencing, persisted breaker, enforced deadlines, cumulative budgets, skip log |
+| Workflows | 6 research workflows + production-safety, YAML-validated; schedules need the default branch |
+| Real traces | 16 live executions, all refused (fail-closed), 0 guards compiled; per-guard timing is the blocker |
+| Evidence | `research/evidence16/campaign_{A..G}.json`, `state/phase16.json`, append-only `corrections/` |
+| Promotions | none. `improvements_reproduced = 0`; no independent runner has reproduced a claim |
+| Absent tooling | Lean 4, Coq, TLA+, GitHub Actions API credential |

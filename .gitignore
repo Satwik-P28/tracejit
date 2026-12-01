@@ -34,3 +34,9 @@ proptest-regressions/
 
 # Phase 11 declared-input baseline build output (benchmark equipment, not a workspace member)
 benchmarks/declared_input/target/
+
+# Phase 16 scratch (not evidence)
+.tjhome/
+.toolchain-logs/
+research/evidence16/traces/workspace/
+research/evolution/state/demo/

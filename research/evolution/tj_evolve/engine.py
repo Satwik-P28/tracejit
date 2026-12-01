@@ -507,15 +507,30 @@ class ResearchEngine:
         return audit
 
     def report(self, ctx: Any) -> dict[str, Any]:
+        from . import evidence as EV
+
         payload = self.publication_payload()
         hashes = P.write_reports(payload)
         state = P.write_state(self.supervisor_state())
+        # The correction log is regenerated from the taxonomy on every publication, so a
+        # relabelled finding cannot drift away from the record that justifies the label.
+        corrections = EV.write_default_corrections(self.root)
+        self.state["corrections_audit"] = corrections["audit"]
+        self._save()
         self.results["reports"] = hashes
-        return {"reports": len(hashes), "state_generated_at": state["generated_at_iso"]}
+        return {
+            "reports": len(hashes),
+            "state_generated_at": state["generated_at_iso"],
+            "corrections": {"entries": corrections["entries"], "audit": corrections["audit"]},
+        }
 
     def reproduce(self, ctx: Any) -> dict[str, Any]:
         """Replay the strongest recorded experiment from its bundle alone."""
-        exps = [e for e in self.state.get("experiments", []) if e.get("decision") in ("VERIFIED", "REPRODUCED_IMPROVEMENT")]
+        exps = [
+            e
+            for e in self.state.get("experiments", [])
+            if e.get("decision") in ("VERIFIED", "CORRECT_AND_REPRODUCED", "REPRODUCED_IMPROVEMENT")
+        ]
         if not exps:
             return {"skipped": "no verified experiment to reproduce"}
         target = exps[-1]
@@ -530,7 +545,13 @@ class ResearchEngine:
         agree = abs(g["mean_examinations"] - float(recorded.get("examinations", g["mean_examinations"]))) < 1e-9
         out = {
             "experiment_id": target["experiment_id"],
-            "decision": "REPRODUCED_IMPROVEMENT" if (agree and g["ok"]) else "REJECTED",
+            # Phase 15 called any agreeing replay a REPRODUCED_IMPROVEMENT, including
+            # replays of a policy that lost. Agreement establishes reproduction and
+            # correctness; whether it improves on a named baseline is a separate claim
+            # and is not made here.
+            "decision": "CORRECT_AND_REPRODUCED" if (agree and g["ok"]) else "REJECTED",
+            "improvement_status": "CORRECT_AND_REPRODUCED" if (agree and g["ok"]) else "NEGATIVE_RESULT",
+            "baseline_comparison": "not performed in this step; see research/evidence16/campaign_B.json",
             "suite": suite_name,
             "recorded_mean_examinations": recorded.get("examinations"),
             "replayed_mean_examinations": g["mean_examinations"],
@@ -605,7 +626,9 @@ class ResearchEngine:
                 {
                     "id": "D15-1",
                     "domain": "top-k",
-                    "classification": "REDISCOVERY",
+                    "classification": "CORRECT",
+                    "status": "NOVELTY_UNRESOLVED",
+                    "status_note": "reproduced from published work; no novelty claim",
                     "claim": "check-both-then-rebuild is the cheapest verified policy in the enumerated space",
                     "evidence": f"hash {best['hash'][:12]}, mean examinations {best['score']['examinations']}",
                 }
@@ -619,7 +642,10 @@ class ResearchEngine:
                 {
                     "id": "D15-2",
                     "domain": "dependency-invalidation",
-                    "classification": "EMPIRICAL_IMPROVEMENT",
+                    "classification": "CORRECT",
+                    "status": "NO_IMPROVEMENT",
+                    "status_note": "true against full recomputation only; lazy reverse verification is cheaper "
+                    "once traversal is charged (Phase 16, campaign B), so no improvement claim survives",
                     "claim": "cone-intersection verification costs a fraction of full recomputation at equal exactness",
                     "evidence": f"{g['examinations']} vs {r['examinations']} examinations over {g['cases']} cases",
                 }
@@ -630,6 +656,7 @@ class ResearchEngine:
                     "id": "D15-3",
                     "domain": "top-k",
                     "classification": "COUNTEREXAMPLE",
+                    "status": "NEGATIVE_RESULT",
                     "claim": "scan-free boundary repair is unsound; the only sound repair in the action space is fallback",
                     "evidence": "repair record in state/engine_state.json",
                 }
@@ -772,10 +799,35 @@ class ResearchEngine:
         bench = self.state.get("benchmark") or {}
         learn = self.state.get("learning") or {}
         exps = self.state.get("experiments", [])
+        corrections = {}
+        try:
+            from . import evidence as EV
+
+            corrections = EV.audit_historical_labels(self.state)
+        except Exception:  # noqa: BLE001
+            corrections = {"error": "correction audit unavailable"}
         return {
             "now": int(time.time()),
             "commit": self.commit,
             "branch": self.branch,
+            # The eight fields the Phase 16 brief requires, with the self-reference
+            # problem made explicit: this file cannot contain the hash of the commit
+            # that will contain it.
+            "source_commit": self.commit,
+            "workflow_commit": os.environ.get("GITHUB_SHA"),
+            "state_generation_commit": None,
+            "state_generation_note": "the publication commit is the commit that contains this file; it "
+            "cannot contain its own hash, so the evaluated source is source_commit",
+            "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+            "artifact_digest": None,
+            "last_successful_execution": {"at": int(time.time())},
+            "last_successful_publication": self.state.get("last_publication"),
+            "last_independent_reproduction": (
+                (self.state.get("last_reproduction") or {}).get("decision") == "CORRECT_AND_REPRODUCED"
+                if self.state.get("last_reproduction")
+                else None
+            ),
+            "corrections": corrections,
             "profile": self.profile,
             "domains": ["top-k", "dependency-invalidation"],
             "experiments": exps[-5:],

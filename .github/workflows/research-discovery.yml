@@ -1,0 +1,61 @@
+name: research-discovery
+
+# Bounded candidate generation and evaluation. No repository write access: the job
+# checks out the code, runs the search, and uploads a content-addressed bundle. A
+# candidate never gets a token that could modify the repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: Evaluation budget for this batch
+        default: '200'
+      seed:
+        description: Deterministic seed
+        default: '1'
+      proposal:
+        description: Proposal id to run (empty for the default batch)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check z3-solver pyyaml
+      - name: Run a bounded discovery batch
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python research/evolution/campaigns16.py \
+            --root research/evolution --campaign F \
+            --json > discovery.json
+          python - <<'PY'
+          import json, hashlib
+          body = json.load(open("discovery.json"))
+          digest = hashlib.blake2b(json.dumps(body, sort_keys=True).encode(), digest_size=16).hexdigest()
+          json.dump({"digest": digest, "campaign": "F"}, open("bundle.json", "w"))
+          print("bundle", digest)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discovery-${{ github.run_id }}
+          path: |
+            discovery.json
+            bundle.json
+            research/evidence16/campaign_F.json
+          retention-days: 14

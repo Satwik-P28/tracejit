@@ -1,0 +1,77 @@
+name: research-publish
+
+# Trusted publication. This job never runs generated candidate code: it downloads
+# bundles produced elsewhere, validates their schema and provenance, and only then
+# commits compact summaries to the research-state branch. Large databases stay out of
+# git; the publishable surface is the JSON evidence plus the supervisor state.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: run_id whose artifacts should be published
+        default: ''
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: research-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        if: inputs.run_id != ''
+        with:
+          name: discovery-${{ inputs.run_id }}
+          path: incoming
+      - name: Validate bundles
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, sys
+          ok = True
+          for path in sorted(pathlib.Path("incoming").rglob("*.json"))[:50]:
+              try:
+                  body = json.loads(path.read_text())
+              except Exception as exc:
+                  print("invalid", path, exc)
+                  ok = False
+                  continue
+              if not isinstance(body, dict):
+                  print("not an object", path)
+                  ok = False
+          py = pathlib.Path("research/evolution/state/phase16.json")
+          if py.exists():
+              body = json.loads(py.read_text())
+              for required in ("source_commit", "artifact_digest", "last_successful_execution"):
+                  if required not in body:
+                      print("supervisor state missing", required)
+                      ok = False
+          print("validated" if ok else "validation failed")
+          sys.exit(0 if ok else 1)
+          PY
+      - name: Publish compact state to the research-state branch
+        run: |
+          set -euo pipefail
+          git config user.name "tracejit-research-bot"
+          git config user.email "research-bot@users.noreply.github.com"
+          git checkout --orphan research-state-publish
+          git rm -r --cached . >/dev/null
+          mkdir -p research-state
+          cp -R research/evidence16 research-state/ 2>/dev/null || true
+          cp research/evolution/state/phase16.json research-state/ 2>/dev/null || true
+          git add research-state
+          git commit -m "research: publish Phase 16 evidence summaries (run ${{ inputs.run_id }})" || exit 0
+          git push origin HEAD:research-state --force-with-lease

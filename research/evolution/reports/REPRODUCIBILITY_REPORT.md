@@ -1,11 +1,11 @@
 # Reproducibility report
 
-- Repository commit: `a36404fed9368536f07df8bc0d66ff07ef0ed885`
-- Branch: `unknown`
+- Repository commit: `30cb16369bb1c2f63f85ba073d54d8fd5ffcc78e`
+- Branch: `research/phase16-continuous-discovery`
 - Python: 3.12 (stdlib only)
 - Hash function: blake2b-256
 - Workload manifests: 8 frozen
-- Ledger: {'objects': 4, 'corrupt': [], 'missing_bundles': [], 'experiments': 2, 'decisions': {'EMPIRICAL_IMPROVEMENT': 1, 'VERIFIED': 1}, 'ok': True}
+- Ledger: {'objects': 0, 'corrupt': [], 'missing_bundles': [], 'experiments': 0, 'decisions': {}, 'ok': True}
 - Independent reproduction: {'agrees': True, 'bundle_hash': '274fdab898b1c3ecda9b143cd67c06e3c88d9d5face7164cccfbb2cdac7e7c72', 'decision': 'REPRODUCED_IMPROVEMENT', 'experiment_id': 'E15-VERIFY-0001', 'recorded_mean_examinations': 12.8, 'replayed_correct': True, 'replayed_mean_examinations': 12.8, 'suite': 'regression'}
 
 ## Commands

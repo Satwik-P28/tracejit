@@ -1,6 +1,6 @@
 # Daily research report
 
-Campaign `phase-15 initial cycle` · commit `a36404fed936` · profile `local-research`
+Campaign `phase-15 initial cycle` · commit `30cb16369bb1` · profile `local-research`
 
 ## What was attempted
 
@@ -32,7 +32,7 @@ Campaign `phase-15 initial cycle` · commit `a36404fed936` · profile `local-res
 | enumeration size | 120 |
 | archive cells | 6 |
 | counterexamples retained | 0 |
-| ledger experiments | 2 |
+| ledger experiments | 0 |
 | dependency speed-up vs recompute | 4.2x |
 
 ## Decisions

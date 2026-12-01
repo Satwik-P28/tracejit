@@ -389,6 +389,20 @@ def cmd_run(args) -> int:
     ])
 
 
+def cmd_phase16(args) -> int:
+    """Run the Phase 16 campaigns through the CLI."""
+    root = _root(args.root)
+    sys.path.insert(0, str(root.parent))
+    import campaigns16
+
+    argv = ["--root", str(root), "--campaign", args.campaign]
+    if getattr(args, "binary", None):
+        argv += ["--binary", args.binary]
+    if args.json:
+        argv.append("--json")
+    return campaigns16.main(argv)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="tracejit-evolve", description="TraceJIT autonomous research engine")
     p.add_argument("--root", default=None, help="research engine root (default: research/evolution)")
@@ -433,6 +447,11 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--reason", default="manual")
     pa.add_argument("--resume", action="store_true")
     pa.set_defaults(func=cmd_pause)
+
+    ph = sub.add_parser("phase16", help="run the Phase 16 campaigns A-G")
+    ph.add_argument("--campaign", default="all", choices=["all", "A", "B", "C", "D", "E", "F", "G"])
+    ph.add_argument("--binary", default=None, help="built tracejit binary for Campaign E")
+    ph.set_defaults(func=cmd_phase16)
 
     run = sub.add_parser("run")
     run.add_argument("--profile", default="local-research", choices=list(O.PROFILES))

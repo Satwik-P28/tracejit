@@ -1,0 +1,46 @@
+name: research-intake
+
+# Proposal processing. Proposal text is data: it is validated against a schema, moved
+# through reviewed states, and mapped to a bounded experiment. Nothing in a proposal is
+# ever executed as a command, which is why this job has no repository write permission.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-intake
+  cancel-in-progress: false
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit the intake queue
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "research/evolution")
+          from tj_evolve import intake
+          box = intake.Intake(Path("research/evolution"))
+          audit = box.audit()
+          plans = box.plans()
+          json.dump({"audit": audit, "plans": plans}, open("intake.json", "w"), indent=1)
+          print(json.dumps(audit, indent=1))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intake-${{ github.run_id }}
+          path: intake.json
+          retention-days: 30

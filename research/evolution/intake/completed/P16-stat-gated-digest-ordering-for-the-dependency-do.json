@@ -1,0 +1,89 @@
+{
+ "author": "reviewer-chatgpt",
+ "baselines": [
+  "hash-all in ratio order",
+  "exact dynamic-programming optimum"
+ ],
+ "conclusion": "supported",
+ "content_hash": "d036036b54753b27f2dcb2bb28ba4a911cd9cf581af016b45da4e73fefc568f9",
+ "evidence": [
+  "evidence16/campaign_C.json",
+  "evidence16/campaign_G.json"
+ ],
+ "experiment_budget": {
+  "max_evaluations": 200,
+  "max_seconds": 60
+ },
+ "experiment_ids": [
+  "E16-P16-stat-gated-digest-ordering-for-the-dependency-do-01"
+ ],
+ "falsification_criteria": "expected cost never below hash-all, or any false accept",
+ "hypothesis": "A metadata probe cannot prove reuse, but ordering content digests by its signal reduces expected validation cost without changing the accept rule.",
+ "plan": {
+  "baselines": [
+   "hash-all in ratio order",
+   "exact dynamic-programming optimum"
+  ],
+  "budget": {
+   "max_evaluations": 200,
+   "max_seconds": 60.0
+  },
+  "experiment_id": "E16-stat-gated-digest-ordering-f",
+  "falsification_criteria": "expected cost never below hash-all, or any false accept",
+  "hypothesis": "A metadata probe cannot prove reuse, but ordering content digests by its signal reduces expected validation cost without changing the accept rule.",
+  "prior_literature": [
+   "sequential testing (Wald)",
+   "Smith's rule for weighted completion time",
+   "Build Systems a la Carte (Mokhov et al.)"
+  ],
+  "profile": "hosted-discovery",
+  "scheduling": "bounded, one batch, no recursion into further proposals",
+  "search_space": "observation orderings over 4 dependencies plus one metadata probe",
+  "success_criteria": "expected cost below hash-all on the swept regime",
+  "trusted_primitives": [
+   "digest comparison",
+   "metadata probe",
+   "certificate gate"
+  ],
+  "verification_criteria": "zero false accepts on the enumerated world set; expected cost computed from the full posterior, not sampled"
+ },
+ "prior_literature": [
+  "sequential testing (Wald)",
+  "Smith's rule for weighted completion time",
+  "Build Systems a la Carte (Mokhov et al.)"
+ ],
+ "proposal_id": "P16-stat-gated-digest-ordering-for-the-dependency-do",
+ "review": {
+  "at": 1796152333,
+  "by": "repository-owner",
+  "note": "bounded and falsifiable"
+ },
+ "search_space": "observation orderings over 4 dependencies plus one metadata probe",
+ "state": "completed",
+ "submitted_at": 1796152333,
+ "success_criteria": "expected cost below hash-all on the swept regime",
+ "title": "Stat-gated digest ordering for the dependency domain",
+ "transitions": [
+  {
+   "at": 1796152333,
+   "by": "reviewer-chatgpt",
+   "to": "pending"
+  },
+  {
+   "at": 1796152333,
+   "by": "repository-owner",
+   "to": "accepted"
+  },
+  {
+   "at": 1796152333,
+   "by": "engine",
+   "to": "completed"
+  }
+ ],
+ "trusted_primitives": [
+  "digest comparison",
+  "metadata probe",
+  "certificate gate"
+ ],
+ "verification_criteria": "zero false accepts on the enumerated world set; expected cost computed from the full posterior, not sampled"
+}

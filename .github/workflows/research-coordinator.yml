@@ -1,0 +1,70 @@
+name: research-coordinator
+
+# Scheduling opportunity, not a compute budget. Every five minutes the coordinator
+# decides whether *anything* should run: it checks the pause flag, the daily compute
+# ledger, an active lease, the circuit breaker, and whether evidence is stale. The
+# common outcome is "skip", and the reason is written to state/skip_log.jsonl.
+#
+# This workflow never triggers another workflow. GitHub's GITHUB_TOKEN cannot create
+# workflow runs, and relying on that accident would be a poor design: the coordinator
+# runs the eligible tasks in-process under a hard timeout instead.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Execution profile
+        type: choice
+        options: [hosted-research, hosted-discovery, hosted-learning, hosted-synthesis]
+        default: hosted-research
+  schedule:
+    - cron: '3-58/5 * * * *'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: research-coordinator
+  cancel-in-progress: false
+
+jobs:
+  coordinate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check z3-solver pyyaml
+      - name: Decide and run eligible tasks
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          cd research/evolution
+          python -m tj_evolve.cli --json \
+            run --profile "${{ inputs.profile || 'hosted-research' }}" \
+            --cycles 1 --budget-seconds 900 > ../../coordinator.json
+          python - <<'PY'
+          import json
+          body = json.load(open("coordinator.json"))
+          print("executed:", [e.get("task") for e in body.get("executed", [])])
+          print("skipped:", [(s.get("task"), s.get("reason")) for s in body.get("skipped", [])])
+          PY
+      - name: Upload supervisor output
+        uses: actions/upload-artifact@v4
+        with:
+          name: coordinator-${{ github.run_id }}
+          path: |
+            coordinator.json
+            research/evolution/state/*.jsonl
+            research/evolution/state/circuit_breaker.json
+            research/evolution/state/compute_ledger.json
+          if-no-files-found: warn
+          retention-days: 14

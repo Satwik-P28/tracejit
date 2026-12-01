@@ -336,3 +336,30 @@ python3 -m unittest discover -s research/evolution/tests -v
 Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 `constitution/CONSTITUTION.md`, `reports/*.md`, `state/latest.md`.
 
+
+## Phase 16: research only, no engine change
+
+Phase 16 touched no Rust. The production surface is unchanged and re-verified
+(`cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace` all pass), and the
+binary was rebuilt and executed: every live run refused reuse, zero unsound accepts.
+
+What changed is the research record:
+
+- Six mathematical corrections (A–F) to the Phase 15 claims, with executable checks. The
+  cone condition is now `T(t) ⊆ A(C)` with reflexive closures; the false-accept lower bound
+  is withdrawn; the top-k economics are split into five metrics.
+- The Phase 15 headline is narrowed: cone-intersection verification is `1.128×` cold /
+  `1.445×` warm against full recomputation, and `0.523×` / `0.670×` against lazy reverse
+  verification, which is the closest honest baseline.
+- A new problem — adaptive certificate-guided validation under partial observability — with
+  an exact optimum, a sound metadata gate, and a proof that a learned policy may order
+  observations but can never complete a certificate from metadata.
+- Scheduler repairs: atomic leases, monotonic fencing, persisted circuit breaker, enforced
+  deadlines, cumulative budgets, and a skip log with reasons.
+- Six scheduled/dispatchable research workflows and a production-safety workflow. Schedules
+  only activate from the default branch, so enabling them is an owner step.
+- No promotion: `improvements_reproduced = 0`. Nothing here changes a reuse decision.
+
+Details: `research/evolution/PHASE16_REPORT.md`. Mathematics:
+`research/evolution/FORMAL_RESULTS_PHASE16.md`. Machine state:
+`research/evolution/state/phase16.json`.
