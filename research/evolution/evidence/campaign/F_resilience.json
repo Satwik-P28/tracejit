@@ -1,0 +1,70 @@
+{
+  "campaign": "F",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "detected": 9,
+  "ok": true,
+  "results": [
+    {
+      "detected": true,
+      "reclaimed": [
+        "discover"
+      ],
+      "scenario": "interrupted worker"
+    },
+    {
+      "corrupt": [
+        "274fdab898b1: unparsable"
+      ],
+      "detected": true,
+      "scenario": "corrupted artifact"
+    },
+    {
+      "detected": true,
+      "outcome": "duplicate",
+      "scenario": "duplicate job"
+    },
+    {
+      "detected": true,
+      "note": "truncated state degrades to empty, never crashes",
+      "scenario": "stale checkpoint"
+    },
+    {
+      "detected": true,
+      "problems": [
+        "domain 'dynamic-max-flow' is not an active domain ['top-k', 'dependency-invalidation']",
+        "proposal contains forbidden operation token 'shell'",
+        "compute_budget.max_seconds must be a number <= 900"
+      ],
+      "scenario": "invalid proposal",
+      "valid_accepted": true
+    },
+    {
+      "detected": true,
+      "mechanism": "bundle digest verification",
+      "scenario": "misleading benchmark result"
+    },
+    {
+      "detected": true,
+      "scenario": "incorrect certificate"
+    },
+    {
+      "detected": true,
+      "note": "tasks outside the ci-smoke profile are skipped for a different reason and are counted as such",
+      "scenario": "exhausted compute budget",
+      "skipped": [
+        "budget exhausted",
+        "not in profile"
+      ]
+    },
+    {
+      "detected": true,
+      "scenario": "emergency pause"
+    }
+  ],
+  "scenarios": 9,
+  "title": "infrastructure resilience",
+  "verifier_fault_injection": {
+    "caught": 9,
+    "faults": 9
+  }
+}

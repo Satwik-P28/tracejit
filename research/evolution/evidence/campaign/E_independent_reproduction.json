@@ -1,0 +1,33 @@
+{
+  "bundle_digest_matches": true,
+  "campaign": "E",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "cost_matches": true,
+  "experiment_id": "E15-REPAIR-0002",
+  "ok": true,
+  "recorded": {
+    "cases": 504,
+    "comparisons": 709.1825396825396,
+    "examinations": 93.84126984126983,
+    "ok": true,
+    "repairs": 0.0,
+    "scans": 1.6527777777777777
+  },
+  "replayed": {
+    "bundle_hash": "ab10624df09402f1d98a9534720a0af9dbf2aa00f1bbfed08a6f01d3c248ce50",
+    "correct": true,
+    "manifest": "e5dcf0f5ef22351c6635e2de542ca2e6b8ae266168ebcdb606ba0e96435712d1",
+    "mean_examinations": 93.84126984126983,
+    "recorded": {
+      "cases": 504,
+      "comparisons": 709.1825396825396,
+      "examinations": 93.84126984126983,
+      "ok": true,
+      "repairs": 0.0,
+      "scans": 1.6527777777777777
+    },
+    "suite": "regression"
+  },
+  "scope_statement": "This is a clean directory and a separate interpreter on the same host. It is not a different machine and it is not a from-scratch clone; both would be required for a full independent reproduction and neither is available here.",
+  "title": "independent reproduction from a clean directory and a separate process"
+}

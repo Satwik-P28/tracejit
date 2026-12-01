@@ -1,0 +1,1282 @@
+{
+ "benchmark": {
+  "dependency": [
+   {
+    "cases": 126,
+    "comparisons": 0,
+    "correct": 126,
+    "examinations": 3137,
+    "strategy": "guarded"
+   },
+   {
+    "cases": 126,
+    "comparisons": 0,
+    "correct": 126,
+    "examinations": 3584,
+    "strategy": "naive"
+   },
+   {
+    "cases": 126,
+    "comparisons": 0,
+    "correct": 126,
+    "examinations": 16882,
+    "strategy": "propagate"
+   },
+   {
+    "cases": 126,
+    "comparisons": 0,
+    "correct": 126,
+    "examinations": 13186,
+    "strategy": "recompute"
+   },
+   {
+    "cases": 126,
+    "comparisons": 0,
+    "correct": 12,
+    "examinations": 0,
+    "strategy": "stale"
+   }
+  ],
+  "sessions": [
+   {
+    "certificate": {
+     "comparisons": 1896,
+     "correct": true,
+     "examinations": 256,
+     "scans": 4
+    },
+    "delta": 4,
+    "dist": "uniform",
+    "index": {
+     "comparisons": 936,
+     "correct": true,
+     "examinations": 64
+    },
+    "k": 3,
+    "n": 64,
+    "predicted_s_star": 0.9017857142857143,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 704
+    },
+    "survival": 0.7
+   },
+   {
+    "certificate": {
+     "comparisons": 1448,
+     "correct": true,
+     "examinations": 192,
+     "scans": 3
+    },
+    "delta": 4,
+    "dist": "uniform",
+    "index": {
+     "comparisons": 942,
+     "correct": true,
+     "examinations": 64
+    },
+    "k": 3,
+    "n": 64,
+    "predicted_s_star": 0.9017857142857143,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 704
+    },
+    "survival": 0.8
+   },
+   {
+    "certificate": {
+     "comparisons": 5045,
+     "correct": true,
+     "examinations": 704,
+     "scans": 11
+    },
+    "delta": 4,
+    "dist": "heavy_tail",
+    "index": {
+     "comparisons": 938,
+     "correct": true,
+     "examinations": 64
+    },
+    "k": 3,
+    "n": 64,
+    "predicted_s_star": 0.9017857142857143,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 704
+    },
+    "survival": 0.0
+   },
+   {
+    "certificate": {
+     "comparisons": 5045,
+     "correct": true,
+     "examinations": 704,
+     "scans": 11
+    },
+    "delta": 4,
+    "dist": "heavy_tail",
+    "index": {
+     "comparisons": 939,
+     "correct": true,
+     "examinations": 64
+    },
+    "k": 3,
+    "n": 64,
+    "predicted_s_star": 0.9017857142857143,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 704
+    },
+    "survival": 0.0
+   },
+   {
+    "certificate": {
+     "comparisons": 9320,
+     "correct": true,
+     "examinations": 1024,
+     "scans": 4
+    },
+    "delta": 4,
+    "dist": "uniform",
+    "index": {
+     "comparisons": 2945,
+     "correct": true,
+     "examinations": 256
+    },
+    "k": 12,
+    "n": 256,
+    "predicted_s_star": 0.9739583333333334,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 2816
+    },
+    "survival": 0.7
+   },
+   {
+    "certificate": {
+     "comparisons": 13936,
+     "correct": true,
+     "examinations": 1536,
+     "scans": 6
+    },
+    "delta": 4,
+    "dist": "uniform",
+    "index": {
+     "comparisons": 2944,
+     "correct": true,
+     "examinations": 256
+    },
+    "k": 12,
+    "n": 256,
+    "predicted_s_star": 0.9739583333333334,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 2816
+    },
+    "survival": 0.5
+   },
+   {
+    "certificate": {
+     "comparisons": 25463,
+     "correct": true,
+     "examinations": 2816,
+     "scans": 11
+    },
+    "delta": 4,
+    "dist": "heavy_tail",
+    "index": {
+     "comparisons": 2945,
+     "correct": true,
+     "examinations": 256
+    },
+    "k": 12,
+    "n": 256,
+    "predicted_s_star": 0.9739583333333334,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 2816
+    },
+    "survival": 0.0
+   },
+   {
+    "certificate": {
+     "comparisons": 25463,
+     "correct": true,
+     "examinations": 2816,
+     "scans": 11
+    },
+    "delta": 4,
+    "dist": "heavy_tail",
+    "index": {
+     "comparisons": 2944,
+     "correct": true,
+     "examinations": 256
+    },
+    "k": 12,
+    "n": 256,
+    "predicted_s_star": 0.9739583333333334,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 2816
+    },
+    "survival": 0.0
+   },
+   {
+    "certificate": {
+     "comparisons": 22640,
+     "correct": true,
+     "examinations": 2048,
+     "scans": 2
+    },
+    "delta": 4,
+    "dist": "uniform",
+    "index": {
+     "comparisons": 12064,
+     "correct": true,
+     "examinations": 1024
+    },
+    "k": 51,
+    "n": 1024,
+    "predicted_s_star": 0.9932528409090909,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 11264
+    },
+    "survival": 0.9
+   },
+   {
+    "certificate": {
+     "comparisons": 78968,
+     "correct": true,
+     "examinations": 7168,
+     "scans": 7
+    },
+    "delta": 4,
+    "dist": "uniform",
+    "index": {
+     "comparisons": 12064,
+     "correct": true,
+     "examinations": 1024
+    },
+    "k": 51,
+    "n": 1024,
+    "predicted_s_star": 0.9932528409090909,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 11264
+    },
+    "survival": 0.4
+   },
+   {
+    "certificate": {
+     "comparisons": 67696,
+     "correct": true,
+     "examinations": 6144,
+     "scans": 6
+    },
+    "delta": 4,
+    "dist": "heavy_tail",
+    "index": {
+     "comparisons": 12064,
+     "correct": true,
+     "examinations": 1024
+    },
+    "k": 51,
+    "n": 1024,
+    "predicted_s_star": 0.9932528409090909,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 11264
+    },
+    "survival": 0.5
+   },
+   {
+    "certificate": {
+     "comparisons": 124023,
+     "correct": true,
+     "examinations": 11264,
+     "scans": 11
+    },
+    "delta": 4,
+    "dist": "heavy_tail",
+    "index": {
+     "comparisons": 12064,
+     "correct": true,
+     "examinations": 1024
+    },
+    "k": 51,
+    "n": 1024,
+    "predicted_s_star": 0.9932528409090909,
+    "queries": 10,
+    "recompute": {
+     "comparisons": 0,
+     "examinations": 11264
+    },
+    "survival": 0.0
+   }
+  ]
+ },
+ "best_history": [
+  12.8,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5,
+  13.5
+ ],
+ "budget_seconds": 3600,
+ "discovery": {
+  "archive": {
+   "cells": {
+    "2,0": {
+     "canonical": [
+      "action",
+      "ACCEPT"
+     ],
+     "generation": 0,
+     "hash": "252f8a423d6bb2b212286774d85fee0565983c36182004509a827fee09e7ae5c",
+     "mutation": "enumerated",
+     "parents": [],
+     "score": {
+      "cases": 80,
+      "comparisons": 32.0,
+      "examinations": 8.0,
+      "ok": false,
+      "repairs": 0.0,
+      "scans": 1.0
+     }
+    },
+    "2,1": {
+     "canonical": [
+      "if",
+      "int",
+      [
+       "action",
+       "EXAM_CHANGED_KEPT"
+      ],
+      [
+       "action",
+       "ACCEPT"
+      ],
+      [
+       "if",
+       "int",
+       [
+        "action",
+        "EXAM_CHANGED_UNKEPT"
+       ],
+       [
+        "action",
+        "ACCEPT"
+       ],
+       [
+        "action",
+        "REPAIR_BOUNDARY"
+       ]
+      ]
+     ],
+     "generation": 0,
+     "hash": "af57ccb8844e117ae88af731281114e0fdebf73560c886a787a0eff4386d10fa",
+     "mutation": "enumerated",
+     "parents": [],
+     "score": {
+      "cases": 80,
+      "comparisons": 40.2,
+      "examinations": 8.0,
+      "ok": false,
+      "repairs": 0.3125,
+      "scans": 1.0
+     }
+    },
+    "2,2": {
+     "canonical": [
+      "if",
+      "int",
+      [
+       "action",
+       "EXAM_CHANGED_KEPT"
+      ],
+      [
+       "if",
+       "int",
+       [
+        "action",
+        "EXAM_CHANGED_UNKEPT"
+       ],
+       [
+        "action",
+        "REPAIR_BOUNDARY"
+       ],
+       [
+        "action",
+        "ACCEPT"
+       ]
+      ],
+      [
+       "action",
+       "REPAIR_BOUNDARY"
+      ]
+     ],
+     "generation": 0,
+     "hash": "a079417aad117464d97c9407de142c3fb7f181f40d6dafa472f2fbe9dddab8b4",
+     "mutation": "enumerated",
+     "parents": [],
+     "score": {
+      "cases": 80,
+      "comparisons": 46.2125,
+      "examinations": 8.0,
+      "ok": false,
+      "repairs": 0.9,
+      "scans": 1.0
+     }
+    },
+    "3,0": {
+     "canonical": [
+      "if",
+      "int",
+      [
+       "action",
+       "EXAM_CHANGED_KEPT"
+      ],
+      [
+       "action",
+       "REBUILD_FULL"
+      ],
+      [
+       "if",
+       "int",
+       [
+        "action",
+        "EXAM_CHANGED_UNKEPT"
+       ],
+       [
+        "action",
+        "REBUILD_FULL"
+       ],
+       [
+        "action",
+        "ACCEPT"
+       ]
+      ]
+     ],
+     "generation": 0,
+     "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+     "mutation": "seed:guarded",
+     "parents": [],
+     "score": {
+      "cases": 80,
+      "comparisons": 59.8875,
+      "examinations": 13.5,
+      "ok": true,
+      "repairs": 0.0,
+      "scans": 1.6875
+     }
+    },
+    "3,1": {
+     "canonical": [
+      "if",
+      "int",
+      [
+       "action",
+       "EXAM_CHANGED_KEPT"
+      ],
+      [
+       "action",
+       "ACCEPT"
+      ],
+      [
+       "if",
+       "int",
+       [
+        "action",
+        "EXAM_CHANGED_UNKEPT"
+       ],
+       [
+        "action",
+        "REPAIR_BOUNDARY"
+       ],
+       [
+        "action",
+        "REBUILD_FULL"
+       ]
+      ]
+     ],
+     "generation": 0,
+     "hash": "4d0d9f3960c860be9fa241057760955aec50d0f988ce9db6a76293940ef4e01c",
+     "mutation": "enumerated",
+     "parents": [],
+     "score": {
+      "cases": 80,
+      "comparisons": 51.1625,
+      "examinations": 10.5,
+      "ok": false,
+      "repairs": 0.35,
+      "scans": 1.3125
+     }
+    },
+    "3,2": {
+     "canonical": [
+      "if",
+      "int",
+      [
+       "action",
+       "EXAM_CHANGED_KEPT"
+      ],
+      [
+       "if",
+       "int",
+       [
+        "action",
+        "EXAM_CHANGED_UNKEPT"
+       ],
+       [
+        "action",
+        "REBUILD_FULL"
+       ],
+       [
+        "action",
+        "REPAIR_BOUNDARY"
+       ]
+      ],
+      [
+       "action",
+       "REPAIR_BOUNDARY"
+      ]
+     ],
+     "generation": 0,
+     "hash": "8a97908281905b024891eb2738a49bee18ce602032ba6d65e22c6bafe48ca0f0",
+     "mutation": "enumerated",
+     "parents": [],
+     "score": {
+      "cases": 80,
+      "comparisons": 53.125,
+      "examinations": 10.3,
+      "ok": false,
+      "repairs": 0.7625,
+      "scans": 1.2875
+     }
+    }
+   },
+   "duplicates": 123,
+   "evaluated": 133
+  },
+  "best": {
+   "canonical": [
+    "if",
+    "int",
+    [
+     "action",
+     "EXAM_CHANGED_KEPT"
+    ],
+    [
+     "action",
+     "REBUILD_FULL"
+    ],
+    [
+     "if",
+     "int",
+     [
+      "action",
+      "EXAM_CHANGED_UNKEPT"
+     ],
+     [
+      "action",
+      "REBUILD_FULL"
+     ],
+     [
+      "action",
+      "ACCEPT"
+     ]
+    ]
+   ],
+   "generation": 0,
+   "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+   "mutation": "seed:guarded",
+   "parents": [],
+   "score": {
+    "cases": 80,
+    "comparisons": 59.8875,
+    "examinations": 13.5,
+    "ok": true,
+    "repairs": 0.0,
+    "scans": 1.6875
+   }
+  },
+  "enumerated": 120,
+  "evaluated": 133,
+  "frontier": [
+   {
+    "canonical": [
+     "if",
+     "int",
+     [
+      "action",
+      "EXAM_CHANGED_KEPT"
+     ],
+     [
+      "action",
+      "REBUILD_FULL"
+     ],
+     [
+      "if",
+      "int",
+      [
+       "action",
+       "EXAM_CHANGED_UNKEPT"
+      ],
+      [
+       "action",
+       "REBUILD_FULL"
+      ],
+      [
+       "action",
+       "ACCEPT"
+      ]
+     ]
+    ],
+    "generation": 0,
+    "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+    "mutation": "seed:guarded",
+    "parents": [],
+    "score": {
+     "cases": 80,
+     "comparisons": 59.8875,
+     "examinations": 13.5,
+     "ok": true,
+     "repairs": 0.0,
+     "scans": 1.6875
+    }
+   }
+  ],
+  "operators": {
+   "crossover": 8,
+   "negate_predicate": 3,
+   "replace_leaf": 2,
+   "swap_branches": 5,
+   "wrap_guard": 6
+  }
+ },
+ "experiments": [
+  {
+   "at": 1796104871,
+   "candidate_hash": "0b248c96874ba951",
+   "decision": "VERIFIED",
+   "domain": "top-k",
+   "experiment_id": "E15-VERIFY-0001",
+   "hypothesis_id": "A1/A2"
+  },
+  {
+   "at": 1796104902,
+   "candidate_hash": "0b248c96874ba951",
+   "decision": "EMPIRICAL_IMPROVEMENT",
+   "domain": "top-k",
+   "experiment_id": "E15-REPAIR-0002",
+   "hypothesis_id": "A2"
+  }
+ ],
+ "holdout_exposures": 1,
+ "last_reproduction": {
+  "agrees": true,
+  "bundle_hash": "274fdab898b1c3ecda9b143cd67c06e3c88d9d5face7164cccfbb2cdac7e7c72",
+  "decision": "REPRODUCED_IMPROVEMENT",
+  "experiment_id": "E15-VERIFY-0001",
+  "recorded_mean_examinations": 12.8,
+  "replayed_correct": true,
+  "replayed_mean_examinations": 12.8,
+  "suite": "regression"
+ },
+ "learning": {
+  "budget": 25,
+  "holm_adjusted": {
+   "contextual-linucb": 1.0,
+   "epsilon-greedy": 0.1,
+   "thompson": 1.0,
+   "ucb1": 0.1,
+   "uniform": 1.0
+  },
+  "policies": {
+   "contextual-linucb": {
+    "all_correct": true,
+    "discoveries_ci": [
+     1.0,
+     1.0
+    ],
+    "examinations_ci": [
+     10.666666666666666,
+     10.666666666666666
+    ],
+    "mean_best_examinations": 10.666666666666666,
+    "mean_discoveries": 1.0,
+    "paired_vs_uniform": {
+     "hi": 1.0,
+     "lo": -1.0,
+     "losses": 1,
+     "mean_diff": 0.0,
+     "ties": 1,
+     "wins": 1
+    },
+    "per_arm": {}
+   },
+   "epsilon-greedy": {
+    "all_correct": true,
+    "discoveries_ci": [
+     0.0,
+     2.0
+    ],
+    "examinations_ci": [
+     8.0,
+     13.333333333333334
+    ],
+    "mean_best_examinations": 9.777777777777779,
+    "mean_discoveries": 1.3333333333333333,
+    "paired_vs_uniform": {
+     "hi": 1.0,
+     "lo": 0.0,
+     "losses": 0,
+     "mean_diff": 0.3333333333333333,
+     "ties": 2,
+     "wins": 1
+    },
+    "per_arm": {
+     "crossover": 14,
+     "negate_predicate": 2,
+     "replace_leaf": 4,
+     "swap_branches": 3,
+     "wrap_guard": 2
+    }
+   },
+   "thompson": {
+    "all_correct": true,
+    "discoveries_ci": [
+     0.0,
+     2.0
+    ],
+    "examinations_ci": [
+     8.0,
+     13.333333333333334
+    ],
+    "mean_best_examinations": 11.555555555555557,
+    "mean_discoveries": 0.6666666666666666,
+    "paired_vs_uniform": {
+     "hi": 0.0,
+     "lo": -1.0,
+     "losses": 1,
+     "mean_diff": -0.3333333333333333,
+     "ties": 2,
+     "wins": 0
+    },
+    "per_arm": {}
+   },
+   "ucb1": {
+    "all_correct": true,
+    "discoveries_ci": [
+     1.0,
+     2.0
+    ],
+    "examinations_ci": [
+     8.0,
+     10.666666666666666
+    ],
+    "mean_best_examinations": 8.888888888888888,
+    "mean_discoveries": 1.6666666666666667,
+    "paired_vs_uniform": {
+     "hi": 2.0,
+     "lo": 0.0,
+     "losses": 0,
+     "mean_diff": 0.6666666666666666,
+     "ties": 2,
+     "wins": 1
+    },
+    "per_arm": {
+     "crossover": 7,
+     "negate_predicate": 5,
+     "replace_leaf": 5,
+     "swap_branches": 4,
+     "wrap_guard": 4
+    }
+   },
+   "uniform": {
+    "all_correct": true,
+    "discoveries_ci": [
+     0.0,
+     2.0
+    ],
+    "examinations_ci": [
+     8.0,
+     13.333333333333334
+    ],
+    "mean_best_examinations": 10.666666666666666,
+    "mean_discoveries": 1.0,
+    "paired_vs_uniform": {
+     "hi": 0.0,
+     "lo": 0.0,
+     "losses": 0,
+     "mean_diff": 0.0,
+     "ties": 3,
+     "wins": 0
+    },
+    "per_arm": {
+     "crossover": 4,
+     "negate_predicate": 6,
+     "replace_leaf": 6,
+     "swap_branches": 5,
+     "wrap_guard": 4
+    }
+   }
+  },
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "winner": "ucb1"
+ },
+ "ledger_audit": {
+  "corrupt": [],
+  "decisions": {
+   "EMPIRICAL_IMPROVEMENT": 1,
+   "VERIFIED": 1
+  },
+  "experiments": 2,
+  "missing_bundles": [],
+  "objects": 4,
+  "ok": true
+ },
+ "repair": {
+  "accepted": [
+   {
+    "accepted": true,
+    "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+    "name": "fallback-for-repair",
+    "note": "retested on every minimised counterexample and the full regression corpus",
+    "operator": "fallback-for-repair",
+    "passed_counterexample": true,
+    "passed_regression": true,
+    "score": {
+     "cases": 60,
+     "comparisons": 58.5,
+     "examinations": 13.333333333333334,
+     "ok": true,
+     "repairs": 0.0,
+     "scans": 1.6666666666666667
+    }
+   }
+  ],
+  "candidate": "958f27910edcaed09d84d462aa985c1790e3be68e01926e9e77db5e39e9f72aa",
+  "chosen": {
+   "accepted": true,
+   "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+   "name": "fallback-for-repair",
+   "note": "retested on every minimised counterexample and the full regression corpus",
+   "operator": "fallback-for-repair",
+   "passed_counterexample": true,
+   "passed_regression": true,
+   "score": {
+    "cases": 60,
+    "comparisons": 58.5,
+    "examinations": 13.333333333333334,
+    "ok": true,
+    "repairs": 0.0,
+    "scans": 1.6666666666666667
+   }
+  },
+  "counterexamples": [
+   {
+    "case": {
+     "changes": {
+      "1": 0,
+      "3": 0
+     },
+     "k": 1,
+     "scores": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "detail": "result differs from the oracle",
+    "domain": "top-k",
+    "mechanism": "wrong-result"
+   },
+   {
+    "case": {
+     "changes": {
+      "2": 0,
+      "3": 0
+     },
+     "k": 1,
+     "scores": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "detail": "result differs from the oracle",
+    "domain": "top-k",
+    "mechanism": "wrong-result"
+   },
+   {
+    "case": {
+     "changes": {
+      "1": 0,
+      "3": 0
+     },
+     "k": 1,
+     "scores": [
+      0,
+      0,
+      0,
+      2
+     ]
+    },
+    "detail": "result differs from the oracle",
+    "domain": "top-k",
+    "mechanism": "wrong-result"
+   }
+  ],
+  "historical_link": [
+   {
+    "finding": "F4/C3: the first top-k change-local rule refused a valid reuse; the boundary rule does not identify the k+1-th element",
+    "phase": "14",
+    "relationship": "same mechanism, reached here by synthesis rather than by hand"
+   },
+   {
+    "finding": "F4/C3: the first top-k change-local rule refused a valid reuse; the boundary rule does not identify the k+1-th element",
+    "phase": "14",
+    "relationship": "same mechanism, reached here by synthesis rather than by hand"
+   },
+   {
+    "finding": "F4/C3: the first top-k change-local rule refused a valid reuse; the boundary rule does not identify the k+1-th element",
+    "phase": "14",
+    "relationship": "same mechanism, reached here by synthesis rather than by hand"
+   }
+  ],
+  "mechanisms": [
+   "wrong-result"
+  ],
+  "proposals": [
+   {
+    "accepted": true,
+    "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+    "name": "fallback-for-repair",
+    "note": "retested on every minimised counterexample and the full regression corpus",
+    "operator": "fallback-for-repair",
+    "passed_counterexample": true,
+    "passed_regression": true,
+    "score": {
+     "cases": 60,
+     "comparisons": 58.5,
+     "examinations": 13.333333333333334,
+     "ok": true,
+     "repairs": 0.0,
+     "scans": 1.6666666666666667
+    }
+   },
+   {
+    "accepted": false,
+    "hash": "f21dcb73fa48cdd013474903b3c6f6e1ad4907ed63522df862ff7bab0b3f8b9a",
+    "name": "guard-repair",
+    "note": "retested on every minimised counterexample and the full regression corpus",
+    "operator": "guard-repair",
+    "passed_counterexample": false,
+    "passed_regression": false,
+    "score": null
+   },
+   {
+    "accepted": false,
+    "hash": "9bab37c8f8167b33d33f6c90f6e42bbdb8a52598b9445bf31a787fbb50c2a130",
+    "name": "fallback-for-accept",
+    "note": "retested on every minimised counterexample and the full regression corpus",
+    "operator": "fallback-for-accept",
+    "passed_counterexample": false,
+    "passed_regression": false,
+    "score": null
+   }
+  ],
+  "verified": true
+ },
+ "repair_verified": true,
+ "repaired_candidate": {
+  "accepted": true,
+  "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+  "holdout": "pass",
+  "name": "fallback-for-repair",
+  "note": "retested on every minimised counterexample and the full regression corpus",
+  "operator": "fallback-for-repair",
+  "passed_counterexample": true,
+  "passed_regression": true,
+  "policy": [
+   "if",
+   "int",
+   [
+    "action",
+    "EXAM_CHANGED_KEPT"
+   ],
+   [
+    "action",
+    "REBUILD_FULL"
+   ],
+   [
+    "if",
+    "int",
+    [
+     "action",
+     "EXAM_CHANGED_UNKEPT"
+    ],
+    [
+     "action",
+     "REBUILD_FULL"
+    ],
+    [
+     "action",
+     "ACCEPT"
+    ]
+   ]
+  ],
+  "score": {
+   "cases": 60,
+   "comparisons": 58.5,
+   "examinations": 13.333333333333334,
+   "ok": true,
+   "repairs": 0.0,
+   "scans": 1.6666666666666667
+  }
+ },
+ "seq": 2,
+ "stagnant_cycles": 14,
+ "used_seconds": 5.6,
+ "verification": {
+  "candidate": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+  "eligible": true,
+  "holdout_exposures": 1,
+  "stages": [
+   {
+    "detail": "well-typed, bounded, deterministic",
+    "evidence": {
+     "actions": [
+      "ACCEPT",
+      "EXAM_CHANGED_KEPT",
+      "EXAM_CHANGED_UNKEPT",
+      "REBUILD_FULL"
+     ],
+     "canonical": "[\"if\",\"int\",[\"action\",\"EXAM_CHANGED_KEPT\"],[\"action\",\"REBUILD_FULL\"],[\"if\",\"int\",[\"action\",\"EXAM_CHANGED_UNKEPT\"],[\"action\",\"REBUILD_FULL\"],[\"action\",\"ACCEPT\"]]]",
+     "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+     "nodes": 7,
+     "type": "int"
+    },
+    "stage": "0_schema",
+    "status": "pass"
+   },
+   {
+    "detail": "0 wrong, 0 illegal of 504",
+    "evidence": {
+     "cases": 504,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 709.1825396825396,
+     "mean_examinations": 93.84126984126983,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.6527777777777777,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 357428,
+      "examinations": 47296,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "1_regression",
+    "status": "pass"
+   },
+   {
+    "detail": "single-change exhaustive: 0 wrong, 0 illegal of 648",
+    "evidence": {
+     "cases": 648,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 20.746913580246915,
+     "mean_examinations": 6.172839506172839,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.5432098765432098,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 13444,
+      "examinations": 4000,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "2_exhaustive_small",
+    "status": "pass"
+   },
+   {
+    "detail": "pair-change exhaustive: 0 wrong, 0 illegal of 3888",
+    "evidence": {
+     "cases": 3888,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 24.030864197530864,
+     "mean_examinations": 6.685185185185185,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.6712962962962963,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 93432,
+      "examinations": 25992,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "2b_exhaustive_pairs",
+    "status": "pass"
+   },
+   {
+    "detail": "54 randomised cases",
+    "evidence": {
+     "cases": 54,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 522.3518518518518,
+     "mean_examinations": 76.74074074074075,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.9074074074074074,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 28207,
+      "examinations": 4144,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "3_property",
+    "status": "pass"
+   },
+   {
+    "detail": "54 oracle comparisons",
+    "evidence": {
+     "cases": 54,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 522.3518518518518,
+     "mean_examinations": 76.74074074074075,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.9074074074074074,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 28207,
+      "examinations": 4144,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "4_differential",
+    "status": "pass"
+   },
+   {
+    "detail": "200 relation checks",
+    "evidence": {},
+    "stage": "5_metamorphic",
+    "status": "pass"
+   },
+   {
+    "detail": "192 adversarial cases",
+    "evidence": {
+     "cases": 192,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 326.5052083333333,
+     "mean_examinations": 46.479166666666664,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.3802083333333333,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 62689,
+      "examinations": 8924,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "6_fuzz",
+    "status": "pass"
+   },
+   {
+    "detail": "0 certificates refused of 504",
+    "evidence": {},
+    "stage": "7_certificate",
+    "status": "pass"
+   },
+   {
+    "detail": "no SMT/proof assistant and no network; bounded exhaustive evidence substitutes and is labelled as such",
+    "evidence": {
+     "availability": {
+      "lean": false,
+      "network": false,
+      "tla": false,
+      "z3": false
+     }
+    },
+    "stage": "8_symbolic",
+    "status": "blocked"
+   },
+   {
+    "detail": "54 held-out cases",
+    "evidence": {
+     "cases": 54,
+     "first_failure": null,
+     "illegal": 0,
+     "mean_comparisons": 2093.814814814815,
+     "mean_examinations": 239.40740740740742,
+     "mean_repairs": 0.0,
+     "mean_scans": 1.6481481481481481,
+     "mean_writes": 0.0,
+     "ok": true,
+     "totals": {
+      "comparisons": 113066,
+      "examinations": 12928,
+      "steps": 0,
+      "writes": 0
+     },
+     "wrong": 0
+    },
+    "stage": "9_holdout",
+    "status": "pass"
+   }
+  ]
+ },
+ "verified_hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5"
+}

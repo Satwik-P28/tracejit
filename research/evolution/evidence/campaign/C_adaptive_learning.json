@@ -1,0 +1,168 @@
+{
+  "campaign": "C",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "equal_budget": 25,
+  "holm_adjusted": {
+    "contextual-linucb": 1.0,
+    "epsilon-greedy": 1.0,
+    "thompson": 1.0,
+    "ucb1": 0.1,
+    "uniform": 1.0
+  },
+  "learning_provides_measurable_benefit": false,
+  "ok": true,
+  "policies": {
+    "contextual-linucb": {
+      "all_correct": true,
+      "discoveries_ci": [
+        0.4,
+        1.0
+      ],
+      "examinations_ci": [
+        10.666666666666666,
+        12.266666666666667
+      ],
+      "mean_best_examinations": 11.2,
+      "mean_discoveries": 0.8,
+      "paired_vs_uniform": {
+        "hi": 0.4,
+        "lo": -1.0,
+        "losses": 3,
+        "mean_diff": -0.4,
+        "ties": 1,
+        "wins": 1
+      },
+      "per_arm": {}
+    },
+    "epsilon-greedy": {
+      "all_correct": true,
+      "discoveries_ci": [
+        0.4,
+        2.0
+      ],
+      "examinations_ci": [
+        8.0,
+        12.266666666666667
+      ],
+      "mean_best_examinations": 10.133333333333335,
+      "mean_discoveries": 1.2,
+      "paired_vs_uniform": {
+        "hi": 0.6,
+        "lo": -0.6,
+        "losses": 1,
+        "mean_diff": 0.0,
+        "ties": 3,
+        "wins": 1
+      },
+      "per_arm": {
+        "crossover": 14,
+        "negate_predicate": 2,
+        "replace_leaf": 4,
+        "swap_branches": 3,
+        "wrap_guard": 2
+      }
+    },
+    "thompson": {
+      "all_correct": true,
+      "discoveries_ci": [
+        0.2,
+        1.8
+      ],
+      "examinations_ci": [
+        8.533333333333333,
+        12.8
+      ],
+      "mean_best_examinations": 10.666666666666668,
+      "mean_discoveries": 1.0,
+      "paired_vs_uniform": {
+        "hi": 0.0,
+        "lo": -0.6,
+        "losses": 1,
+        "mean_diff": -0.2,
+        "ties": 4,
+        "wins": 0
+      },
+      "per_arm": {}
+    },
+    "ucb1": {
+      "all_correct": true,
+      "discoveries_ci": [
+        0.6,
+        2.0
+      ],
+      "examinations_ci": [
+        8.0,
+        11.733333333333334
+      ],
+      "mean_best_examinations": 9.6,
+      "mean_discoveries": 1.4,
+      "paired_vs_uniform": {
+        "hi": 1.2,
+        "lo": -0.6,
+        "losses": 1,
+        "mean_diff": 0.2,
+        "ties": 3,
+        "wins": 1
+      },
+      "per_arm": {
+        "crossover": 7,
+        "negate_predicate": 5,
+        "replace_leaf": 5,
+        "swap_branches": 4,
+        "wrap_guard": 4
+      }
+    },
+    "uniform": {
+      "all_correct": true,
+      "discoveries_ci": [
+        0.4,
+        1.8
+      ],
+      "examinations_ci": [
+        8.533333333333333,
+        11.733333333333334
+      ],
+      "mean_best_examinations": 10.133333333333333,
+      "mean_discoveries": 1.2,
+      "paired_vs_uniform": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "losses": 0,
+        "mean_diff": 0.0,
+        "ties": 5,
+        "wins": 0
+      },
+      "per_arm": {
+        "crossover": 4,
+        "negate_predicate": 6,
+        "replace_leaf": 6,
+        "swap_branches": 5,
+        "wrap_guard": 4
+      }
+    }
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "title": "adaptive search allocation",
+  "uniform": {
+    "ci": [
+      0.4,
+      1.8
+    ],
+    "mean_discoveries": 1.2
+  },
+  "verdict": "no learned policy beat uniform allocation with an interval excluding zero at this budget",
+  "winner": "ucb1",
+  "winner_detail": {
+    "ci": [
+      0.6,
+      2.0
+    ],
+    "mean_discoveries": 1.4
+  }
+}

@@ -1,0 +1,528 @@
+{
+  "campaign": "D",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "conjecture_A2_witness": {
+    "box": 3888,
+    "minimised": {
+      "changes": {
+        "1": 0,
+        "3": 0
+      },
+      "k": 1,
+      "scores": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "rate": 0.18981481481481483,
+    "wrong": 738
+  },
+  "conjectures": [
+    {
+      "assumptions": [
+        "exact top-k with a total tie order",
+        "a rescan costs n examinations and n log n comparisons",
+        "the index pays two binary searches per changed id"
+      ],
+      "evidence": "Lemma A1; the first form of the law was falsified by its own validation (N15-5) and is reported as a correction, not silently replaced",
+      "evidence_class": "proved + measured",
+      "id": "A1",
+      "statement": "Certified top-k reuse beats a maintained sorted index iff the result survives at least s* = 1 - |delta|(2ceil(log2 n) - 1) / (n(1 + ceil(log2 n))) of queries. The crossover is decreasing in the change width |delta|, so *wide* updates favour the certificate and narrow ones favour the index.",
+      "status": "supported after one correction"
+    },
+    {
+      "assumptions": [
+        "phi is a sound but not exact lower bound",
+        "delta is the complete change set"
+      ],
+      "evidence": "Lemma A2; 738/3888 exhaustive failures and a minimised witness",
+      "evidence_class": "proved + bounded-exhaustive",
+      "id": "A2",
+      "statement": "No scan-free repair policy is exact: the entering element is not determined by (R, phi, delta), so exact repair needs a rescan or an exact order structure.",
+      "status": "supported"
+    },
+    {
+      "assumptions": [
+        "states are sets of validated node digests",
+        "soundness = target in S and S input-closed"
+      ],
+      "evidence": "Lemma D2/D3; exhaustive over every DAG with at most 4 nodes; the falsified form is N15-4",
+      "evidence_class": "proved + bounded-exhaustive",
+      "id": "D1",
+      "statement": "Input-closed certificate states are closed under union AND intersection (a distributive lattice of down-sets), not a meet-semilattice as this phase first conjectured; the minimum sound certificate for a target is its backward closure, which is the least fixed point of an extensive, monotone, idempotent operator.",
+      "status": "supported (original duality conjecture falsified)"
+    },
+    {
+      "assumptions": [
+        "fixed distance vector",
+        "validity = every non-source vertex keeps at least one tight predecessor"
+      ],
+      "evidence": "independently re-derives the recovered Phase-14 Lemma 3 on every DAG on at most 4 nodes",
+      "evidence_class": "bounded-exhaustive",
+      "id": "D2",
+      "statement": "Predecessor-set certificates with an existential witness condition form a join-semilattice without meets.",
+      "status": "supported"
+    },
+    {
+      "assumptions": [
+        "change set is complete",
+        "digest comparison is sound under collision resistance"
+      ],
+      "evidence": "Lemma D1; limit_D1 shows the vanishing regime on chains",
+      "evidence_class": "proved + measured",
+      "id": "D4",
+      "statement": "Guarded verification costs the intersect of the target cone and the change cone, so its advantage vanishes exactly when the change set lies inside the target's cone.",
+      "status": "supported"
+    },
+    {
+      "assumptions": [
+        "patterns are uniform",
+        "summary is a deterministic function of the pattern"
+      ],
+      "evidence": "pigeonhole bound; no experiment needed and none claimed",
+      "evidence_class": "proved (counting)",
+      "id": "L1",
+      "statement": "A b-bit dependency summary cannot distinguish more than 2^b change patterns, so its false-accept rate on a c-bit change space is at least max(0, 1 - 2^b / 2^c).",
+      "status": "supported"
+    }
+  ],
+  "disproof_attempts": [
+    {
+      "method": "exhaustive search over every 4-element score vector in {0,1,2}^4 and every two-element change",
+      "result": "738 counterexamples found; the statement survived",
+      "target": "A2"
+    },
+    {
+      "method": "exhaustive enumeration of every DAG on at most 4 nodes and every node subset",
+      "result": "both operations preserved: the duality conjecture was false and is recorded as N15-4",
+      "target": "D1 (dependency order)"
+    },
+    {
+      "method": "every DAG on at most 4 nodes with weights 1-2 and every valid predecessor assignment",
+      "result": "joins preserved 1498, meets broken 314; Lemma 3 re-derived independently",
+      "target": "D2 (predecessor order)"
+    },
+    {
+      "method": "predict the winner on held-out seeds from the derived formula, then compare",
+      "result": "sign agreement 1.00 over 16 configurations",
+      "target": "A1"
+    }
+  ],
+  "falsified_own_conjecture": {
+    "conjectured": "the dependency domain is the join/meet dual of the top-k domain",
+    "id": "N15-4",
+    "result": "false: input-closed sets are closed under both union and intersection",
+    "tested": "every DAG on at most 4 nodes and every input-closed subset",
+    "why_it_looked_right": "the first model used evidence sets whose validity was 'contains a fixed set', which is closed under both operations; the asymmetry needs an existential witness over edges"
+  },
+  "law_A1": {
+    "agreement": 1.0,
+    "certificate_wins": 0,
+    "closest_configuration": {
+      "agrees": true,
+      "certificate_cost": 6528.0,
+      "delta": 32,
+      "index_cost": 6245.7,
+      "measured_winner": "index",
+      "n": 64,
+      "predicted_s_star": 0.214286,
+      "predicted_winner": "index",
+      "survival": 0.111111
+    },
+    "correction": {
+      "after": "16/16 configurations agree",
+      "detected_by": "its own held-out validation, which agreed on only 2 of 12 configurations",
+      "id": "N15-5",
+      "what": "the first break-even law priced a rescan at n examinations and ignored its n log n sort cost"
+    },
+    "note": "prediction is derived from the cost model, not fitted to these rows",
+    "rows": [
+      {
+        "agrees": true,
+        "certificate_cost": 1398.7,
+        "delta": 1,
+        "index_cost": 657.0,
+        "measured_winner": "index",
+        "n": 64,
+        "predicted_s_star": 0.975446,
+        "predicted_winner": "index",
+        "survival": 0.861111
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 3026.3,
+        "delta": 4,
+        "index_cost": 1102.7,
+        "measured_winner": "index",
+        "n": 64,
+        "predicted_s_star": 0.901786,
+        "predicted_winner": "index",
+        "survival": 0.611111
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 4970.3,
+        "delta": 16,
+        "index_cost": 3127.7,
+        "measured_winner": "index",
+        "n": 64,
+        "predicted_s_star": 0.607143,
+        "predicted_winner": "index",
+        "survival": 0.333333
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 6528.0,
+        "delta": 32,
+        "index_cost": 6245.7,
+        "measured_winner": "index",
+        "n": 64,
+        "predicted_s_star": 0.214286,
+        "predicted_winner": "index",
+        "survival": 0.111111
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 3448.7,
+        "delta": 1,
+        "index_cost": 2752.3,
+        "measured_winner": "index",
+        "n": 256,
+        "predicted_s_star": 0.99349,
+        "predicted_winner": "index",
+        "survival": 0.972222
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 11226.7,
+        "delta": 4,
+        "index_cost": 3330.0,
+        "measured_winner": "index",
+        "n": 256,
+        "predicted_s_star": 0.973958,
+        "predicted_winner": "index",
+        "survival": 0.722222
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 28543.3,
+        "delta": 16,
+        "index_cost": 5657.3,
+        "measured_winner": "index",
+        "n": 256,
+        "predicted_s_star": 0.895833,
+        "predicted_winner": "index",
+        "survival": 0.166667
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 34816.0,
+        "delta": 128,
+        "index_cost": 31643.3,
+        "measured_winner": "index",
+        "n": 256,
+        "predicted_s_star": 0.166667,
+        "predicted_winner": "index",
+        "survival": 0.0
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 24610.7,
+        "delta": 1,
+        "index_cost": 12528.0,
+        "measured_winner": "index",
+        "n": 1024,
+        "predicted_s_star": 0.998313,
+        "predicted_winner": "index",
+        "survival": 0.916667
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 61570.7,
+        "delta": 4,
+        "index_cost": 13248.0,
+        "measured_winner": "index",
+        "n": 1024,
+        "predicted_s_star": 0.993253,
+        "predicted_winner": "index",
+        "survival": 0.666667
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 111006.3,
+        "delta": 16,
+        "index_cost": 16132.0,
+        "measured_winner": "index",
+        "n": 1024,
+        "predicted_s_star": 0.973011,
+        "predicted_winner": "index",
+        "survival": 0.333333
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 165888.0,
+        "delta": 512,
+        "index_cost": 153224.3,
+        "measured_winner": "index",
+        "n": 1024,
+        "predicted_s_star": 0.136364,
+        "predicted_winner": "index",
+        "survival": 0.0
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 95608.0,
+        "delta": 1,
+        "index_cost": 57632.0,
+        "measured_winner": "index",
+        "n": 4096,
+        "predicted_s_star": 0.999568,
+        "predicted_winner": "index",
+        "survival": 0.944444
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 286845.3,
+        "delta": 4,
+        "index_cost": 58496.0,
+        "measured_winner": "index",
+        "n": 4096,
+        "predicted_s_star": 0.998272,
+        "predicted_winner": "index",
+        "survival": 0.666667
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 612031.0,
+        "delta": 16,
+        "index_cost": 61952.0,
+        "measured_winner": "index",
+        "n": 4096,
+        "predicted_s_star": 0.993089,
+        "predicted_winner": "index",
+        "survival": 0.194444
+      },
+      {
+        "agrees": true,
+        "certificate_cost": 770048.0,
+        "delta": 2048,
+        "index_cost": 719285.7,
+        "measured_winner": "index",
+        "n": 4096,
+        "predicted_s_star": 0.115385,
+        "predicted_winner": "index",
+        "survival": 0.0
+      }
+    ],
+    "unreachable_favourable_corner": "The corrected law says wide updates favour the certificate (the index pays 2 log n per changed id, the certificate pays 1). But survival collapses exactly as the update widens: measured survival is 0.92 at |delta|=1 and 0.00 at |delta|=n/2, while s* falls only to 0.14. The certificate's theoretical advantage therefore sits in a regime the workload never grants, and the two curves never cross. Best observed case is the widest update, where the certificate is still behind by 4.5% rather than the 888% it is behind at |delta|=1."
+  },
+  "limit_D1": {
+    "rows": [
+      {
+        "family": "chain",
+        "full_recompute": 63,
+        "guarded": 62,
+        "n": 32,
+        "ratio_vs_recompute": 1.02,
+        "target_cone": 63
+      },
+      {
+        "family": "chain",
+        "full_recompute": 255,
+        "guarded": 254,
+        "n": 128,
+        "ratio_vs_recompute": 1.0,
+        "target_cone": 255
+      },
+      {
+        "family": "chain",
+        "full_recompute": 1023,
+        "guarded": 1022,
+        "n": 512,
+        "ratio_vs_recompute": 1.0,
+        "target_cone": 1023
+      },
+      {
+        "family": "layered",
+        "full_recompute": 86,
+        "guarded": 33,
+        "n": 32,
+        "ratio_vs_recompute": 2.61,
+        "target_cone": 35
+      },
+      {
+        "family": "layered",
+        "full_recompute": 713,
+        "guarded": 306,
+        "n": 128,
+        "ratio_vs_recompute": 2.33,
+        "target_cone": 311
+      },
+      {
+        "family": "layered",
+        "full_recompute": 5902,
+        "guarded": 2916,
+        "n": 512,
+        "ratio_vs_recompute": 2.02,
+        "target_cone": 2927
+      },
+      {
+        "family": "diamond",
+        "full_recompute": 72,
+        "guarded": 71,
+        "n": 32,
+        "ratio_vs_recompute": 1.01,
+        "target_cone": 72
+      },
+      {
+        "family": "diamond",
+        "full_recompute": 296,
+        "guarded": 295,
+        "n": 128,
+        "ratio_vs_recompute": 1.0,
+        "target_cone": 296
+      },
+      {
+        "family": "diamond",
+        "full_recompute": 1192,
+        "guarded": 1191,
+        "n": 512,
+        "ratio_vs_recompute": 1.0,
+        "target_cone": 1192
+      },
+      {
+        "family": "wide",
+        "full_recompute": 63,
+        "guarded": 2,
+        "n": 32,
+        "ratio_vs_recompute": 31.5,
+        "target_cone": 3
+      },
+      {
+        "family": "wide",
+        "full_recompute": 255,
+        "guarded": 2,
+        "n": 128,
+        "ratio_vs_recompute": 127.5,
+        "target_cone": 3
+      },
+      {
+        "family": "wide",
+        "full_recompute": 1023,
+        "guarded": 2,
+        "n": 512,
+        "ratio_vs_recompute": 511.5,
+        "target_cone": 3
+      },
+      {
+        "family": "random_dag",
+        "full_recompute": 89,
+        "guarded": 39,
+        "n": 32,
+        "ratio_vs_recompute": 2.28,
+        "target_cone": 40
+      },
+      {
+        "family": "random_dag",
+        "full_recompute": 391,
+        "guarded": 61,
+        "n": 128,
+        "ratio_vs_recompute": 6.41,
+        "target_cone": 62
+      },
+      {
+        "family": "random_dag",
+        "full_recompute": 1519,
+        "guarded": 143,
+        "n": 512,
+        "ratio_vs_recompute": 10.62,
+        "target_cone": 144
+      },
+      {
+        "family": "deep_chain",
+        "full_recompute": 63,
+        "guarded": 62,
+        "n": 32,
+        "ratio_vs_recompute": 1.02,
+        "target_cone": 63
+      },
+      {
+        "family": "deep_chain",
+        "full_recompute": 255,
+        "guarded": 254,
+        "n": 128,
+        "ratio_vs_recompute": 1.0,
+        "target_cone": 255
+      },
+      {
+        "family": "deep_chain",
+        "full_recompute": 1023,
+        "guarded": 1022,
+        "n": 512,
+        "ratio_vs_recompute": 1.0,
+        "target_cone": 1023
+      },
+      {
+        "family": "fork_join",
+        "full_recompute": 90,
+        "guarded": 7,
+        "n": 32,
+        "ratio_vs_recompute": 12.86,
+        "target_cone": 8
+      },
+      {
+        "family": "fork_join",
+        "full_recompute": 372,
+        "guarded": 7,
+        "n": 128,
+        "ratio_vs_recompute": 53.14,
+        "target_cone": 8
+      },
+      {
+        "family": "fork_join",
+        "full_recompute": 1513,
+        "guarded": 7,
+        "n": 512,
+        "ratio_vs_recompute": 216.14,
+        "target_cone": 8
+      }
+    ],
+    "verdict": "on chain-like graphs with a change at the far end, guarded verification reaches the recomputation cost and the mechanism gives no asymptotic advantage"
+  },
+  "minimum_certificate": {
+    "mean_minimum_size": 1.831578947368421,
+    "targets": 285,
+    "verdict": "the minimum sound certificate is unique and equals the backward closure of the target",
+    "violations": 0
+  },
+  "ok": true,
+  "order_dependency": {
+    "closure_checks": 1035,
+    "extensive": true,
+    "graphs": 76,
+    "idempotent": true,
+    "is_distributive_lattice": true,
+    "is_join_semilattice": true,
+    "is_meet_semilattice": true,
+    "join_broken": 0,
+    "join_preserved": 4638,
+    "meet_broken": 0,
+    "meet_preserved": 4638,
+    "monotone": 4398,
+    "pairs": 4638,
+    "verdict": "input-closed states are closed under BOTH union and intersection; the conjectured join/meet duality with the top-k domain is FALSE (see NEGATIVE_RESULTS N15-4). They form a distributive lattice of down-sets with a closure operator, and the closure is what the worklist computes."
+  },
+  "order_predecessors": {
+    "graphs": 434,
+    "is_join_semilattice": true,
+    "is_meet_semilattice": false,
+    "join_broken": 0,
+    "join_preserved": 1498,
+    "meet_broken": 314,
+    "meet_preserved": 1184,
+    "verdict": "predecessor-set certificates under an existential witness condition: joins survive, meets fail. This independently re-derives the recovered Phase-14 Lemma 3."
+  },
+  "title": "mathematical structure"
+}

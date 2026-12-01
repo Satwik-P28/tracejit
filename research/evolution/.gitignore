@@ -1,0 +1,13 @@
+# Regenerable state: the SQLite index and the content-addressed bundle store.
+# Everything scientific is committed as compact JSON/Markdown instead:
+#   evidence/campaign/*.json, reports/*.md, state/latest.*, knowledge/*
+ledger/evidence.sqlite
+ledger/evidence.sqlite-wal
+ledger/evidence.sqlite-shm
+ledger/store/
+state/leases/
+state/tick.json
+state/*.tmp
+evidence/checkpoints/
+__pycache__/
+*.pyc
