@@ -1,0 +1,172 @@
+[
+ {
+  "entries": 100,
+  "engine": "repaired",
+  "decisions": [
+   "Executed",
+   "Reused"
+  ],
+  "failure": null,
+  "native_ns": 998299,
+  "cold_ns": 21354619,
+  "warm_ns": 12879261,
+  "directory_validation_ns": 1016709,
+  "guards": 76,
+  "cache_bytes": 272463,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 100,
+  "engine": "original",
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ],
+  "failure": "directory entry stream changed",
+  "native_ns": 962238,
+  "cold_ns": 24983394,
+  "warm_ns": 14995138,
+  "directory_validation_ns": null,
+  "guards": 75,
+  "cache_bytes": 397651,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 500,
+  "engine": "repaired",
+  "decisions": [
+   "Executed",
+   "Reused"
+  ],
+  "failure": null,
+  "native_ns": 1308098,
+  "cold_ns": 23111167,
+  "warm_ns": 15462447,
+  "directory_validation_ns": 980669,
+  "guards": 76,
+  "cache_bytes": 554003,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 500,
+  "engine": "original",
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ],
+  "failure": "directory entry stream changed",
+  "native_ns": 7076710,
+  "cold_ns": 28079079,
+  "warm_ns": 23831335,
+  "directory_validation_ns": null,
+  "guards": 75,
+  "cache_bytes": 885053,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 1000,
+  "engine": "repaired",
+  "decisions": [
+   "Executed",
+   "Reused"
+  ],
+  "failure": null,
+  "native_ns": 2937796,
+  "cold_ns": 30270766,
+  "warm_ns": 16397296,
+  "directory_validation_ns": 1099668,
+  "guards": 76,
+  "cache_bytes": 899889,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 1000,
+  "engine": "original",
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ],
+  "failure": "directory entry stream changed",
+  "native_ns": 2980366,
+  "cold_ns": 34641009,
+  "warm_ns": 27355500,
+  "directory_validation_ns": null,
+  "guards": 75,
+  "cache_bytes": 1499117,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 2000,
+  "engine": "repaired",
+  "decisions": [
+   "Executed",
+   "Reused"
+  ],
+  "failure": null,
+  "native_ns": 7425399,
+  "cold_ns": 44550295,
+  "warm_ns": 21967808,
+  "directory_validation_ns": 1361738,
+  "guards": 76,
+  "cache_bytes": 1600205,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 2000,
+  "engine": "original",
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ],
+  "failure": "directory entry stream changed",
+  "native_ns": 7186840,
+  "cold_ns": 39100613,
+  "warm_ns": 46631512,
+  "directory_validation_ns": null,
+  "guards": 75,
+  "cache_bytes": 2797328,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 10000,
+  "engine": "repaired",
+  "decisions": [
+   "Executed",
+   "Reused"
+  ],
+  "failure": null,
+  "native_ns": 115941081,
+  "cold_ns": 196512084,
+  "warm_ns": 64783846,
+  "directory_validation_ns": 2973035,
+  "guards": 76,
+  "cache_bytes": 7212032,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ },
+ {
+  "entries": 10000,
+  "engine": "original",
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ],
+  "failure": "directory entry stream changed",
+  "native_ns": 103317750,
+  "cold_ns": 174043407,
+  "warm_ns": 183433813,
+  "directory_validation_ns": null,
+  "guards": 75,
+  "cache_bytes": 13332485,
+  "warm_matches_native": true,
+  "native_rss_kb": null
+ }
+]

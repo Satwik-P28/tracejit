@@ -635,6 +635,7 @@ mod tests {
             stdout,
             stderr,
             exit_code: 0,
+            termination: Some(tracejit_effects::Termination::Exited { code: 0 }),
             baseline_runtime_ns: 1_000_000,
             process_count: 1,
             trace: Default::default(),

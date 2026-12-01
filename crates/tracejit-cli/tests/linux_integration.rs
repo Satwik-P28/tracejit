@@ -265,6 +265,8 @@ fn set_cloexec(file: &File) {
 /// A `tracejit` invocation whose child cannot see a descriptor the harness did not hand it.
 fn tracejit_command() -> Command {
     let mut command = Command::new(tracejit());
+    // Reuse is opt-in since the corrective default; these tests exercise the reuse path.
+    command.env("TRACEJIT_ADMISSION", "always");
     without_inherited_descriptors(&mut command);
     command
 }
@@ -276,11 +278,22 @@ fn invoke(cache: &Path, args: &[&str], extra_env: Option<(&str, &str)>) -> Outpu
     }
 }
 
+/// Reuse is opt-in since the corrective default, and the flag has to follow the subcommand, so the
+/// harness splices it into the argument list instead of setting it on the builder beforehand.
+fn with_admission<'a>(args: &'a [&'a str]) -> Vec<&'a str> {
+    let mut out = args.to_vec();
+    if out.first() == Some(&"run") && !out.contains(&"--admission") {
+        out.insert(1, "--admission");
+        out.insert(2, "always");
+    }
+    out
+}
+
 /// [`invoke`] with any number of extra environment variables.
 fn invoke_with_env(cache: &Path, args: &[&str], extra_env: &[(&str, &str)]) -> Output {
     let mut command = tracejit_command();
     command
-        .args(args)
+        .args(with_admission(args))
         .env("TRACEJIT_CACHE_DIR", cache)
         // glibc seeds tcache with getrandom on first allocation. Disable tcache for these
         // syscall-classification fixtures so only fixture-requested randomness is observed.
@@ -313,7 +326,8 @@ fn runtime_libc_build_id() -> Option<String> {
 /// this process deliberately holds, which sanitising the child would remove.
 fn invoke_inheriting(cache: &Path, args: &[&str]) -> Output {
     Command::new(tracejit())
-        .args(args)
+        .env("TRACEJIT_ADMISSION", "always")
+        .args(with_admission(args))
         .env("TRACEJIT_CACHE_DIR", cache)
         .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
         .output()
@@ -329,7 +343,7 @@ fn invoke_inheriting(cache: &Path, args: &[&str]) -> Output {
 fn invoke_in_workdir(cache: &Path, work: &Path, args: &[&str]) -> Output {
     let mut command = tracejit_command();
     command
-        .args(args)
+        .args(with_admission(args))
         .current_dir(work)
         .env("TRACEJIT_CACHE_DIR", cache)
         .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0");

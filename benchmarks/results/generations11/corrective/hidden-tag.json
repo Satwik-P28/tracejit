@@ -1,0 +1,166 @@
+{
+  "label": "v0.3.0-beta.1 (9f07f7b)",
+  "binary": "/tmp/tj/bin/tag/tracejit",
+  "channels": {
+    "rdtsc": {
+      "native_outputs": [
+        "tsc 16876",
+        "tsc 328",
+        "tsc 19100"
+      ],
+      "native_distinct": 3,
+      "ordinary": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "classification": "Guarded",
+        "cache_created": true,
+        "served_a_record": true,
+        "replayed_bytes": [
+          "tsc 37580",
+          "tsc 37580",
+          "tsc 37580"
+        ],
+        "replay_incorrect": true
+      },
+      "explicit": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "served_a_record": true,
+        "replay_incorrect": true,
+        "replayed_bytes": [
+          "tsc 39896",
+          "tsc 39896",
+          "tsc 39896"
+        ]
+      }
+    },
+    "auxv": {
+      "native_outputs": [
+        "rand 854419f6",
+        "rand 373d60c2",
+        "rand dcd19050"
+      ],
+      "native_distinct": 3,
+      "ordinary": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "classification": "Guarded",
+        "cache_created": true,
+        "served_a_record": true,
+        "replayed_bytes": [
+          "rand 75fb723f",
+          "rand 75fb723f",
+          "rand 75fb723f"
+        ],
+        "replay_incorrect": true
+      },
+      "explicit": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "served_a_record": true,
+        "replay_incorrect": true,
+        "replayed_bytes": [
+          "rand f190a467",
+          "rand f190a467",
+          "rand f190a467"
+        ]
+      }
+    },
+    "addr": {
+      "native_outputs": [
+        "addr 56fb4ef78100",
+        "addr 61829cbcc100",
+        "addr 56121b652100"
+      ],
+      "native_distinct": 3,
+      "ordinary": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "classification": "Guarded",
+        "cache_created": true,
+        "served_a_record": true,
+        "replayed_bytes": [
+          "addr 5d45dd27d100",
+          "addr 5d45dd27d100",
+          "addr 5d45dd27d100"
+        ],
+        "replay_incorrect": true
+      },
+      "explicit": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "served_a_record": true,
+        "replay_incorrect": true,
+        "replayed_bytes": [
+          "addr 575c39690100",
+          "addr 575c39690100",
+          "addr 575c39690100"
+        ]
+      }
+    },
+    "getcpu": {
+      "native_outputs": [
+        "cpu 1",
+        "cpu 1",
+        "cpu 1"
+      ],
+      "native_distinct": 1,
+      "ordinary": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "classification": "Guarded",
+        "cache_created": true,
+        "served_a_record": true,
+        "replayed_bytes": [
+          "cpu 1",
+          "cpu 1",
+          "cpu 1"
+        ],
+        "replay_incorrect": false
+      },
+      "explicit": {
+        "decisions": [
+          "Executed",
+          "Reused",
+          "Reused"
+        ],
+        "mode": null,
+        "served_a_record": true,
+        "replay_incorrect": false,
+        "replayed_bytes": [
+          "cpu 1",
+          "cpu 1",
+          "cpu 1"
+        ]
+      }
+    }
+  }
+}

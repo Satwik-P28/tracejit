@@ -1,0 +1,37 @@
+{
+  "label": "phase12-corrective",
+  "binary": "/workspace/chats/b28c657afaaa6f99a42d2593/.wt/corrective/target/release/tracejit",
+  "checks": {
+    "P3_explicit_reuse_disclosure": {
+      "first_exit": 0,
+      "second_exit": 0,
+      "mentions_conditional": true,
+      "mentions_assumes": true,
+      "mentions_uncertified": true,
+      "text_sample": "\nTraceJIT\n\ncache          MISS\nclassified     GUARDED\ndependencies   6\noutputs        0\nunknown        0\nruntime        2.81ms\n\nnext run is eligible for guarded reuse\n\nTraceJIT\n\nguards         31/31 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        930.93us\nsaved          1.88ms\nspeedup        3.0x\n"
+    },
+    "P4_unknown_admission": {
+      "flag_exit": 2,
+      "flag_names_problem": true,
+      "env_exit": 2,
+      "env_names_problem": true
+    },
+    "P5_native_overrides_environment": {
+      "supported": false,
+      "warm_decision": "Executed",
+      "native_selection_decision": null,
+      "native_selection_mode": null,
+      "stderr": "error: unexpected argument '--reuse' found\n\n  tip: a similar argument exists: '--verbose'\n  tip: to pass '--reuse' as a value, use '-- --reuse'\n\nUsage: tracejit run --json --verbose -- <COMMAND>...\n\nFor more information, try '--help'.\n"
+    },
+    "P6_no_cache_needed": {
+      "exit": 0,
+      "decision": "Skipped",
+      "stderr_tail": ""
+    },
+    "P7_corrupt_cache": {
+      "exit": 0,
+      "decision": "Skipped",
+      "stderr_tail": ""
+    }
+  }
+}

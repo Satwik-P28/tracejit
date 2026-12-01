@@ -1,0 +1,30 @@
+{
+ "fitted_from": "/workspace/chats/b28c657afaaa6f99a42d2593/benchmarks/results/generations12/campaign/stage-b.json",
+ "scored_on": "/workspace/chats/b28c657afaaa6f99a42d2593/benchmarks/results/generations12/campaign/stage-c.json",
+ "rows": [
+  {
+   "config": "S100-D5-dense",
+   "predicted_ms": 7.116,
+   "observed_ms": 8.298,
+   "error_pct": -14.2,
+   "parameters": {
+    "p": 0.9444,
+    "H": 6.367,
+    "N": 19.831,
+    "mean": 7.517
+   }
+  },
+  {
+   "config": "S100-D5-sparse",
+   "predicted_ms": 7.551,
+   "observed_ms": 6.868,
+   "error_pct": 9.9,
+   "parameters": {
+    "p": 0.9667,
+    "H": 7.057,
+    "N": 21.897,
+    "mean": 8.106
+   }
+  }
+ ]
+}

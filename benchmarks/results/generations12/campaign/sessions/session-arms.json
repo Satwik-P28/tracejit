@@ -1,0 +1,122 @@
+[
+ {
+  "files": 100,
+  "deps": 5,
+  "work": 2000000,
+  "invocations": 30,
+  "median_total_ms": {
+   "A0_native": 71.26,
+   "A4_tracejit_cli": 229.05,
+   "A1s_declared_session": 7.3,
+   "A1c_declared_cli": 34.73,
+   "A5_tracejit_batch": 158.25
+  },
+  "samples_ms": {
+   "A0_native": [
+    82.48,
+    71.26,
+    71.01
+   ],
+   "A4_tracejit_cli": [
+    229.05,
+    264.01,
+    223.17
+   ],
+   "A1s_declared_session": [
+    7.55,
+    7.3,
+    7.19
+   ],
+   "A1c_declared_cli": [
+    36.21,
+    34.73,
+    31.28
+   ],
+   "A5_tracejit_batch": [
+    155.33,
+    170.93,
+    158.25
+   ]
+  }
+ },
+ {
+  "files": 500,
+  "deps": 20,
+  "work": 20000000,
+  "invocations": 30,
+  "median_total_ms": {
+   "A0_native": 476.05,
+   "A4_tracejit_cli": 255.82,
+   "A1s_declared_session": 19.19,
+   "A1c_declared_cli": 49.53,
+   "A5_tracejit_batch": 185.41
+  },
+  "samples_ms": {
+   "A0_native": [
+    476.05,
+    578.92,
+    475.49
+   ],
+   "A4_tracejit_cli": [
+    280.19,
+    242.65,
+    255.82
+   ],
+   "A1s_declared_session": [
+    19.12,
+    19.26,
+    19.19
+   ],
+   "A1c_declared_cli": [
+    47.08,
+    49.53,
+    60.32
+   ],
+   "A5_tracejit_batch": [
+    200.5,
+    185.41,
+    180.91
+   ]
+  }
+ },
+ {
+  "files": 2000,
+  "deps": 100,
+  "work": 20000000,
+  "invocations": 30,
+  "median_total_ms": {
+   "A0_native": 768.82,
+   "A4_tracejit_cli": 3887.53,
+   "A1s_declared_session": 116.03,
+   "A1c_declared_cli": 120.26,
+   "A5_tracejit_batch": 3764.11
+  },
+  "samples_ms": {
+   "A0_native": [
+    758.46,
+    768.82,
+    807.76
+   ],
+   "A4_tracejit_cli": [
+    3975.2,
+    3887.53,
+    3717.06
+   ],
+   "A1s_declared_session": [
+    116.03,
+    180.9,
+    94.18
+   ],
+   "A1c_declared_cli": [
+    114.64,
+    120.26,
+    125.4
+   ],
+   "A5_tracejit_batch": [
+    3399.35,
+    3764.11,
+    3867.03
+   ]
+  }
+ }
+]

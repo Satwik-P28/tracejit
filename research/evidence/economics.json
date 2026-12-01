@@ -1,0 +1,38 @@
+{
+  "max_flow": {
+    "breakeven_p": 0.9565714742966052,
+    "delta_verify_ms": 0.02388,
+    "failed_attempt_ms": 0.5737490000000001,
+    "full_verify_ms": 0.915539,
+    "modelled_per_query_ms": 0.10292366875,
+    "n": 82,
+    "p_survival": 0.90625,
+    "recompute_ms": 0.549869,
+    "speedup_vs_recompute": 5.342493195958874,
+    "warm_start_ms": 0.403939
+  },
+  "shortest_path": {
+    "breakeven_p": 0.9980622576228491,
+    "delta_verify_ms": 0.00076,
+    "dynamic_recompute_ms": 0.00928,
+    "failed_attempt_ms": 0.39296899999999996,
+    "full_verify_ms": 0.27515,
+    "modelled_per_query_ms": 0.15294526302083328,
+    "n": 400,
+    "p_survival": 0.6619791666666667,
+    "recompute_ms": 0.392209,
+    "speedup_vs_recompute": 2.564374942076994
+  },
+  "topk": {
+    "breakeven_p": 0.9998473899573983,
+    "delta_verify_ms": 0.00117,
+    "failed_attempt_ms": 7.667769,
+    "full_verify_ms": 1.199989,
+    "incremental_ms": 0.002075295,
+    "modelled_per_query_ms": 4.620787346153847,
+    "n": 10000,
+    "p_survival": 0.44743589743589746,
+    "recompute_ms": 7.666599,
+    "speedup_vs_recompute": 1.6591542578520435
+  }
+}

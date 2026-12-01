@@ -14,8 +14,8 @@ use tracejit_core::{
     PhaseTimings, RunKind, RunOptions, RunReport,
 };
 use tracejit_effects::{
-    attach_retest, refine, reject_if_unsafe_model, CounterexampleInput, DeploymentStatus, Effect,
-    InputDependency, RetestResult,
+    attach_retest, refine, reject_if_unsafe_model, CounterexampleInput, DeploymentStatus,
+    DeterminismClass, Effect, InputDependency, RetestResult,
 };
 use tracejit_guards::{Guard, GuardMode};
 
@@ -62,9 +62,15 @@ struct RunArgs {
     contract: Option<ContractArg>,
     /// Cache admission policy.
     ///
-    /// `auto` measures the command's direct runtime before paying for a trace, so commands too
-    /// short to repay a cache hit are run directly and never traced.
-    #[arg(long, value_enum, default_value_t = AdmissionArg::Always)]
+    /// Defaults to `never`: v0.3.0-beta.1 admitted and served records for workloads whose
+    /// nondeterministic inputs it cannot observe (`RDTSC`, `AT_RANDOM`, an observed code
+    /// address), so an ordinary invocation could replay an incorrect result. Reuse is now an
+    /// explicit opt-in; `auto` measures the command's direct runtime before paying for a trace,
+    /// so commands too short to repay a cache hit are run directly and never traced.
+    ///
+    /// `TRACEJIT_ADMISSION` supplies the same value when the flag is absent, which lets a harness
+    /// state the policy it exercises without threading a flag through every invocation.
+    #[arg(long, value_enum, default_value_t = AdmissionArg::Never, env = "TRACEJIT_ADMISSION")]
     admission: AdmissionArg,
     #[arg(long)]
     verbose: bool,
@@ -218,7 +224,13 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     let cli_parse_ns = u64::try_from(parse_started.elapsed().as_nanos()).unwrap_or(u64::MAX);
     match run_cli(cli, process_startup_ns, cli_parse_ns) {
-        Ok(code) => ExitCode::from(code.clamp(0, 255) as u8),
+        // Never mask a termination as success. A signal-terminated child arrives here as
+        // 128 + signal and an impossible status becomes 1, not 0.
+        Ok(code) => ExitCode::from(if (0..=255).contains(&code) {
+            code as u8
+        } else {
+            1
+        }),
         Err(error) => {
             eprintln!("tracejit: {error:#}");
             ExitCode::FAILURE
@@ -523,6 +535,18 @@ fn write_phase_file(phases: &PhaseTimings) -> Result<()> {
 }
 
 fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Result<()> {
+    // What a hit establishes, printed on the run that used it. A `HIT` line alone reads as a
+    // certified result, while a guarded record only means every observation the tracer could
+    // police still matched. It cannot see `RDTSC`, `AT_RANDOM` or an observed code address, so
+    // replay rests on the caller's assumption that the process observes only through syscalls.
+    let reuse_assumption = match report.kind {
+        RunKind::Reused => Some(if report.classification == DeterminismClass::Proven {
+            "certified (PROVEN record; seccomp and Landlock were installed when it was recorded)"
+        } else {
+            "conditional (assumes syscall-mediated observations; not certified)"
+        }),
+        _ => None,
+    };
     if json_output {
         // A guard failure can embed a `FileFingerprint::absent()` sentinel, whose `i128::MIN`
         // timestamp is outside JSON's number range. Reporting must never panic, so such a
@@ -535,6 +559,7 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "cache_decision": report.cache_decision,
             "decision_reason": report.decision_reason,
             "classification": report.classification,
+            "reuse_assumption": reuse_assumption,
             "eligible_for_reuse": report.eligible_for_reuse,
             "runtime_ns": report.runtime_ns,
             "baseline_runtime_ns": report.baseline_runtime_ns,
@@ -549,6 +574,7 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "stdout_bytes": report.stdout,
             "stderr_bytes": report.stderr,
             "exit_code": report.exit_code,
+            "termination": report.termination,
         });
         // Compact JSON. The pretty printer spends most of its time re-indenting the captured
         // stdout and stderr byte arrays, which dominates a large `--json` hit, and this output is
@@ -569,6 +595,17 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
         let _ = writeln!(text, "\nTraceJIT\n");
         if let Some(contract) = &report.contract {
             let _ = writeln!(text, "contract       {contract}");
+        }
+        if let Some(tracejit_effects::Termination::Signaled {
+            signal,
+            core_dumped,
+        }) = report.termination
+        {
+            let _ = writeln!(
+                text,
+                "termination    signal {signal}{}",
+                if core_dumped { " (core dumped)" } else { "" }
+            );
         }
         match report.kind {
             RunKind::Executed => {
@@ -628,6 +665,9 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
                 // says the policy was installed when the record was created, nothing more.
                 let _ = writeln!(text, "classified     {}", report.classification);
                 let _ = writeln!(text, "cache          HIT");
+                if let Some(assumption) = reuse_assumption {
+                    let _ = writeln!(text, "reuse          {assumption}");
+                }
                 let _ = writeln!(
                     text,
                     "runtime        {}",

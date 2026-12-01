@@ -1,0 +1,167 @@
+[
+  {
+    "workload": "gzip-c-16MiB",
+    "arm": "B0-native",
+    "populations": 3,
+    "cold_ms_median": 460.52562099998795,
+    "warm_ms_median": 459.4721414999867,
+    "warm_ms_p95_of_population_medians": 465.01003349999337,
+    "correct_all": true,
+    "hit_all": false,
+    "retained_bytes_median": 0
+  },
+  {
+    "workload": "gzip-c-16MiB",
+    "arm": "B1-declared-cli",
+    "populations": 3,
+    "cold_ms_median": 538.2220969997888,
+    "warm_ms_median": 52.743128499969316,
+    "warm_ms_p95_of_population_medians": 56.609697499879985,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 16780020
+  },
+  {
+    "workload": "gzip-c-16MiB",
+    "arm": "B2-declared-session",
+    "populations": 3,
+    "cold_ms_median": 476.2195779999274,
+    "warm_ms_median": 27.709749999871747,
+    "warm_ms_p95_of_population_medians": 32.06617849991744,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 16780020
+  },
+  {
+    "workload": "gzip-c-16MiB",
+    "arm": "B3-tracejit-cli",
+    "populations": 3,
+    "cold_ms_median": 524.4855569999345,
+    "warm_ms_median": 34.89634950005893,
+    "warm_ms_p95_of_population_medians": 35.35887350005851,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 16879041
+  },
+  {
+    "workload": "gzip-c-16MiB",
+    "arm": "B4-tracejit-batch",
+    "populations": 3,
+    "cold_ms_median": 73.17202718180934,
+    "warm_ms_median": 73.17202718180934,
+    "warm_ms_p95_of_population_medians": 75.63635272727383,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 16879061
+  },
+  {
+    "workload": "gzip-c-1MiB",
+    "arm": "B0-native",
+    "populations": 3,
+    "cold_ms_median": 31.606723999857422,
+    "warm_ms_median": 27.31102049983747,
+    "warm_ms_p95_of_population_medians": 29.58292149992303,
+    "correct_all": true,
+    "hit_all": false,
+    "retained_bytes_median": 0
+  },
+  {
+    "workload": "gzip-c-1MiB",
+    "arm": "B1-declared-cli",
+    "populations": 3,
+    "cold_ms_median": 34.75249999996777,
+    "warm_ms_median": 3.326385000150367,
+    "warm_ms_p95_of_population_medians": 3.4160600000632257,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 1048979
+  },
+  {
+    "workload": "gzip-c-1MiB",
+    "arm": "B2-declared-session",
+    "populations": 3,
+    "cold_ms_median": 29.634966999992685,
+    "warm_ms_median": 1.3618830000723392,
+    "warm_ms_p95_of_population_medians": 1.4673730000822616,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 1048979
+  },
+  {
+    "workload": "gzip-c-1MiB",
+    "arm": "B3-tracejit-cli",
+    "populations": 3,
+    "cold_ms_median": 54.89631000000372,
+    "warm_ms_median": 4.932807500040326,
+    "warm_ms_p95_of_population_medians": 5.345907499986424,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 1147982
+  },
+  {
+    "workload": "gzip-c-1MiB",
+    "arm": "B4-tracejit-batch",
+    "populations": 3,
+    "cold_ms_median": 9.349020090915225,
+    "warm_ms_median": 9.349020090915225,
+    "warm_ms_p95_of_population_medians": 9.975148272711852,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 1148000
+  },
+  {
+    "workload": "gzip-c-64KiB",
+    "arm": "B0-native",
+    "populations": 3,
+    "cold_ms_median": 2.471627000204535,
+    "warm_ms_median": 2.3556864998681704,
+    "warm_ms_p95_of_population_medians": 2.3892259999911403,
+    "correct_all": true,
+    "hit_all": false,
+    "retained_bytes_median": 0
+  },
+  {
+    "workload": "gzip-c-64KiB",
+    "arm": "B1-declared-cli",
+    "populations": 3,
+    "cold_ms_median": 3.8389049998386326,
+    "warm_ms_median": 0.9877584999458122,
+    "warm_ms_p95_of_population_medians": 1.079687999890666,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 65790
+  },
+  {
+    "workload": "gzip-c-64KiB",
+    "arm": "B2-declared-session",
+    "populations": 3,
+    "cold_ms_median": 3.28515499995774,
+    "warm_ms_median": 0.2383689999305716,
+    "warm_ms_p95_of_population_medians": 0.2517945000590771,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 65790
+  },
+  {
+    "workload": "gzip-c-64KiB",
+    "arm": "B3-tracejit-cli",
+    "populations": 3,
+    "cold_ms_median": 28.069619999996576,
+    "warm_ms_median": 3.4856650000847367,
+    "warm_ms_p95_of_population_medians": 3.7265350000552644,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 164789
+  },
+  {
+    "workload": "gzip-c-64KiB",
+    "arm": "B4-tracejit-batch",
+    "populations": 3,
+    "cold_ms_median": 4.036529545456605,
+    "warm_ms_median": 4.036529545456605,
+    "warm_ms_p95_of_population_medians": 4.660021454541989,
+    "correct_all": true,
+    "hit_all": true,
+    "retained_bytes_median": 164808
+  }
+]

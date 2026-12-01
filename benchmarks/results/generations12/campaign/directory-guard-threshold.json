@@ -1,0 +1,110 @@
+[
+ {
+  "files": 500,
+  "entries": 522,
+  "decisions": [
+   [
+    "Executed",
+    null
+   ],
+   [
+    "Reused",
+    76
+   ],
+   [
+    "Reused",
+    76
+   ]
+  ]
+ },
+ {
+  "files": 800,
+  "entries": 822,
+  "decisions": [
+   [
+    "Executed",
+    null
+   ],
+   [
+    "Reused",
+    76
+   ],
+   [
+    "Reused",
+    76
+   ]
+  ]
+ },
+ {
+  "files": 1000,
+  "entries": 1022,
+  "decisions": [
+   [
+    "Executed",
+    null
+   ],
+   [
+    "Deoptimized",
+    75
+   ],
+   [
+    "Deoptimized",
+    75
+   ]
+  ]
+ },
+ {
+  "files": 1200,
+  "entries": 1222,
+  "decisions": [
+   [
+    "Executed",
+    null
+   ],
+   [
+    "Deoptimized",
+    75
+   ],
+   [
+    "Deoptimized",
+    75
+   ]
+  ]
+ },
+ {
+  "files": 1600,
+  "entries": 1622,
+  "decisions": [
+   [
+    "Executed",
+    null
+   ],
+   [
+    "Deoptimized",
+    75
+   ],
+   [
+    "Deoptimized",
+    75
+   ]
+  ]
+ },
+ {
+  "files": 2000,
+  "entries": 2022,
+  "decisions": [
+   [
+    "Executed",
+    null
+   ],
+   [
+    "Deoptimized",
+    75
+   ],
+   [
+    "Deoptimized",
+    75
+   ]
+  ]
+ }
+]

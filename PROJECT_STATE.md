@@ -147,6 +147,98 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - TOCTOU window unchanged; no Landlock here (`capability,selinux`), so `PROVEN` is unenforced.
   Full report: `docs/PHASE_AD_REPORT.md`. Paper verdict **B**.
 
+## Phase 11 (corrective review, declared-input baseline, manifest ablations)
+
+- **Corrective-release review:** `main` and `fix/public-hidden-channels` are siblings off the
+  published tag (`9f07f7b`). The published binary replays all three hidden channels on an ordinary
+  invocation (reproduced); the corrective binary skips all three. Of seven review properties, four
+  hold and three fail: explicit reuse does not disclose its conditional nature, and an unusable or
+  corrupt cache root still aborts ordinary execution. Full detail: `CORRECTIVE_RELEASE_FINAL_REVIEW.md`.
+  Release verdict: **conditional**, not ready as it stands.
+- **Declared-input baseline:** `benchmarks/declared_input/` (standalone, not a workspace member)
+  beats TraceJIT on hit latency at every size except 16 MiB vs CLI, and serves a **measured stale
+  hit** when an undeclared `GZIP` variable changes. Discovery, not latency, is TraceJIT's measured
+  advantage. Detail: `DECLARED_ACTION_BASELINE.md`.
+- **Eligibility is narrower than reported:** on glibc 2.39 `gzip -k`, `bzip2`, `cat`, `wc`, `sed`,
+  `sha256sum` and `/bin/echo` all refuse as `Nondeterministic` (`getrandom`); only `gzip -c` and
+  `/bin/true` are reused. Detail: `REALISTIC_SESSION_BENCHMARKS.md`.
+- **Manifest representation:** independent zstd compression already cuts manifest bytes 57.5%/58.6%
+  (`docs/`/`crates/`, 40 revisions), so the persistent Merkle directory DAG was **not** built;
+  adjacent deltas reach −93.5%/−97.5% and beat Git's trees, but their reconstruction depth is
+  unmeasured. Detail: `STRUCTURAL_MANIFEST_COMPRESSION.md`.
+- Hosted CI still unexecuted; the matrix is `.github/workflows/phase11-matrix.yml`. Phase 11 index:
+  `PHASE11_REPORT.md`.
+
+## Phase 12
+
+Bounded campaign on dependency precision, plus the corrective release gate.
+`PHASE12_REPORT.md`, `CORRECTIVE_QUALIFICATION.md`, evidence in
+`benchmarks/results/generations12/`.
+
+- Corrective line (`phase12/corrective-gate`, off `ec607ab`): the three Phase 11 property failures
+  are fixed. `admission = never` with no enforcement and no contract now opens **no cache**, so an
+  unusable or corrupt cache cannot abort a native run; a served hit prints
+  `reuse conditional (assumes syscall-mediated observations; not certified)` and `--json` carries
+  `reuse_assumption`. P3/P6/P7 pass; P5 does not exist on this line. `cargo fmt`, workspace Clippy,
+  `cargo test --workspace` and `linux_integration` (90 tests) all pass. Not published.
+- Group S fixture: an allocation-free C workload (`fixtures/workload.c`). Allocation matters — on
+  this glibc the malloc path reads `getrandom`, so allocating programs are `Nondeterministic`.
+  Nine of twelve authentic candidates refuse for that or an adjacent reason.
+- Result: the declared-input oracle cache wins at every size (0.65× native, 95 % CI 0.63–0.73);
+  TraceJIT's conditional cache is 2.70× native (2.50–3.01) at 100 files despite 94.8 % hits, beats
+  the conservative declaration at 500 files (1.5–1.6×), and reuses **never** at 2,000 files.
+- New mechanism defect: the `DirectoryEnumerated` guard records raw `getdents64` payloads, so it only
+  validates while the listing fits one 32 KiB read. Reuse holds at 852 entries and fails at 902.
+- Discovery-to-contract gate **not passed**: closure is complete on the fixture and survives 11/11
+  adversarial cases, but the per-hit cost is process start, identity, SQLite and guard validation —
+  not contract processing — and no authentic workload has a dependency set worth compiling.
+
+## Phase 13 — stateful observation validation, process termination, economic crossover
+
+- Process termination is typed end to end: `Termination::{Exited, Signaled}` in the trace, the cache
+  record, the report and `--json`. A child killed by a signal now reports 128 + signal (never a
+  masked 0), `exit 143` and `SIGTERM` are distinguishable in machine-readable output, and a
+  signal-terminated execution is never reused. Records from before the change are retraced once when
+  their status is in 128–255. The wrapper returns a numeric status; it does not re-raise signals.
+- Root cause of the Phase 12 directory collapse: the guard compared bytes the kernel never writes.
+  `getdents64` leaves alignment padding inside each record as it found it, so records carried
+  unrelated stack residue while the replay buffer was zeroed. The fix records and compares the
+  kernel-initialized prefix (`directory_initialized_prefix`) plus the syscall return value.
+  Repaired reuse holds from 100 to 10,000 entries; the Phase 12 binary deoptimized from 902 up.
+  Programs that read that padding are outside the syscall-mediated contract (12/12 distinct native
+  digests over one unchanged directory).
+- 23-case directory matrix: 0 incorrect hits. Seeks, `dup`, shared `fork` descriptions and >1 MiB
+  transcripts are refused. The validate-to-restore race is unchanged and was observed (13/20
+  concurrent insertions produced a hit stale at comparison time).
+- Economic result (5,600 invocations, 0 incorrect hits): intensity alone does not make discovery
+  beat a correct declaration. At 100 files the conservative declaration wins at every intensity
+  (50 ms: 66.8 % vs 53.2 % saved); at 2,000 files it collapses (45–55 ms per hit) and TraceJIT wins
+  from 50 ms upward (+48 % to +80 %). The stationary cost model fits tracing (±35 %) and fails for
+  declaration (up to +357 %), so it needs a declaration-size term.
+- Authentic: `gzip -9 -c` over three real revisions reuses correctly (Guarded, 9 dependencies),
+  but its content closure is one file, so external validity for "synthetic mutations only" is
+  blocked. Census unchanged: `/bin/true` and `gzip` reuse; `xz`/`tar`/`python3` are unknown
+  semantics (`fcntl`, failed `__pycache__` writes); `sed`/`awk`/`git`/`cc` are nondeterministic.
+- `A5`/session remains unavailable on a feature-matched binary; the batch line predates the
+  corrective semantics and was not merged. Hosted CI, MSRV and the Landlock tier remain unexecuted.
+- Report: `PHASE13_REPORT.md`. Evidence: `benchmarks/results/generations13/`.
+
+## Phase 14 — semantic reuse research (prototypes, not engine)
+
+- Three certificate families implemented outside the engine: shortest paths (distances + tight
+  predecessors), maximum flow (feasible flow + min cut), top-k (sorted result + boundary + floor
+  bound). Each has a full verifier and a change-local verifier; 14,640 trials, 0 incorrect accepts.
+- Change-local verification is proved equivalent to full verification for all three and measured at
+  0.0004-0.067 ms against 0.08-91.7 ms recomputation.
+- Economic result: certificate reuse **loses** to incremental shortest-path repair (0.179 vs 0.017 ms
+  per query) and is a wash against a maintained top-k index, but **wins** for max flow (0.043 vs
+  0.278 ms warm start and 0.383 ms recompute) at the sizes tested, on synthetic data only.
+- Two negative structural results: certificate selection has no coverage structure here (survival
+  depends only on predecessor-set size), and the certificate order is a join-semilattice without
+  meets. Nothing was integrated; no engine commit came from this phase.
+- Report: `PHASE14_REPORT.md`. Memory: `research/` (STATE, CLAIMS, HYPOTHESES, FORMAL_RESULTS,
+  FAILURES, APPLICATION_MATRIX, WORLD_CLASS_SCORECARD). Evidence: `research/evidence/`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands
@@ -182,3 +274,5 @@ python3 benchmarks/realworld_v2/runner.py --tracejit target/release/tracejit --m
 
 Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 `benchmarks/results/`.
+
+Phase 13 commits: repair `c103b58` (cherry-picked onto the corrective branch as `5fedfbd`), research `7c1543e`. Branches `phase13/corrective-signals` and `phase13/integration` are local; nothing was pushed, merged into `main`, tagged or published.

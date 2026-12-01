@@ -45,6 +45,15 @@ def digests(path: Path) -> str | None:
 
 
 def find_tracejit() -> Path:
+    # An explicit path wins, then the caller's PATH, then the repository's default targets. The
+    # PATH step matters: a harness may build with CARGO_TARGET_DIR, in which case the binary is not
+    # under the repository at all, and a silent "no binary" would look like an oracle failure.
+    explicit = os.environ.get("TRACEJIT_BINARY")
+    if explicit:
+        return Path(explicit)
+    found = shutil.which("tracejit")
+    if found:
+        return Path(found)
     for candidate in (
         REPO / "target" / "release" / "tracejit",
         REPO / "target" / "debug" / "tracejit",
@@ -62,6 +71,10 @@ def base_env(cache: Path | None = None) -> dict[str, str]:
         "TZ": "UTC",
         "GLIBC_TUNABLES": "glibc.malloc.tcache_count=0",
         "MALLOC_ARENA_MAX": "1",
+        # This oracle exists to check that a *reused* result is correct. Reuse is opt-in since the
+        # corrective release, so the harness must ask for it; without this the oracle measures
+        # nothing and reports the absent hits as regressions.
+        "TRACEJIT_ADMISSION": "always",
     }
     if cache is not None:
         env["TRACEJIT_CACHE_DIR"] = str(cache)

@@ -1,0 +1,15 @@
+{
+  "kernel": "7.0.0-38-generic",
+  "glibc": [
+    "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39"
+  ],
+  "gzip": [
+    "gzip 1.12"
+  ],
+  "cpu_count": 2,
+  "tracejit_sha256": "7c013978d5373046c72ab9f727bc3f924381da2a6949352bb0ff08bc251078a0",
+  "declared_sha256": "171a8c899a5b32a99cdc955a248479a22d1ea1e9e6ceca2ecd42950566250831",
+  "reps": 10,
+  "populations": 3,
+  "tag": "phase11-final-binary"
+}

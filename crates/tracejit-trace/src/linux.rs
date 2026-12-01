@@ -23,7 +23,7 @@ use tracejit_effects::{
     FileMetadataRead, FileRead, FileWrite, FileWriteKind, FilesystemStatsRead,
     FilesystemStatsSource, InheritedStreamRead, IpcWrite, KernelStateRead, NetworkRead,
     NetworkWrite, ProcessExec, ProcessNode, ProcessSpawn, RandomSource, ReadEffect, SignalEffect,
-    SymlinkRead, Trace, UnknownEffect, WriteEffect,
+    SymlinkRead, Termination, Trace, UnknownEffect, WriteEffect,
 };
 use tracejit_guards::{
     credential_identity, fingerprint, hash_file, namespace_identity, symlink_fingerprint,
@@ -797,7 +797,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             }),
         );
     }
-    let mut root_exit = None;
+    let mut root_termination = None;
 
     while !states.is_empty() {
         let status = match waitpid(Pid::from_raw(-1), Some(WaitPidFlag::__WALL)) {
@@ -943,7 +943,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             }
             WaitStatus::Exited(pid, code) => {
                 if pid == root_pid {
-                    root_exit = Some(code);
+                    root_termination = Some(Termination::Exited { code });
                 }
                 if let Some(process) = processes
                     .iter_mut()
@@ -954,10 +954,13 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
                 states.remove(&pid);
                 tracee_guard.pids.retain(|tracee| *tracee != pid);
             }
-            WaitStatus::Signaled(pid, signal, _) => {
+            WaitStatus::Signaled(pid, signal, core_dumped) => {
                 let code = 128 + signal as i32;
                 if pid == root_pid {
-                    root_exit = Some(code);
+                    root_termination = Some(Termination::Signaled {
+                        signal: signal as i32,
+                        core_dumped,
+                    });
                 }
                 if let Some(process) = processes
                     .iter_mut()
@@ -984,8 +987,9 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
         .join()
         .map_err(|_| TraceError::OutputCapture("stderr reader panicked".into()))?
         .map_err(|error| TraceError::OutputCapture(error.to_string()))?;
-    let exit_code = root_exit
+    let termination = root_termination
         .ok_or_else(|| TraceError::TargetTerminated("root process exit was not observed".into()))?;
+    let exit_code = termination.shell_status();
     // Pipe determinism is a property of the whole transfer, so it can only be judged once every
     // process has exited. An unstable pattern becomes an unknown effect, which refuses reuse.
     collector.flush_pipes();
@@ -995,6 +999,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             started_unix_ms,
             runtime_ns: started.elapsed().as_nanos(),
             exit_code,
+            termination: Some(termination),
         },
         processes,
         effects: collector.effects,
@@ -2636,7 +2641,8 @@ fn complete_syscall(
                     Ok(()) => {
                         let request = DirectoryEnumerationRequest {
                             requested,
-                            returned: bytes,
+                            returned: tracejit_effects::directory_initialized_prefix(&bytes),
+                            returned_bytes: length as u64,
                         };
                         let entry =
                             state

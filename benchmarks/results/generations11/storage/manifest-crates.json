@@ -1,0 +1,368 @@
+{
+  "corpus": {
+    "repository": ".",
+    "subtree": "crates",
+    "revisions": 40,
+    "first": "0e6b3887a7870a32ba677dcf6233f38a68147675",
+    "last": "9f07f7b1bad12fdd15691290b69033feff64ed23"
+  },
+  "manifest_bytes_total": {
+    "M0": 95253,
+    "M1": 39397,
+    "M2": 64250,
+    "M4": 6202
+  },
+  "manifest_bytes_final_revision": {
+    "M0": 2574,
+    "M1": 1054,
+    "M2": 1737,
+    "M4": 131
+  },
+  "construction_ms_total": {
+    "M0": 0.5636669998239086,
+    "M1": 1442.5446589993953,
+    "M2": 2.743406000718096,
+    "M4": 1434.7177929996633
+  },
+  "payload": {
+    "unique_blobs": 103,
+    "logical_bytes": 9504813,
+    "git_blob_disk_bytes": 497396,
+    "note": "logical bytes are codec-independent; git blob disk bytes use zlib in the repo's pack"
+  },
+  "git": {
+    "tree_disk_bytes": 44474,
+    "commit_disk_bytes": 0,
+    "manifest_equivalent_bytes": 44474
+  },
+  "ratios": {
+    "M1_over_M0": 0.413603771009837,
+    "M2_over_M0": 0.6745194377079987,
+    "M4_over_M1": 0.15742315404726248,
+    "M1_over_git": 0.8858434141296038,
+    "M2_over_git": 1.4446642982416693,
+    "M4_over_git": 0.13945226424427756
+  },
+  "per_revision": [
+    {
+      "revision": "0e6b3887a7870a32ba677dcf6233f38a68147675",
+      "entries": 22,
+      "M0": 1990,
+      "M1": 841,
+      "M2": 1335,
+      "M4": 804
+    },
+    {
+      "revision": "597e5afebd06e1f18ae37f03d5133de9c78e237f",
+      "entries": 22,
+      "M0": 1990,
+      "M1": 842,
+      "M2": 1335,
+      "M4": 85
+    },
+    {
+      "revision": "b7130639e41cf2ead3b0cfda8a58935c30177661",
+      "entries": 23,
+      "M0": 2090,
+      "M1": 879,
+      "M2": 1406,
+      "M4": 85
+    },
+    {
+      "revision": "069424cca23ffc9d93d26bf61eb7906d54f39045",
+      "entries": 24,
+      "M0": 2195,
+      "M1": 919,
+      "M2": 1481,
+      "M4": 136
+    },
+    {
+      "revision": "29ade383a17e8b52ef94afc2618fe37fb426352e",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 951,
+      "M2": 1542,
+      "M4": 150
+    },
+    {
+      "revision": "657ecef4ff827a7b7bfdfa477e6586cd96ed4350",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 954,
+      "M2": 1542,
+      "M4": 152
+    },
+    {
+      "revision": "b6afcbd4fb12dbf0f3488d28a83206885929e0ee",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 953,
+      "M2": 1542,
+      "M4": 85
+    },
+    {
+      "revision": "b605273d0410b875b21a93a28701c41713d7fd51",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 953,
+      "M2": 1542,
+      "M4": 71
+    },
+    {
+      "revision": "4175f64fd02c3e3fc584343d06296b62e471c905",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 953,
+      "M2": 1542,
+      "M4": 88
+    },
+    {
+      "revision": "8899314c6b1b8dedb033fda0e7905e9f647c21b6",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 165
+    },
+    {
+      "revision": "0f3f205aa235ad32bbaf650f6b9f59efc3f0bf64",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 951,
+      "M2": 1542,
+      "M4": 85
+    },
+    {
+      "revision": "396d17637a3944c2e1eff7333908025adf083d1c",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 161
+    },
+    {
+      "revision": "13335fab1d3ac42a341c733a478e0aeaaf226b93",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 951,
+      "M2": 1542,
+      "M4": 174
+    },
+    {
+      "revision": "3129ffdb6d6ddc2dd81d381b4d42968d34472d6c",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 71
+    },
+    {
+      "revision": "26880d03407b9c326d32fbef25f98a5d0015c790",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 951,
+      "M2": 1542,
+      "M4": 71
+    },
+    {
+      "revision": "b9752324b125b8fd1659d820433d889973ced88d",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 73
+    },
+    {
+      "revision": "ab06c233a018364a32a06fb1157bd3861d79bef6",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 127
+    },
+    {
+      "revision": "d2c1725f0c934d6da2d7f8d09c73a060f17e7d0e",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 85
+    },
+    {
+      "revision": "5e2ca1d7efaf5c8772610be1eaf57e3d194e74c2",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 73
+    },
+    {
+      "revision": "f41c3b1ff28fc239de56fed143adc4158c44628a",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 131
+    },
+    {
+      "revision": "c686d27bdaa4f1908e0c6fddba12a7d7e8fbd768",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 952,
+      "M2": 1542,
+      "M4": 85
+    },
+    {
+      "revision": "c3d799e34237f1ce2a1469b5484231e2506e4d50",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 954,
+      "M2": 1542,
+      "M4": 200
+    },
+    {
+      "revision": "f3f62cb87ec7e5e004418da90ceb0047dc517cad",
+      "entries": 25,
+      "M0": 2286,
+      "M1": 953,
+      "M2": 1542,
+      "M4": 168
+    },
+    {
+      "revision": "8d9a45dbb3c170a898e64990cf0e4766379deb78",
+      "entries": 27,
+      "M0": 2475,
+      "M1": 1022,
+      "M2": 1670,
+      "M4": 270
+    },
+    {
+      "revision": "dfeb7da85d4a13d6ae18c4e84253521afefe428e",
+      "entries": 27,
+      "M0": 2475,
+      "M1": 1020,
+      "M2": 1670,
+      "M4": 204
+    },
+    {
+      "revision": "7f013a5490b5566d6b18fbd5d2a29463a4842ba5",
+      "entries": 28,
+      "M0": 2572,
+      "M1": 1049,
+      "M2": 1737,
+      "M4": 256
+    },
+    {
+      "revision": "e7d30b5ee137cffebe51b45534d9f99fa4535cca",
+      "entries": 28,
+      "M0": 2573,
+      "M1": 1051,
+      "M2": 1737,
+      "M4": 181
+    },
+    {
+      "revision": "2d6e2ee851f9176cfb76bb7d72fdaba82cd1b763",
+      "entries": 28,
+      "M0": 2573,
+      "M1": 1052,
+      "M2": 1737,
+      "M4": 85
+    },
+    {
+      "revision": "c3f77d831a9d020bc3a5125d0f23775ce8698cc4",
+      "entries": 28,
+      "M0": 2573,
+      "M1": 1050,
+      "M2": 1737,
+      "M4": 131
+    },
+    {
+      "revision": "0a7d08b9e2621201f71b49e8793e190153e6b26d",
+      "entries": 28,
+      "M0": 2573,
+      "M1": 1050,
+      "M2": 1737,
+      "M4": 85
+    },
+    {
+      "revision": "6a72b117ad242bd4839ea25d2656e3af23f4658c",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1052,
+      "M2": 1737,
+      "M4": 71
+    },
+    {
+      "revision": "e0e30350e260ad49e3f7a2299a4a4dee02e6a653",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1053,
+      "M2": 1737,
+      "M4": 85
+    },
+    {
+      "revision": "832358be3ff4207705f9c9526b534d51fbddfc98",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1054,
+      "M2": 1737,
+      "M4": 71
+    },
+    {
+      "revision": "1697dc684d314f71558c19bc83736dd4d5143b50",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1053,
+      "M2": 1737,
+      "M4": 73
+    },
+    {
+      "revision": "1cc75f22fb9b2794fe69a4a791632bc55ceacb77",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1052,
+      "M2": 1737,
+      "M4": 168
+    },
+    {
+      "revision": "23738061f8e5ea83441480aa5e3736555d64bb03",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1053,
+      "M2": 1737,
+      "M4": 131
+    },
+    {
+      "revision": "713ea02435e687f2d01e4c65c133650b386a546e",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1053,
+      "M2": 1737,
+      "M4": 112
+    },
+    {
+      "revision": "7ceb0dd8138a5695d783aac4cc04d132fdb4ccbb",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1054,
+      "M2": 1737,
+      "M4": 161
+    },
+    {
+      "revision": "d5c4b7199477086ee6bf58975a15d4c2e4e3163f",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1052,
+      "M2": 1737,
+      "M4": 131
+    },
+    {
+      "revision": "9f07f7b1bad12fdd15691290b69033feff64ed23",
+      "entries": 28,
+      "M0": 2574,
+      "M1": 1054,
+      "M2": 1737,
+      "M4": 131
+    }
+  ]
+}

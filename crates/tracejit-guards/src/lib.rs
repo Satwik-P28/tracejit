@@ -1488,12 +1488,16 @@ struct EnumerationDifference {
     current: Vec<u8>,
 }
 
-/// Replays every recorded `getdents64` call and requires byte-identical results.
+/// Replays every recorded `getdents64` call and requires identical initialized bytes.
 ///
-/// The directory is opened fresh and read from position zero, which is the only starting point
-/// the tracer admits. A difference in entry order, `d_off`, `d_type`, `d_ino`, name bytes or the
-/// call boundaries is an observed difference, so it deoptimizes instead of being normalised
-/// away.
+/// The directory is opened once and read from position zero, which is the only starting point the
+/// tracer admits; successive calls continue on that same open description, so call boundaries and
+/// the kernel's stream position are part of the replay rather than re-derived per call.
+///
+/// A difference in entry order, `d_off`, `d_type`, `d_ino`, name bytes, record lengths, the
+/// returned byte count or the call boundaries is an observed difference, so it deoptimizes
+/// instead of being normalised away. Alignment padding inside a record is excluded because the
+/// kernel does not write it; see [`tracejit_effects::directory_initialized_prefix`].
 fn replay_directory_enumeration(
     path: &Path,
     requests: &[DirectoryEnumerationRequest],
@@ -1530,7 +1534,20 @@ fn replay_directory_enumeration(
             return Err(error);
         }
         buffer.truncate(read as usize);
-        if buffer != request.returned {
+        // Compare the bytes the kernel initializes and the length it reported. Record padding is
+        // not written by the kernel; it holds whatever the caller's buffer already had, so
+        // requiring it to match would demand that a replay reproduce unrelated stack garbage.
+        let current = tracejit_effects::directory_initialized_prefix(&buffer);
+        // `returned_bytes == 0` marks a record written before this encoding existed, where
+        // `returned` is the raw buffer and still carries the record padding. A newer record
+        // stores the initialized prefix already, and running the prefix walk over it again would
+        // mis-parse it: the walk advances by `d_reclen`, which includes the padding it removed.
+        let recorded = if request.returned_bytes == 0 {
+            tracejit_effects::directory_initialized_prefix(&request.returned)
+        } else {
+            request.returned.clone()
+        };
+        if read as u64 != request.observed_bytes() || current != recorded {
             // SAFETY: fd was opened above and is not used afterwards.
             unsafe { libc::close(fd) };
             return Ok(Some(EnumerationDifference {
@@ -2854,9 +2871,12 @@ mod tests {
             assert!(read >= 0);
             buffer.truncate(read as usize);
             let eof = buffer.is_empty();
+            // Raw, and marked as such: these tests also pin the legacy encoding, where the
+            // record still contains the padding the kernel never writes.
             requests.push(DirectoryEnumerationRequest {
                 requested,
                 returned: buffer,
+                returned_bytes: 0,
             });
             if eof {
                 break;
@@ -2885,6 +2905,75 @@ mod tests {
         assert!(guard.validate(GuardMode::Strict).is_ok());
         // A new entry changes the byte stream, including its order and cookies.
         fs::write(directory.path().join("c"), b"c").unwrap();
+        let failure = guard.validate(GuardMode::Strict).unwrap_err();
+        assert!(
+            failure.reason.contains("entry stream changed"),
+            "{failure:?}"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn directory_enumeration_guard_ignores_uninitialized_record_padding() {
+        let directory = tempfile::tempdir().unwrap();
+        for name in ["a", "bb", "ccc"] {
+            fs::write(directory.path().join(name), b"x").unwrap();
+        }
+        let mut requests = enumerate(directory.path());
+        // The kernel writes every field of `struct linux_dirent64` but the alignment padding at
+        // the end of a record, which keeps whatever the caller's buffer held. A recorded stream
+        // may therefore carry arbitrary bytes there; they must not invalidate an unchanged
+        // directory, and a changed name must still do so.
+        for request in requests.iter_mut() {
+            let mut offset = 0;
+            while offset + 19 <= request.returned.len() {
+                let reclen = u16::from_le_bytes([
+                    request.returned[offset + 16],
+                    request.returned[offset + 17],
+                ]) as usize;
+                if reclen < 19 || offset + reclen > request.returned.len() {
+                    break;
+                }
+                let name_end = request.returned[offset + 19..offset + reclen]
+                    .iter()
+                    .position(|byte| *byte == 0);
+                if let Some(end) = name_end {
+                    let start = offset + 19 + end + 1;
+                    for byte in &mut request.returned[start..offset + reclen] {
+                        *byte = 0xAA;
+                    }
+                }
+                offset += reclen;
+            }
+        }
+        let expected = fingerprint(directory.path()).unwrap();
+        // Legacy encoding: raw buffers, padding included.
+        let legacy = Guard::DirectoryEnumerated {
+            path: directory.path().to_path_buf(),
+            requests: requests.clone(),
+            expected: expected.clone(),
+            credential: credential_identity(0),
+            mount_namespace: namespace_identity(0),
+        };
+        assert!(legacy.validate(GuardMode::Strict).is_ok());
+        // Current encoding: the initialized prefix plus the kernel's return value.
+        let canonical = requests
+            .iter()
+            .map(|request| DirectoryEnumerationRequest {
+                requested: request.requested,
+                returned: tracejit_effects::directory_initialized_prefix(&request.returned),
+                returned_bytes: request.returned.len() as u64,
+            })
+            .collect::<Vec<_>>();
+        let guard = Guard::DirectoryEnumerated {
+            path: directory.path().to_path_buf(),
+            requests: canonical,
+            expected,
+            credential: credential_identity(0),
+            mount_namespace: namespace_identity(0),
+        };
+        assert!(guard.validate(GuardMode::Strict).is_ok());
+        fs::rename(directory.path().join("ccc"), directory.path().join("ccd")).unwrap();
         let failure = guard.validate(GuardMode::Strict).unwrap_err();
         assert!(
             failure.reason.contains("entry stream changed"),

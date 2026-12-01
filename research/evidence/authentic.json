@@ -1,0 +1,147 @@
+{
+  "head": "15ff7c38f0cde17767ec1e8e0131ce31e32d2171",
+  "max_flow": {
+    "reason": "no authentic capacity-revision dataset in the repository",
+    "status": "blocked"
+  },
+  "repository": "https://github.com/Satwik-P28/tracejit.git",
+  "revisions": [
+    "9f07f7b",
+    "1a84497",
+    "799a335",
+    "abc3198",
+    "HEAD"
+  ],
+  "shortest_path_commit_dag": {
+    "pairs": [
+      {
+        "certificate_accepted": true,
+        "delta_within_old_node_set": 3,
+        "finite_distances": 45,
+        "new_commits": 3,
+        "newer": "1a8449750eab83d6cb1a0f3a16f612044338acaa",
+        "old_commits": 309,
+        "old_distances_preserved": true,
+        "older": "9f07f7b1bad12fdd15691290b69033feff64ed23"
+      },
+      {
+        "certificate_accepted": true,
+        "delta_within_old_node_set": 4,
+        "finite_distances": 46,
+        "new_commits": 4,
+        "newer": "799a335a1a0cf4895c6119083b8c2fe9c7c88c96",
+        "old_commits": 312,
+        "old_distances_preserved": true,
+        "older": "1a8449750eab83d6cb1a0f3a16f612044338acaa"
+      },
+      {
+        "certificate_accepted": true,
+        "delta_within_old_node_set": 2,
+        "finite_distances": 44,
+        "new_commits": 2,
+        "newer": "abc3198edb25bc624a8473f97219535380b8e3f6",
+        "old_commits": 313,
+        "old_distances_preserved": true,
+        "older": "799a335a1a0cf4895c6119083b8c2fe9c7c88c96"
+      },
+      {
+        "certificate_accepted": true,
+        "delta_within_old_node_set": 11,
+        "finite_distances": 54,
+        "new_commits": 10,
+        "newer": "15ff7c38f0cde17767ec1e8e0131ce31e32d2171",
+        "old_commits": 311,
+        "old_distances_preserved": true,
+        "older": "abc3198edb25bc624a8473f97219535380b8e3f6"
+      }
+    ]
+  },
+  "topk_file_ranking": {
+    "pairs": [
+      {
+        "changed_files": 36,
+        "files": 1362,
+        "newer": "1a84497",
+        "older": "9f07f7b",
+        "topk_accepted": true,
+        "topk_incorrect": false,
+        "topk_oracle_valid": true,
+        "topk_result": [
+          "benchmarks/results/phaseae/matrix.json",
+          "benchmarks/results/phaseab/entropy_study_1000.json",
+          "benchmarks/results/phaseab/build_integrity.json",
+          "benchmarks/results/phaseaa1/results.json",
+          "benchmarks/results/phaseaa/results.json",
+          "benchmarks/results/phaseac/tar_mismatch_clone.json",
+          "benchmarks/results/phaseac/tar_mismatch_twins.json",
+          "benchmarks/results/phaseab/entropy_probe_smoke.json",
+          "benchmarks/results/phaseac/tar_mismatch_native_only.json",
+          "benchmarks/results/phaseae/economics.json"
+        ]
+      },
+      {
+        "changed_files": 49,
+        "files": 1368,
+        "newer": "799a335",
+        "older": "1a84497",
+        "topk_accepted": true,
+        "topk_incorrect": false,
+        "topk_oracle_valid": true,
+        "topk_result": [
+          "benchmarks/results/phaseae/matrix.json",
+          "benchmarks/results/phaseab/entropy_study_1000.json",
+          "benchmarks/results/phaseab/build_integrity.json",
+          "benchmarks/results/phaseaa1/results.json",
+          "benchmarks/results/phaseaa/results.json",
+          "benchmarks/results/phaseac/tar_mismatch_clone.json",
+          "benchmarks/results/phaseac/tar_mismatch_twins.json",
+          "benchmarks/results/phaseab/entropy_probe_smoke.json",
+          "benchmarks/results/phaseac/tar_mismatch_native_only.json",
+          "benchmarks/results/phaseae/economics.json"
+        ]
+      },
+      {
+        "changed_files": 21,
+        "files": 1341,
+        "newer": "abc3198",
+        "older": "799a335",
+        "topk_accepted": true,
+        "topk_incorrect": false,
+        "topk_oracle_valid": true,
+        "topk_result": [
+          "benchmarks/results/phaseae/matrix.json",
+          "benchmarks/results/phaseab/entropy_study_1000.json",
+          "benchmarks/results/phaseab/build_integrity.json",
+          "benchmarks/results/phaseaa1/results.json",
+          "benchmarks/results/phaseaa/results.json",
+          "benchmarks/results/phaseac/tar_mismatch_clone.json",
+          "benchmarks/results/phaseac/tar_mismatch_twins.json",
+          "benchmarks/results/phaseab/entropy_probe_smoke.json",
+          "benchmarks/results/phaseac/tar_mismatch_native_only.json",
+          "benchmarks/results/phaseae/economics.json"
+        ]
+      },
+      {
+        "changed_files": 103,
+        "files": 1423,
+        "newer": "HEAD",
+        "older": "abc3198",
+        "topk_accepted": false,
+        "topk_incorrect": false,
+        "topk_oracle_valid": false,
+        "topk_result": [
+          "benchmarks/results/phaseae/matrix.json",
+          "benchmarks/results/phaseab/entropy_study_1000.json",
+          "benchmarks/results/phaseab/build_integrity.json",
+          "benchmarks/results/phaseaa1/results.json",
+          "benchmarks/results/phaseaa/results.json",
+          "benchmarks/results/phaseac/tar_mismatch_clone.json",
+          "benchmarks/results/phaseac/tar_mismatch_twins.json",
+          "benchmarks/results/phaseab/entropy_probe_smoke.json",
+          "benchmarks/results/phaseac/tar_mismatch_native_only.json",
+          "benchmarks/results/phaseae/economics.json"
+        ]
+      }
+    ]
+  }
+}
