@@ -63,3 +63,14 @@ export TRACEJIT_ADMISSION=always
 
 An explicit `--admission never` still wins, so a harness cannot accidentally loosen a stricter
 caller.
+
+## Directory enumeration records (Phase 13)
+
+A `getdents64` record is now stored as the kernel-initialized prefix of each dirent (inode, offset,
+record length, type, name, NUL) plus `returned_bytes`, the syscall's return value. The alignment
+padding at the end of a record is not written by the kernel, so it was never directory state; older
+records kept whatever the caller's buffer held, which made validation depend on reproducing
+unrelated process memory and deoptimized every directory large enough for the buffer to contain
+residue. Legacy records (`returned_bytes == 0`) are canonicalized on validation and remain usable.
+A program that reads the padding is outside the syscall-mediated contract: its native output is not
+reproducible (measured), and no cache can serve it correctly.

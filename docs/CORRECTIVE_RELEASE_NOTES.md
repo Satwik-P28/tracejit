@@ -47,12 +47,27 @@ and it does not expose data to another user. It produces wrong output for the sa
 
 ## Migration
 
-1. Upgrade. Ordinary invocations stop replaying immediately.
+1. Upgrade. Ordinary invocations stop replaying immediately. Records whose exit status is in
+   128–255 are retraced once so that their termination becomes typed.
 2. Clear the cache once if it was populated by a previous version:
    `tracejit cache clear`.
 3. If you relied on reuse, opt in deliberately:
    `tracejit run --admission always -- <command>`, and treat the result as conditional.
 4. Verify: two ordinary invocations must report `Skipped` and must not repeat each other's bytes.
+
+## Process termination (Phase 13)
+
+A command killed by a signal used to be reported as `exit_code: -1` and, because the CLI clamped
+that into a byte, as **shell status 0** on the default (`--admission never`) path. It now reports
+128 + signal, carries `termination: {"Signaled": {"signal": N, "core_dumped": bool}}` in `--json`
+and `termination    signal N` in the text report, and `exit 143` remains distinguishable from
+`SIGTERM`. Signal-terminated executions are never reused. This is a numeric status convention: the
+wrapper does not re-raise the signal, so a caller inspecting the wait status sees an exit, not a
+signal.
+
+Cache records written before this version have no termination type. When their status is in
+128–255 they are retraced once, because a legacy `exit 143` and a legacy `SIGTERM` cannot be told
+apart; after that retrace the typed record is reusable if nothing else refuses it.
 
 ## Known remaining limitations
 

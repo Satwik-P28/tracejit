@@ -767,6 +767,51 @@ pub struct SymlinkRead {
     pub target: Option<PathBuf>,
 }
 
+/// The bytes of one `getdents64` result that the kernel actually initialized.
+///
+/// A `struct linux_dirent64` is `d_ino`, `d_off`, `d_reclen`, `d_type`, the name and its NUL
+/// terminator, then alignment padding up to `d_reclen`. The kernel writes every field except the
+/// padding: those bytes keep whatever the caller's buffer already held. Two consequences, both
+/// measured:
+///
+/// * Recording them stores unrelated process memory in a cache record, and comparing them makes a
+///   replay depend on reproducing that garbage. A zeroed replay buffer then reports "the entry
+///   stream changed" for an unchanged directory. That is what made Phase 12 reuse collapse above
+///   roughly 850 entries, where the fixture's stack buffer first held a nonzero padding byte.
+/// * A program that hashes the padding is reading uninitialized memory, so its output is not a
+///   function of the directory at all. Twelve native runs of such a program over the same 900-entry
+///   directory produced twelve distinct digests (Phase 13, section C).
+///
+/// This returns the initialized prefix of every record, preserving order, `d_ino`, `d_off`,
+/// `d_reclen`, `d_type` and name. A malformed record (shorter than the fixed header, longer than
+/// the returned bytes, or with no NUL inside `d_reclen`) is copied whole: guessing which of its
+/// bytes are initialized would be worse than comparing it as recorded.
+pub fn directory_initialized_prefix(returned: &[u8]) -> Vec<u8> {
+    /// `d_ino`(8) + `d_off`(8) + `d_reclen`(2) + `d_type`(1).
+    const HEADER: usize = 19;
+    let mut out = Vec::with_capacity(returned.len());
+    let mut offset = 0;
+    while offset < returned.len() {
+        let remaining = &returned[offset..];
+        if remaining.len() < HEADER {
+            out.extend_from_slice(remaining);
+            break;
+        }
+        let reclen = u16::from_le_bytes([remaining[16], remaining[17]]) as usize;
+        if reclen < HEADER || reclen > remaining.len() {
+            out.extend_from_slice(remaining);
+            break;
+        }
+        let initialized = match remaining[HEADER..reclen].iter().position(|byte| *byte == 0) {
+            Some(end) => HEADER + end + 1,
+            None => reclen,
+        };
+        out.extend_from_slice(&remaining[..initialized]);
+        offset += reclen;
+    }
+    out
+}
+
 /// The exact bytes one `getdents64` call returned, with the buffer size that was requested.
 ///
 /// Replaying a directory enumeration means asking the kernel for the same number of bytes at
@@ -776,7 +821,24 @@ pub struct SymlinkRead {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct DirectoryEnumerationRequest {
     pub requested: u64,
+    /// The kernel-initialized prefix of the returned records (see
+    /// [`directory_initialized_prefix`]).
     pub returned: Vec<u8>,
+    /// The number of bytes the kernel reported for this call. Zero on records written before the
+    /// field existed; there `returned` was the raw buffer, so its length was the return value.
+    #[serde(default)]
+    pub returned_bytes: u64,
+}
+
+impl DirectoryEnumerationRequest {
+    /// The syscall return value this request must reproduce.
+    pub fn observed_bytes(&self) -> u64 {
+        if self.returned_bytes == 0 {
+            self.returned.len() as u64
+        } else {
+            self.returned_bytes
+        }
+    }
 }
 
 /// A directory enumeration the program performed, as a replayable byte-stream contract.
@@ -999,12 +1061,42 @@ pub struct EffectRecord {
     pub effect: Effect,
 }
 
+/// How a process stopped.
+///
+/// `exit_code` alone cannot answer this: `exit 143` and death by `SIGTERM` share the shell-visible
+/// status the Bash convention assigns to the signal. The distinction is part of the observable
+/// result, so it is recorded rather than reconstructed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum Termination {
+    /// The process called `exit`/`_exit` or returned from `main` with this status.
+    Exited { code: i32 },
+    /// The process was killed by a signal. `core_dumped` is the kernel's report, when there is one.
+    Signaled { signal: i32, core_dumped: bool },
+}
+
+impl Termination {
+    /// The status a shell reports for this termination: the exit status itself, or 128 + signal.
+    pub fn shell_status(self) -> i32 {
+        match self {
+            Self::Exited { code } => code,
+            Self::Signaled { signal, .. } => 128 + signal,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ExecutionMetadata {
     pub command: Vec<OsString>,
     pub started_unix_ms: u128,
     pub runtime_ns: u128,
+    /// The shell-visible status. Derived from `termination` for new records, and kept so that a
+    /// record written before termination was typed still decodes.
     pub exit_code: i32,
+    /// How the root process stopped. `None` on records written before this field existed. Those are
+    /// only reusable when `exit_code` is outside the signal range, because a legacy signal
+    /// termination was stored as 128 + signal and cannot be told apart from a real exit status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub termination: Option<Termination>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1048,6 +1140,7 @@ impl Default for Trace {
                 started_unix_ms: 0,
                 runtime_ns: 0,
                 exit_code: 0,
+                termination: None,
             },
             processes: Vec::new(),
             effects: Vec::new(),
