@@ -1,0 +1,80 @@
+name: Phase 11 matrix
+
+# The Phase 10 gate ran on exactly one image (ubuntu-24.04) with exactly one toolchain (stable), so
+# no published claim about other supported environments has ever been executed. This workflow is
+# deliberately separate from `ci.yml`: that job asserts the full lifecycle on one capable image, and
+# adding a matrix to it would make an image-specific capability failure look like a repository-wide
+# regression. Here the question is narrower and answerable everywhere: does the workspace build,
+# lint and test on each supported image, on both the pinned stable toolchain and the declared MSRV?
+#
+# `rust-toolchain.toml` pins the channel, so the MSRV leg overrides it explicitly with
+# `RUSTUP_TOOLCHAIN`, which is how an MSRV claim is actually verified rather than assumed.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  matrix:
+    name: ${{ matrix.os }} / ${{ matrix.toolchain }} / ${{ matrix.profile }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+        toolchain: [stable, "1.85"]
+        profile: [debug, release]
+        exclude:
+          # The MSRV leg is a compile-and-test contract, not a packaging contract: one profile is
+          # enough to establish it, and doubling it only doubles wall-clock time.
+          - toolchain: "1.85"
+            profile: release
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: rustfmt, clippy
+      - name: Record the environment
+        run: |
+          set -eu
+          echo "RESULT runner $(uname -s) $(uname -m)"
+          uname -a
+          ldd --version | head -1
+          rustc --version
+          cargo --version
+          # Report the sandboxing mechanisms as observed, not as inferred from CapEff. A container
+          # with no capabilities can still allow unprivileged user namespaces, and Landlock ABI
+          # support is a kernel property, not a privilege.
+          echo "--- seccomp ---"
+          awk '/^Seccomp:/ {print}' /proc/self/status || true
+          echo "--- landlock abi ---"
+          if [ -e /sys/kernel/security/lsm ]; then cat /sys/kernel/security/lsm; fi
+          echo "--- userns ---"
+          sysctl -n kernel.unprivileged_userns_clone 2>/dev/null ||
+            echo "kernel.unprivileged_userns_clone unavailable"
+          echo "--- ptrace scope ---"
+          sysctl -n kernel.yama.ptrace_scope 2>/dev/null || echo "ptrace_scope unavailable"
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Debug tests
+        if: matrix.profile == 'debug'
+        run: cargo test --workspace --no-fail-fast
+      - name: Release build and tests
+        if: matrix.profile == 'release'
+        run: |
+          cargo build --workspace --release
+          cargo test --workspace --release --no-fail-fast
+      - name: Corrective-release reuse fixtures opt in explicitly
+        # These fixtures exercise the reuse path, so they must state the policy. If a future change
+        # makes reuse the default again, this step still passes — which is why the *separate*
+        # safe-default test (`phase9_default_admission`) is what proves no silent replay happens.
+        run: |
+          set -eu
+          cargo test -p tracejit-cli --test phase9_default_admission -- --nocapture
+          cargo test -p tracejit-cli --test phase10_admission_precedence -- --nocapture

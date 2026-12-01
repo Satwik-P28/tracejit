@@ -1,0 +1,368 @@
+{
+  "corpus": {
+    "repository": ".",
+    "subtree": "docs",
+    "revisions": 40,
+    "first": "f3f62cb87ec7e5e004418da90ceb0047dc517cad",
+    "last": "abc3198edb25bc624a8473f97219535380b8e3f6"
+  },
+  "manifest_bytes_total": {
+    "M0": 630065,
+    "M1": 267795,
+    "M2": 417939,
+    "M4": 15952
+  },
+  "manifest_bytes_final_revision": {
+    "M0": 18342,
+    "M1": 7768,
+    "M2": 12110,
+    "M4": 120
+  },
+  "construction_ms_total": {
+    "M0": 1.9674580012178922,
+    "M1": 1635.4359690001274,
+    "M2": 10.723225999072383,
+    "M4": 1419.0316550000261
+  },
+  "payload": {
+    "unique_blobs": 284,
+    "logical_bytes": 2494394,
+    "git_blob_disk_bytes": 825143,
+    "note": "logical bytes are codec-independent; git blob disk bytes use zlib in the repo's pack"
+  },
+  "git": {
+    "tree_disk_bytes": 28165,
+    "commit_disk_bytes": 0,
+    "manifest_equivalent_bytes": 28165
+  },
+  "ratios": {
+    "M1_over_M0": 0.4250275765198829,
+    "M2_over_M0": 0.6633267996159127,
+    "M4_over_M1": 0.05956795309845218,
+    "M1_over_git": 9.508077401029647,
+    "M2_over_git": 14.838949050239659,
+    "M4_over_git": 0.566376708680987
+  },
+  "per_revision": [
+    {
+      "revision": "f3f62cb87ec7e5e004418da90ceb0047dc517cad",
+      "entries": 148,
+      "M0": 13405,
+      "M1": 5733,
+      "M2": 8958,
+      "M4": 5396
+    },
+    {
+      "revision": "8d9a45dbb3c170a898e64990cf0e4766379deb78",
+      "entries": 148,
+      "M0": 13405,
+      "M1": 5735,
+      "M2": 8958,
+      "M4": 57
+    },
+    {
+      "revision": "fac3f0d9b7fd13358fcad8185ea1067f28f8634c",
+      "entries": 149,
+      "M0": 13482,
+      "M1": 5762,
+      "M2": 9005,
+      "M4": 61
+    },
+    {
+      "revision": "c378b68a651e540bc60d1369aa210d2d332a1e39",
+      "entries": 149,
+      "M0": 13482,
+      "M1": 5768,
+      "M2": 9005,
+      "M4": 61
+    },
+    {
+      "revision": "e8abc16ff5a0a9294bdb052a42bc0037b0d06f75",
+      "entries": 149,
+      "M0": 13482,
+      "M1": 5763,
+      "M2": 9005,
+      "M4": 61
+    },
+    {
+      "revision": "a648c6da61adba924e5cf8d7f9b0fd2f10d02546",
+      "entries": 151,
+      "M0": 13643,
+      "M1": 5837,
+      "M2": 9105,
+      "M4": 109
+    },
+    {
+      "revision": "68f60df7b7164877a6ca5f778329bf3511a86c7b",
+      "entries": 151,
+      "M0": 13643,
+      "M1": 5838,
+      "M2": 9105,
+      "M4": 61
+    },
+    {
+      "revision": "fbd94c586ef8cd110d771d3d2a35f782730c7bf3",
+      "entries": 151,
+      "M0": 13643,
+      "M1": 5838,
+      "M2": 9105,
+      "M4": 61
+    },
+    {
+      "revision": "87c175ca9ee58eace0690da4580e712cc26f6528",
+      "entries": 155,
+      "M0": 13955,
+      "M1": 5950,
+      "M2": 9296,
+      "M4": 172
+    },
+    {
+      "revision": "e7d30b5ee137cffebe51b45534d9f99fa4535cca",
+      "entries": 156,
+      "M0": 14033,
+      "M1": 5979,
+      "M2": 9343,
+      "M4": 188
+    },
+    {
+      "revision": "2d6e2ee851f9176cfb76bb7d72fdaba82cd1b763",
+      "entries": 156,
+      "M0": 14033,
+      "M1": 5977,
+      "M2": 9343,
+      "M4": 61
+    },
+    {
+      "revision": "0c8f0d401b2396994016f2bd27a31e3e6dc12e9d",
+      "entries": 158,
+      "M0": 14212,
+      "M1": 6063,
+      "M2": 9461,
+      "M4": 126
+    },
+    {
+      "revision": "9abb10bb388a279d786c588bd774e8b93ed42fc4",
+      "entries": 161,
+      "M0": 14451,
+      "M1": 6149,
+      "M2": 9610,
+      "M4": 149
+    },
+    {
+      "revision": "01e963f7c0f1ec4f71206d1bc2b18f0e21fd0288",
+      "entries": 162,
+      "M0": 14534,
+      "M1": 6184,
+      "M2": 9663,
+      "M4": 160
+    },
+    {
+      "revision": "e2b2f6b15b1cfbf370b47f8ba900896d24313ec8",
+      "entries": 162,
+      "M0": 14534,
+      "M1": 6179,
+      "M2": 9663,
+      "M4": 121
+    },
+    {
+      "revision": "d2163e11b93fece427d52d29c33a80331ace7fad",
+      "entries": 162,
+      "M0": 14534,
+      "M1": 6180,
+      "M2": 9663,
+      "M4": 147
+    },
+    {
+      "revision": "8e1cb4bca04c33e84506d4dc98df40b75af25b08",
+      "entries": 162,
+      "M0": 14534,
+      "M1": 6180,
+      "M2": 9663,
+      "M4": 62
+    },
+    {
+      "revision": "ffc37391c113e605831da097b474888cbbb7678d",
+      "entries": 164,
+      "M0": 14688,
+      "M1": 6239,
+      "M2": 9756,
+      "M4": 285
+    },
+    {
+      "revision": "c144efdb621f68b6de2eb7c1cf4c70648161adb4",
+      "entries": 164,
+      "M0": 14688,
+      "M1": 6246,
+      "M2": 9756,
+      "M4": 62
+    },
+    {
+      "revision": "77e1b1993bdd663f1412286790becf450130c166",
+      "entries": 164,
+      "M0": 14688,
+      "M1": 6239,
+      "M2": 9756,
+      "M4": 62
+    },
+    {
+      "revision": "71e8cb36b7abe5eb498d9ab501ac8151715e6244",
+      "entries": 169,
+      "M0": 15117,
+      "M1": 6436,
+      "M2": 10033,
+      "M4": 310
+    },
+    {
+      "revision": "c187cc2c765b2fd5297a33c6407683e5ad555446",
+      "entries": 169,
+      "M0": 15117,
+      "M1": 6442,
+      "M2": 10033,
+      "M4": 178
+    },
+    {
+      "revision": "3f054ed00031706c64f29b85e00f9e8b1e888069",
+      "entries": 176,
+      "M0": 15721,
+      "M1": 6695,
+      "M2": 10424,
+      "M4": 437
+    },
+    {
+      "revision": "98cbb84a36b9c55dfee516afb26f61588626aa7d",
+      "entries": 183,
+      "M0": 16306,
+      "M1": 6929,
+      "M2": 10797,
+      "M4": 398
+    },
+    {
+      "revision": "5f5c593ac41897f9ceed057a0c164b64dbe973a6",
+      "entries": 190,
+      "M0": 16915,
+      "M1": 7196,
+      "M2": 11196,
+      "M4": 422
+    },
+    {
+      "revision": "7cdb0a62772a4f0fb482f5861bc48d02d86bdd9b",
+      "entries": 197,
+      "M0": 17504,
+      "M1": 7439,
+      "M2": 11573,
+      "M4": 477
+    },
+    {
+      "revision": "fc23eb75760a0d06886856d1c52a07d6bac1d57f",
+      "entries": 197,
+      "M0": 17504,
+      "M1": 7440,
+      "M2": 11573,
+      "M4": 71
+    },
+    {
+      "revision": "23738061f8e5ea83441480aa5e3736555d64bb03",
+      "entries": 201,
+      "M0": 17835,
+      "M1": 7562,
+      "M2": 11783,
+      "M4": 429
+    },
+    {
+      "revision": "6043b4fc692342a3cc2f204c9dcef1ddbcce7910",
+      "entries": 201,
+      "M0": 17835,
+      "M1": 7558,
+      "M2": 11784,
+      "M4": 120
+    },
+    {
+      "revision": "713ea02435e687f2d01e4c65c133650b386a546e",
+      "entries": 201,
+      "M0": 17835,
+      "M1": 7561,
+      "M2": 11784,
+      "M4": 119
+    },
+    {
+      "revision": "c68be735dcb396713ed3b0e6d2b4e8191a385c16",
+      "entries": 201,
+      "M0": 17835,
+      "M1": 7548,
+      "M2": 11784,
+      "M4": 120
+    },
+    {
+      "revision": "7ceb0dd8138a5695d783aac4cc04d132fdb4ccbb",
+      "entries": 202,
+      "M0": 17914,
+      "M1": 7584,
+      "M2": 11832,
+      "M4": 440
+    },
+    {
+      "revision": "053231fd23c393bc98a3b1ab69d102ad88123b0a",
+      "entries": 202,
+      "M0": 17915,
+      "M1": 7582,
+      "M2": 11832,
+      "M4": 119
+    },
+    {
+      "revision": "d5c4b7199477086ee6bf58975a15d4c2e4e3163f",
+      "entries": 202,
+      "M0": 17915,
+      "M1": 7583,
+      "M2": 11834,
+      "M4": 171
+    },
+    {
+      "revision": "da18e7554633abaf36db600119a9efa2f8495392",
+      "entries": 206,
+      "M0": 18261,
+      "M1": 7718,
+      "M2": 12059,
+      "M4": 509
+    },
+    {
+      "revision": "8636b580d53db035e4a9f20348d9c93033a95ae5",
+      "entries": 206,
+      "M0": 18261,
+      "M1": 7723,
+      "M2": 12059,
+      "M4": 120
+    },
+    {
+      "revision": "80234c6b24eca8a5f440afc7d962334dd36bee21",
+      "entries": 206,
+      "M0": 18261,
+      "M1": 7716,
+      "M2": 12060,
+      "M4": 72
+    },
+    {
+      "revision": "9f07f7b1bad12fdd15691290b69033feff64ed23",
+      "entries": 206,
+      "M0": 18261,
+      "M1": 7717,
+      "M2": 12060,
+      "M4": 174
+    },
+    {
+      "revision": "2cc78fac81e7b6f514feb969b98f9bffae94df41",
+      "entries": 207,
+      "M0": 18342,
+      "M1": 7759,
+      "M2": 12110,
+      "M4": 122
+    },
+    {
+      "revision": "abc3198edb25bc624a8473f97219535380b8e3f6",
+      "entries": 207,
+      "M0": 18342,
+      "M1": 7768,
+      "M2": 12110,
+      "M4": 120
+    }
+  ]
+}

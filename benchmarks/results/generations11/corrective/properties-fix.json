@@ -1,0 +1,37 @@
+{
+  "label": "fix/public-hidden-channels (ec607ab)",
+  "binary": "/tmp/tj/bin/fix/tracejit",
+  "checks": {
+    "P3_explicit_reuse_disclosure": {
+      "first_exit": 0,
+      "second_exit": 0,
+      "mentions_conditional": false,
+      "mentions_assumes": false,
+      "mentions_uncertified": false,
+      "text_sample": "\nTraceJIT\n\ncache          MISS\nclassified     GUARDED\ndependencies   6\noutputs        0\nunknown        0\nruntime        47.72ms\n\nnext run is eligible for guarded reuse\n\nTraceJIT\n\nguards         31/31 passed\nclassified     GUARDED\ncache          HIT\nruntime        897.82us\nsaved          46.83ms\nspeedup        53.2x\n"
+    },
+    "P4_unknown_admission": {
+      "flag_exit": 2,
+      "flag_names_problem": true,
+      "env_exit": 2,
+      "env_names_problem": true
+    },
+    "P5_native_overrides_environment": {
+      "supported": false,
+      "warm_decision": "Executed",
+      "native_selection_decision": null,
+      "native_selection_mode": null,
+      "stderr": "error: unexpected argument '--reuse' found\n\n  tip: a similar argument exists: '--verbose'\n  tip: to pass '--reuse' as a value, use '-- --reuse'\n\nUsage: tracejit run --json --verbose -- <COMMAND>...\n\nFor more information, try '--help'.\n"
+    },
+    "P6_no_cache_needed": {
+      "exit": 1,
+      "decision": null,
+      "stderr_tail": "tracejit: cache I/O failed at /proc/phase11-no-such-directory/cache: No such file or directory (os error 2): No such file or directory (os error 2)\n"
+    },
+    "P7_corrupt_cache": {
+      "exit": 1,
+      "decision": null,
+      "stderr_tail": "tracejit: refusing to use unsafe cache root /tmp/phase11-props-2lhkef_e/p7: unexpected existing entry: /tmp/phase11-props-2lhkef_e/p7/index.sqlite\n"
+    }
+  }
+}

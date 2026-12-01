@@ -31,3 +31,6 @@ proptest-regressions/
 .phaseae-replay/
 .phaseae-toctou/
 .phaseae-probe/
+
+# Phase 11 declared-input baseline build output (benchmark equipment, not a workspace member)
+benchmarks/declared_input/target/

@@ -147,6 +147,28 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - TOCTOU window unchanged; no Landlock here (`capability,selinux`), so `PROVEN` is unenforced.
   Full report: `docs/PHASE_AD_REPORT.md`. Paper verdict **B**.
 
+## Phase 11 (corrective review, declared-input baseline, manifest ablations)
+
+- **Corrective-release review:** `main` and `fix/public-hidden-channels` are siblings off the
+  published tag (`9f07f7b`). The published binary replays all three hidden channels on an ordinary
+  invocation (reproduced); the corrective binary skips all three. Of seven review properties, four
+  hold and three fail: explicit reuse does not disclose its conditional nature, and an unusable or
+  corrupt cache root still aborts ordinary execution. Full detail: `CORRECTIVE_RELEASE_FINAL_REVIEW.md`.
+  Release verdict: **conditional**, not ready as it stands.
+- **Declared-input baseline:** `benchmarks/declared_input/` (standalone, not a workspace member)
+  beats TraceJIT on hit latency at every size except 16 MiB vs CLI, and serves a **measured stale
+  hit** when an undeclared `GZIP` variable changes. Discovery, not latency, is TraceJIT's measured
+  advantage. Detail: `DECLARED_ACTION_BASELINE.md`.
+- **Eligibility is narrower than reported:** on glibc 2.39 `gzip -k`, `bzip2`, `cat`, `wc`, `sed`,
+  `sha256sum` and `/bin/echo` all refuse as `Nondeterministic` (`getrandom`); only `gzip -c` and
+  `/bin/true` are reused. Detail: `REALISTIC_SESSION_BENCHMARKS.md`.
+- **Manifest representation:** independent zstd compression already cuts manifest bytes 57.5%/58.6%
+  (`docs/`/`crates/`, 40 revisions), so the persistent Merkle directory DAG was **not** built;
+  adjacent deltas reach −93.5%/−97.5% and beat Git's trees, but their reconstruction depth is
+  unmeasured. Detail: `STRUCTURAL_MANIFEST_COMPRESSION.md`.
+- Hosted CI still unexecuted; the matrix is `.github/workflows/phase11-matrix.yml`. Phase 11 index:
+  `PHASE11_REPORT.md`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands
