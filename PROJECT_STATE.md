@@ -169,6 +169,30 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - Hosted CI still unexecuted; the matrix is `.github/workflows/phase11-matrix.yml`. Phase 11 index:
   `PHASE11_REPORT.md`.
 
+## Phase 12
+
+Bounded campaign on dependency precision, plus the corrective release gate.
+`PHASE12_REPORT.md`, `CORRECTIVE_QUALIFICATION.md`, evidence in
+`benchmarks/results/generations12/`.
+
+- Corrective line (`phase12/corrective-gate`, off `ec607ab`): the three Phase 11 property failures
+  are fixed. `admission = never` with no enforcement and no contract now opens **no cache**, so an
+  unusable or corrupt cache cannot abort a native run; a served hit prints
+  `reuse conditional (assumes syscall-mediated observations; not certified)` and `--json` carries
+  `reuse_assumption`. P3/P6/P7 pass; P5 does not exist on this line. `cargo fmt`, workspace Clippy,
+  `cargo test --workspace` and `linux_integration` (90 tests) all pass. Not published.
+- Group S fixture: an allocation-free C workload (`fixtures/workload.c`). Allocation matters — on
+  this glibc the malloc path reads `getrandom`, so allocating programs are `Nondeterministic`.
+  Nine of twelve authentic candidates refuse for that or an adjacent reason.
+- Result: the declared-input oracle cache wins at every size (0.65× native, 95 % CI 0.63–0.73);
+  TraceJIT's conditional cache is 2.70× native (2.50–3.01) at 100 files despite 94.8 % hits, beats
+  the conservative declaration at 500 files (1.5–1.6×), and reuses **never** at 2,000 files.
+- New mechanism defect: the `DirectoryEnumerated` guard records raw `getdents64` payloads, so it only
+  validates while the listing fits one 32 KiB read. Reuse holds at 852 entries and fails at 902.
+- Discovery-to-contract gate **not passed**: closure is complete on the fixture and survives 11/11
+  adversarial cases, but the per-hit cost is process start, identity, SQLite and guard validation —
+  not contract processing — and no authentic workload has a dependency set worth compiling.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands

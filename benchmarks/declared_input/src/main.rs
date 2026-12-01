@@ -48,6 +48,21 @@ struct Request {
     cwd: Option<String>,
     #[serde(default)]
     inputs: Vec<String>,
+    /// Paths whose *absence* is a declared observation. A negative probe is an input like any
+    /// other: if the path appears, the action must miss. Declaring it is what separates a complete
+    /// contract from the intentionally incomplete negative control.
+    #[serde(default)]
+    absent: Vec<String>,
+    /// Paths that may or may not exist, whose content is an input when they do. This is the honest
+    /// form of a declared contract for an optional configuration file: presence, absence and bytes
+    /// are three different states, and a contract that models only two of them is wrong.
+    #[serde(default)]
+    optional: Vec<String>,
+    /// Directories whose *membership* is a declared observation. Names only, sorted: a directory
+    /// listing is not the contents of the entries, and hashing contents here is exactly the
+    /// conservative error the oracle arm exists to avoid.
+    #[serde(default)]
+    dir_names: Vec<String>,
     #[serde(default)]
     outputs: Vec<String>,
     /// Names of environment variables that participate in the action identity.
@@ -230,6 +245,45 @@ fn compute_key(request: &Request, cwd: &Path) -> io::Result<String> {
         field(&mut hasher, b"input");
         field(&mut hasher, input.as_bytes());
         field(&mut hasher, digest.to_hex().as_bytes());
+    }
+
+    for absent in &request.absent {
+        field(&mut hasher, b"absent");
+        field(&mut hasher, absent.as_bytes());
+        let state: &[u8] = if absolute(absent, cwd).exists() {
+            b"present"
+        } else {
+            b"absent"
+        };
+        field(&mut hasher, state);
+    }
+
+    for optional in &request.optional {
+        field(&mut hasher, b"optional");
+        field(&mut hasher, optional.as_bytes());
+        match hash_file(&absolute(optional, cwd)) {
+            Ok((digest, _)) => {
+                field(&mut hasher, b"present");
+                field(&mut hasher, digest.to_hex().as_bytes());
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                field(&mut hasher, b"absent");
+            }
+            Err(error) => return Err(error),
+        }
+    }
+
+    for directory in &request.dir_names {
+        field(&mut hasher, b"dir-names");
+        field(&mut hasher, directory.as_bytes());
+        let mut names: Vec<String> = fs::read_dir(absolute(directory, cwd))?
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        for name in names {
+            field(&mut hasher, name.as_bytes());
+        }
     }
 
     let mut outputs: Vec<&String> = request.outputs.iter().collect();
@@ -450,8 +504,8 @@ fn session(cache: &Path, replay_streams: bool) -> io::Result<()> {
 
 fn usage() -> ! {
     eprintln!(
-        "usage:\n  declared-cache run --cache DIR [--input F]... [--output G]... \
-[--input-env K]... [--replay-streams] -- CMD [ARGS]...\n  \
+        "usage:\n  declared-cache run --cache DIR [--input F]... [--absent P]... [--optional O]... \
+[--dir-names D]... [--output G]... [--input-env K]... [--replay-streams] -- CMD [ARGS]...\n  \
 declared-cache session --cache DIR [--replay-streams]\n"
     );
     std::process::exit(2)
@@ -467,6 +521,9 @@ fn main() -> io::Result<()> {
     let mut inputs = Vec::new();
     let mut outputs = Vec::new();
     let mut input_env = Vec::new();
+    let mut absent = Vec::new();
+    let mut optional = Vec::new();
+    let mut dir_names = Vec::new();
     let mut replay_streams = false;
     let mut command: Vec<String> = Vec::new();
 
@@ -489,6 +546,18 @@ fn main() -> io::Result<()> {
             "--input-env" => {
                 index += 1;
                 input_env.push(args[index].to_string_lossy().into_owned());
+            }
+            "--absent" => {
+                index += 1;
+                absent.push(args[index].to_string_lossy().into_owned());
+            }
+            "--optional" => {
+                index += 1;
+                optional.push(args[index].to_string_lossy().into_owned());
+            }
+            "--dir-names" => {
+                index += 1;
+                dir_names.push(args[index].to_string_lossy().into_owned());
             }
             "--replay-streams" => replay_streams = true,
             "--" => {
@@ -518,6 +587,9 @@ fn main() -> io::Result<()> {
                 argv: command,
                 cwd: None,
                 inputs,
+                absent,
+                optional,
+                dir_names,
                 outputs,
                 input_env,
                 env: BTreeMap::new(),
