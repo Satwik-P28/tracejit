@@ -8,8 +8,14 @@ Three different things are easy to conflate. This patch does the first only.
 legacy record cannot produce a wrong result on an ordinary invocation because no ordinary invocation
 reads it.
 
-Observed behaviour on this branch: an ordinary invocation still opens the cache and records one
-admission-cost row (the direct path records cost). It does not trace, store a record, or replay.
+Observed behaviour on this branch: an ordinary invocation does not open the cache at all. It does
+not trace, store a record, replay, or write an admission-cost row. A cache root that is missing,
+read-only, occupied by a regular file, corrupt, or holds entries the cache crate did not create
+therefore cannot affect an ordinary run — and the default path stops paying a SQLite open for a
+decision the policy already made.
+
+Consequence: `tracejit cache stats` after only ordinary invocations reports an untouched or absent
+store. That is expected, not a failure to record.
 
 ## 2. Invalidating legacy records (not done)
 

@@ -68,8 +68,9 @@ The previous release (`v0.2.0-beta.1`) is unchanged and installs the same way
 
 ```bash
 tracejit doctor                     # supported yes, ptrace yes, proven yes|no
-tracejit run -- echo hello          # Executed: traced, classified, stored
-tracejit run -- echo hello          # Reused: recorded bytes replayed
+tracejit run -- echo hello          # Skipped: run natively, nothing admitted
+tracejit run --admission always -- echo hello   # Executed: traced, classified, stored
+tracejit run --admission always -- echo hello   # Reused: replayed, and reported as conditional
 tracejit explain -- echo hello      # which guard decided, and what it observed
 ```
 
@@ -88,17 +89,19 @@ mkdir demo && cd demo
 python3 -c "open('corpus.txt','wb').write(b''.join(b'line %06d\n' % i for i in range(200000)))"
 export TRACEJIT_CACHE_DIR="$PWD/cache"
 
+# Reuse is opt-in on this branch, so each step states the policy it wants.
+
 # 1. discovery run: traces, classifies GUARDED, stores the record
-tracejit run --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
 
 # 2. remove the artifact, then reuse
 rm corpus.txt.gz
-tracejit run --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
 #   ... cache HIT, classified GUARDED, output restored byte-for-byte
 
 # 3. change the input: the guard fails and the command runs again
 printf 'changed\n' >> corpus.txt
-tracejit run --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
 #   ... cache DEOPT, new bytes
 ```
 
@@ -107,8 +110,8 @@ tracejit run --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
 ## 5. Measured wins and losses
 
 Every row is one host, cold cache, 25 invocations, verified per invocation against a native
-oracle. "TraceJIT" means `--contract allocator-entropy-v1`, the only policy under which these
-workloads reuse. Figures are regenerated from committed evidence by
+oracle. "TraceJIT" means `--admission always --contract allocator-entropy-v1`, the only policy under which
+these workloads reuse; on this branch reuse is opt-in, so reproducing a row needs both flags. Figures are regenerated from committed evidence by
 `benchmarks/phase_af/build_tables.py`; do not merge numbers across phases.
 
 | Workload | Native | TraceJIT | Firebuild 0.8.6.2 | Verdict |
@@ -203,7 +206,8 @@ Everything is in this repository; nothing is behind a request form.
 
 ```
 tracejit doctor                 capability report for this host
-tracejit run -- <command>       trace, then reuse when every guard passes
+tracejit run -- <command>       run natively; nothing is admitted by default
+tracejit run --admission always -- <command>   trace, then reuse when every guard passes
 tracejit run --enforce -- ...   install seccomp + Landlock; PROVEN when installed
 tracejit run --contract <name>  opt in to a controlled execution contract
 tracejit analyze / explain      inspect what was observed and why it was or was not reused

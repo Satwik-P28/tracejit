@@ -337,6 +337,21 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     let mark = Instant::now();
     let prepared = PreparedExecution::new(&options.command, options.contract)?;
     let identity_prepare_ns = phase_elapsed(timing, mark);
+    // An ordinary invocation never reads a record, so it never opens a cache. `admission = never`
+    // with no enforcement tier and no contract is native execution: opening SQLite, creating the
+    // root and writing an admission row are costs paid for a decision the policy already made, and
+    // a cache root that is missing, read-only, occupied by a regular file, corrupt or untrusted
+    // could abort a run that was never going to consult it. Reuse is disabled on this path, so
+    // cache integrity is irrelevant to its correctness and the native path needs no cache at all.
+    if options.admission == Admission::Never && !options.enforce && options.contract.is_none() {
+        return run_direct(
+            &prepared,
+            None,
+            None,
+            "admission policy disabled caching for this run",
+            options.contract,
+        );
+    }
     let mut cache = Cache::open(&options.cache_root)?;
     let open = cache.open_timings;
     let mark = Instant::now();
@@ -353,7 +368,13 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 let reason = format!(
                     "inherited descriptor enumeration failed after cache open ({error}); reuse refused"
                 );
-                return run_direct(&prepared, &cache, lookup_key, &reason, options.contract);
+                return run_direct(
+                    &prepared,
+                    Some(&cache),
+                    Some(lookup_key),
+                    &reason,
+                    options.contract,
+                );
             }
         },
     };
@@ -364,7 +385,13 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         // so no existing record can be used and no new record is written.
         let reason =
             format!("inherited descriptor {fd} beyond stdin is not modelled; reuse refused");
-        return run_direct(&prepared, &cache, lookup_key, &reason, options.contract);
+        return run_direct(
+            &prepared,
+            Some(&cache),
+            Some(lookup_key),
+            &reason,
+            options.contract,
+        );
     }
     // A leftover restore-intent means a prior HIT apply was hard-killed mid-rename. Workspace
     // bytes may be mixed; refuse HIT and re-execute rather than exposing a partial restore as
@@ -448,7 +475,13 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             }
         }
         if run_without_cache {
-            return run_direct(&prepared, &cache, lookup_key, reason, options.contract);
+            return run_direct(
+                &prepared,
+                Some(&cache),
+                Some(lookup_key),
+                reason,
+                options.contract,
+            );
         }
     }
 
@@ -907,8 +940,8 @@ pub fn explain(
 /// never pays tracing cost for a command that cannot repay it.
 fn run_direct(
     prepared: &PreparedExecution,
-    cache: &Cache,
-    lookup_key: Hash,
+    cache: Option<&Cache>,
+    lookup_key: Option<Hash>,
     reason: &str,
     contract: Option<tracejit_trace::Contract>,
 ) -> Result<RunReport, CoreError> {
@@ -923,14 +956,18 @@ fn run_direct(
         .stderr(std::process::Stdio::piped())
         .output()?;
     let runtime_ns = started.elapsed().as_nanos();
-    cache.record_admission(
-        lookup_key,
-        u64::try_from(runtime_ns).unwrap_or(u64::MAX),
-        0,
-        None,
-        true,
-        false,
-    )?;
+    // No cache is open on the ordinary native path, so there is no cost history to update. The
+    // report is unchanged: the decision is still `Skipped` for the same reason.
+    if let (Some(cache), Some(lookup_key)) = (cache, lookup_key) {
+        cache.record_admission(
+            lookup_key,
+            u64::try_from(runtime_ns).unwrap_or(u64::MAX),
+            0,
+            None,
+            true,
+            false,
+        )?;
+    }
     Ok(RunReport {
         execution_id: "direct".into(),
         kind: RunKind::Executed,

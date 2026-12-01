@@ -25,6 +25,12 @@ and it does not expose data to another user. It produces wrong output for the sa
 
 - `--admission` defaults to `never`. An ordinary invocation runs the command natively: no trace, no
   record, no replay. Its stdout, stderr and exit status are exactly native execution's.
+- An ordinary invocation opens no cache at all. A cache root that cannot be created, is read-only,
+  is occupied by a regular file, holds a corrupt database, or contains entries TraceJIT did not
+  write can no longer abort a run that would never read it.
+- A reused result now states what it establishes: `reuse conditional (assumes syscall-mediated
+  observations; not certified)`, or `reuse certified` for a `PROVEN` record. `--json` carries the
+  same statement as `reuse_assumption`.
 - `TRACEJIT_ADMISSION` states the same policy when no flag is present (for harnesses).
 - An explicit `--admission` always wins over the environment, in both directions.
 - An unparseable policy value is refused before the command runs.

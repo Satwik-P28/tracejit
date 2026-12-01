@@ -8,9 +8,12 @@ session and generation store.
 
 ```
 Cargo.toml                                      clap "env" feature
-crates/tracejit-cli/src/main.rs                 --admission default never, TRACEJIT_ADMISSION
+crates/tracejit-cli/src/main.rs                 --admission default never, TRACEJIT_ADMISSION,
+                                                reuse-assumption disclosure (text and --json)
+crates/tracejit-core/src/lib.rs                 native path for Admission::Never opens no cache
 crates/tracejit-cli/tests/phase9_default_admission.rs      new
 crates/tracejit-cli/tests/phase10_admission_precedence.rs  new
+crates/tracejit-cli/tests/phase12_native_cache_independence.rs  new (cache-state matrix)
 crates/tracejit-cli/tests/linux_integration.rs  harness opt-in
 crates/tracejit-cli/tests/phase_d_verification.rs           harness opt-in
 scripts/phase_k4_restore_fault.sh               harness opt-in
@@ -38,6 +41,10 @@ and runs three ordinary invocations per channel.
 - `phase9_default_admission`: the default never admits; the opt-in path still reuses.
 - `phase10_admission_precedence`: flag beats environment both ways; environment supplies the policy
   when no flag is given; unknown values fail closed; default preserves streams and exit status.
+- `phase12_native_cache_independence`: an uncreatable, read-only, file-occupied, SQLite-corrupt and
+  untrusted cache root all leave native stdout, stderr and exit status unchanged; the default path
+  creates no cache; explicit reuse still fails loudly; a hit discloses its conditionality; argv,
+  working directory and a signal-terminated child are reported rather than masked.
 - The existing integration and restore-fault harnesses pass with an explicit
   `TRACEJIT_ADMISSION=always`.
 - The independent Obs oracle now sets `TRACEJIT_ADMISSION=always` itself and resolves the binary
