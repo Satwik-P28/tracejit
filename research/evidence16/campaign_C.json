@@ -1,0 +1,1266 @@
+{
+ "campaign": "C",
+ "evidence_class": "proved + bounded-exhaustive + measured",
+ "findings": {
+  "adaptivity": "provably worthless in the early-rejection model; adaptive work moves to partial observations, where it has value",
+  "best_gate_advantage": 1.4058,
+  "metadata_gate": "a metadata probe may order sound observations and justify abandoning validation, but never supports an accept: stat-only is unsound and the gate refuses it",
+  "ratio_rule": "proved optimal for independent failures (exchange argument), not optimal under correlation (witness found by exact DP comparison)"
+ },
+ "ordering": {
+  "adaptivity": {
+   "consequence": "a learned *adaptive ordering* claim in this model would be a claim about a mechanism that cannot exist; the adaptive work is moved to observation.py, where an observation can be informative without terminating",
+   "evidence_class": "proved + bounded-exhaustive",
+   "guards": 3,
+   "max_advantage_of_adaptivity": 8.881784197001252e-16,
+   "strategies_enumerated": 24,
+   "verdict": "adaptivity has no value in the early-rejection model"
+  },
+  "batching": {
+   "ratio_cost": 18.000000000000004,
+   "ratio_order": [
+    "h1",
+    "h2"
+   ],
+   "saving": 6.0,
+   "single_action_optimum": {
+    "cost": 18.0,
+    "plan": [
+     "single:h1",
+     "single:h2"
+    ]
+   },
+   "verdict": "batching strictly helps when a shared open/read is cheaper than the sum",
+   "with_batching": {
+    "cost": 12.0,
+    "plan": [
+     "batch:h1+h2"
+    ]
+   }
+  },
+  "correlated_gap": {
+   "evidence_class": "measured (random search) + exact DP oracle",
+   "found": true,
+   "scope": "correlated failures only; under independence the same rule is optimal (Lemma G1)",
+   "searched": 400,
+   "witness": {
+    "guards": [
+     {
+      "cost": 27.172126,
+      "marginal_detect": 0.278989,
+      "name": "g0"
+     },
+     {
+      "cost": 6.458911,
+      "marginal_detect": 0.274652,
+      "name": "g1"
+     },
+     {
+      "cost": 17.77257,
+      "marginal_detect": 0.267438,
+      "name": "g2"
+     },
+     {
+      "cost": 21.763352,
+      "marginal_detect": 0.261565,
+      "name": "g3"
+     }
+    ],
+    "model": [
+     {
+      "failure_set": [],
+      "probability": 0.333719
+     },
+     {
+      "failure_set": [
+       "g0"
+      ],
+      "probability": 0.177998
+     },
+     {
+      "failure_set": [
+       "g3"
+      ],
+      "probability": 0.174103
+     },
+     {
+      "failure_set": [
+       "g1",
+       "g2"
+      ],
+      "probability": 0.15616
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g1",
+       "g2",
+       "g3"
+      ],
+      "probability": 0.07705
+     },
+     {
+      "failure_set": [
+       "g1"
+      ],
+      "probability": 0.029447
+     },
+     {
+      "failure_set": [
+       "g2"
+      ],
+      "probability": 0.024223
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g1"
+      ],
+      "probability": 0.008911
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g2"
+      ],
+      "probability": 0.00733
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g3"
+      ],
+      "probability": 0.006076
+     },
+     {
+      "failure_set": [
+       "g1",
+       "g3"
+      ],
+      "probability": 0.001772
+     },
+     {
+      "failure_set": [
+       "g2",
+       "g3"
+      ],
+      "probability": 0.001458
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g1",
+       "g2"
+      ],
+      "probability": 0.000647
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g1",
+       "g3"
+      ],
+      "probability": 0.000536
+     },
+     {
+      "failure_set": [
+       "g0",
+       "g2",
+       "g3"
+      ],
+      "probability": 0.000441
+     },
+     {
+      "failure_set": [
+       "g1",
+       "g2",
+       "g3"
+      ],
+      "probability": 0.000129
+     }
+    ],
+    "optimal_cost": 43.36824971490977,
+    "optimal_order": [
+     "g1",
+     "g3",
+     "g0",
+     "g2"
+    ],
+    "ratio_cost": 48.31261377452013,
+    "ratio_order": [
+     "g1",
+     "g2",
+     "g3",
+     "g0"
+    ],
+    "relative_gap": 0.11400884499866067,
+    "why": "with a common cause the conditional survival W(S\u222a{i})/W(S) is not (1-p_i); the ratio order uses marginals and therefore cannot see that a cheap guard is uninformative given the guards already passed"
+   }
+  },
+  "exchange_lemma": {
+   "evidence_class": "proved (algebra) + measured (random instances)",
+   "identity_holds": true,
+   "max_absolute_error": 8.881784197001252e-15,
+   "pairs_checked": 593,
+   "rule_agreement_rate": 1.0,
+   "rule_agrees": 593,
+   "statement": "cost(i,j) - cost(j,i) = W(prefix) * (p_j c_i - p_i c_j); costs cancel"
+  },
+  "ratio_optimal_when_independent": {
+   "counterexamples": 0,
+   "first_counterexample": null,
+   "instances": 120,
+   "verdict": "independent failures: the ratio order is exactly optimal (no counterexample found)"
+  },
+  "scope": [
+   "early rejection with mandatory guards; no informative non-terminating observation",
+   "expected operation cost, not wall time",
+   "costs are known before the order is chosen, or only their means are used",
+   "the ratio rule is a known result (sequential testing / Smith's rule), not a novelty claim"
+  ],
+  "two_stage": {
+   "assumption": "the two stages are independent; without that the collapse is not exact",
+   "cases": 60,
+   "equivalent": true,
+   "evidence_class": "proved (algebra under independence) + measured",
+   "max_absolute_difference": 7.105427357601002e-15
+  },
+  "uncertain_costs": {
+   "evidence_class": "proved (linearity of expectation) + measured",
+   "instances": 120,
+   "max_regret_of_mean_ratio_order": 0.0,
+   "verdict": "mean costs are sufficient for a static order"
+  }
+ },
+ "regime_sweep": [
+  {
+   "change_rate": 0.05,
+   "deps": 3,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 0.9828,
+   "gate_vs_optimal": 1.0882,
+   "hash_all": 35.705,
+   "optimal": 33.386,
+   "stat_gate": 36.33
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 3,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 0.9929,
+   "gate_vs_optimal": 1.0348,
+   "hash_all": 87.05,
+   "optimal": 84.731,
+   "stat_gate": 87.675
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 3,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 0.999,
+   "gate_vs_optimal": 1.0049,
+   "hash_all": 600.5,
+   "optimal": 598.181,
+   "stat_gate": 601.125
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 3,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0487,
+   "gate_vs_optimal": 1.2193,
+   "hash_all": 49.52,
+   "optimal": 38.728,
+   "stat_gate": 47.22
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 3,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0103,
+   "gate_vs_optimal": 1.0396,
+   "hash_all": 225.2,
+   "optimal": 214.408,
+   "stat_gate": 222.9
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 3,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0012,
+   "gate_vs_optimal": 1.0043,
+   "hash_all": 1982.0,
+   "optimal": 1971.208,
+   "stat_gate": 1979.7
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 3,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.1434,
+   "gate_vs_optimal": 1.4213,
+   "hash_all": 65.0,
+   "optimal": 40.0,
+   "stat_gate": 56.85
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 3,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0219,
+   "gate_vs_optimal": 1.0386,
+   "hash_all": 380.0,
+   "optimal": 358.041,
+   "stat_gate": 371.85
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 3,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0023,
+   "gate_vs_optimal": 1.0039,
+   "hash_all": 3530.0,
+   "optimal": 3508.041,
+   "stat_gate": 3521.85
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 4,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0335,
+   "gate_vs_optimal": 1.1471,
+   "hash_all": 47.42,
+   "optimal": 40.0,
+   "stat_gate": 45.884
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 4,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0136,
+   "gate_vs_optimal": 1.0307,
+   "hash_all": 114.198,
+   "optimal": 109.306,
+   "stat_gate": 112.662
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 4,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.002,
+   "gate_vs_optimal": 1.0043,
+   "hash_all": 781.975,
+   "optimal": 777.084,
+   "stat_gate": 780.439
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 4,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.1464,
+   "gate_vs_optimal": 1.3873,
+   "hash_all": 63.616,
+   "optimal": 40.0,
+   "stat_gate": 55.492
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 4,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0303,
+   "gate_vs_optimal": 1.0411,
+   "hash_all": 276.16,
+   "optimal": 257.456,
+   "stat_gate": 268.036
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 4,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0034,
+   "gate_vs_optimal": 1.0044,
+   "hash_all": 2401.6,
+   "optimal": 2382.896,
+   "stat_gate": 2393.476
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 4,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.3519,
+   "gate_vs_optimal": 1.4331,
+   "hash_all": 77.5,
+   "optimal": 40.0,
+   "stat_gate": 57.325
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 4,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0511,
+   "gate_vs_optimal": 1.0347,
+   "hash_all": 415.0,
+   "optimal": 381.596,
+   "stat_gate": 394.825
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 4,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0054,
+   "gate_vs_optimal": 1.0035,
+   "hash_all": 3790.0,
+   "optimal": 3756.596,
+   "stat_gate": 3769.825
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 5,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0278,
+   "gate_vs_optimal": 1.4363,
+   "hash_all": 59.049,
+   "optimal": 40.0,
+   "stat_gate": 57.452
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 5,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0115,
+   "gate_vs_optimal": 1.0493,
+   "hash_all": 140.488,
+   "optimal": 132.368,
+   "stat_gate": 138.89
+  },
+  {
+   "change_rate": 0.05,
+   "deps": 5,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0017,
+   "gate_vs_optimal": 1.0069,
+   "hash_all": 954.876,
+   "optimal": 946.757,
+   "stat_gate": 953.279
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 5,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.1591,
+   "gate_vs_optimal": 1.6584,
+   "hash_all": 76.893,
+   "optimal": 40.0,
+   "stat_gate": 66.338
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 5,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0342,
+   "gate_vs_optimal": 1.0592,
+   "hash_all": 318.928,
+   "optimal": 291.149,
+   "stat_gate": 308.373
+  },
+  {
+   "change_rate": 0.2,
+   "deps": 5,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0039,
+   "gate_vs_optimal": 1.0064,
+   "hash_all": 2739.28,
+   "optimal": 2711.501,
+   "stat_gate": 2728.725
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 5,
+   "execution_cost": 40.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.4058,
+   "gate_vs_optimal": 1.5783,
+   "hash_all": 88.75,
+   "optimal": 40.0,
+   "stat_gate": 63.131
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 5,
+   "execution_cost": 400.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0622,
+   "gate_vs_optimal": 1.0488,
+   "hash_all": 437.5,
+   "optimal": 392.7,
+   "stat_gate": 411.881
+  },
+  {
+   "change_rate": 0.5,
+   "deps": 5,
+   "execution_cost": 4000.0,
+   "false_accepts": 0.0,
+   "gate_vs_hash": 1.0066,
+   "gate_vs_optimal": 1.0049,
+   "hash_all": 3925.0,
+   "optimal": 3880.2,
+   "stat_gate": 3899.381
+  }
+ ],
+ "seconds": 1.49,
+ "title": "adaptive guard ordering under partial observability",
+ "validation": {
+  "assumptions": [
+   "content comparison is sound only under collision resistance (BLAKE3 in the engine)",
+   "metadata equality never implies content equality; the invisible-change rate is a modelled threat, not an estimate of any specific filesystem",
+   "costs are relative units; no wall-clock claim is made"
+  ],
+  "conclusion": "A metadata probe used as a *gate to abandon* is sound and reduces expected cost; the same probe used as *evidence to accept* produces false accepts and is refused by the certificate gate. The exact adaptive optimum is computable for small instances and is used as the oracle, not as a deployed policy.",
+  "rows": [
+   {
+    "change_rate": 0.25,
+    "deps": 4,
+    "invisible_rate": 0.35,
+    "no_reuse_cost": 400.0,
+    "optimal_plan": {
+     "action": "observe",
+     "children": {
+      "clean": {
+       "action": "observe",
+       "children": {
+        "match": {
+         "action": "observe",
+         "children": {
+          "match": {
+           "action": "observe",
+           "children": {
+            "match": {
+             "action": "observe",
+             "children": {
+              "match": {
+               "action": "accept",
+               "children": {},
+               "cost": 0.0,
+               "observation": null
+              },
+              "mismatch": {
+               "action": "fallback",
+               "children": {},
+               "cost": 400.0,
+               "observation": null
+              }
+             },
+             "cost": 51.791045,
+             "observation": "digest:d3"
+            },
+            "mismatch": {
+             "action": "fallback",
+             "children": {},
+             "cost": 400.0,
+             "observation": null
+            }
+           },
+           "cost": 98.171085,
+           "observation": "digest:d2"
+          },
+          "mismatch": {
+           "action": "fallback",
+           "children": {},
+           "cost": 400.0,
+           "observation": null
+          }
+         },
+         "cost": 139.705449,
+         "observation": "digest:d1"
+        },
+        "mismatch": {
+         "action": "fallback",
+         "children": {},
+         "cost": 400.0,
+         "observation": null
+        }
+       },
+       "cost": 176.900402,
+       "observation": "digest:d0"
+      },
+      "dirty": {
+       "action": "fallback",
+       "children": {},
+       "cost": 400.0,
+       "observation": null
+      }
+     },
+     "cost": 291.241529,
+     "observation": "stat:d0+d1+d2+d3"
+    },
+    "policies": [
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 291.241529,
+      "false_accept_probability": 0.0,
+      "mean_observations": 2.680403,
+      "policy": "optimal-dp",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "hash-all",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 303.09375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.805625,
+      "policy": "stat-gate",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "sound-greedy",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "learned-ratio",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.0,
+      "expected_cost": 401.6,
+      "false_accept_probability": 0.508029272,
+      "mean_observations": 2.0,
+      "policy": "stat-only-UNSOUND",
+      "retained_slots": 4,
+      "soundness_violations": 0.508029272
+     }
+    ],
+    "ratios_to_optimal": {
+     "hash-all": 1.076212,
+     "learned-ratio": 1.076212,
+     "optimal-dp": 1.0,
+     "sound-greedy": 1.076212,
+     "stat-gate": 1.040696,
+     "stat-only-UNSOUND": 1.378924
+    },
+    "seed": 1
+   },
+   {
+    "change_rate": 0.25,
+    "deps": 4,
+    "invisible_rate": 0.35,
+    "no_reuse_cost": 400.0,
+    "optimal_plan": {
+     "action": "observe",
+     "children": {
+      "clean": {
+       "action": "observe",
+       "children": {
+        "match": {
+         "action": "observe",
+         "children": {
+          "match": {
+           "action": "observe",
+           "children": {
+            "match": {
+             "action": "observe",
+             "children": {
+              "match": {
+               "action": "accept",
+               "children": {},
+               "cost": 0.0,
+               "observation": null
+              },
+              "mismatch": {
+               "action": "fallback",
+               "children": {},
+               "cost": 400.0,
+               "observation": null
+              }
+             },
+             "cost": 51.791045,
+             "observation": "digest:d3"
+            },
+            "mismatch": {
+             "action": "fallback",
+             "children": {},
+             "cost": 400.0,
+             "observation": null
+            }
+           },
+           "cost": 98.171085,
+           "observation": "digest:d2"
+          },
+          "mismatch": {
+           "action": "fallback",
+           "children": {},
+           "cost": 400.0,
+           "observation": null
+          }
+         },
+         "cost": 139.705449,
+         "observation": "digest:d1"
+        },
+        "mismatch": {
+         "action": "fallback",
+         "children": {},
+         "cost": 400.0,
+         "observation": null
+        }
+       },
+       "cost": 176.900402,
+       "observation": "digest:d0"
+      },
+      "dirty": {
+       "action": "fallback",
+       "children": {},
+       "cost": 400.0,
+       "observation": null
+      }
+     },
+     "cost": 291.241529,
+     "observation": "stat:d0+d1+d2+d3"
+    },
+    "policies": [
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 291.241529,
+      "false_accept_probability": 0.0,
+      "mean_observations": 2.680403,
+      "policy": "optimal-dp",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "hash-all",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 303.09375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.805625,
+      "policy": "stat-gate",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "sound-greedy",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "learned-ratio",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.0,
+      "expected_cost": 401.6,
+      "false_accept_probability": 0.508029272,
+      "mean_observations": 2.0,
+      "policy": "stat-only-UNSOUND",
+      "retained_slots": 4,
+      "soundness_violations": 0.508029272
+     }
+    ],
+    "ratios_to_optimal": {
+     "hash-all": 1.076212,
+     "learned-ratio": 1.076212,
+     "optimal-dp": 1.0,
+     "sound-greedy": 1.076212,
+     "stat-gate": 1.040696,
+     "stat-only-UNSOUND": 1.378924
+    },
+    "seed": 2
+   },
+   {
+    "change_rate": 0.25,
+    "deps": 4,
+    "invisible_rate": 0.35,
+    "no_reuse_cost": 400.0,
+    "optimal_plan": {
+     "action": "observe",
+     "children": {
+      "clean": {
+       "action": "observe",
+       "children": {
+        "match": {
+         "action": "observe",
+         "children": {
+          "match": {
+           "action": "observe",
+           "children": {
+            "match": {
+             "action": "observe",
+             "children": {
+              "match": {
+               "action": "accept",
+               "children": {},
+               "cost": 0.0,
+               "observation": null
+              },
+              "mismatch": {
+               "action": "fallback",
+               "children": {},
+               "cost": 400.0,
+               "observation": null
+              }
+             },
+             "cost": 51.791045,
+             "observation": "digest:d3"
+            },
+            "mismatch": {
+             "action": "fallback",
+             "children": {},
+             "cost": 400.0,
+             "observation": null
+            }
+           },
+           "cost": 98.171085,
+           "observation": "digest:d2"
+          },
+          "mismatch": {
+           "action": "fallback",
+           "children": {},
+           "cost": 400.0,
+           "observation": null
+          }
+         },
+         "cost": 139.705449,
+         "observation": "digest:d1"
+        },
+        "mismatch": {
+         "action": "fallback",
+         "children": {},
+         "cost": 400.0,
+         "observation": null
+        }
+       },
+       "cost": 176.900402,
+       "observation": "digest:d0"
+      },
+      "dirty": {
+       "action": "fallback",
+       "children": {},
+       "cost": 400.0,
+       "observation": null
+      }
+     },
+     "cost": 291.241529,
+     "observation": "stat:d0+d1+d2+d3"
+    },
+    "policies": [
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 291.241529,
+      "false_accept_probability": 0.0,
+      "mean_observations": 2.680403,
+      "policy": "optimal-dp",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "hash-all",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 303.09375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.805625,
+      "policy": "stat-gate",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "sound-greedy",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "learned-ratio",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.0,
+      "expected_cost": 401.6,
+      "false_accept_probability": 0.508029272,
+      "mean_observations": 2.0,
+      "policy": "stat-only-UNSOUND",
+      "retained_slots": 4,
+      "soundness_violations": 0.508029272
+     }
+    ],
+    "ratios_to_optimal": {
+     "hash-all": 1.076212,
+     "learned-ratio": 1.076212,
+     "optimal-dp": 1.0,
+     "sound-greedy": 1.076212,
+     "stat-gate": 1.040696,
+     "stat-only-UNSOUND": 1.378924
+    },
+    "seed": 3
+   },
+   {
+    "change_rate": 0.25,
+    "deps": 4,
+    "invisible_rate": 0.35,
+    "no_reuse_cost": 400.0,
+    "optimal_plan": {
+     "action": "observe",
+     "children": {
+      "clean": {
+       "action": "observe",
+       "children": {
+        "match": {
+         "action": "observe",
+         "children": {
+          "match": {
+           "action": "observe",
+           "children": {
+            "match": {
+             "action": "observe",
+             "children": {
+              "match": {
+               "action": "accept",
+               "children": {},
+               "cost": 0.0,
+               "observation": null
+              },
+              "mismatch": {
+               "action": "fallback",
+               "children": {},
+               "cost": 400.0,
+               "observation": null
+              }
+             },
+             "cost": 51.791045,
+             "observation": "digest:d3"
+            },
+            "mismatch": {
+             "action": "fallback",
+             "children": {},
+             "cost": 400.0,
+             "observation": null
+            }
+           },
+           "cost": 98.171085,
+           "observation": "digest:d2"
+          },
+          "mismatch": {
+           "action": "fallback",
+           "children": {},
+           "cost": 400.0,
+           "observation": null
+          }
+         },
+         "cost": 139.705449,
+         "observation": "digest:d1"
+        },
+        "mismatch": {
+         "action": "fallback",
+         "children": {},
+         "cost": 400.0,
+         "observation": null
+        }
+       },
+       "cost": 176.900402,
+       "observation": "digest:d0"
+      },
+      "dirty": {
+       "action": "fallback",
+       "children": {},
+       "cost": 400.0,
+       "observation": null
+      }
+     },
+     "cost": 291.241529,
+     "observation": "stat:d0+d1+d2+d3"
+    },
+    "policies": [
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 291.241529,
+      "false_accept_probability": 0.0,
+      "mean_observations": 2.680403,
+      "policy": "optimal-dp",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "hash-all",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 303.09375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.805625,
+      "policy": "stat-gate",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "sound-greedy",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "learned-ratio",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.0,
+      "expected_cost": 401.6,
+      "false_accept_probability": 0.508029272,
+      "mean_observations": 2.0,
+      "policy": "stat-only-UNSOUND",
+      "retained_slots": 4,
+      "soundness_violations": 0.508029272
+     }
+    ],
+    "ratios_to_optimal": {
+     "hash-all": 1.076212,
+     "learned-ratio": 1.076212,
+     "optimal-dp": 1.0,
+     "sound-greedy": 1.076212,
+     "stat-gate": 1.040696,
+     "stat-only-UNSOUND": 1.378924
+    },
+    "seed": 4
+   },
+   {
+    "change_rate": 0.25,
+    "deps": 4,
+    "invisible_rate": 0.35,
+    "no_reuse_cost": 400.0,
+    "optimal_plan": {
+     "action": "observe",
+     "children": {
+      "clean": {
+       "action": "observe",
+       "children": {
+        "match": {
+         "action": "observe",
+         "children": {
+          "match": {
+           "action": "observe",
+           "children": {
+            "match": {
+             "action": "observe",
+             "children": {
+              "match": {
+               "action": "accept",
+               "children": {},
+               "cost": 0.0,
+               "observation": null
+              },
+              "mismatch": {
+               "action": "fallback",
+               "children": {},
+               "cost": 400.0,
+               "observation": null
+              }
+             },
+             "cost": 51.791045,
+             "observation": "digest:d3"
+            },
+            "mismatch": {
+             "action": "fallback",
+             "children": {},
+             "cost": 400.0,
+             "observation": null
+            }
+           },
+           "cost": 98.171085,
+           "observation": "digest:d2"
+          },
+          "mismatch": {
+           "action": "fallback",
+           "children": {},
+           "cost": 400.0,
+           "observation": null
+          }
+         },
+         "cost": 139.705449,
+         "observation": "digest:d1"
+        },
+        "mismatch": {
+         "action": "fallback",
+         "children": {},
+         "cost": 400.0,
+         "observation": null
+        }
+       },
+       "cost": 176.900402,
+       "observation": "digest:d0"
+      },
+      "dirty": {
+       "action": "fallback",
+       "children": {},
+       "cost": 400.0,
+       "observation": null
+      }
+     },
+     "cost": 291.241529,
+     "observation": "stat:d0+d1+d2+d3"
+    },
+    "policies": [
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 291.241529,
+      "false_accept_probability": 0.0,
+      "mean_observations": 2.680403,
+      "policy": "optimal-dp",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "hash-all",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 303.09375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.805625,
+      "policy": "stat-gate",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "sound-greedy",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.31640625,
+      "expected_cost": 313.4375,
+      "false_accept_probability": 0.0,
+      "mean_observations": 4.0,
+      "policy": "learned-ratio",
+      "retained_slots": 4,
+      "soundness_violations": 0.0
+     },
+     {
+      "accept_probability": 0.0,
+      "expected_cost": 401.6,
+      "false_accept_probability": 0.508029272,
+      "mean_observations": 2.0,
+      "policy": "stat-only-UNSOUND",
+      "retained_slots": 4,
+      "soundness_violations": 0.508029272
+     }
+    ],
+    "ratios_to_optimal": {
+     "hash-all": 1.076212,
+     "learned-ratio": 1.076212,
+     "optimal-dp": 1.0,
+     "sound-greedy": 1.076212,
+     "stat-gate": 1.040696,
+     "stat-only-UNSOUND": 1.378924
+    },
+    "seed": 5
+   }
+  ],
+  "sound_policies_zero_false_accept": [
+   "hash-all",
+   "learned-ratio",
+   "optimal-dp",
+   "sound-greedy",
+   "stat-gate"
+  ],
+  "unsound_policies": [
+   "stat-only-UNSOUND"
+  ]
+ }
+}

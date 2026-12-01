@@ -1,6 +1,6 @@
 # TraceJIT research state
 
-Generated 2026-12-01T06:05:46Z · commit `a36404fed936` · branch `unknown` · profile `local-research`
+Generated 2026-12-01T19:16:39Z · commit `cba722404cfe` · branch `research/phase16-continuous-discovery` · profile `local-research`
 
 ## Last activity
 

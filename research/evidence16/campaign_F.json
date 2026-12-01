@@ -1,0 +1,951 @@
+{
+ "campaign": "F",
+ "cross_domain_transfer": {
+  "best_on_dependency": "ratio",
+  "best_on_observation": "ratio",
+  "evidence_class": "measured on synthetic instances with independent and correlated failures",
+  "scores": {
+   "cheapest": {
+    "dependency": 20.53057584692629,
+    "observation": 22.563238974107005
+   },
+   "likely": {
+    "dependency": 19.03766042242688,
+    "observation": 26.018050256842134
+   },
+   "ratio": {
+    "dependency": 18.591641596748964,
+    "observation": 22.401718449639446
+   }
+  },
+  "transfers": true,
+  "verdict": "the same rule is best in both domains, so the transfer is a re-use of a known principle rather than a discovery"
+ },
+ "evidence_class": "measured; equal budgets; multiple seeds",
+ "findings": {
+  "headroom": {
+   "exact_optimum_cost": 21.148625,
+   "note": "the fraction the ratio rule leaves on the table; if this is 0 the allocator comparison has nothing to find and would only measure tie-breaking",
+   "ratio_rule_cost": 21.929923,
+   "ratio_rule_excess": 0.036943
+  },
+  "learning": "uniform sampling remains the default",
+  "negative_result": "no allocator beat uniform with an interval excluding zero at any stage run",
+  "tiers": "tier activation is driven by behaviour exhaustion, not a counter"
+ },
+ "learning": {
+  "honesty": [
+   "equal evaluation budgets, same instance pool, same candidate space for every arm",
+   "improvements are verified on instances from seed ranges the search never touched",
+   "the bootstrap p-value is a proxy, not a permutation test",
+   "a stage that produced no survivor is reported as 'not detected', never as 'no effect'"
+  ],
+  "promotion": {
+   "arms_beating_uniform_at_largest_stage": [],
+   "decision": "uniform sampling remains the default",
+   "promoted": null,
+   "rule": "an arm becomes the default only after a reproducible advantage at two stages with intervals excluding zero; otherwise the default stays uniform sampling"
+  },
+  "ran": [
+   "A",
+   "B",
+   "C"
+  ],
+  "stages": {
+   "A": {
+    "arms": {
+     "contextual": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.71906008202541,
+       24.90086468141256
+      ],
+      "improvements_ci": [
+       1.0,
+       1.6
+      ],
+      "improvements_per_cpu_second": 86.64361397791883,
+      "mean_cpu_seconds": 0.01384983780000013,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.661284207190043,
+      "mean_improvements": 1.2,
+      "mean_overhead_seconds": 0.0011851364003632626,
+      "mean_ratio_to_optimum": 1.0316543531972031,
+      "mean_tried": 13.0,
+      "paired_vs_uniform": {
+       "hi": -1.0,
+       "lo": -2.2,
+       "losses": 5,
+       "mean_diff": -1.4,
+       "ties": 0,
+       "wins": 0
+      }
+     },
+     "enumeration": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.66003573252775,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       1.4,
+       2.0
+      ],
+      "improvements_per_cpu_second": 130.38495476996556,
+      "mean_cpu_seconds": 0.013805273800000073,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.609103024943384,
+      "mean_improvements": 1.8,
+      "mean_overhead_seconds": 2.77755995739426e-05,
+      "mean_ratio_to_optimum": 1.0306141559785427,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": -0.2,
+       "lo": -1.4,
+       "losses": 3,
+       "mean_diff": -0.8,
+       "ties": 2,
+       "wins": 0
+      }
+     },
+     "evolutionary": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.71906008202541,
+       25.14520065924727
+      ],
+      "improvements_ci": [
+       1.2,
+       2.4
+      ],
+      "improvements_per_cpu_second": 99.00364274003121,
+      "mean_cpu_seconds": 0.018181149199999958,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.742729533134945,
+      "mean_improvements": 1.8,
+      "mean_overhead_seconds": 0.0006683699991299364,
+      "mean_ratio_to_optimum": 1.0316543531972031,
+      "mean_tried": 6.0,
+      "paired_vs_uniform": {
+       "hi": -0.2,
+       "lo": -1.4,
+       "losses": 3,
+       "mean_diff": -0.8,
+       "ties": 2,
+       "wins": 0
+      }
+     },
+     "greedy": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.66003573252775,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       1.4,
+       2.0
+      ],
+      "improvements_per_cpu_second": 116.15624579296706,
+      "mean_cpu_seconds": 0.015496368599999855,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.609103024943384,
+      "mean_improvements": 1.8,
+      "mean_overhead_seconds": 0.0012250273988684058,
+      "mean_ratio_to_optimum": 1.0306141559785427,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": -0.2,
+       "lo": -1.4,
+       "losses": 3,
+       "mean_diff": -0.8,
+       "ties": 2,
+       "wins": 0
+      }
+     },
+     "hybrid": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.66003573252775,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       1.4,
+       2.0
+      ],
+      "improvements_per_cpu_second": 90.355328654809,
+      "mean_cpu_seconds": 0.019921348599999788,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.609103024943384,
+      "mean_improvements": 1.8,
+      "mean_overhead_seconds": 0.0027808246002678063,
+      "mean_ratio_to_optimum": 1.0306141559785427,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": -0.2,
+       "lo": -1.4,
+       "losses": 3,
+       "mean_diff": -0.8,
+       "ties": 2,
+       "wins": 0
+      }
+     },
+     "qd": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.697977358740474,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       1.4,
+       2.6
+      ],
+      "improvements_per_cpu_second": 103.86460135784002,
+      "mean_cpu_seconds": 0.019255838600000887,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.628073838049744,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.0033638356004303204,
+      "mean_ratio_to_optimum": 1.0339801105881894,
+      "mean_tried": 64.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -1.4,
+       "losses": 2,
+       "mean_diff": -0.6,
+       "ties": 3,
+       "wins": 0
+      }
+     },
+     "thompson": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.66003573252775,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       1.2,
+       3.6
+      ],
+      "improvements_per_cpu_second": 15.123508538492331,
+      "mean_cpu_seconds": 0.1454688899999999,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.609103024943384,
+      "mean_improvements": 2.2,
+      "mean_overhead_seconds": 0.12568332380042194,
+      "mean_ratio_to_optimum": 1.0306141559785427,
+      "mean_tried": 77.6,
+      "paired_vs_uniform": {
+       "hi": 0.4,
+       "lo": -1.2,
+       "losses": 2,
+       "mean_diff": -0.4,
+       "ties": 2,
+       "wins": 1
+      }
+     },
+     "ucb1": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.66003573252775,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       1.4,
+       2.0
+      ],
+      "improvements_per_cpu_second": 119.19905861351462,
+      "mean_cpu_seconds": 0.015100790400000008,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.609103024943384,
+      "mean_improvements": 1.8,
+      "mean_overhead_seconds": 0.0019034033995012577,
+      "mean_ratio_to_optimum": 1.0306141559785427,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": -0.2,
+       "lo": -1.4,
+       "losses": 3,
+       "mean_diff": -0.8,
+       "ties": 2,
+       "wins": 0
+      }
+     },
+     "uniform": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.66003573252775,
+       24.877541912408823
+      ],
+      "improvements_ci": [
+       2.0,
+       3.4
+      ],
+      "improvements_per_cpu_second": 190.81111220509723,
+      "mean_cpu_seconds": 0.013626040799999828,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 21.609103024943384,
+      "mean_improvements": 2.6,
+      "mean_overhead_seconds": 0.00011130639950351906,
+      "mean_ratio_to_optimum": 1.0306141559785427,
+      "mean_tried": 57.4,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": 0.0,
+       "losses": 0,
+       "mean_diff": 0.0,
+       "ties": 5,
+       "wins": 0
+      }
+     }
+    },
+    "beats_uniform": [],
+    "budget": 100,
+    "headroom": {
+     "exact_optimum_cost": 21.148625,
+     "note": "the fraction the ratio rule leaves on the table; if this is 0 the allocator comparison has nothing to find and would only measure tie-breaking",
+     "ratio_rule_cost": 21.929923,
+     "ratio_rule_excess": 0.036943
+    },
+    "holm_adjusted_p": {
+     "contextual": 1.0,
+     "enumeration": 1.0,
+     "evolutionary": 1.0,
+     "greedy": 1.0,
+     "hybrid": 1.0,
+     "qd": 1.0,
+     "thompson": 1.0,
+     "ucb1": 1.0,
+     "uniform": 1.0
+    },
+    "pulls_per_candidate": 1.266,
+    "reading": "no arm beats uniform with an interval excluding zero at this stage; the honest conclusion is 'not detected', not 'learning does not work'",
+    "saturated": false,
+    "seeds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "space_size": 79,
+    "stage": "A",
+    "winner": "uniform"
+   },
+   "B": {
+    "arms": {
+     "contextual": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.43302525287197,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       1.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 23.91988457564929,
+      "mean_cpu_seconds": 0.06967703633333382,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.889390186221174,
+      "mean_improvements": 1.6666666666666667,
+      "mean_overhead_seconds": 0.011869745671143997,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 54.333333333333336,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -2.0,
+       "losses": 2,
+       "mean_diff": -1.0,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "enumeration": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 11.007291681308667,
+      "mean_cpu_seconds": 0.18169773799999986,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.00038789432983321603,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -1.0,
+       "losses": 2,
+       "mean_diff": -0.6666666666666666,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "evolutionary": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.43302525287197,
+       23.8645576470964
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 11.825464213180062,
+      "mean_cpu_seconds": 0.1691265529999999,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.927171865384224,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.009426823668339543,
+      "mean_ratio_to_optimum": 1.0355306249451253,
+      "mean_tried": 6.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -1.0,
+       "losses": 2,
+       "mean_diff": -0.6666666666666666,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "greedy": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 16.9844539141959,
+      "mean_cpu_seconds": 0.11775474266666681,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.023061081002651918,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -1.0,
+       "losses": 2,
+       "mean_diff": -0.6666666666666666,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "hybrid": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 9.771333755431085,
+      "mean_cpu_seconds": 0.20468034866666626,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.0646018543328258,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -1.0,
+       "losses": 2,
+       "mean_diff": -0.6666666666666666,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "qd": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       3.0
+      ],
+      "improvements_per_cpu_second": 15.427182405367168,
+      "mean_cpu_seconds": 0.15124818466666726,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 2.3333333333333335,
+      "mean_overhead_seconds": 0.027573432673307252,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 1.0,
+       "lo": -1.0,
+       "losses": 2,
+       "mean_diff": -0.3333333333333333,
+       "ties": 0,
+       "wins": 1
+      }
+     },
+     "thompson": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       4.0
+      ],
+      "improvements_per_cpu_second": 2.794190530414153,
+      "mean_cpu_seconds": 1.0736562046666667,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 3.0,
+      "mean_overhead_seconds": 0.9304972519938323,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 1.0,
+       "lo": -1.0,
+       "losses": 1,
+       "mean_diff": 0.3333333333333333,
+       "ties": 0,
+       "wins": 2
+      }
+     },
+     "ucb1": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 14.625147773407221,
+      "mean_cpu_seconds": 0.13675075499999956,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.0483483106741005,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -1.0,
+       "losses": 2,
+       "mean_diff": -0.6666666666666666,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "uniform": {
+      "all_verified": true,
+      "holdout_ci": [
+       18.429756445342427,
+       23.75121260960724
+      ],
+      "improvements_ci": [
+       2.0,
+       3.0
+      ],
+      "improvements_per_cpu_second": 14.970599735081427,
+      "mean_cpu_seconds": 0.17812690966666622,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 20.888300583711324,
+      "mean_improvements": 2.6666666666666665,
+      "mean_overhead_seconds": 0.0014108543388526111,
+      "mean_ratio_to_optimum": 1.0394068872634354,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": 0.0,
+       "losses": 0,
+       "mean_diff": 0.0,
+       "ties": 3,
+       "wins": 0
+      }
+     }
+    },
+    "beats_uniform": [],
+    "budget": 1000,
+    "headroom": {
+     "exact_optimum_cost": 21.148625,
+     "note": "the fraction the ratio rule leaves on the table; if this is 0 the allocator comparison has nothing to find and would only measure tie-breaking",
+     "ratio_rule_cost": 21.929923,
+     "ratio_rule_excess": 0.036943
+    },
+    "holm_adjusted_p": {
+     "contextual": 1.0,
+     "enumeration": 1.0,
+     "evolutionary": 1.0,
+     "greedy": 1.0,
+     "hybrid": 1.0,
+     "qd": 1.0,
+     "thompson": 1.0,
+     "ucb1": 1.0,
+     "uniform": 1.0
+    },
+    "pulls_per_candidate": 12.658,
+    "reading": "no arm beats uniform with an interval excluding zero at this stage; the honest conclusion is 'not detected', not 'learning does not work'",
+    "saturated": true,
+    "seeds": [
+     1,
+     2,
+     3
+    ],
+    "space_size": 79,
+    "stage": "B",
+    "winner": "uniform"
+   },
+   "C": {
+    "arms": {
+     "contextual": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 1.5619983800842794,
+      "mean_cpu_seconds": 1.2804110590000022,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.4645931425006893,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -2.0,
+       "losses": 1,
+       "mean_diff": -1.0,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "enumeration": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 1.544000807039961,
+      "mean_cpu_seconds": 1.2953361104999974,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.002529676496578759,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -2.0,
+       "losses": 1,
+       "mean_diff": -1.0,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "evolutionary": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.8645576470964
+      ],
+      "improvements_ci": [
+       1.0,
+       1.0
+      ],
+      "improvements_per_cpu_second": 0.6622295810173973,
+      "mean_cpu_seconds": 1.5100503339999989,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.17424517164035,
+      "mean_improvements": 1.0,
+      "mean_overhead_seconds": 0.407989607008858,
+      "mean_ratio_to_optimum": 1.0407412492943813,
+      "mean_tried": 6.0,
+      "paired_vs_uniform": {
+       "hi": -1.0,
+       "lo": -3.0,
+       "losses": 2,
+       "mean_diff": -2.0,
+       "ties": 0,
+       "wins": 0
+      }
+     },
+     "greedy": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 1.0325814700984546,
+      "mean_cpu_seconds": 1.9368931729999996,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.7416175254822974,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -2.0,
+       "losses": 1,
+       "mean_diff": -1.0,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "hybrid": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 1.2187235876986269,
+      "mean_cpu_seconds": 1.6410612055000051,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 0.7197043584887979,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -2.0,
+       "losses": 1,
+       "mean_diff": -1.0,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "qd": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       3.0
+      ],
+      "improvements_per_cpu_second": 2.3361118999992265,
+      "mean_cpu_seconds": 1.0701542165000006,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 2.5,
+      "mean_overhead_seconds": 0.17269587747227888,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 1.0,
+       "lo": -2.0,
+       "losses": 1,
+       "mean_diff": -0.5,
+       "ties": 0,
+       "wins": 1
+      }
+     },
+     "thompson": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       3.0,
+       3.0
+      ],
+      "improvements_per_cpu_second": 0.34526467688195805,
+      "mean_cpu_seconds": 8.688986163000001,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 3.0,
+      "mean_overhead_seconds": 7.535796564978,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 1.0,
+       "lo": -1.0,
+       "losses": 1,
+       "mean_diff": 0.0,
+       "ties": 0,
+       "wins": 1
+      }
+     },
+     "ucb1": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       2.0
+      ],
+      "improvements_per_cpu_second": 0.8871426312221641,
+      "mean_cpu_seconds": 2.2544289155,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 2.0,
+      "mean_overhead_seconds": 1.0282540120040267,
+      "mean_ratio_to_optimum": 1.0465556427718465,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": -2.0,
+       "losses": 1,
+       "mean_diff": -1.0,
+       "ties": 1,
+       "wins": 0
+      }
+     },
+     "uniform": {
+      "all_verified": true,
+      "holdout_ci": [
+       20.4839326961843,
+       23.751212609607244
+      ],
+      "improvements_ci": [
+       2.0,
+       4.0
+      ],
+      "improvements_per_cpu_second": 1.8640808475997253,
+      "mean_cpu_seconds": 1.6093722564999986,
+      "mean_first_improvement_at": 0.0,
+      "mean_holdout_cost": 22.117572652895774,
+      "mean_improvements": 3.0,
+      "mean_overhead_seconds": 0.01180176897992169,
+      "mean_ratio_to_optimum": 1.0398361783694638,
+      "mean_tried": 79.0,
+      "paired_vs_uniform": {
+       "hi": 0.0,
+       "lo": 0.0,
+       "losses": 0,
+       "mean_diff": 0.0,
+       "ties": 2,
+       "wins": 0
+      }
+     }
+    },
+    "beats_uniform": [],
+    "budget": 10000,
+    "headroom": {
+     "exact_optimum_cost": 21.148625,
+     "note": "the fraction the ratio rule leaves on the table; if this is 0 the allocator comparison has nothing to find and would only measure tie-breaking",
+     "ratio_rule_cost": 21.929923,
+     "ratio_rule_excess": 0.036943
+    },
+    "holm_adjusted_p": {
+     "contextual": 1.0,
+     "enumeration": 1.0,
+     "evolutionary": 1.0,
+     "greedy": 1.0,
+     "hybrid": 1.0,
+     "qd": 1.0,
+     "thompson": 1.0,
+     "ucb1": 1.0,
+     "uniform": 1.0
+    },
+    "pulls_per_candidate": 126.582,
+    "reading": "no arm beats uniform with an interval excluding zero at this stage; the honest conclusion is 'not detected', not 'learning does not work'",
+    "saturated": true,
+    "seeds": [
+     1,
+     2
+    ],
+    "space_size": 79,
+    "stage": "C",
+    "winner": "uniform"
+   }
+  },
+  "total_cpu_seconds": 23.844
+ },
+ "seconds": 51.36,
+ "tiered_carry_over": {
+  "archive_in_persisted_state": 16,
+  "evaluations_after_second_instance": 32,
+  "evaluations_in_persisted_state": 32,
+  "new_evaluations_added": 0,
+  "note": "a fresh TieredSearch instance re-read state/tiers.json before running; the count it starts from and the archive it starts with come from disk, not from this process",
+  "state_reused": true,
+  "tiers_activated": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "tiers_in_persisted_state": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "unique_behaviours": 17
+ },
+ "tiered_first_run": {
+  "best": {
+   "key": "8e8ff4998de87731",
+   "name": "ratio",
+   "params": [],
+   "ratio": 1.0,
+   "tier": 0
+  },
+  "evaluations": 32,
+  "negative_memory": 12,
+  "restarts": 25,
+  "rounds": 10,
+  "tier_names": [
+   "fixed",
+   "parameterised",
+   "predicate-combinations",
+   "contextual-selectors",
+   "hierarchical-partitions",
+   "composed-strategies",
+   "cross-domain-transfer"
+  ],
+  "tiers_activated": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "unique_behaviours": 17
+ },
+ "title": "adaptive discovery and staged learning comparison"
+}

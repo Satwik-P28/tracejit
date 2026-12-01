@@ -1,0 +1,2108 @@
+{
+ "campaign": "D",
+ "evidence_class": "computed from an explicit cost model, exhaustive over partitions for m <= 6",
+ "examples": {
+  "localized": {
+   "best_by_regime": {
+    "batched": "greedy",
+    "no_snapshot": "greedy",
+    "trusted_snapshot": "fixed-block-6"
+   },
+   "rows": [
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 110.0,
+     "expected_total": 373.201,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 384,
+     "strategy": "flat",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 21.767
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 80.0,
+     "expected_total": 378.722,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      21.0,
+      21.0,
+      21.0
+     ],
+     "group_sizes": [
+      2,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2"
+     ],
+     "ratio_to_flat": 1.014794,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 288,
+     "strategy": "fixed-block-2",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 27.287
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 70.0,
+     "expected_total": 387.064,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      31.0,
+      31.0
+     ],
+     "group_sizes": [
+      3,
+      3
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2"
+      ],
+      [
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 1.037146,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-3",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 35.629
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 70.0,
+     "expected_total": 395.362,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      41.0,
+      21.0
+     ],
+     "group_sizes": [
+      4,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 1.059381,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-4",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 43.927
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 60.0,
+     "expected_total": 412.435,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      61.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 1.105128,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 224,
+     "strategy": "fixed-block-6",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 61.0
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 90.0,
+     "constructor": "greedy-adjacent-merge",
+     "expected_total": 373.122,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      11.0,
+      11.0,
+      21.0,
+      21.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "ratio_to_flat": 0.999788,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 320,
+     "strategy": "greedy",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 21.687
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 90.0,
+     "expected_total": 373.122,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      11.0,
+      11.0,
+      21.0,
+      21.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d3",
+       "d4"
+      ],
+      [
+       "d2",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "ratio_to_flat": 0.999788,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 320,
+     "strategy": "optimal",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 21.687
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 110.0,
+     "expected_total": 363.307,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 384,
+     "strategy": "flat",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 11.873
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 80.0,
+     "expected_total": 365.728,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      11.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      2,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2"
+     ],
+     "ratio_to_flat": 1.006664,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 288,
+     "strategy": "fixed-block-2",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 14.293
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 70.0,
+     "expected_total": 369.824,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      16.0,
+      16.0
+     ],
+     "group_sizes": [
+      3,
+      3
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2"
+      ],
+      [
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 1.017938,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-3",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 18.389
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 70.0,
+     "expected_total": 373.968,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      21.0,
+      11.0
+     ],
+     "group_sizes": [
+      4,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 1.029344,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-4",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 22.533
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 60.0,
+     "expected_total": 382.435,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      31.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 1.05265,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 224,
+     "strategy": "fixed-block-6",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 31.0
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 90.0,
+     "constructor": "greedy-adjacent-merge",
+     "expected_total": 363.128,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      6.0,
+      6.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "ratio_to_flat": 0.999507,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 320,
+     "strategy": "greedy",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 11.693
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 90.0,
+     "expected_total": 363.128,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      6.0,
+      6.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d3",
+       "d4"
+      ],
+      [
+       "d2",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3"
+     ],
+     "ratio_to_flat": 0.999507,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 320,
+     "strategy": "optimal",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 11.693
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 110.0,
+     "expected_total": 375.18,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0,
+      12.0,
+      12.0,
+      12.0,
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 192,
+     "strategy": "flat",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 23.746
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 80.0,
+     "expected_total": 367.027,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0,
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      2,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2"
+     ],
+     "ratio_to_flat": 0.978269,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 96,
+     "strategy": "fixed-block-2",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 15.593
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 70.0,
+     "expected_total": 365.227,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      3,
+      3
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2"
+      ],
+      [
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 0.973471,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 64,
+     "strategy": "fixed-block-3",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 13.792
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 70.0,
+     "expected_total": 365.107,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      4,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 0.973152,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 64,
+     "strategy": "fixed-block-4",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 13.673
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 60.0,
+     "expected_total": 363.435,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 0.968695,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 32,
+     "strategy": "fixed-block-6",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 12.0
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 60.0,
+     "constructor": "greedy-adjacent-merge",
+     "expected_total": 363.435,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 0.968695,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 32,
+     "strategy": "greedy",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 12.0
+    },
+    {
+     "accept_probability": 0.121413531,
+     "construction_cost_once": 60.0,
+     "expected_total": 363.435,
+     "fallback_cost": 351.435,
+     "group_costs": [
+      12.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 0.968695,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 32,
+     "strategy": "optimal",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 12.0
+    }
+   ]
+  },
+  "uniform": {
+   "best_by_regime": {
+    "batched": "flat",
+    "no_snapshot": "flat",
+    "trusted_snapshot": "fixed-block-6"
+   },
+   "rows": [
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "expected_total": 335.724,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 384,
+     "strategy": "flat",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 40.582
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 80.0,
+     "expected_total": 338.184,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      21.0,
+      21.0,
+      21.0
+     ],
+     "group_sizes": [
+      2,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2"
+     ],
+     "ratio_to_flat": 1.007327,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 288,
+     "strategy": "fixed-block-2",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 43.042
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 70.0,
+     "expected_total": 342.014,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      31.0,
+      31.0
+     ],
+     "group_sizes": [
+      3,
+      3
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2"
+      ],
+      [
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 1.018736,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-3",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 46.872
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 70.0,
+     "expected_total": 342.382,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      41.0,
+      21.0
+     ],
+     "group_sizes": [
+      4,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g1",
+      "g0"
+     ],
+     "ratio_to_flat": 1.019832,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-4",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 47.24
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 60.0,
+     "expected_total": 356.142,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      61.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 1.060818,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 224,
+     "strategy": "fixed-block-6",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 61.0
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "constructor": "greedy-adjacent-merge",
+     "expected_total": 335.724,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 384,
+     "strategy": "greedy",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 40.582
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "expected_total": 335.724,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "no_snapshot",
+     "regime_note": "group digest recomputed from its members: no validation advantage possible",
+     "retained_bytes": 384,
+     "strategy": "optimal",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 40.582
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "expected_total": 317.278,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 384,
+     "strategy": "flat",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 22.136
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 80.0,
+     "expected_total": 317.688,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      11.0,
+      11.0,
+      11.0
+     ],
+     "group_sizes": [
+      2,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2"
+     ],
+     "ratio_to_flat": 1.001292,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 288,
+     "strategy": "fixed-block-2",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 22.546
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 70.0,
+     "expected_total": 319.334,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      16.0,
+      16.0
+     ],
+     "group_sizes": [
+      3,
+      3
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2"
+      ],
+      [
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 1.00648,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-3",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 24.192
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 70.0,
+     "expected_total": 319.582,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      21.0,
+      11.0
+     ],
+     "group_sizes": [
+      4,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g1",
+      "g0"
+     ],
+     "ratio_to_flat": 1.007262,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 256,
+     "strategy": "fixed-block-4",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 24.44
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 60.0,
+     "expected_total": 326.142,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      31.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 1.027938,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 224,
+     "strategy": "fixed-block-6",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 31.0
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "constructor": "greedy-adjacent-merge",
+     "expected_total": 317.278,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 384,
+     "strategy": "greedy",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 22.136
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "expected_total": 317.278,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "batched",
+     "regime_note": "one sweep per group at beta=0.5 of the per-leaf cost",
+     "retained_bytes": 384,
+     "strategy": "optimal",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 22.136
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 110.0,
+     "expected_total": 339.414,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0,
+      12.0,
+      12.0,
+      12.0,
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "groups": [
+      [
+       "d0"
+      ],
+      [
+       "d1"
+      ],
+      [
+       "d2"
+      ],
+      [
+       "d3"
+      ],
+      [
+       "d4"
+      ],
+      [
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2",
+      "g3",
+      "g4",
+      "g5"
+     ],
+     "ratio_to_flat": 1.0,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 192,
+     "strategy": "flat",
+     "update_cost_per_changed_group": 40.0,
+     "validation_cost": 44.271
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 80.0,
+     "expected_total": 319.738,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0,
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      2,
+      2,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1"
+      ],
+      [
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1",
+      "g2"
+     ],
+     "ratio_to_flat": 0.942029,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 96,
+     "strategy": "fixed-block-2",
+     "update_cost_per_changed_group": 30.0,
+     "validation_cost": 24.595
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 70.0,
+     "expected_total": 313.286,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      3,
+      3
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2"
+      ],
+      [
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 0.92302,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 64,
+     "strategy": "fixed-block-3",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 18.144
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 70.0,
+     "expected_total": 312.058,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0,
+      12.0
+     ],
+     "group_sizes": [
+      4,
+      2
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3"
+      ],
+      [
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0",
+      "g1"
+     ],
+     "ratio_to_flat": 0.919402,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 64,
+     "strategy": "fixed-block-4",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 16.915
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 60.0,
+     "expected_total": 307.142,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 0.904918,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 32,
+     "strategy": "fixed-block-6",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 12.0
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 60.0,
+     "constructor": "greedy-adjacent-merge",
+     "expected_total": 307.142,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 0.904918,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 32,
+     "strategy": "greedy",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 12.0
+    },
+    {
+     "accept_probability": 0.262144,
+     "construction_cost_once": 60.0,
+     "expected_total": 307.142,
+     "fallback_cost": 295.142,
+     "group_costs": [
+      12.0
+     ],
+     "group_sizes": [
+      6
+     ],
+     "groups": [
+      [
+       "d0",
+       "d1",
+       "d2",
+       "d3",
+       "d4",
+       "d5"
+      ]
+     ],
+     "order": [
+      "g0"
+     ],
+     "ratio_to_flat": 0.904918,
+     "regime": "trusted_snapshot",
+     "regime_note": "a validated producer publishes the group root",
+     "retained_bytes": 32,
+     "strategy": "optimal",
+     "update_cost_per_changed_group": 20.0,
+     "validation_cost": 12.0
+    }
+   ]
+  }
+ },
+ "findings": {
+  "adaptive_granularity": "greedy merging matches the exact optimum on the measured instances; large blocks win for stable groups and lose for volatile ones, as predicted",
+  "batched": "saving bounded by the sharing factor beta",
+  "no_snapshot": "recomputing a group root costs its leaves; the only saving is amortised open cost, bounded by c_open/c_leaf",
+  "trusted_snapshot": "asymptotic saving, and it rests on an explicit trust assumption"
+ },
+ "partitions": [
+  {
+   "cost": 335.724,
+   "regime": "no_snapshot",
+   "strategy": "fixed-1",
+   "tier": 4
+  },
+  {
+   "cost": 338.184,
+   "regime": "no_snapshot",
+   "strategy": "fixed-2",
+   "tier": 4
+  },
+  {
+   "cost": 342.014,
+   "regime": "no_snapshot",
+   "strategy": "fixed-3",
+   "tier": 4
+  },
+  {
+   "cost": 356.142,
+   "regime": "no_snapshot",
+   "strategy": "fixed-6",
+   "tier": 4
+  },
+  {
+   "cost": 335.724,
+   "regime": "no_snapshot",
+   "strategy": "greedy",
+   "tier": 4
+  },
+  {
+   "cost": 335.724,
+   "regime": "no_snapshot",
+   "strategy": "optimal",
+   "tier": 4
+  },
+  {
+   "cost": 335.724,
+   "regime": "batched",
+   "strategy": "fixed-1",
+   "tier": 4
+  },
+  {
+   "cost": 338.184,
+   "regime": "batched",
+   "strategy": "fixed-2",
+   "tier": 4
+  },
+  {
+   "cost": 342.014,
+   "regime": "batched",
+   "strategy": "fixed-3",
+   "tier": 4
+  },
+  {
+   "cost": 356.142,
+   "regime": "batched",
+   "strategy": "fixed-6",
+   "tier": 4
+  },
+  {
+   "cost": 335.724,
+   "regime": "batched",
+   "strategy": "greedy",
+   "tier": 4
+  },
+  {
+   "cost": 335.724,
+   "regime": "batched",
+   "strategy": "optimal",
+   "tier": 4
+  },
+  {
+   "cost": 339.414,
+   "regime": "trusted_snapshot",
+   "strategy": "fixed-1",
+   "tier": 4
+  },
+  {
+   "cost": 319.738,
+   "regime": "trusted_snapshot",
+   "strategy": "fixed-2",
+   "tier": 4
+  },
+  {
+   "cost": 313.286,
+   "regime": "trusted_snapshot",
+   "strategy": "fixed-3",
+   "tier": 4
+  },
+  {
+   "cost": 307.142,
+   "regime": "trusted_snapshot",
+   "strategy": "fixed-6",
+   "tier": 4
+  },
+  {
+   "cost": 307.142,
+   "regime": "trusted_snapshot",
+   "strategy": "greedy",
+   "tier": 4
+  },
+  {
+   "cost": 307.142,
+   "regime": "trusted_snapshot",
+   "strategy": "optimal",
+   "tier": 4
+  }
+ ],
+ "regimes": {
+  "evidence_class": "computed from an explicit cost model (exhaustive over partitions for m<=6)",
+  "reading": "a ratio of 1.0 means the best hierarchy is exactly as expensive as flat hashing; values above 1.0 mean hierarchy lost",
+  "rows": [
+   {
+    "best_by_regime": {
+     "batched": "greedy",
+     "no_snapshot": "greedy",
+     "trusted_snapshot": "fixed-block-4"
+    },
+    "best_ratio": {
+     "batched": 0.985199,
+     "no_snapshot": 0.989289,
+     "trusted_snapshot": 0.746715
+    },
+    "change_rate": 0.05,
+    "localized": true,
+    "members": 4
+   },
+   {
+    "best_by_regime": {
+     "batched": "greedy",
+     "no_snapshot": "greedy",
+     "trusted_snapshot": "fixed-block-4"
+    },
+    "best_ratio": {
+     "batched": 0.998829,
+     "no_snapshot": 0.999635,
+     "trusted_snapshot": 0.954427
+    },
+    "change_rate": 0.2,
+    "localized": true,
+    "members": 4
+   },
+   {
+    "best_by_regime": {
+     "batched": "flat",
+     "no_snapshot": "flat",
+     "trusted_snapshot": "flat"
+    },
+    "best_ratio": {
+     "batched": 1.0,
+     "no_snapshot": 1.0,
+     "trusted_snapshot": 1.0
+    },
+    "change_rate": 0.5,
+    "localized": true,
+    "members": 4
+   },
+   {
+    "best_by_regime": {
+     "batched": "fixed-block-2",
+     "no_snapshot": "fixed-block-2",
+     "trusted_snapshot": "fixed-block-4"
+    },
+    "best_ratio": {
+     "batched": 0.986191,
+     "no_snapshot": 0.992557,
+     "trusted_snapshot": 0.726077
+    },
+    "change_rate": 0.05,
+    "localized": false,
+    "members": 4
+   },
+   {
+    "best_by_regime": {
+     "batched": "flat",
+     "no_snapshot": "flat",
+     "trusted_snapshot": "fixed-block-4"
+    },
+    "best_ratio": {
+     "batched": 1.0,
+     "no_snapshot": 1.0,
+     "trusted_snapshot": 0.91375
+    },
+    "change_rate": 0.2,
+    "localized": false,
+    "members": 4
+   },
+   {
+    "best_by_regime": {
+     "batched": "flat",
+     "no_snapshot": "flat",
+     "trusted_snapshot": "fixed-block-4"
+    },
+    "best_ratio": {
+     "batched": 1.0,
+     "no_snapshot": 1.0,
+     "trusted_snapshot": 0.973585
+    },
+    "change_rate": 0.5,
+    "localized": false,
+    "members": 4
+   },
+   {
+    "best_by_regime": {
+     "batched": "greedy",
+     "no_snapshot": "greedy",
+     "trusted_snapshot": "fixed-block-6"
+    },
+    "best_ratio": {
+     "batched": 0.988346,
+     "no_snapshot": 0.992376,
+     "trusted_snapshot": 0.763079
+    },
+    "change_rate": 0.05,
+    "localized": true,
+    "members": 6
+   },
+   {
+    "best_by_regime": {
+     "batched": "greedy",
+     "no_snapshot": "greedy",
+     "trusted_snapshot": "fixed-block-6"
+    },
+    "best_ratio": {
+     "batched": 0.999507,
+     "no_snapshot": 0.999788,
+     "trusted_snapshot": 0.968695
+    },
+    "change_rate": 0.2,
+    "localized": true,
+    "members": 6
+   },
+   {
+    "best_by_regime": {
+     "batched": "flat",
+     "no_snapshot": "flat",
+     "trusted_snapshot": "fixed-block-6"
+    },
+    "best_ratio": {
+     "batched": 1.0,
+     "no_snapshot": 1.0,
+     "trusted_snapshot": 0.989154
+    },
+    "change_rate": 0.5,
+    "localized": true,
+    "members": 6
+   },
+   {
+    "best_by_regime": {
+     "batched": "fixed-block-3",
+     "no_snapshot": "fixed-block-2",
+     "trusted_snapshot": "fixed-block-6"
+    },
+    "best_ratio": {
+     "batched": 0.984966,
+     "no_snapshot": 0.992554,
+     "trusted_snapshot": 0.695779
+    },
+    "change_rate": 0.05,
+    "localized": false,
+    "members": 6
+   },
+   {
+    "best_by_regime": {
+     "batched": "flat",
+     "no_snapshot": "flat",
+     "trusted_snapshot": "fixed-block-6"
+    },
+    "best_ratio": {
+     "batched": 1.0,
+     "no_snapshot": 1.0,
+     "trusted_snapshot": 0.904918
+    },
+    "change_rate": 0.2,
+    "localized": false,
+    "members": 6
+   },
+   {
+    "best_by_regime": {
+     "batched": "flat",
+     "no_snapshot": "flat",
+     "trusted_snapshot": "fixed-block-6"
+    },
+    "best_ratio": {
+     "batched": 1.0,
+     "no_snapshot": 1.0,
+     "trusted_snapshot": 0.972147
+    },
+    "change_rate": 0.5,
+    "localized": false,
+    "members": 6
+   }
+  ]
+ },
+ "seconds": 2.09,
+ "title": "hierarchical certificate structures"
+}

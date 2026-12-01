@@ -1,0 +1,768 @@
+{
+ "archive": [
+  {
+   "key": "8e8ff4998de87731",
+   "name": "ratio",
+   "params": [],
+   "ratio": 1.0,
+   "tier": 0
+  },
+  {
+   "key": "0c063e8fe2b51f80",
+   "name": "alpha",
+   "params": [
+    0.5
+   ],
+   "ratio": 1.0002053960992363,
+   "tier": 1
+  },
+  {
+   "key": "7acbd345cbedbac5",
+   "name": "cost-cap",
+   "params": [
+    8.0
+   ],
+   "ratio": 1.0077784334335116,
+   "tier": 1
+  },
+  {
+   "key": "03a005f5bc8d9cc0",
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.5,
+    "cheapest",
+    "ratio"
+   ],
+   "ratio": 1.0172759721854623,
+   "tier": 3
+  },
+  {
+   "key": "d301d5b920bb0ca7",
+   "name": "cheap-then-likely",
+   "params": [
+    5.0
+   ],
+   "ratio": 1.0239396005366568,
+   "tier": 2
+  },
+  {
+   "key": "c7ffb478487ec5e6",
+   "name": "alpha",
+   "params": [
+    2.0
+   ],
+   "ratio": 1.02979352758365,
+   "tier": 1
+  },
+  {
+   "key": "97fe0ffc65c36a21",
+   "name": "alpha",
+   "params": [
+    0.25
+   ],
+   "ratio": 1.0399358201473867,
+   "tier": 1
+  },
+  {
+   "key": "b58149392b333000",
+   "name": "likely-then-cheap",
+   "params": [
+    0.4
+   ],
+   "ratio": 1.066441698158769,
+   "tier": 2
+  },
+  {
+   "key": "c7734767a537b2a4",
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.35,
+    "ratio",
+    "cheapest"
+   ],
+   "ratio": 1.0837080394249492,
+   "tier": 3
+  },
+  {
+   "key": "8300b115dcd789d7",
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.35,
+    "cheapest",
+    "ratio"
+   ],
+   "ratio": 1.0915349405423318,
+   "tier": 3
+  },
+  {
+   "key": "92c877634715f99e",
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.5,
+    "ratio",
+    "cheapest"
+   ],
+   "ratio": 1.1579670077818185,
+   "tier": 3
+  },
+  {
+   "key": "a66e0b6ff7032520",
+   "name": "cheap-then-likely",
+   "params": [
+    10.0
+   ],
+   "ratio": 1.1751896531733828,
+   "tier": 2
+  },
+  {
+   "key": "5fc061d0f8fd0979",
+   "name": "cheapest",
+   "params": [],
+   "ratio": 1.175242979967281,
+   "tier": 0
+  },
+  {
+   "key": "bc1c372d74dd9e26",
+   "name": "likely-then-cheap",
+   "params": [
+    0.6
+   ],
+   "ratio": 1.2116479590420681,
+   "tier": 2
+  },
+  {
+   "key": "0b4e4ae76aecc8ed",
+   "name": "likely",
+   "params": [],
+   "ratio": 1.2365959309612016,
+   "tier": 0
+  },
+  {
+   "key": "ddcca538dc615a09",
+   "name": "costliest",
+   "params": [],
+   "ratio": 1.7461368803945216,
+   "tier": 0
+  }
+ ],
+ "lineage": [
+  {
+   "key": "ddcca538dc615a09",
+   "name": "costliest",
+   "tier": 0
+  },
+  {
+   "key": "2c46b0759fed6eaf",
+   "name": "reverse-ratio",
+   "tier": 0
+  },
+  {
+   "key": "8e8ff4998de87731",
+   "name": "ratio",
+   "tier": 0
+  },
+  {
+   "key": "0b4e4ae76aecc8ed",
+   "name": "likely",
+   "tier": 0
+  },
+  {
+   "key": "5fc061d0f8fd0979",
+   "name": "cheapest",
+   "tier": 0
+  },
+  {
+   "key": "c7ffb478487ec5e6",
+   "name": "alpha",
+   "tier": 1
+  },
+  {
+   "key": "8a6925951e16862c",
+   "name": "cost-cap",
+   "tier": 1
+  },
+  {
+   "key": "0c063e8fe2b51f80",
+   "name": "alpha",
+   "tier": 1
+  },
+  {
+   "key": "97fe0ffc65c36a21",
+   "name": "alpha",
+   "tier": 1
+  },
+  {
+   "key": "d9a04548060c65ce",
+   "name": "alpha",
+   "tier": 1
+  },
+  {
+   "key": "2a5b0f66ec4064a6",
+   "name": "cost-cap",
+   "tier": 1
+  },
+  {
+   "key": "7acbd345cbedbac5",
+   "name": "cost-cap",
+   "tier": 1
+  },
+  {
+   "key": "d301d5b920bb0ca7",
+   "name": "cheap-then-likely",
+   "tier": 2
+  },
+  {
+   "key": "a66e0b6ff7032520",
+   "name": "cheap-then-likely",
+   "tier": 2
+  },
+  {
+   "key": "b58149392b333000",
+   "name": "likely-then-cheap",
+   "tier": 2
+  },
+  {
+   "key": "97517a83ebf5d202",
+   "name": "likely-then-cheap",
+   "tier": 2
+  },
+  {
+   "key": "bc1c372d74dd9e26",
+   "name": "likely-then-cheap",
+   "tier": 2
+  },
+  {
+   "key": "faedf617bcf05666",
+   "name": "cheap-then-likely",
+   "tier": 2
+  },
+  {
+   "key": "1461e7fa8ac74f28",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "8300b115dcd789d7",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "c7734767a537b2a4",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "92c877634715f99e",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "03a005f5bc8d9cc0",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "19728d8394b317ce",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "c68cba5dd1a6a0b4",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "d6c33eb0b8d7cdde",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "de61c5855fa0ecd6",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "6e3f7ae4e2db22ef",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "369c7e1c3bcc959e",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "303002002352d4ec",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "0c6ad33d8990e2e2",
+   "name": "contextual-select",
+   "tier": 3
+  },
+  {
+   "key": "d36f34f3be579988",
+   "name": "contextual-select",
+   "tier": 3
+  }
+ ],
+ "negative": {
+  "099c90443619485cc56fc1698db1291ec45d5d4e32e80e695a9a2c8974283e02": "invalid: ValueError: unknown candidate 'composed'",
+  "1a9a80c0c56fbf0fb6227a0c12c84fb51035e30c5312b803915e68ee802748bd": "invalid: ValueError: unknown candidate 'hier'",
+  "398be8f7f94662ff91b4486e411389603582a232bbef870eb25fa44c71111534": "invalid: ValueError: unknown candidate 'transferred'",
+  "5448293e5af88a293c163435cf917820ba9bda0e905882b6069fa733e7e1bf7c": "invalid: ValueError: unknown candidate 'composed'",
+  "5780829844d569d4e7da4563f68e99f44520a615b807d1f0fc31d9a790083acc": "invalid: ValueError: unknown candidate 'composed'",
+  "5e92a20a8c43e9820700125e993ee97572e94fc1a4a003e7e0591d01f0e2c7fb": "invalid: ValueError: unknown candidate 'composed'",
+  "672dd92ddb85e641e6978a5986c4c43d5d393a38b24c7303e99f44f52e6c1b51": "invalid: ValueError: unknown candidate 'hier'",
+  "6f578809eed175e46558abe704e9dc0e077d30480c1c4999da33b88eae62a69e": "invalid: ValueError: unknown candidate 'composed'",
+  "9e256c4e02e5111d96ee2e928450b4675854c1f23cb5a9f56f4c033ee4e3ebd1": "invalid: ValueError: unknown candidate 'composed'",
+  "ca773518f59ce567f3ce77ead5585406f3c9b33e618a9dcebcf8082c729c7ae9": "invalid: ValueError: unknown candidate 'hier'",
+  "f9a3263f3813b0d8b7bfb61b600a0105d40060ad220795d7e838e398138fb48e": "invalid: ValueError: unknown candidate 'hier'",
+  "fd651784dd0b77252ca3c3996f65ca264f9202e93562a62ca361135049ca526a": "invalid: ValueError: unknown candidate 'transferred'"
+ },
+ "seen": {
+  "03a005f5bc8d9cc05ab27cc0f9a4573669dd87b52d21b64c8ca98b8d52938d78": {
+   "mean_cost": 15.713092,
+   "mean_relative_to_optimum": 1.017276,
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.5,
+    "cheapest",
+    "ratio"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "0b4e4ae76aecc8edf340f01de9f78fc01623a54b207feb109298f4af1c6ebce4": {
+   "mean_cost": 17.888443,
+   "mean_relative_to_optimum": 1.236596,
+   "name": "likely",
+   "params": [],
+   "tier": 0,
+   "verdict": "accepted"
+  },
+  "0c063e8fe2b51f80fafdd895e13c02320f29435590f6a2fbd049ed9827a69ad9": {
+   "mean_cost": 15.267402,
+   "mean_relative_to_optimum": 1.000205,
+   "name": "alpha",
+   "params": [
+    0.5
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "0c6ad33d8990e2e286344cd5af260f006b56109cea42b780699aead9d1f4a6ce": {
+   "mean_cost": 18.105968,
+   "mean_relative_to_optimum": 1.175243,
+   "name": "contextual-select",
+   "params": [
+    2,
+    0.65,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "1461e7fa8ac74f283d6c5bbaddb0b39709af3afa586fb888d4f7cbc355b5f9a4": {
+   "mean_cost": 18.105968,
+   "mean_relative_to_optimum": 1.175243,
+   "name": "contextual-select",
+   "params": [
+    0,
+    0.65,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "19728d8394b317ce463519bb1c5649b0870755d62da4d32b1c5fca68951f5eaa": {
+   "mean_cost": 18.105968,
+   "mean_relative_to_optimum": 1.175243,
+   "name": "contextual-select",
+   "params": [
+    0,
+    0.5,
+    "cheapest",
+    "ratio"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "2a5b0f66ec4064a617297a9f27d8d13d86820a9cc8fef691a16e9120c3658137": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "cost-cap",
+   "params": [
+    15.0
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "2c46b0759fed6eafb2943778970e1e193b64b162e6b517556ee8becc1da1bed5": {
+   "mean_cost": 25.540365,
+   "mean_relative_to_optimum": 1.945439,
+   "name": "reverse-ratio",
+   "params": [],
+   "tier": 0,
+   "verdict": "accepted"
+  },
+  "303002002352d4ecf68791b0d1a5007db2c45513db6d6cb7225991e3f3e1a7c0": {
+   "mean_cost": 17.655925,
+   "mean_relative_to_optimum": 1.157967,
+   "name": "contextual-select",
+   "params": [
+    2,
+    0.5,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "369c7e1c3bcc959ea205ed8a2a1ca89d7559bb4cb81a54e63d39532bbef607f9": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "contextual-select",
+   "params": [
+    0,
+    0.35,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "5fc061d0f8fd0979ccb28ba2a4d6d49e88eca34c4dd13e6235c3138fd5de504c": {
+   "mean_cost": 18.105968,
+   "mean_relative_to_optimum": 1.175243,
+   "name": "cheapest",
+   "params": [],
+   "tier": 0,
+   "verdict": "accepted"
+  },
+  "6e3f7ae4e2db22efa200d7e24161c46632b09c3a34b69fb1611601394f74c375": {
+   "mean_cost": 17.655925,
+   "mean_relative_to_optimum": 1.157967,
+   "name": "contextual-select",
+   "params": [
+    2,
+    0.35,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "7acbd345cbedbac521ec5dfc50c0f2188c7057628799db01f1ca199fd044af20": {
+   "mean_cost": 15.339182,
+   "mean_relative_to_optimum": 1.007778,
+   "name": "cost-cap",
+   "params": [
+    8.0
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "8300b115dcd789d7e947534b57445a70a89ddcd47947561aab476fdc0e284b0c": {
+   "mean_cost": 17.28666,
+   "mean_relative_to_optimum": 1.091535,
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.35,
+    "cheapest",
+    "ratio"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "8a6925951e16862c85f24f9b7859de7e963d7c21733b8556133d0e0cbdf9a9ea": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "cost-cap",
+   "params": [
+    3.0
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "8e8ff4998de87731ad3b3fa1bcd74beafefd3b5e927e563d066d9a673ae78b6d": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "ratio",
+   "params": [],
+   "tier": 0,
+   "verdict": "accepted"
+  },
+  "92c877634715f99ee7533845ca94980645878e6e14d697e868c6a3aa10e7a6a9": {
+   "mean_cost": 17.655925,
+   "mean_relative_to_optimum": 1.157967,
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.5,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "97517a83ebf5d2020110456f0875b7a86b9aa81c81e568b1e9af67956db23c55": {
+   "mean_cost": 15.267402,
+   "mean_relative_to_optimum": 1.000205,
+   "name": "likely-then-cheap",
+   "params": [
+    0.2
+   ],
+   "tier": 2,
+   "verdict": "accepted"
+  },
+  "97fe0ffc65c36a213d94b756ff2ebc182ad96fdd9c81f1bb29ab9bd3e6949761": {
+   "mean_cost": 15.937222,
+   "mean_relative_to_optimum": 1.039936,
+   "name": "alpha",
+   "params": [
+    0.25
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "a66e0b6ff7032520fd5a1985f5bd0e927c5bcd84b902da059376ed2186068f1f": {
+   "mean_cost": 17.250082,
+   "mean_relative_to_optimum": 1.17519,
+   "name": "cheap-then-likely",
+   "params": [
+    10.0
+   ],
+   "tier": 2,
+   "verdict": "accepted"
+  },
+  "b58149392b3330002c578cbd409f8a8de0bfffb0dd812a95596ee57105552a5b": {
+   "mean_cost": 16.22594,
+   "mean_relative_to_optimum": 1.066442,
+   "name": "likely-then-cheap",
+   "params": [
+    0.4
+   ],
+   "tier": 2,
+   "verdict": "accepted"
+  },
+  "bc1c372d74dd9e264b49f737a1dc7bb5777d851f726cc618637ec349617ff916": {
+   "mean_cost": 18.93862,
+   "mean_relative_to_optimum": 1.211648,
+   "name": "likely-then-cheap",
+   "params": [
+    0.6
+   ],
+   "tier": 2,
+   "verdict": "accepted"
+  },
+  "c68cba5dd1a6a0b44d7ad06fd631845802ab4fb088c53ae253030ff24119fb73": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "contextual-select",
+   "params": [
+    0,
+    0.65,
+    "cheapest",
+    "ratio"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "c7734767a537b2a40259f9f3c2a76450f3e860723039a6d60e3a6e8d98d5a998": {
+   "mean_cost": 16.082357,
+   "mean_relative_to_optimum": 1.083708,
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.35,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "c7ffb478487ec5e664f151805a273f3aa12600f8113ec11eec3b1c63eef0ffa1": {
+   "mean_cost": 15.855656,
+   "mean_relative_to_optimum": 1.029794,
+   "name": "alpha",
+   "params": [
+    2.0
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "d301d5b920bb0ca7db068d5a08bc09637162f7fb84307a05508232bdcb02576b": {
+   "mean_cost": 15.503865,
+   "mean_relative_to_optimum": 1.02394,
+   "name": "cheap-then-likely",
+   "params": [
+    5.0
+   ],
+   "tier": 2,
+   "verdict": "accepted"
+  },
+  "d36f34f3be5799889a852363abad633cc808b7ed6c2e0b0aebe7b0ef5d677a4b": {
+   "mean_cost": 17.655925,
+   "mean_relative_to_optimum": 1.157967,
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.65,
+    "ratio",
+    "cheapest"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "d6c33eb0b8d7cddeebb6e6c2b16784aae81a458e2e6d38aff8916bb3fdb13a93": {
+   "mean_cost": 15.713092,
+   "mean_relative_to_optimum": 1.017276,
+   "name": "contextual-select",
+   "params": [
+    2,
+    0.35,
+    "cheapest",
+    "ratio"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "d9a04548060c65ce73e144fb97c85d6b4222db02c60967b75a43aa4694d761e2": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "alpha",
+   "params": [
+    1.0
+   ],
+   "tier": 1,
+   "verdict": "accepted"
+  },
+  "ddcca538dc615a09dbe8126d406d1d299df32bad30e8a568a0d1c50af38c6363": {
+   "mean_cost": 22.197056,
+   "mean_relative_to_optimum": 1.746137,
+   "name": "costliest",
+   "params": [],
+   "tier": 0,
+   "verdict": "accepted"
+  },
+  "de61c5855fa0ecd6c80acef09a153b119fdda4218423a360e1028d492f54d4f6": {
+   "mean_cost": 15.713092,
+   "mean_relative_to_optimum": 1.017276,
+   "name": "contextual-select",
+   "params": [
+    1,
+    0.65,
+    "cheapest",
+    "ratio"
+   ],
+   "tier": 3,
+   "verdict": "accepted"
+  },
+  "faedf617bcf05666f9bfab29b8674fa01af396eb361c67b2ebcd9e800d4a7e91": {
+   "mean_cost": 15.263049,
+   "mean_relative_to_optimum": 1.0,
+   "name": "cheap-then-likely",
+   "params": [
+    2.0
+   ],
+   "tier": 2,
+   "verdict": "accepted"
+  }
+ },
+ "tiers": {
+  "0": {
+   "activated": [
+    0
+   ],
+   "attempts": 5,
+   "behaviours": 5,
+   "evaluations": 5,
+   "last_new_behaviour_round": 0,
+   "restarts": 0,
+   "rounds_in_tier": 8,
+   "tier": 0
+  },
+  "1": {
+   "activated": [
+    1
+   ],
+   "attempts": 14,
+   "behaviours": 4,
+   "evaluations": 7,
+   "last_new_behaviour_round": 0,
+   "restarts": 0,
+   "rounds_in_tier": 2,
+   "tier": 1
+  },
+  "2": {
+   "activated": [
+    2
+   ],
+   "attempts": 12,
+   "behaviours": 4,
+   "evaluations": 6,
+   "last_new_behaviour_round": 0,
+   "restarts": 0,
+   "rounds_in_tier": 2,
+   "tier": 2
+  },
+  "3": {
+   "activated": [
+    3
+   ],
+   "attempts": 16,
+   "behaviours": 4,
+   "evaluations": 14,
+   "last_new_behaviour_round": 0,
+   "restarts": 0,
+   "rounds_in_tier": 2,
+   "tier": 3
+  },
+  "4": {
+   "activated": [
+    4
+   ],
+   "attempts": 8,
+   "behaviours": 0,
+   "evaluations": 0,
+   "last_new_behaviour_round": 0,
+   "restarts": 0,
+   "rounds_in_tier": 2,
+   "tier": 4
+  },
+  "5": {
+   "activated": [
+    5
+   ],
+   "attempts": 12,
+   "behaviours": 0,
+   "evaluations": 0,
+   "last_new_behaviour_round": 0,
+   "restarts": 0,
+   "rounds_in_tier": 2,
+   "tier": 5
+  },
+  "6": {
+   "activated": [
+    6
+   ],
+   "attempts": 108,
+   "behaviours": 0,
+   "evaluations": 0,
+   "last_new_behaviour_round": 0,
+   "restarts": 27,
+   "rounds_in_tier": 0,
+   "tier": 6
+  }
+ }
+}

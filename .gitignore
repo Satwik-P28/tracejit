@@ -40,3 +40,6 @@ benchmarks/declared_input/target/
 .toolchain-logs/
 research/evidence16/traces/workspace/
 research/evolution/state/demo/
+
+# TraceJIT cache produced while building the live corpus
+research/evidence16/traces/home/

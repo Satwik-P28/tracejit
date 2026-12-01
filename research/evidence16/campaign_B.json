@@ -1,0 +1,108 @@
+{
+ "campaign": "B",
+ "evidence_class": "measured, deterministic seeds, charged traversals",
+ "explanation_of_the_shrink": {
+  "measured_here": {
+   "vs_full_recompute_cold": 1.128,
+   "vs_full_recompute_warm": 1.445,
+   "vs_strongest_honest_cold": 0.523,
+   "vs_strongest_honest_warm": 0.67
+  },
+  "not_hidden": "the loss against the strongest baseline is reported as the headline",
+  "phase15_figure": "4.2x against full recomputation of every node",
+  "why": "the nearest honest baseline recomputes only the target's cone, and lazy reverse verification recomputes only the part of that cone that is not already fresh. Once traversal is charged, the intersection's saving must exceed the extra closure it computes, and on the change families measured here it usually does not. The claim is narrowed to a per-baseline, per-regime statement"
+ },
+ "headline": {
+  "vs_full_recompute_cold": 1.128,
+  "vs_full_recompute_warm": 1.445,
+  "vs_strongest_honest_cold": 0.523,
+  "vs_strongest_honest_warm": 0.67
+ },
+ "modes": {
+  "cold": {
+   "ratios": {
+    "forward": 1.518,
+    "full": 1.128,
+    "guarded": 1.0,
+    "reverse": 0.523,
+    "revision": 0.0,
+    "target_directed": 0.75
+   },
+   "strongest": {
+    "name": "reverse",
+    "ratio": 0.523
+   }
+  },
+  "evidence_class": "measured (deterministic seeds, charged traversals)",
+  "headline": {
+   "vs_full_recompute_cold": 1.128,
+   "vs_full_recompute_warm": 1.445,
+   "vs_strongest_honest_cold": 0.523,
+   "vs_strongest_honest_warm": 0.67
+  },
+  "reading": "ratios are baseline_examinations / guarded_examinations, so a value > 1 means the baseline was more expensive. 'full' is the Phase 15 headline; 'target_directed' and 'reverse' are the honest competitors; 'revision' is an oracle-assisted upper bound, not a competitor",
+  "warm": {
+   "ratios": {
+    "forward": 1.946,
+    "full": 1.445,
+    "guarded": 1.0,
+    "reverse": 0.67,
+    "revision": 0.0,
+    "target_directed": 0.679
+   },
+   "strongest": {
+    "name": "reverse",
+    "ratio": 0.67
+   }
+  }
+ },
+ "regime": {
+  "cases": 134,
+  "conclusion": "lazy reverse verification recomputes exactly the part of the target's cone that is not already fresh and pays no traversal, so it dominates the two-cone intersection on single-target queries. The intersection pays only when A(C) is materialised once and reused across many targets (or when it is needed anyway for another purpose)",
+  "condition": "guarded(warm) < reverse  <=>  |A(C)| + cost(S) < cost(T(t) \\ C)",
+  "guarded_loses": 116,
+  "guarded_wins": 18,
+  "prediction_agreement": 0.9328
+ },
+ "seconds": 0.62,
+ "session": {
+  "conclusion": "persistent validated state dominates the mechanism comparison on repeated queries: an unchanged dependency costs zero, so any per-query ratio that ignores persistence overstates the value of validation itself",
+  "evidence_class": "measured (deterministic seeds)",
+  "rows": [
+   {
+    "cache_hits": 4,
+    "cached_guarded": 2556,
+    "cached_vs_full": 1.2,
+    "family": "chain",
+    "full_recompute_extrapolated": 3060.0,
+    "n": 128,
+    "per_query_guarded": 3068,
+    "per_query_vs_full": 1.0,
+    "queries": 12
+   },
+   {
+    "cache_hits": 7,
+    "cached_guarded": 708,
+    "cached_vs_full": 12.08,
+    "family": "layered",
+    "full_recompute_extrapolated": 8556.0,
+    "n": 128,
+    "per_query_guarded": 1100,
+    "per_query_vs_full": 7.78,
+    "queries": 12
+   },
+   {
+    "cache_hits": 4,
+    "cached_guarded": 1020,
+    "cached_vs_full": 4.53,
+    "family": "random_dag",
+    "full_recompute_extrapolated": 4620.0,
+    "n": 128,
+    "per_query_guarded": 1128,
+    "per_query_vs_full": 4.1,
+    "queries": 12
+   }
+  ]
+ },
+ "title": "strong baseline reconstruction"
+}

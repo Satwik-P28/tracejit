@@ -1,6 +1,6 @@
 # Reproducibility report
 
-- Repository commit: `30cb16369bb1c2f63f85ba073d54d8fd5ffcc78e`
+- Repository commit: `cba722404cfe6354b861f2dc28c589d1db66f20a`
 - Branch: `research/phase16-continuous-discovery`
 - Python: 3.12 (stdlib only)
 - Hash function: blake2b-256

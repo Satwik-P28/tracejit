@@ -1,0 +1,22 @@
+{
+ "emitted": 0,
+ "history": [
+  {
+   "count": 3,
+   "event": "MATHEMATICAL_CONJECTURE_FALSIFIED",
+   "first_at": 1796152197,
+   "last_at": 1796152599,
+   "path": "/workspace/chats/582c76432930a83240dbb379/research/evolution/state/notifications/1796152197-mathematical_conjecture_falsified.md"
+  }
+ ],
+ "results": [
+  {
+   "count": 3,
+   "emitted": false,
+   "event": "MATHEMATICAL_CONJECTURE_FALSIFIED",
+   "first_at": 1796152197,
+   "reason": "duplicate: identical event with identical evidence"
+  }
+ ],
+ "suppressed": 1
+}

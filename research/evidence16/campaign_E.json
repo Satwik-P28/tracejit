@@ -1,0 +1,236 @@
+{
+ "adapter": {
+  "required_instrumentation": [
+   {
+    "field": "guards[].cost_ns",
+    "review": "production schema change, separate PR",
+    "source": "tracejit-guards: profile::Scoped already brackets Content/Open/Stat slots; expose the per-guard elapsed time in the record",
+    "why": "per-guard evaluation time, so an alternative order's cost can be computed"
+   },
+   {
+    "field": "guards[].bytes_read",
+    "review": "production schema change, separate PR",
+    "source": "tracejit-guards::hash_reader already counts every byte; record the total per guard",
+    "why": "work accounting that is stable across hosts and load"
+   },
+   {
+    "field": "identity.input_dependencies[].kind",
+    "review": "no change needed if the variant name is stable",
+    "source": "the dependency enum variant is already serialised; the adapter reads its key",
+    "why": "dependency types for the workload corpus (file, symlink, directory, executable)"
+   }
+  ],
+  "schema_sources": [
+   "tracejit explain --json (StoredExecution)",
+   "tracejit run --json (RunReport)"
+  ],
+  "soundness_table": {
+   "AccessCheck": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the recorded access decision is unchanged"
+   },
+   "ControlledEntropy": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the recorded entropy source is identical"
+   },
+   "ControlledRuntime": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the recorded runtime input is identical"
+   },
+   "DirectoryEnumerated": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the enumerated entries are unchanged"
+   },
+   "DirectoryOpened": {
+    "certificate_usable": "no",
+    "class": "metadata",
+    "establishes": "the directory can still be opened and has the same identity"
+   },
+   "EnvironmentValue": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "an environment variable has the recorded value"
+   },
+   "ExecutableHash": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the executable's bytes are unchanged (collision resistance)"
+   },
+   "FileHash": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the file's bytes are unchanged (collision resistance)"
+   },
+   "FileMetadata": {
+    "certificate_usable": "no",
+    "class": "metadata",
+    "establishes": "timestamps, size and inode are unchanged \u2014 *not* that the bytes are"
+   },
+   "FilesystemStats": {
+    "certificate_usable": "no",
+    "class": "metadata",
+    "establishes": "filesystem statistics are unchanged"
+   },
+   "InheritedStream": {
+    "certificate_usable": "no",
+    "class": "metadata",
+    "establishes": "the inherited stream identity is unchanged"
+   },
+   "OutputPrestate": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the output's prior bytes are unchanged"
+   },
+   "RuntimeIdentity": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "process identity inputs are unchanged"
+   },
+   "SymlinkMetadata": {
+    "certificate_usable": "no",
+    "class": "metadata",
+    "establishes": "the link's own metadata is unchanged"
+   },
+   "SymlinkTarget": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the symlink resolves to the recorded target"
+   },
+   "WorkingDirectory": {
+    "certificate_usable": "yes",
+    "class": "content",
+    "establishes": "the working directory is the recorded one"
+   }
+  }
+ },
+ "campaign": "E",
+ "evidence_class": "live (if compiled) and recorded; never synthetic in this campaign",
+ "findings": {
+  "policy": "shadow mode never changes an acceptance decision",
+  "what_is_missing": "per-guard timing and bytes, so no shadow cost comparison is computed",
+  "what_is_real": "records produced by the built binary in this environment, kept with the command that produced them"
+ },
+ "live": {
+  "available": true,
+  "binary": "../../target/release/tracejit",
+  "corpus": "/workspace/chats/582c76432930a83240dbb379/research/evidence16/traces/live_corpus.jsonl",
+  "corpus_digest": "1b144fd82360706fd0b12f975d5ea9a8090e6792c1099cf1d99fd7ca253ae152",
+  "parsed_records": 0,
+  "repeats": 2,
+  "rows": 16,
+  "workloads": [
+   "gzip-c",
+   "gzip-file",
+   "sort",
+   "sort-o",
+   "sha256sum",
+   "wc",
+   "tr",
+   "python-transform"
+  ]
+ },
+ "live_summary": {
+  "available": true,
+  "carried": [
+   "execution id, command, classification, cache decision and its reason",
+   "guard variants and counts (explain) or guard counts (run)",
+   "dependency kinds and counts (explain) or the count (run)",
+   "effect counts, exit status, runtime and baseline runtime"
+  ],
+  "classifications": {
+   "Unknown": 16
+  },
+  "decisions": {
+   "run": 16
+  },
+  "dependency_kinds": {},
+  "guard_kinds": {
+   "checked": 0,
+   "passed": 0
+  },
+  "not_carried": [
+   "guards[].cost_ns",
+   "guards[].bytes_read",
+   "identity.input_dependencies[].kind"
+  ],
+  "note": "no per-guard timing exists in the schema, so no shadow cost comparison is computed from these records",
+  "records": 16,
+  "refusal_reasons": {
+   "admission policy estimates that a trace cannot repay itself for this identity": 7,
+   "admission policy is measuring this command before deciding whether to cache": 8,
+   "no eligible cached execution matched the pre-execution identity": 1
+  },
+  "runs_with_metadata_guards": 0,
+  "runs_with_only_content_guards": 0,
+  "runtime_ratio_median": 1.0
+ },
+ "recorded": {
+  "files": 13,
+  "records": 28,
+  "summary": {
+   "available": true,
+   "carried": [
+    "execution id, command, classification, cache decision and its reason",
+    "guard variants and counts (explain) or guard counts (run)",
+    "dependency kinds and counts (explain) or the count (run)",
+    "effect counts, exit status, runtime and baseline runtime"
+   ],
+   "classifications": {
+    "unknown": 28
+   },
+   "decisions": {
+    "unknown": 28
+   },
+   "dependency_kinds": {},
+   "guard_kinds": {
+    "checked": 0,
+    "passed": 0
+   },
+   "not_carried": [
+    "guards[].cost_ns",
+    "guards[].bytes_read",
+    "identity.input_dependencies[].kind"
+   ],
+   "note": "no per-guard timing exists in the schema, so no shadow cost comparison is computed from these records",
+   "records": 28,
+   "refusal_reasons": {},
+   "runs_with_metadata_guards": 0,
+   "runs_with_only_content_guards": 0,
+   "runtime_ratio_median": null
+  }
+ },
+ "seconds": 0.81,
+ "shadow": {
+  "available": false,
+  "policy": "ratio",
+  "reason": "per-guard evaluation cost is absent from the record schema, so an alternative order's cost cannot be computed without inventing it",
+  "records": 16,
+  "required_instrumentation": [
+   {
+    "field": "guards[].cost_ns",
+    "review": "production schema change, separate PR",
+    "source": "tracejit-guards: profile::Scoped already brackets Content/Open/Stat slots; expose the per-guard elapsed time in the record",
+    "why": "per-guard evaluation time, so an alternative order's cost can be computed"
+   },
+   {
+    "field": "guards[].bytes_read",
+    "review": "production schema change, separate PR",
+    "source": "tracejit-guards::hash_reader already counts every byte; record the total per guard",
+    "why": "work accounting that is stable across hosts and load"
+   },
+   {
+    "field": "identity.input_dependencies[].kind",
+    "review": "no change needed if the variant name is stable",
+    "source": "the dependency enum variant is already serialised; the adapter reads its key",
+    "why": "dependency types for the workload corpus (file, symlink, directory, executable)"
+   }
+  ],
+  "safety": "shadow mode never changes an acceptance decision; it only compares costs",
+  "what_would_run": "for each record: cost(order) = sum_k c_{pi_k} * P(no failure before k), with c from guards[].cost_ns and P from the recorded guard outcomes and the corpus"
+ },
+ "title": "real trace integration"
+}

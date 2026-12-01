@@ -1,0 +1,122 @@
+{
+ "artifact_digest": "35141ffc69911bd41f840d327c49260858ad3aeb364fba6aa839164d6d6a68c7",
+ "blockers": [
+  "per-guard timing is absent from the trace schema, so no shadow cost comparison on real traces",
+  "scheduled workflows must be enabled on the default branch by the repository owner",
+  "no Lean 4 or Coq in this environment; only bounded SMT"
+ ],
+ "branch": "research/phase16-continuous-discovery",
+ "candidates": {
+  "candidate_identities_enumerated": 111,
+  "evaluations_total": 211532,
+  "experiments_persisted": 0,
+  "fully_verified": 0,
+  "fully_verified_note": "no candidate was promoted, so the promotion pipeline ran on nothing; that is a result about the evidence, not a gap in the pipeline",
+  "improvements_discovered": 1,
+  "improvements_reproduced": 0,
+  "ledger_discrepancy_note": "screened candidates are not individually persisted: the tier search stores one line of lineage per accepted behaviour and a negative-memory entry per rejection, while the ledger stores experiment bundles. The two numbers measure different things and are reported separately instead of equated",
+  "rejected": 12,
+  "screened": 211532,
+  "tier_attempts": 175,
+  "unique_semantic": 17
+ },
+ "corrections": {
+  "audit": {
+   "entries": 8,
+   "nop_changes": [
+    {
+     "corrected_status": "NEGATIVE_RESULT",
+     "entry_hash": "ba824e3de911eeb29debb9bc1c5b7eb07b52d9bcfd113a79d7c2438775e35eb5",
+     "evidence": {
+      "artifact": "research/evolution/reports/NEGATIVE_RESULTS.md"
+     },
+     "kind": "correction",
+     "previous_status": "NEGATIVE_RESULT",
+     "reason": "retained unchanged; listed so the audit shows that a correct label is not silently rewritten into a different one",
+     "recorded_at": "2026-12-01",
+     "schema_version": 1,
+     "subject": "N15-1"
+    },
+    {
+     "corrected_status": "PROOF_BACKED_RESULT",
+     "entry_hash": "ed38914f2a26f93dd9d9a2cac481e21f336c227e8e7375579ad823e68947ea0f",
+     "evidence": {
+      "artifact": "research/evolution/FORMAL_RESULTS_PHASE16.md",
+      "section": "Correction A"
+     },
+     "kind": "correction",
+     "previous_status": "PROOF_BACKED_RESULT",
+     "reason": "withdrawn and replaced: the original witness's lower bound is unsound for its first input. The corrected witness (Correction A) is stronger \u2014 it survives an *exact* previous outsider boundary \u2014 and the old statement is retained in the correction record, not deleted",
+     "recorded_at": "2026-12-01",
+     "schema_version": 1,
+     "subject": "Lemma A2"
+    },
+    {
+     "corrected_status": "PROOF_BACKED_RESULT",
+     "entry_hash": "4f84d4ba749b77eee92e7085d37d80a17a30ae094d9c454d4ca8efcbc755d174",
+     "evidence": {
+      "artifact": "research/evolution/FORMAL_RESULTS_PHASE16.md",
+      "section": "Correction C"
+     },
+     "kind": "correction",
+     "previous_status": "PROOF_BACKED_RESULT",
+     "reason": "restated with reflexive closures: the condition for complete target-cone recomputation is T(t) \u2286 A(C), and S = T(t) only under that condition. The original statement omitted the target itself (Correction C)",
+     "recorded_at": "2026-12-01",
+     "schema_version": 1,
+     "subject": "Lemma D5"
+    }
+   ],
+   "ok": false,
+   "subjects": 8
+  },
+  "count": 8
+ },
+ "evidence": {
+  "campaigns": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G"
+  ],
+  "directory": "research/evidence16",
+  "ledger": "/workspace/chats/582c76432930a83240dbb379/research/evolution/ledger/evidence.sqlite"
+ },
+ "generated_at": 1796152599,
+ "generated_at_iso": "2026-12-01T19:16:39Z",
+ "last_independent_reproduction": null,
+ "last_independent_reproduction_note": "no claim has been reproduced by an independent runner. A second process re-reading the same state on the same host is persistence, not reproduction, and is not counted as either",
+ "last_successful_execution": {
+  "at": 1796152599,
+  "campaigns": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G"
+  ]
+ },
+ "last_successful_publication": null,
+ "learning": {
+  "arms_beating_uniform_at_largest_stage": [],
+  "decision": "uniform sampling remains the default",
+  "promoted": null,
+  "rule": "an arm becomes the default only after a reproducible advantage at two stages with intervals excluding zero; otherwise the default stays uniform sampling"
+ },
+ "next_actions": [
+  "instrument per-guard cost and re-run Campaign E in shadow mode",
+  "measure the metadata gate on real traces rather than the synthetic cost model",
+  "add a Lean or Coq statement for the corrected closure lemma if a toolchain is provided"
+ ],
+ "phase": 16,
+ "schema_version": 2,
+ "source_commit": "cba722404cfe6354b861f2dc28c589d1db66f20a",
+ "state_generation_commit": null,
+ "state_generation_note": "the commit that will contain this file cannot contain its own hash; the evaluated source is source_commit and the publication commit is recorded by the workflow that pushes it",
+ "workflow_commit": null,
+ "workflow_run_id": null
+}

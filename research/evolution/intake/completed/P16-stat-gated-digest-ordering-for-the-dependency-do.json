@@ -5,7 +5,7 @@
   "exact dynamic-programming optimum"
  ],
  "conclusion": "supported",
- "content_hash": "d036036b54753b27f2dcb2bb28ba4a911cd9cf581af016b45da4e73fefc568f9",
+ "content_hash": "27b96c9a52d37da08519b40d2e506c9e49ea01fcf063bd49c3da40ffb87f0598",
  "evidence": [
   "evidence16/campaign_C.json",
   "evidence16/campaign_G.json"
@@ -54,28 +54,28 @@
  ],
  "proposal_id": "P16-stat-gated-digest-ordering-for-the-dependency-do",
  "review": {
-  "at": 1796152333,
+  "at": 1796152599,
   "by": "repository-owner",
   "note": "bounded and falsifiable"
  },
  "search_space": "observation orderings over 4 dependencies plus one metadata probe",
  "state": "completed",
- "submitted_at": 1796152333,
+ "submitted_at": 1796152599,
  "success_criteria": "expected cost below hash-all on the swept regime",
  "title": "Stat-gated digest ordering for the dependency domain",
  "transitions": [
   {
-   "at": 1796152333,
+   "at": 1796152599,
    "by": "reviewer-chatgpt",
    "to": "pending"
   },
   {
-   "at": 1796152333,
+   "at": 1796152599,
    "by": "repository-owner",
    "to": "accepted"
   },
   {
-   "at": 1796152333,
+   "at": 1796152599,
    "by": "engine",
    "to": "completed"
   }

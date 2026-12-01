@@ -1,0 +1,1228 @@
+{
+ "campaign": "A",
+ "corrections": {
+  "correction_A": {
+   "brief_witness": {
+    "after": {
+     "X1": [
+      0,
+      10,
+      5,
+      8
+     ],
+     "X2": [
+      0,
+      10,
+      5,
+      4
+     ],
+     "topk_X1": [
+      1,
+      3
+     ],
+     "topk_X2": [
+      1,
+      2
+     ]
+    },
+    "answers_differ": true,
+    "entrant_outside_delta": [
+     3
+    ],
+    "evidence_class": "proved (explicit two-instance witness) + computed here",
+    "information": {
+     "boundary_id": 2,
+     "boundary_key": [
+      -9,
+      2
+     ],
+     "delta": {
+      "0": 0,
+      "2": 5
+     },
+     "k": 2,
+     "kept": [
+      0,
+      1
+     ],
+     "kept_keys": {
+      "0": [
+       -10,
+       0
+      ],
+      "1": [
+       -10,
+       1
+      ]
+     },
+     "n": 4
+    },
+    "information_identical": true,
+    "valid": true,
+    "witness": {
+     "X1": [
+      10,
+      10,
+      9,
+      8
+     ],
+     "X2": [
+      10,
+      10,
+      9,
+      4
+     ],
+     "delta": {
+      "0": 0,
+      "2": 5
+     },
+     "k": 2
+    }
+   },
+   "minimal_witness": {
+    "conclusion": "the minimal witness is n=3, k=1, |\u0394|=2 and it survives the *strongest* certificate (kept ids and keys, exact boundary key and boundary id). It works because with k=1 there are two non-kept elements, only the better one's key is known, and the hidden one can enter after the update. The brief's n=4/k=2 witness remains the clearest to state and is used as the headline; this search shows the original was not even minimal",
+    "evidence_class": "bounded-exhaustive (every score vector over the alphabet, every delta up to size 2, minimum taken over all (n, |\u0394|, k) rather than the first witness found)",
+    "models": {
+     "key_only": {
+      "answers_differ": true,
+      "delta_size": 2,
+      "instances": [
+       {
+        "delta": {
+         "1": 0,
+         "2": 1
+        },
+        "scores": [
+         0,
+         2,
+         2
+        ],
+        "topk": [
+         2
+        ]
+       },
+       {
+        "delta": {
+         "1": 0,
+         "2": 1
+        },
+        "scores": [
+         1,
+         2,
+         2
+        ],
+        "topk": [
+         0
+        ]
+       }
+      ],
+      "k": 1,
+      "n": 3,
+      "signature": {
+       "boundary_id": null,
+       "boundary_key": [
+        -2,
+        2
+       ],
+       "delta": [
+        [
+         1,
+         0
+        ],
+        [
+         2,
+         1
+        ]
+       ],
+       "kept": [
+        1
+       ]
+      }
+     },
+     "with_id": {
+      "answers_differ": true,
+      "delta_size": 2,
+      "instances": [
+       {
+        "delta": {
+         "1": 0,
+         "2": 1
+        },
+        "scores": [
+         0,
+         2,
+         2
+        ],
+        "topk": [
+         2
+        ]
+       },
+       {
+        "delta": {
+         "1": 0,
+         "2": 1
+        },
+        "scores": [
+         1,
+         2,
+         2
+        ],
+        "topk": [
+         0
+        ]
+       }
+      ],
+      "k": 1,
+      "n": 3,
+      "signature": {
+       "boundary_id": 2,
+       "boundary_key": [
+        -2,
+        2
+       ],
+       "delta": [
+        [
+         1,
+         0
+        ],
+        [
+         2,
+         1
+        ]
+       ],
+       "kept": [
+        1
+       ]
+      }
+     }
+    },
+    "same_minimum_in_both_models": true
+   },
+   "phase15_bound_unsound": {
+    "claimed_floor": [
+     -5,
+     2
+    ],
+    "evidence_class": "computed (one instance)",
+    "is_lower_bound": false,
+    "k": 2,
+    "minimum_non_kept_key": [
+     -9,
+     3
+    ],
+    "non_kept_keys": [
+     [
+      -9,
+      3
+     ],
+     [
+      -5,
+      2
+     ]
+    ],
+    "scores": [
+     10,
+     10,
+     5,
+     9
+    ],
+    "verdict": "the claimed floor is above a non-kept key, so the certificate is invalid and the two-instance argument does not establish what it claims"
+   }
+  },
+  "correction_B": {
+   "collision_costs": {
+    "b": 2,
+    "c": 8,
+    "evidence_class": "bounded-exhaustive over the full pattern space",
+    "legal_pattern_mass": 0.125,
+    "relevant": [
+     0,
+     1,
+     2
+    ],
+    "rows": [
+     {
+      "cells_used": 4,
+      "extra_bits_to_resolve_worst_cell": 6,
+      "mixed_cells": 1,
+      "old_phase15_prediction": 0.984375,
+      "sound_false_reject_rate": 0.125,
+      "summary": "prefix-bits",
+      "unsound_false_accept_rate": 0.125,
+      "worst_cell_size": 64
+     },
+     {
+      "cells_used": 4,
+      "extra_bits_to_resolve_worst_cell": 7,
+      "mixed_cells": 4,
+      "old_phase15_prediction": 0.984375,
+      "sound_false_reject_rate": 0.125,
+      "summary": "popcount-mod",
+      "unsound_false_accept_rate": 0.875,
+      "worst_cell_size": 72
+     },
+     {
+      "cells_used": 4,
+      "extra_bits_to_resolve_worst_cell": 7,
+      "mixed_cells": 4,
+      "old_phase15_prediction": 0.984375,
+      "sound_false_reject_rate": 0.125,
+      "summary": "rolling-hash",
+      "unsound_false_accept_rate": 0.875,
+      "worst_cell_size": 72
+     }
+    ],
+    "theorem_B1": "exact identification of one of D patterns by a deterministic summary needs b >= ceil(log2 D); a summary that may compute legality itself needs only 1 bit, which is why soundness alone cannot bound b from below",
+    "theorem_B2": "min over sound rules of false-reject = mass of legal patterns in mixed cells; false-accept is identically 0, so the old bound's conclusion is not merely loose, it is about the wrong quantity"
+   },
+   "sound_one_bit": {
+    "bits": 1,
+    "evidence_class": "proved (construction) + computed",
+    "false_accept_rate": 0.0,
+    "false_reject_rate": 0.0,
+    "mixed_cells": 0,
+    "verdict": "a sound verifier with a legality-aware encoder needs exactly one bit; the lower bound the old argument needed does not exist"
+   }
+  },
+  "correction_C": {
+   "cost_note": "the reflexive procedure above meters its own traversal. The Phase 15 measurements did not meter cone construction at all, so its cost figures are lower bounds by construction",
+   "empty_change_cases": 285,
+   "evidence_class": "bounded-exhaustive over every DAG with at most 4 nodes",
+   "graphs_cases": 4306,
+   "old_procedure_accepted_corrupt_target_digest": 1432,
+   "old_procedure_skipped_target": 1432,
+   "oracle_mismatches": 0,
+   "reflexive_premise_violations": 0,
+   "reflexive_procedure_caught_corrupt_target_digest": 2874,
+   "target_outside_change_cone": 1432,
+   "verdict": "S = A(C) \u2229 T(t) is exact; T(t) \u2286 A(C) iff S = T(t); the Phase 15 set omits the target whenever the change does not reach it, and in exactly those cases it cannot detect a stale stored digest for the target"
+  },
+  "correction_D": {
+   "conclusion": "the certificate/index verdict flips with the metric: the index wins comparisons and examinations, the certificate wins memory movement because a sorted array shifts \u0398(n) elements per update. There is no metric-independent winner, and the Phase 15 statement that the index is '2 log n per changed id' describes its comparisons only",
+   "evidence_class": "measured (deterministic seeds; wall clock indicative)",
+   "log_convention_note": "ceil(log2 n), n.bit_length() and the measured comparison count of a real sort are three different numbers; the error column above is why the law must name which one it uses",
+   "metric_winners": {
+    "comparisons": {
+     "certificate": 1,
+     "index": 11
+    },
+    "examinations": {
+     "certificate": 0,
+     "index": 12
+    },
+    "memory_moves": {
+     "certificate": 12,
+     "index": 0
+    }
+   },
+   "model_error": [
+    {
+     "measured_sort_comparisons": 308,
+     "model_n_bit_length": 448,
+     "n": 64,
+     "relative_error": 0.4545
+    },
+    {
+     "measured_sort_comparisons": 308,
+     "model_n_bit_length": 448,
+     "n": 64,
+     "relative_error": 0.4545
+    },
+    {
+     "measured_sort_comparisons": 308,
+     "model_n_bit_length": 448,
+     "n": 64,
+     "relative_error": 0.4545
+    },
+    {
+     "measured_sort_comparisons": 308,
+     "model_n_bit_length": 448,
+     "n": 64,
+     "relative_error": 0.4545
+    },
+    {
+     "measured_sort_comparisons": 1705,
+     "model_n_bit_length": 2304,
+     "n": 256,
+     "relative_error": 0.3513
+    },
+    {
+     "measured_sort_comparisons": 1705,
+     "model_n_bit_length": 2304,
+     "n": 256,
+     "relative_error": 0.3513
+    },
+    {
+     "measured_sort_comparisons": 1705,
+     "model_n_bit_length": 2304,
+     "n": 256,
+     "relative_error": 0.3513
+    },
+    {
+     "measured_sort_comparisons": 1705,
+     "model_n_bit_length": 2304,
+     "n": 256,
+     "relative_error": 0.3513
+    },
+    {
+     "measured_sort_comparisons": 8882,
+     "model_n_bit_length": 11264,
+     "n": 1024,
+     "relative_error": 0.2682
+    },
+    {
+     "measured_sort_comparisons": 8882,
+     "model_n_bit_length": 11264,
+     "n": 1024,
+     "relative_error": 0.2682
+    },
+    {
+     "measured_sort_comparisons": 8882,
+     "model_n_bit_length": 11264,
+     "n": 1024,
+     "relative_error": 0.2682
+    },
+    {
+     "measured_sort_comparisons": 8882,
+     "model_n_bit_length": 11264,
+     "n": 1024,
+     "relative_error": 0.2682
+    }
+   ],
+   "rows": [
+    {
+     "bit_length": 7,
+     "delta": 1,
+     "k": 3,
+     "log2_ceil": 6,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.961038961038961,
+       "certificate": 944,
+       "index": 452,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 192,
+       "index": 64,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": 0.06380208333333337,
+       "certificate": 192,
+       "index": 783,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 6.753,
+       "index_build": 11.782,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 64,
+     "queries": 12,
+     "scans": 3,
+     "sort_comparisons_measured": 308,
+     "survival": 0.833333
+    },
+    {
+     "bit_length": 7,
+     "delta": 4,
+     "k": 3,
+     "log2_ceil": 6,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.8441558441558441,
+       "certificate": 1004,
+       "index": 885,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 192,
+       "index": 64,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -3.098958333333333,
+       "certificate": 192,
+       "index": 3212,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 8.498,
+       "index_build": 12.518,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 64,
+     "queries": 12,
+     "scans": 3,
+     "sort_comparisons_measured": 308,
+     "survival": 0.833333
+    },
+    {
+     "bit_length": 7,
+     "delta": 16,
+     "k": 3,
+     "log2_ceil": 6,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.37662337662337664,
+       "certificate": 2900,
+       "index": 2618,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 576,
+       "index": 64,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -14.26953125,
+       "certificate": 576,
+       "index": 11791,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 8.042,
+       "index_build": 12.614,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 64,
+     "queries": 12,
+     "scans": 9,
+     "sort_comparisons_measured": 308,
+     "survival": 0.333333
+    },
+    {
+     "bit_length": 7,
+     "delta": 32,
+     "k": 3,
+     "log2_ceil": 6,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": -0.24675324675324672,
+       "certificate": 3760,
+       "index": 4926,
+       "winner": "certificate"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 768,
+       "index": 64,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -29.826822916666668,
+       "certificate": 768,
+       "index": 23739,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 7.988,
+       "index_build": 13.167,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 64,
+     "queries": 12,
+     "scans": 12,
+     "sort_comparisons_measured": 308,
+     "survival": 0.083333
+    },
+    {
+     "bit_length": 9,
+     "delta": 1,
+     "k": 12,
+     "log2_ceil": 8,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.9906158357771261,
+       "certificate": 3432,
+       "index": 1897,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 512,
+       "index": 256,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": 0.01888020833333337,
+       "certificate": 512,
+       "index": 3270,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 40.894,
+       "index_build": 64.223,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 256,
+     "queries": 12,
+     "scans": 2,
+     "sort_comparisons_measured": 1705,
+     "survival": 0.916667
+    },
+    {
+     "bit_length": 9,
+     "delta": 4,
+     "k": 12,
+     "log2_ceil": 8,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.9624633431085043,
+       "certificate": 6892,
+       "index": 2473,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 1024,
+       "index": 256,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -3.125,
+       "certificate": 1024,
+       "index": 12928,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 37.841,
+       "index_build": 77.185,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 256,
+     "queries": 12,
+     "scans": 4,
+     "sort_comparisons_measured": 1705,
+     "survival": 0.75
+    },
+    {
+     "bit_length": 9,
+     "delta": 16,
+     "k": 12,
+     "log2_ceil": 8,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.8498533724340176,
+       "certificate": 15473,
+       "index": 4777,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 2304,
+       "index": 256,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -14.374348958333334,
+       "certificate": 2304,
+       "index": 47486,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 38.51,
+       "index_build": 57.593,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 256,
+     "queries": 12,
+     "scans": 9,
+     "sort_comparisons_measured": 1705,
+     "survival": 0.333333
+    },
+    {
+     "bit_length": 9,
+     "delta": 32,
+     "k": 12,
+     "log2_ceil": 8,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.6997067448680352,
+       "certificate": 20524,
+       "index": 7851,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 3072,
+       "index": 256,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -30.390625,
+       "certificate": 3072,
+       "index": 96688,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 42.862,
+       "index_build": 71.321,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 256,
+     "queries": 12,
+     "scans": 12,
+     "sort_comparisons_measured": 1705,
+     "survival": 0.083333
+    },
+    {
+     "bit_length": 11,
+     "delta": 1,
+     "k": 51,
+     "log2_ceil": 10,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.9977482548975456,
+       "certificate": 26666,
+       "index": 9122,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 3072,
+       "index": 1024,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -0.08902994791666674,
+       "certificate": 3072,
+       "index": 14406,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 469.151,
+       "index_build": 319.292,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 1024,
+     "queries": 12,
+     "scans": 3,
+     "sort_comparisons_measured": 8882,
+     "survival": 0.833333
+    },
+    {
+     "bit_length": 11,
+     "delta": 4,
+     "k": 51,
+     "log2_ceil": 10,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.9909930195901824,
+       "certificate": 26726,
+       "index": 9842,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 3072,
+       "index": 1024,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -3.001708984375,
+       "certificate": 3072,
+       "index": 50197,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 330.565,
+       "index_build": 447.619,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 1024,
+     "queries": 12,
+     "scans": 3,
+     "sort_comparisons_measured": 8882,
+     "survival": 0.833333
+    },
+    {
+     "bit_length": 11,
+     "delta": 16,
+     "k": 51,
+     "log2_ceil": 10,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.9639720783607295,
+       "certificate": 80066,
+       "index": 12722,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 9216,
+       "index": 1024,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -14.556722005208334,
+       "certificate": 9216,
+       "index": 192185,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 359.025,
+       "index_build": 581.604,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 1024,
+     "queries": 12,
+     "scans": 9,
+     "sort_comparisons_measured": 8882,
+     "survival": 0.333333
+    },
+    {
+     "bit_length": 11,
+     "delta": 32,
+     "k": 51,
+     "log2_ceil": 10,
+     "metrics": {
+      "comparisons": {
+       "break_even_survival": 0.9279441567214591,
+       "certificate": 115466,
+       "index": 16563,
+       "winner": "index"
+      },
+      "examinations": {
+       "break_even_survival": 1.0,
+       "certificate": 13312,
+       "index": 1024,
+       "winner": "index"
+      },
+      "memory_moves": {
+       "break_even_survival": -31.908935546875,
+       "certificate": 13312,
+       "index": 405409,
+       "winner": "certificate"
+      },
+      "wall_clock_us": {
+       "certificate_rescan": 235.266,
+       "index_build": 282.687,
+       "note": "one host, indicative only; never used for ranking inside a search loop"
+      }
+     },
+     "n": 1024,
+     "queries": 12,
+     "scans": 13,
+     "sort_comparisons_measured": 8882,
+     "survival": 0.0
+    }
+   ]
+  },
+  "correction_E": {
+   "predecessors": {
+    "corrected_statement": "If every vertex is reachable from s and the witness relation is well-founded (e.g. it strictly decreases a rank), then local tight witnesses compose to shortest paths. Unreachable vertices must be reported as unreachable, never given a witness.",
+    "evidence_class": "proved (counterexample) + bounded-exhaustive (all digraphs on 2-3 nodes, weights 0-2)",
+    "exhaustive": {
+     "arbitrary_valid_assignments_that_fail": 240,
+     "graphs": 3468,
+     "lexicographic_rule_failures": 0
+    },
+    "lexicographic_rule": {
+     "reaches_source": true,
+     "rule": "witness(v) = the smallest-index tight predecessor",
+     "witness": {
+      "1": 0,
+      "2": 1
+     }
+    },
+    "zero_weight_cycle_counterexample": {
+     "arcs": [
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       1,
+       2,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ]
+     ],
+     "conclusion": "every non-source vertex has a tight predecessor and yet no shortest path is witnessed: the local condition is not sufficient without well-foundedness",
+     "distances": [
+      0,
+      0,
+      0
+     ],
+     "path_from_source_exists_in_witness": false,
+     "witness": {
+      "1": [
+       2
+      ],
+      "2": [
+       1
+      ]
+     }
+    }
+   },
+   "scope": {
+    "closure_is_minimum_among_input_closed_sets": true,
+    "evidence_class": "bounded-exhaustive (closure minimum) + explicit construction (semantic)",
+    "input_closed_minimum_violations": 0,
+    "predecessor_note": "predecessor witnesses are analysed separately below; their local condition needs well-foundedness, which the dependency domain does not",
+    "scope": "Lemma D3 is a theorem about input-closed node sets under digest-only semantics. It is not a lower bound over compressed, algebraic or semantic representations, and this phase does not claim one",
+    "semantic_counterexample": {
+     "backward_closure_size": 8,
+     "delta_size": 2,
+     "family": "affine aggregate: node i = node(i-1) + payload(i)",
+     "semantic_certificate_size": 3,
+     "target": 7,
+     "why": "the certificate stores (old target value, changed leaf deltas) and verifies old + sum(deltas) == new. It is smaller than the closure because its soundness rests on an algebraic side condition the digest-only model does not have"
+    },
+    "targets_checked": 285
+   }
+  }
+ },
+ "evidence_class": "proved + bounded-exhaustive + bounded SMT; each row labelled",
+ "evidence_statuses": {
+  "audit": {
+   "entries": 8,
+   "nop_changes": [
+    {
+     "corrected_status": "NEGATIVE_RESULT",
+     "entry_hash": "ba824e3de911eeb29debb9bc1c5b7eb07b52d9bcfd113a79d7c2438775e35eb5",
+     "evidence": {
+      "artifact": "research/evolution/reports/NEGATIVE_RESULTS.md"
+     },
+     "kind": "correction",
+     "previous_status": "NEGATIVE_RESULT",
+     "reason": "retained unchanged; listed so the audit shows that a correct label is not silently rewritten into a different one",
+     "recorded_at": "2026-12-01",
+     "schema_version": 1,
+     "subject": "N15-1"
+    },
+    {
+     "corrected_status": "PROOF_BACKED_RESULT",
+     "entry_hash": "ed38914f2a26f93dd9d9a2cac481e21f336c227e8e7375579ad823e68947ea0f",
+     "evidence": {
+      "artifact": "research/evolution/FORMAL_RESULTS_PHASE16.md",
+      "section": "Correction A"
+     },
+     "kind": "correction",
+     "previous_status": "PROOF_BACKED_RESULT",
+     "reason": "withdrawn and replaced: the original witness's lower bound is unsound for its first input. The corrected witness (Correction A) is stronger \u2014 it survives an *exact* previous outsider boundary \u2014 and the old statement is retained in the correction record, not deleted",
+     "recorded_at": "2026-12-01",
+     "schema_version": 1,
+     "subject": "Lemma A2"
+    },
+    {
+     "corrected_status": "PROOF_BACKED_RESULT",
+     "entry_hash": "4f84d4ba749b77eee92e7085d37d80a17a30ae094d9c454d4ca8efcbc755d174",
+     "evidence": {
+      "artifact": "research/evolution/FORMAL_RESULTS_PHASE16.md",
+      "section": "Correction C"
+     },
+     "kind": "correction",
+     "previous_status": "PROOF_BACKED_RESULT",
+     "reason": "restated with reflexive closures: the condition for complete target-cone recomputation is T(t) \u2286 A(C), and S = T(t) only under that condition. The original statement omitted the target itself (Correction C)",
+     "recorded_at": "2026-12-01",
+     "schema_version": 1,
+     "subject": "Lemma D5"
+    }
+   ],
+   "ok": false,
+   "subjects": 8
+  },
+  "historical_labels": {
+   "labels_found": {
+    "EMPIRICAL_IMPROVEMENT": 1,
+    "REPRODUCED_IMPROVEMENT": 1,
+    "VERIFIED": 1
+   },
+   "note": "historical labels are never rewritten in place; they are superseded through the correction log",
+   "ok": false,
+   "retired_labels_found": {
+    "EMPIRICAL_IMPROVEMENT": 1,
+    "REPRODUCED_IMPROVEMENT": 1,
+    "VERIFIED": 1
+   },
+   "retired_mapping": {
+    "EMPIRICAL_IMPROVEMENT": "BASELINE_IMPROVEMENT, NO_IMPROVEMENT or CORRECT, decided by a measured comparison",
+    "REPRODUCED_IMPROVEMENT": "CORRECT_AND_REPRODUCED or REPRODUCED_BASELINE_IMPROVEMENT",
+    "VERIFIED": "CORRECT_AND_REPRODUCED (verification is not a performance claim)"
+   }
+  },
+  "log_entries": 8,
+  "meaning": {
+   "BASELINE_IMPROVEMENT": {
+    "asserts": "better than the *named* baseline(s) on the stated metric(s), once",
+    "does_not_assert": "an improvement over the strongest available baseline, or reproducibility"
+   },
+   "CORRECT": {
+    "asserts": "the artifact passes every correctness check that was run",
+    "does_not_assert": "that it improves on anything, or that it was independently reproduced"
+   },
+   "CORRECT_AND_REPRODUCED": {
+    "asserts": "correct, and an independent replay reproduced the same measurement",
+    "does_not_assert": "any performance advantage"
+   },
+   "NEGATIVE_RESULT": {
+    "asserts": "a hypothesis was falsified, or a mechanism was shown unable to help",
+    "does_not_assert": "that the mechanism is useless outside the stated assumptions"
+   },
+   "NOVELTY_UNRESOLVED": {
+    "asserts": "the result is stated and evidence-backed; prior art was not established",
+    "does_not_assert": "novelty"
+   },
+   "NO_IMPROVEMENT": {
+    "asserts": "correct, measured, and not better than the comparison baseline on the stated metric",
+    "does_not_assert": "that no better variant exists"
+   },
+   "PROOF_BACKED_RESULT": {
+    "asserts": "a paper proof, bounded exhaustive check, or machine-checked statement accompanies it",
+    "does_not_assert": "that the proof is machine-checked when it is not \u2014 the class is recorded"
+   },
+   "REPRODUCED_BASELINE_IMPROVEMENT": {
+    "asserts": "as above, and independently reproduced",
+    "does_not_assert": "state of the art, or behaviour outside the measured workloads"
+   }
+  },
+  "relabelled": 0,
+  "statuses": [
+   "CORRECT",
+   "CORRECT_AND_REPRODUCED",
+   "NO_IMPROVEMENT",
+   "NEGATIVE_RESULT",
+   "BASELINE_IMPROVEMENT",
+   "REPRODUCED_BASELINE_IMPROVEMENT",
+   "PROOF_BACKED_RESULT",
+   "NOVELTY_UNRESOLVED"
+  ]
+ },
+ "seconds": 2.1,
+ "smt": {
+  "availability": {
+   "consequence": "bounded SMT checks run",
+   "version": "5.4.1",
+   "z3": true
+  },
+  "caveat": "a bounded SMT check is not a theorem about unbounded instances; each row states its bounds",
+  "closure_soundness": {
+   "assumption": "digests are uninterpreted functions; collision resistance is modelled by treating distinct digests as distinct values",
+   "available": true,
+   "evidence_class": "machine-checked (bounded, 3-node chain)",
+   "results": {
+    "with_target": {
+     "reading": "no counterexample: recomputing A(C) \u2229 T(t) reproduces the target",
+     "seconds": 0.0,
+     "verdict": "unsat"
+    },
+    "without_target": {
+     "reading": "a model exists: the reduced set is unsound",
+     "seconds": 0.001,
+     "verdict": "sat"
+    }
+   }
+  },
+  "exchange_lemma": {
+   "available": true,
+   "evidence_class": "machine-checked (nonlinear real arithmetic, negation unsat)",
+   "seconds": 0.004,
+   "statement": "the adjacent-swap difference equals q(p_j c_i - p_i c_j) and is non-positive exactly when p_i/c_i >= p_j/c_j",
+   "verdict": "proved"
+  },
+  "repair_witness": {
+   "available": true,
+   "evidence_class": "bounded SMT (machine-checked existence and non-existence for the stated bounds)",
+   "minimal_satisfiable_n": 3,
+   "rows": [
+    {
+     "hidden_ids": 0,
+     "k": 1,
+     "model": null,
+     "n": 2,
+     "seconds": 0.001,
+     "verdict": "unsat"
+    },
+    {
+     "hidden_ids": 1,
+     "k": 1,
+     "model": {
+      "delta": {
+       "0": 1,
+       "1": 0
+      },
+      "recheck": {
+       "differ": true,
+       "k": 1,
+       "topk_1": [
+        0
+       ],
+       "topk_2": [
+        2
+       ]
+      },
+      "v1": [
+       3,
+       2,
+       1
+      ],
+      "v2": [
+       3,
+       2,
+       2
+      ]
+     },
+     "n": 3,
+     "seconds": 0.003,
+     "verdict": "sat"
+    },
+    {
+     "hidden_ids": 0,
+     "k": 2,
+     "model": null,
+     "n": 3,
+     "seconds": 0.001,
+     "verdict": "unsat"
+    },
+    {
+     "hidden_ids": 2,
+     "k": 1,
+     "model": {
+      "delta": {
+       "0": 1,
+       "1": 0
+      },
+      "recheck": {
+       "differ": true,
+       "k": 1,
+       "topk_1": [
+        3
+       ],
+       "topk_2": [
+        2
+       ]
+      },
+      "v1": [
+       3,
+       3,
+       0,
+       2
+      ],
+      "v2": [
+       3,
+       3,
+       2,
+       1
+      ]
+     },
+     "n": 4,
+     "seconds": 0.004,
+     "verdict": "sat"
+    },
+    {
+     "hidden_ids": 1,
+     "k": 2,
+     "model": {
+      "delta": {
+       "0": 0,
+       "1": 1
+      },
+      "recheck": {
+       "differ": true,
+       "k": 2,
+       "topk_1": [
+        2,
+        3
+       ],
+       "topk_2": [
+        2,
+        1
+       ]
+      },
+      "v1": [
+       3,
+       2,
+       2,
+       2
+      ],
+      "v2": [
+       3,
+       2,
+       2,
+       1
+      ]
+     },
+     "n": 4,
+     "seconds": 0.007,
+     "verdict": "sat"
+    },
+    {
+     "hidden_ids": 0,
+     "k": 3,
+     "model": null,
+     "n": 4,
+     "seconds": 0.002,
+     "verdict": "unsat"
+    }
+   ],
+   "rule": "a witness exists exactly when n > k + 1, i.e. when at least one non-kept dependency's value is unknown to the repair algorithm",
+   "rule_holds": true,
+   "sat_rows": [
+    "n=3,k=1",
+    "n=4,k=1",
+    "n=4,k=2"
+   ],
+   "statement": "there is no pair of instances with identical repair information and different new top-k exactly when every dependency's value is known, i.e. when n = k + 1",
+   "unsat_rows": [
+    "n=2,k=1",
+    "n=3,k=2",
+    "n=4,k=3"
+   ]
+  }
+ },
+ "summary": {
+  "A2_corrected_witness_valid": true,
+  "A2_original_bound_sound": false,
+  "B_old_false_accept_prediction": 0.984375,
+  "B_sound_false_accept_rate": 0.0,
+  "B_sound_false_reject_rate": 0.125,
+  "B_unsound_control_false_accept_range": [
+   0.125,
+   0.875
+  ],
+  "C_old_skipped_target": 1432,
+  "C_oracle_mismatches": 0,
+  "D_metric_winners": {
+   "comparisons": {
+    "certificate": 1,
+    "index": 11
+   },
+   "examinations": {
+    "certificate": 0,
+    "index": 12
+   },
+   "memory_moves": {
+    "certificate": 12,
+    "index": 0
+   }
+  },
+  "E_input_closed_minimum_violations": 0,
+  "E_predecessor_arbitrary_failures": 240,
+  "minimal_witness_n": 3,
+  "smt_closure_without_target": "sat",
+  "smt_exchange": "proved"
+ },
+ "title": "mathematical correction"
+}

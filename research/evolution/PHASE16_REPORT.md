@@ -360,8 +360,12 @@ PY
 
 | commit | contents |
 | --- | --- |
-| see `git log --oneline research/phase16-continuous-discovery` | Phase 16 engine, corrections, workflows, tests, reports |
-| same | state/evidence regeneration |
+| `cba7224` | Phase 16 engine, six corrections, six research workflows, production-safety workflow, 45 new tests, `FORMAL_RESULTS_PHASE16.md`, this report |
+| the commit immediately after `cba7224` on this branch | evidence regeneration: `research/evidence16/*.json`, `state/phase16.json`, `state/latest.json` — generated *from* `cba7224`, which is why `source_commit` names it |
+
+The state commit cannot name itself: `source_commit` is the commit whose content was
+evaluated, `state_generation_commit` is `null` and a note explains that the publication
+commit is the one containing the file.
 
 PR: **not opened** — no GitHub API credential exists in this environment. The branch is
 pushed to the repository and the PR text is in this report; opening it, enabling the
@@ -393,11 +397,11 @@ exceeded the space after one sweep. The honest next experiment is a space of
 ```json
 {
   "schema_version": 2,
-  "source_commit": "30cb16369bb1c2f63f85ba073d54d8fd5ffcc78e",
+  "source_commit": "cba722404cfe6354b861f2dc28c589d1db66f20a",
   "workflow_commit": null,
   "state_generation_commit": null,
   "workflow_run_id": null,
-  "artifact_digest": "5b27ee69f81b452a27ecf2503d52c4ce8f92b3afdfe5a5744a1baab6cfa474f1",
+  "artifact_digest": "35141ffc69911bd41f840d327c49260858ad3aeb364fba6aa839164d6d6a68c7",
   "last_successful_execution": {"campaigns": ["A","B","C","D","E","F","G"]},
   "last_successful_publication": null,
   "last_independent_reproduction": null,

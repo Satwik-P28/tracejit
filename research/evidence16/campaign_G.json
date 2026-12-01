@@ -1,0 +1,93 @@
+{
+ "campaign": "G",
+ "circuit_breaker": {
+  "allowed_after_three_failures": false,
+  "persisted_across_instances": true,
+  "reason": "open until 19:46:39Z"
+ },
+ "concurrent_lease_contention": {
+  "acquired": 1,
+  "exclusive": true,
+  "outcomes": [
+   {
+    "acquired": false,
+    "owner": "20563-3647ca1e66e1"
+   },
+   {
+    "acquired": true,
+    "owner": "20564-923364e16c41"
+   }
+  ],
+  "processes": 2
+ },
+ "evidence_class": "executed here; process-level behaviour, not a claim about GitHub runners",
+ "intake_round_trip": {
+  "completed": {
+   "outcome": "completed",
+   "proposal_id": "P16-stat-gated-digest-ordering-for-the-dependency-do"
+  },
+  "conclusion": "supported",
+  "influenced_next_cycle": true,
+  "plan": {
+   "baselines": [
+    "hash-all in ratio order",
+    "exact dynamic-programming optimum"
+   ],
+   "budget": {
+    "max_evaluations": 200,
+    "max_seconds": 60.0
+   },
+   "experiment_id": "E16-stat-gated-digest-ordering-f",
+   "falsification_criteria": "expected cost never below hash-all, or any false accept",
+   "hypothesis": "A metadata probe cannot prove reuse, but ordering content digests by its signal reduces expected validation cost without changing the accept rule.",
+   "prior_literature": [
+    "sequential testing (Wald)",
+    "Smith's rule for weighted completion time",
+    "Build Systems a la Carte (Mokhov et al.)"
+   ],
+   "profile": "hosted-discovery",
+   "scheduling": "bounded, one batch, no recursion into further proposals",
+   "search_space": "observation orderings over 4 dependencies plus one metadata probe",
+   "success_criteria": "expected cost below hash-all on the swept regime",
+   "trusted_primitives": [
+    "digest comparison",
+    "metadata probe",
+    "certificate gate"
+   ],
+   "verification_criteria": "zero false accepts on the enumerated world set; expected cost computed from the full posterior, not sampled"
+  },
+  "reviewed": {
+   "outcome": "accepted",
+   "proposal_id": "P16-stat-gated-digest-ordering-for-the-dependency-do"
+  },
+  "submitted": {
+   "outcome": "pending",
+   "plan": null,
+   "problems": [],
+   "proposal_id": "P16-stat-gated-digest-ordering-for-the-dependency-do"
+  }
+ },
+ "persistent_state_across_processes": {
+  "counter_after_two_processes": 2,
+  "first_exit": 0,
+  "note": "two fresh interpreter processes, each running one scheduler cycle, sharing state/",
+  "persisted": true,
+  "second_exit": 0
+ },
+ "seconds": 2.34,
+ "stale_lease_reclaimed": [
+  "verify"
+ ],
+ "title": "continuous operation",
+ "workflow_activation": {
+  "files": [
+   "research-coordinator.yml",
+   "research-discovery.yml",
+   "research-intake.yml",
+   "research-publish.yml",
+   "research-synthesis-and-learning.yml",
+   "research-verify.yml"
+  ],
+  "note": "scheduled workflows exist in the repository; enabling a schedule on the default branch requires the repository owner, which is reported as the remaining step"
+ }
+}
