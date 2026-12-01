@@ -1,0 +1,50 @@
+[
+ {
+  "workload": "gzip -9 -c",
+  "revision": "9f07f7b",
+  "bytes_in": 29892,
+  "bytes_out": 10935,
+  "cold": "Executed",
+  "warm": "Reused",
+  "classification": "Guarded",
+  "dependency_count": 9,
+  "reasons": [
+   "all observed dependencies are guardable or captured outputs"
+  ],
+  "warm_matches_native": true,
+  "decoded_matches": true,
+  "exit": 0
+ },
+ {
+  "workload": "gzip -9 -c",
+  "revision": "abc3198",
+  "bytes_in": 29892,
+  "bytes_out": 10935,
+  "cold": "Executed",
+  "warm": "Reused",
+  "classification": "Guarded",
+  "dependency_count": 9,
+  "reasons": [
+   "all observed dependencies are guardable or captured outputs"
+  ],
+  "warm_matches_native": true,
+  "decoded_matches": true,
+  "exit": 0
+ },
+ {
+  "workload": "gzip -9 -c",
+  "revision": "d6a92cd",
+  "bytes_in": 29892,
+  "bytes_out": 10935,
+  "cold": "Executed",
+  "warm": "Reused",
+  "classification": "Guarded",
+  "dependency_count": 9,
+  "reasons": [
+   "all observed dependencies are guardable or captured outputs"
+  ],
+  "warm_matches_native": true,
+  "decoded_matches": true,
+  "exit": 0
+ }
+]

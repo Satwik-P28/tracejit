@@ -1,0 +1,126 @@
+[
+ {
+  "tool": "true",
+  "classification": "Guarded",
+  "eligible": true,
+  "first": "Executed",
+  "second": "Reused",
+  "reasons": [
+   "all observed dependencies are guardable or captured outputs"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "gzip",
+  "classification": "Guarded",
+  "eligible": true,
+  "first": "Executed",
+  "second": "Reused",
+  "reasons": [
+   "all observed dependencies are guardable or captured outputs"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "xz",
+  "classification": "Unknown",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded",
+   "unmodeled successful syscall 72: status-flag change on fd 3 whose open file description is shared or unclassified",
+   "unmodeled successful syscall 72: status-flag change on fd 4 whose open file description is shared or unclassified",
+   "unmodeled successful syscall 72: fcntl query 3 on inherited or unclassified fd 1, whose flags are not guarded",
+   "unmodeled successful syscall 72: status-flag change on fd 1 whose open file description is shared or unclassified",
+   "unmodeled successful syscall 72: status-flag change on fd 1 whose open file description is shared or unclassified"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "tar",
+  "classification": "Unknown",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "sed",
+  "classification": "Nondeterministic",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "process read randomness via getrandom"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "awk",
+  "classification": "Nondeterministic",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "process read randomness via getrandom",
+   "process read system clock: realtime"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "python3",
+  "classification": "Unknown",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/__init__.cpython-312.pyc.125106394138752 (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/aliases.cpython-312.pyc.125106394140432 (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/encodings/__pycache__/utf_8.cpython-312.pyc.125106394140656 (errno 13)",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+   "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded",
+   "failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3/dist-packages/_distutils_hack/__pycache__/__init__.cpython-312.pyc.125106394857264 (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc (errno 13)",
+   "failed filesystem effect is not guardable: /usr/lib/python3.12/__pycache__/sitecustomize.cpython-312.pyc.125106394142784 (errno 13)"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "git",
+  "classification": "Nondeterministic",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "process read system clock: realtime",
+   "process read system clock: monotonic",
+   "process read randomness via getrandom"
+  ],
+  "exit": 0
+ },
+ {
+  "tool": "cc",
+  "classification": "Nondeterministic",
+  "eligible": false,
+  "first": "Ineligible",
+  "second": "Ineligible",
+  "reasons": [
+   "process read randomness via getrandom",
+   "process read system information via prlimit64"
+  ],
+  "exit": 0
+ }
+]

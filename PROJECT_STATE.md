@@ -193,6 +193,36 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   adversarial cases, but the per-hit cost is process start, identity, SQLite and guard validation —
   not contract processing — and no authentic workload has a dependency set worth compiling.
 
+## Phase 13 — stateful observation validation, process termination, economic crossover
+
+- Process termination is typed end to end: `Termination::{Exited, Signaled}` in the trace, the cache
+  record, the report and `--json`. A child killed by a signal now reports 128 + signal (never a
+  masked 0), `exit 143` and `SIGTERM` are distinguishable in machine-readable output, and a
+  signal-terminated execution is never reused. Records from before the change are retraced once when
+  their status is in 128–255. The wrapper returns a numeric status; it does not re-raise signals.
+- Root cause of the Phase 12 directory collapse: the guard compared bytes the kernel never writes.
+  `getdents64` leaves alignment padding inside each record as it found it, so records carried
+  unrelated stack residue while the replay buffer was zeroed. The fix records and compares the
+  kernel-initialized prefix (`directory_initialized_prefix`) plus the syscall return value.
+  Repaired reuse holds from 100 to 10,000 entries; the Phase 12 binary deoptimized from 902 up.
+  Programs that read that padding are outside the syscall-mediated contract (12/12 distinct native
+  digests over one unchanged directory).
+- 23-case directory matrix: 0 incorrect hits. Seeks, `dup`, shared `fork` descriptions and >1 MiB
+  transcripts are refused. The validate-to-restore race is unchanged and was observed (13/20
+  concurrent insertions produced a hit stale at comparison time).
+- Economic result (5,600 invocations, 0 incorrect hits): intensity alone does not make discovery
+  beat a correct declaration. At 100 files the conservative declaration wins at every intensity
+  (50 ms: 66.8 % vs 53.2 % saved); at 2,000 files it collapses (45–55 ms per hit) and TraceJIT wins
+  from 50 ms upward (+48 % to +80 %). The stationary cost model fits tracing (±35 %) and fails for
+  declaration (up to +357 %), so it needs a declaration-size term.
+- Authentic: `gzip -9 -c` over three real revisions reuses correctly (Guarded, 9 dependencies),
+  but its content closure is one file, so external validity for "synthetic mutations only" is
+  blocked. Census unchanged: `/bin/true` and `gzip` reuse; `xz`/`tar`/`python3` are unknown
+  semantics (`fcntl`, failed `__pycache__` writes); `sed`/`awk`/`git`/`cc` are nondeterministic.
+- `A5`/session remains unavailable on a feature-matched binary; the batch line predates the
+  corrective semantics and was not merged. Hosted CI, MSRV and the Landlock tier remain unexecuted.
+- Report: `PHASE13_REPORT.md`. Evidence: `benchmarks/results/generations13/`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands

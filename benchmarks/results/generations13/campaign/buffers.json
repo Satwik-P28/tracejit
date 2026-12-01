@@ -1,0 +1,74 @@
+[
+ {
+  "capacity": 256,
+  "decision": "Reused",
+  "exit": 0,
+  "failure": null,
+  "guards": 74,
+  "deps": 28,
+  "stdout_sha": "72468ffde6f2d061",
+  "warm_ns": 22803337,
+  "cold_decision": "Executed",
+  "warm_matches_native": true
+ },
+ {
+  "capacity": 1024,
+  "decision": "Reused",
+  "exit": 0,
+  "failure": null,
+  "guards": 74,
+  "deps": 28,
+  "stdout_sha": "72468ffde6f2d061",
+  "warm_ns": 24368534,
+  "cold_decision": "Executed",
+  "warm_matches_native": true
+ },
+ {
+  "capacity": 4096,
+  "decision": "Reused",
+  "exit": 0,
+  "failure": null,
+  "guards": 74,
+  "deps": 28,
+  "stdout_sha": "72468ffde6f2d061",
+  "warm_ns": 19162022,
+  "cold_decision": "Executed",
+  "warm_matches_native": true
+ },
+ {
+  "capacity": 16384,
+  "decision": "Reused",
+  "exit": 0,
+  "failure": null,
+  "guards": 74,
+  "deps": 28,
+  "stdout_sha": "72468ffde6f2d061",
+  "warm_ns": 19287902,
+  "cold_decision": "Executed",
+  "warm_matches_native": true
+ },
+ {
+  "capacity": 32768,
+  "decision": "Reused",
+  "exit": 0,
+  "failure": null,
+  "guards": 74,
+  "deps": 28,
+  "stdout_sha": "72468ffde6f2d061",
+  "warm_ns": 20588370,
+  "cold_decision": "Executed",
+  "warm_matches_native": true
+ },
+ {
+  "capacity": 65536,
+  "decision": "Reused",
+  "exit": 0,
+  "failure": null,
+  "guards": 74,
+  "deps": 28,
+  "stdout_sha": "72468ffde6f2d061",
+  "warm_ns": 69091390,
+  "cold_decision": "Executed",
+  "warm_matches_native": true
+ }
+]

@@ -1,0 +1,246 @@
+[
+ {
+  "variant": "V0",
+  "entries": 2000,
+  "repetitions": [
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 74,
+    "deps": 28,
+    "stdout_sha": "72468ffde6f2d061",
+    "warm_ns": 29497847,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 74,
+    "deps": 28,
+    "stdout_sha": "72468ffde6f2d061",
+    "warm_ns": 23764216,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 74,
+    "deps": 28,
+    "stdout_sha": "72468ffde6f2d061",
+    "warm_ns": 19782231,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 74,
+    "deps": 28,
+    "stdout_sha": "72468ffde6f2d061",
+    "warm_ns": 22816237,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 74,
+    "deps": 28,
+    "stdout_sha": "72468ffde6f2d061",
+    "warm_ns": 21974578,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   }
+  ]
+ },
+ {
+  "variant": "V1",
+  "entries": 2000,
+  "repetitions": [
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 72,
+    "deps": 26,
+    "stdout_sha": "17ef39f28f4f8b22",
+    "warm_ns": 13102661,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 72,
+    "deps": 26,
+    "stdout_sha": "17ef39f28f4f8b22",
+    "warm_ns": 11933942,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 72,
+    "deps": 26,
+    "stdout_sha": "17ef39f28f4f8b22",
+    "warm_ns": 14747238,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 72,
+    "deps": 26,
+    "stdout_sha": "17ef39f28f4f8b22",
+    "warm_ns": 15601447,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 72,
+    "deps": 26,
+    "stdout_sha": "17ef39f28f4f8b22",
+    "warm_ns": 11567773,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   }
+  ]
+ },
+ {
+  "variant": "V2",
+  "entries": 2000,
+  "repetitions": [
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 34,
+    "deps": 8,
+    "stdout_sha": "b3b4154b7b8eb51a",
+    "warm_ns": 22937996,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 34,
+    "deps": 8,
+    "stdout_sha": "b3b4154b7b8eb51a",
+    "warm_ns": 22211568,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 34,
+    "deps": 8,
+    "stdout_sha": "b3b4154b7b8eb51a",
+    "warm_ns": 20439440,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 34,
+    "deps": 8,
+    "stdout_sha": "b3b4154b7b8eb51a",
+    "warm_ns": 25568333,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 34,
+    "deps": 8,
+    "stdout_sha": "b3b4154b7b8eb51a",
+    "warm_ns": 18454553,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   }
+  ]
+ },
+ {
+  "variant": "V3",
+  "entries": 2000,
+  "repetitions": [
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 272,
+    "deps": 126,
+    "stdout_sha": "8a884ec7ff0624bc",
+    "warm_ns": 24377325,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 272,
+    "deps": 126,
+    "stdout_sha": "8a884ec7ff0624bc",
+    "warm_ns": 17835094,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 272,
+    "deps": 126,
+    "stdout_sha": "8a884ec7ff0624bc",
+    "warm_ns": 16383076,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 272,
+    "deps": 126,
+    "stdout_sha": "8a884ec7ff0624bc",
+    "warm_ns": 22052167,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   },
+   {
+    "decision": "Reused",
+    "exit": 0,
+    "failure": null,
+    "guards": 272,
+    "deps": 126,
+    "stdout_sha": "8a884ec7ff0624bc",
+    "warm_ns": 15050488,
+    "cold_decision": "Executed",
+    "warm_matches_native": true
+   }
+  ]
+ }
+]

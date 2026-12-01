@@ -1,0 +1,1765 @@
+{
+ "generated_unix": 1796100446,
+ "pilot": {
+  "p-S100-D20-50-dense": {
+   "A0_native": {
+    "config": "p-S100-D20-50-dense",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 50.103389883333335,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 50.103389883333335,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3006.203393
+   },
+   "A1_oracle": {
+    "config": "p-S100-D20-50-dense",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 60,
+    "p": 0.65,
+    "N_ms": null,
+    "H_ms": 1.8222445897435897,
+    "M_ms": 0.9296496404761854,
+    "mean_ms": 19.046022816666667,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1142.761369
+   },
+   "A2_conservative": {
+    "config": "p-S100-D20-50-dense",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 60,
+    "p": 0.5666666666666667,
+    "N_ms": null,
+    "H_ms": 4.282571676470588,
+    "M_ms": 0.9450412705128173,
+    "mean_ms": 24.547777449999998,
+    "incorrect": 0,
+    "unnecessary_ms": 455.11004,
+    "cumulative_ms": 1472.866647
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S100-D20-50-dense",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 60,
+    "p": 0.6833333333333333,
+    "N_ms": null,
+    "H_ms": 11.054438341463415,
+    "M_ms": 26.796039274561394,
+    "mean_ms": 31.9053521,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1914.321126
+   }
+  },
+  "p-S100-D5-10-mixed": {
+   "A0_native": {
+    "config": "p-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 10.134175599999999,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 10.134175599999999,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 608.050536
+   },
+   "A1_oracle": {
+    "config": "p-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8666666666666667,
+    "N_ms": null,
+    "H_ms": 1.1818541923076922,
+    "M_ms": 1.4213852750000004,
+    "mean_ms": 2.5650150833333334,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 153.900905
+   },
+   "A2_conservative": {
+    "config": "p-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.7666666666666667,
+    "N_ms": null,
+    "H_ms": 3.5103937826086957,
+    "M_ms": 3.632665757142858,
+    "mean_ms": 5.903564883333334,
+    "incorrect": 0,
+    "unnecessary_ms": 40.261711,
+    "cumulative_ms": 354.213893
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.85,
+    "N_ms": null,
+    "H_ms": 7.021028647058823,
+    "M_ms": 16.159497177777776,
+    "mean_ms": 9.911925266666668,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 594.715516
+   }
+  },
+  "p-S100-D5-2-sparse": {
+   "A0_native": {
+    "config": "p-S100-D5-2-sparse",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 2,
+    "rate": 0.5,
+    "families": [
+     "unused"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 2.5828187666666667,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 2.5828187666666667,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 154.969126
+   },
+   "A1_oracle": {
+    "config": "p-S100-D5-2-sparse",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 2,
+    "rate": 0.5,
+    "families": [
+     "unused"
+    ],
+    "n": 60,
+    "p": 0.95,
+    "N_ms": null,
+    "H_ms": 1.27714550877193,
+    "M_ms": 1.965474566666666,
+    "mean_ms": 1.4407029,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 86.442174
+   },
+   "A2_conservative": {
+    "config": "p-S100-D5-2-sparse",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 2,
+    "rate": 0.5,
+    "families": [
+     "unused"
+    ],
+    "n": 60,
+    "p": 0.4666666666666667,
+    "N_ms": null,
+    "H_ms": 3.7244825,
+    "M_ms": 4.133401702083333,
+    "mean_ms": 5.320076083333333,
+    "incorrect": 0,
+    "unnecessary_ms": 192.398888,
+    "cumulative_ms": 319.204565
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S100-D5-2-sparse",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 2,
+    "rate": 0.5,
+    "families": [
+     "unused"
+    ],
+    "n": 60,
+    "p": 0.95,
+    "N_ms": null,
+    "H_ms": 6.443819929824562,
+    "M_ms": 17.0290329,
+    "mean_ms": 7.102221516666667,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 426.133291
+   }
+  },
+  "p-S100-D5-200-mixed": {
+   "A0_native": {
+    "config": "p-S100-D5-200-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 191.74703466666665,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 191.74703466666665,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 11504.82208
+   },
+   "A1_oracle": {
+    "config": "p-S100-D5-200-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.7166666666666667,
+    "N_ms": null,
+    "H_ms": 1.4385270232558138,
+    "M_ms": 14.72316909803925,
+    "mean_ms": 59.53083543333333,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3571.850126
+   },
+   "A2_conservative": {
+    "config": "p-S100-D5-200-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8,
+    "N_ms": null,
+    "H_ms": 4.242542770833333,
+    "M_ms": 9.525190166666704,
+    "mean_ms": 43.64847918333333,
+    "incorrect": 0,
+    "unnecessary_ms": 602.909023,
+    "cumulative_ms": 2618.908751
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S100-D5-200-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8333333333333334,
+    "N_ms": null,
+    "H_ms": 8.6766151,
+    "M_ms": 30.584391133333355,
+    "mean_ms": 44.28575021666667,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 2657.145013
+   }
+  },
+  "p-S100-D5-50-mixed": {
+   "A0_native": {
+    "config": "p-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 50.19281868333333,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 50.19281868333333,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3011.569121
+   },
+   "A1_oracle": {
+    "config": "p-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8166666666666667,
+    "N_ms": null,
+    "H_ms": 1.407375612244898,
+    "M_ms": 6.478528225757579,
+    "mean_ms": 11.539103683333334,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 692.346221
+   },
+   "A2_conservative": {
+    "config": "p-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.7166666666666667,
+    "N_ms": null,
+    "H_ms": 4.162962581395349,
+    "M_ms": 1.4109275519607891,
+    "mean_ms": 17.604517949999998,
+    "incorrect": 0,
+    "unnecessary_ms": 199.34443,
+    "cumulative_ms": 1056.271077
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8333333333333334,
+    "N_ms": null,
+    "H_ms": 8.22015042,
+    "M_ms": 20.15004401666667,
+    "mean_ms": 18.5739358,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1114.436148
+   }
+  },
+  "p-S2000-D20-10-mixed": {
+   "A0_native": {
+    "config": "p-S2000-D20-10-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 23.839924216666663,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 23.839924216666663,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1430.395453
+   },
+   "A1_oracle": {
+    "config": "p-S2000-D20-10-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8166666666666667,
+    "N_ms": null,
+    "H_ms": 3.399942775510204,
+    "M_ms": 0.909537874242428,
+    "mean_ms": 7.3140213166666666,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 438.841279
+   },
+   "A2_conservative": {
+    "config": "p-S2000-D20-10-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.6666666666666666,
+    "N_ms": null,
+    "H_ms": 51.617556674999996,
+    "M_ms": 52.12540883333334,
+    "mean_ms": 59.73348213333333,
+    "incorrect": 0,
+    "unnecessary_ms": 661.238389,
+    "cumulative_ms": 3584.008928
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S2000-D20-10-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8666666666666667,
+    "N_ms": null,
+    "H_ms": 16.87026396153846,
+    "M_ms": 27.930634158333337,
+    "mean_ms": 21.52363655,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1291.418193
+   }
+  },
+  "p-S2000-D20-2-mixed": {
+   "A0_native": {
+    "config": "p-S2000-D20-2-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 10.544743133333332,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 10.544743133333332,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 632.684588
+   },
+   "A1_oracle": {
+    "config": "p-S2000-D20-2-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8333333333333334,
+    "N_ms": null,
+    "H_ms": 2.9367147,
+    "M_ms": 3.932746766666668,
+    "mean_ms": 4.860177233333333,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 291.610634
+   },
+   "A2_conservative": {
+    "config": "p-S2000-D20-2-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.6833333333333333,
+    "N_ms": null,
+    "H_ms": 45.82686992682927,
+    "M_ms": 48.79685739298245,
+    "mean_ms": 50.106534616666664,
+    "incorrect": 0,
+    "unnecessary_ms": 470.763306,
+    "cumulative_ms": 3006.392077
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S2000-D20-2-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8166666666666667,
+    "N_ms": null,
+    "H_ms": 30.859507693877553,
+    "M_ms": 36.8019235030303,
+    "mean_ms": 33.8821535,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 2032.92921
+   }
+  },
+  "p-S2000-D20-200-mixed": {
+   "A0_native": {
+    "config": "p-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 215.31083158333334,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 215.31083158333334,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 12918.649895
+   },
+   "A1_oracle": {
+    "config": "p-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8166666666666667,
+    "N_ms": null,
+    "H_ms": 3.49065406122449,
+    "M_ms": -6.034082310606067,
+    "mean_ms": 41.21810485,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 2473.086291
+   },
+   "A2_conservative": {
+    "config": "p-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8166666666666667,
+    "N_ms": null,
+    "H_ms": 48.13595706122449,
+    "M_ms": 71.91959523484846,
+    "mean_ms": 91.96994318333334,
+    "incorrect": 0,
+    "unnecessary_ms": 1241.694824,
+    "cumulative_ms": 5518.196591
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.7833333333333333,
+    "N_ms": null,
+    "H_ms": 17.391323659574468,
+    "M_ms": 45.9984176474359,
+    "mean_ms": 70.24020753333333,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 4214.412452
+   }
+  },
+  "p-S2000-D20-50-mixed": {
+   "A0_native": {
+    "config": "p-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 70.27813706666666,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 70.27813706666666,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 4216.688224
+   },
+   "A1_oracle": {
+    "config": "p-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.85,
+    "N_ms": null,
+    "H_ms": 3.362235901960784,
+    "M_ms": 0.22824471111111677,
+    "mean_ms": 13.433857783333334,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 806.031467
+   },
+   "A2_conservative": {
+    "config": "p-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.6833333333333333,
+    "N_ms": null,
+    "H_ms": 53.547862609756095,
+    "M_ms": 46.958681880701775,
+    "mean_ms": 73.71603211666665,
+    "incorrect": 0,
+    "unnecessary_ms": 999.870185,
+    "cumulative_ms": 4422.961927
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8,
+    "N_ms": null,
+    "H_ms": 34.292488875,
+    "M_ms": 81.29681034999999,
+    "mean_ms": 57.748980583333335,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3464.938835
+   }
+  },
+  "p-S2000-D5-50-mixed": {
+   "A0_native": {
+    "config": "p-S2000-D5-50-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.0,
+    "N_ms": 58.07111773333333,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 58.07111773333333,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3484.267064
+   },
+   "A1_oracle": {
+    "config": "p-S2000-D5-50-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8833333333333333,
+    "N_ms": null,
+    "H_ms": 2.845467528301887,
+    "M_ms": 5.5798569809523855,
+    "mean_ms": 9.939443366666668,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 596.366602
+   },
+   "A2_conservative": {
+    "config": "p-S2000-D5-50-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.65,
+    "N_ms": null,
+    "H_ms": 49.01635794871795,
+    "M_ms": 54.68003212380952,
+    "mean_ms": 71.32353511666666,
+    "incorrect": 0,
+    "unnecessary_ms": 1090.945264,
+    "cumulative_ms": 4279.412107
+   },
+   "A4_tracejit_cli": {
+    "config": "p-S2000-D5-50-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 60,
+    "p": 0.8333333333333334,
+    "N_ms": null,
+    "H_ms": 14.8922177,
+    "M_ms": 25.84522116666667,
+    "mean_ms": 26.3962379,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1583.774274
+   }
+  }
+ },
+ "confirmation": {
+  "c-S100-D20-2-mixed": {
+   "A0_native": {
+    "config": "c-S100-D20-2-mixed",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 2.68015144,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 2.68015144,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 268.015144
+   },
+   "A1_oracle": {
+    "config": "c-S100-D20-2-mixed",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.88,
+    "N_ms": null,
+    "H_ms": 1.688905375,
+    "M_ms": 3.169323393333333,
+    "mean_ms": 2.18817371,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 218.817371
+   },
+   "A2_conservative": {
+    "config": "c-S100-D20-2-mixed",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.73,
+    "N_ms": null,
+    "H_ms": 4.623189383561644,
+    "M_ms": 4.803473337777778,
+    "mean_ms": 5.395506940000001,
+    "incorrect": 0,
+    "unnecessary_ms": 73.159745,
+    "cumulative_ms": 539.550694
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S100-D20-2-mixed",
+    "files": 100,
+    "deps": 20,
+    "target_ms": 2,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.85,
+    "N_ms": null,
+    "H_ms": 8.488163858823528,
+    "M_ms": 23.24620276,
+    "mean_ms": 11.10389241,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1110.389241
+   }
+  },
+  "c-S100-D5-10-mixed": {
+   "A0_native": {
+    "config": "c-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 10.82414644,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 10.82414644,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1082.414644
+   },
+   "A1_oracle": {
+    "config": "c-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.85,
+    "N_ms": null,
+    "H_ms": 1.5206037529411764,
+    "M_ms": 1.18316276,
+    "mean_ms": 3.09360957,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 309.360957
+   },
+   "A2_conservative": {
+    "config": "c-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.77,
+    "N_ms": null,
+    "H_ms": 3.957769051948052,
+    "M_ms": 4.581093386086957,
+    "mean_ms": 6.59068733,
+    "incorrect": 0,
+    "unnecessary_ms": 125.557676,
+    "cumulative_ms": 659.068733
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S100-D5-10-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 10,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.82,
+    "N_ms": null,
+    "H_ms": 9.202459512195121,
+    "M_ms": 19.516941671111113,
+    "mean_ms": 13.00741266,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1300.741266
+   }
+  },
+  "c-S100-D5-50-mixed": {
+   "A0_native": {
+    "config": "c-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 51.71428374,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 51.71428374,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 5171.428374
+   },
+   "A1_oracle": {
+    "config": "c-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.86,
+    "N_ms": null,
+    "H_ms": 1.601246953488372,
+    "M_ms": 3.841664688571427,
+    "mean_ms": 9.15490516,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 915.490516
+   },
+   "A2_conservative": {
+    "config": "c-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.76,
+    "N_ms": null,
+    "H_ms": 4.268096513157895,
+    "M_ms": 6.347687635,
+    "mean_ms": 17.178626480000002,
+    "incorrect": 0,
+    "unnecessary_ms": 661.473679,
+    "cumulative_ms": 1717.862648
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S100-D5-50-mixed",
+    "files": 100,
+    "deps": 5,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.79,
+    "N_ms": null,
+    "H_ms": 10.948108215189874,
+    "M_ms": 22.338099021904767,
+    "mean_ms": 24.200005870000002,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 2420.000587
+   }
+  },
+  "c-S2000-D20-10-dense": {
+   "A0_native": {
+    "config": "c-S2000-D20-10-dense",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 19.850267579999997,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 19.850267579999997,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1985.026758
+   },
+   "A1_oracle": {
+    "config": "c-S2000-D20-10-dense",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 100,
+    "p": 0.69,
+    "N_ms": null,
+    "H_ms": 3.3744697971014492,
+    "M_ms": 3.2148178070967752,
+    "mean_ms": 9.47856063,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 947.856063
+   },
+   "A2_conservative": {
+    "config": "c-S2000-D20-10-dense",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 100,
+    "p": 0.6,
+    "N_ms": null,
+    "H_ms": 49.278169166666665,
+    "M_ms": 49.92609844500001,
+    "mean_ms": 57.477447909999995,
+    "incorrect": 0,
+    "unnecessary_ms": 1279.416609,
+    "cumulative_ms": 5747.744791
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S2000-D20-10-dense",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 10,
+    "rate": 0.5,
+    "families": [
+     "dependency",
+     "branch",
+     "clustered"
+    ],
+    "n": 100,
+    "p": 0.72,
+    "N_ms": null,
+    "H_ms": 22.430460402777776,
+    "M_ms": 43.79372452714286,
+    "mean_ms": 33.970249280000004,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3397.024928
+   }
+  },
+  "c-S2000-D20-200-mixed": {
+   "A0_native": {
+    "config": "c-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 208.70963691,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 208.70963691,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 20870.963691
+   },
+   "A1_oracle": {
+    "config": "c-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.81,
+    "N_ms": null,
+    "H_ms": 3.1126598271604937,
+    "M_ms": 12.682411668947367,
+    "mean_ms": 44.58574369,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 4458.574369
+   },
+   "A2_conservative": {
+    "config": "c-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.79,
+    "N_ms": null,
+    "H_ms": 47.5313528607595,
+    "M_ms": 53.11598994714288,
+    "mean_ms": 92.53315040000001,
+    "incorrect": 0,
+    "unnecessary_ms": 1796.979358,
+    "cumulative_ms": 9253.31504
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S2000-D20-200-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.9,
+    "N_ms": null,
+    "H_ms": 17.567262277777775,
+    "M_ms": 50.70965269000001,
+    "mean_ms": 41.752465009999995,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 4175.246501
+   }
+  },
+  "c-S2000-D20-50-mixed": {
+   "A0_native": {
+    "config": "c-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 60.58683173,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 60.58683173,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 6058.683173
+   },
+   "A1_oracle": {
+    "config": "c-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.87,
+    "N_ms": null,
+    "H_ms": 3.4094082988505745,
+    "M_ms": -0.9695098069230781,
+    "mean_ms": 10.71643707,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 1071.643707
+   },
+   "A2_conservative": {
+    "config": "c-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.71,
+    "N_ms": null,
+    "H_ms": 50.446308211267606,
+    "M_ms": 54.250691925172404,
+    "mean_ms": 69.11976068999999,
+    "incorrect": 0,
+    "unnecessary_ms": 1456.44555,
+    "cumulative_ms": 6911.976069
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S2000-D20-50-mixed",
+    "files": 2000,
+    "deps": 20,
+    "target_ms": 50,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.84,
+    "N_ms": null,
+    "H_ms": 17.856272154761903,
+    "M_ms": 41.018958582500005,
+    "mean_ms": 31.25619506,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 3125.619506
+   }
+  },
+  "c-S2000-D5-200-mixed": {
+   "A0_native": {
+    "config": "c-S2000-D5-200-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.0,
+    "N_ms": 216.30881571,
+    "H_ms": 0.0,
+    "M_ms": 0.0,
+    "mean_ms": 216.30881571,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 21630.881571
+   },
+   "A1_oracle": {
+    "config": "c-S2000-D5-200-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.88,
+    "N_ms": null,
+    "H_ms": 2.6798450568181815,
+    "M_ms": -2.769393876666669,
+    "mean_ms": 27.98299427,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 2798.299427
+   },
+   "A2_conservative": {
+    "config": "c-S2000-D5-200-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.67,
+    "N_ms": null,
+    "H_ms": 50.219102014925376,
+    "M_ms": 53.471625229393936,
+    "mean_ms": 122.67434386,
+    "incorrect": 0,
+    "unnecessary_ms": 4718.753077,
+    "cumulative_ms": 12267.434386
+   },
+   "A4_tracejit_cli": {
+    "config": "c-S2000-D5-200-mixed",
+    "files": 2000,
+    "deps": 5,
+    "target_ms": 200,
+    "rate": 0.25,
+    "families": [
+     "unused",
+     "unused",
+     "dependency",
+     "branch"
+    ],
+    "n": 100,
+    "p": 0.84,
+    "N_ms": null,
+    "H_ms": 17.048743166666668,
+    "M_ms": 29.994490915,
+    "mean_ms": 53.72947332,
+    "incorrect": 0,
+    "unnecessary_ms": 0.0,
+    "cumulative_ms": 5372.947332
+   }
+  }
+ },
+ "fits": {
+  "A1_oracle": {
+   "H": [
+    2.1319342085551773,
+    0.0026988962165771357
+   ],
+   "M": [
+    2.661782922571305,
+    0.0051503454825748
+   ]
+  },
+  "A2_conservative": {
+   "H": [
+    24.559985094158037,
+    0.0329050122310648
+   ],
+   "M": [
+    21.825036658141727,
+    0.11112607010159177
+   ]
+  },
+  "A4_tracejit_cli": {
+   "H": [
+    15.79853102596658,
+    -0.0033149375884154062
+   ],
+   "M": [
+    27.24677383778822,
+    0.08219663544100304
+   ]
+  }
+ },
+ "predictions": [
+  {
+   "config": "c-S100-D20-2-mixed",
+   "native_ms": 2.68015144,
+   "p": 0.8270833333333334,
+   "predicted_ms": {
+    "A1_oracle": 269.536629241063,
+    "A2_conservative": 2467.4951186415087,
+    "A4_tracejit_cli": 1827.2311057976494
+   },
+   "actual_ms": {
+    "A1_oracle": 218.817371,
+    "A2_conservative": 539.550694,
+    "A4_tracejit_cli": 1110.389241
+   },
+   "relative_error": {
+    "A1_oracle": 0.23178807975470553,
+    "A2_conservative": 3.5732405612316915,
+    "A4_tracejit_cli": 0.6455770988487535
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 49.19777300000001,
+    "A2_conservative": -271.53555,
+    "A4_tracejit_cli": -842.3740970000001
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  },
+  {
+   "config": "c-S100-D5-10-mixed",
+   "native_ms": 10.82414644,
+   "p": 0.8270833333333334,
+   "predicted_ms": {
+    "A1_oracle": 412.9030768905824,
+    "A2_conservative": 2646.131534368307,
+    "A4_tracejit_cli": 1977.3966865175041
+   },
+   "actual_ms": {
+    "A1_oracle": 309.360957,
+    "A2_conservative": 659.068733,
+    "A4_tracejit_cli": 1300.741266
+   },
+   "relative_error": {
+    "A1_oracle": 0.334696792040834,
+    "A2_conservative": 3.014955348167468,
+    "A4_tracejit_cli": 0.5202075448857976
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 773.053687,
+    "A2_conservative": 423.345911,
+    "A4_tracejit_cli": -218.32662200000004
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  },
+  {
+   "config": "c-S100-D5-50-mixed",
+   "native_ms": 51.71428374,
+   "p": 0.8270833333333334,
+   "predicted_ms": {
+    "A1_oracle": 1132.730843067024,
+    "A2_conservative": 3543.0460788699484,
+    "A4_tracejit_cli": 2731.3621805249395
+   },
+   "actual_ms": {
+    "A1_oracle": 915.490516,
+    "A2_conservative": 1717.862648,
+    "A4_tracejit_cli": 2420.000587
+   },
+   "relative_error": {
+    "A1_oracle": 0.23729391323047191,
+    "A2_conservative": 1.062473436391958,
+    "A4_tracejit_cli": 0.12866178429771574
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 4255.937858,
+    "A2_conservative": 3453.565726,
+    "A4_tracejit_cli": 2751.427787
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  },
+  {
+   "config": "c-S2000-D20-10-dense",
+   "native_ms": 19.850267579999997,
+   "p": 0.6833333333333333,
+   "predicted_ms": {
+    "A1_oracle": 865.4621122961458,
+    "A2_conservative": 3112.4700614817543,
+    "A4_tracejit_cli": 2618.1442327078935
+   },
+   "actual_ms": {
+    "A1_oracle": 947.856063,
+    "A2_conservative": 5747.744791,
+    "A4_tracejit_cli": 3397.024928
+   },
+   "relative_error": {
+    "A1_oracle": -0.0869266483806351,
+    "A2_conservative": -0.45848847249527186,
+    "A4_tracejit_cli": -0.2292831850812095
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 1037.1706949999998,
+    "A2_conservative": -3762.718033,
+    "A4_tracejit_cli": -1411.99817
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  },
+  {
+   "config": "c-S2000-D20-200-mixed",
+   "native_ms": 208.70963691,
+   "p": 0.8270833333333334,
+   "predicted_ms": {
+    "A1_oracle": 3896.4685518284623,
+    "A2_conservative": 6986.698386619593,
+    "A4_tracejit_cli": 5626.169750899397
+   },
+   "actual_ms": {
+    "A1_oracle": 4458.574369,
+    "A2_conservative": 9253.31504,
+    "A4_tracejit_cli": 4175.246501
+   },
+   "relative_error": {
+    "A1_oracle": -0.12607299343929315,
+    "A2_conservative": -0.2449518516966441,
+    "A4_tracejit_cli": 0.3475060094181005
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 16412.389322000003,
+    "A2_conservative": 11617.648651000001,
+    "A4_tracejit_cli": 16695.717190000003
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  },
+  {
+   "config": "c-S2000-D20-50-mixed",
+   "native_ms": 60.58683173,
+   "p": 0.8270833333333334,
+   "predicted_ms": {
+    "A1_oracle": 1288.9226981610148,
+    "A2_conservative": 3737.663115262727,
+    "A4_tracejit_cli": 2894.961411784676
+   },
+   "actual_ms": {
+    "A1_oracle": 1071.643707,
+    "A2_conservative": 6911.976069,
+    "A4_tracejit_cli": 3125.619506
+   },
+   "relative_error": {
+    "A1_oracle": 0.20275301365719195,
+    "A2_conservative": -0.45924825578809064,
+    "A4_tracejit_cli": -0.07379596069596711
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 4987.039466,
+    "A2_conservative": -853.2928959999999,
+    "A4_tracejit_cli": 2933.0636670000004
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  },
+  {
+   "config": "c-S2000-D5-200-mixed",
+   "native_ms": 216.30881571,
+   "p": 0.8270833333333334,
+   "predicted_ms": {
+    "A1_oracle": 4030.244084550369,
+    "A2_conservative": 7153.38440046158,
+    "A4_tracejit_cli": 5766.289568936614
+   },
+   "actual_ms": {
+    "A1_oracle": 2798.299427,
+    "A2_conservative": 12267.434386,
+    "A4_tracejit_cli": 5372.947332
+   },
+   "relative_error": {
+    "A1_oracle": 0.4402476181296695,
+    "A2_conservative": -0.41688015803652817,
+    "A4_tracejit_cli": 0.07320790855215746
+   },
+   "measured_savings_ms": {
+    "A1_oracle": 18832.582144,
+    "A2_conservative": 9363.447185,
+    "A4_tracejit_cli": 16257.934239000002
+   },
+   "incorrect": {
+    "A1_oracle": 0,
+    "A2_conservative": 0,
+    "A4_tracejit_cli": 0
+   }
+  }
+ ],
+ "crossover_native_ms": 1,
+ "pilot_p": 0.825,
+ "conservative_p": 0.6816666666666666,
+ "worst_relative_error": 3.5732405612316915
+}
