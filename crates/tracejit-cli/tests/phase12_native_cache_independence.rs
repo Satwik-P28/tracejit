@@ -12,6 +12,7 @@
 //! unusable — that is a stated condition, not a bug.
 
 use serde_json::Value;
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -242,9 +243,10 @@ fn native_execution_forwards_arguments_and_working_directory() {
 
 #[test]
 fn a_signal_terminated_child_is_reported_rather_than_masked() {
-    // Native execution must not turn a killed child into a silent success. The engine reports the
-    // termination as exit code -1 (Rust's `ExitStatus::code()` is `None` for a signal); the test
-    // pins the value actually observed so a future change cannot alter it unnoticed.
+    // Native execution must not turn a killed child into a silent success. Phase 12 pinned the
+    // defect this test was written against (exit code -1, shell status 0); Phase 13 repaired it.
+    // The values below are now the contract: 128 + signal on the shell-facing status, and the
+    // termination recorded by type so `exit 143` stays distinguishable from `SIGTERM`.
     let directory = tempfile::tempdir().unwrap();
     let output = invoke(
         &directory.path().join("cache"),
@@ -254,15 +256,19 @@ fn a_signal_terminated_child_is_reported_rather_than_masked() {
     let report = report(&output);
     assert_eq!(report["cache_decision"], "Skipped");
     assert_eq!(
-        report["exit_code"], -1,
+        report["exit_code"], 143,
         "a terminated child must not be reported as a normal exit: {report}"
     );
-    // Known limitation, pre-existing on every path and not introduced by this patch: the CLI
-    // clamps the report's -1 into a shell status of 0, so a caller shelling out to tracejit sees
-    // success for a child that was killed. Pinned here so the report cannot claim otherwise.
+    assert_eq!(
+        report["termination"],
+        serde_json::json!({"Signaled": {"signal": 15, "core_dumped": false}}),
+        "{report}"
+    );
     assert_eq!(
         output.status.code(),
-        Some(0),
-        "documented limitation: a signal termination is not forwarded as a shell status"
+        Some(143),
+        "a caller shelling out to tracejit must not see success for a killed child"
     );
+    // The wrapper returns a status; it is not itself killed by the signal.
+    assert_eq!(output.status.signal(), None);
 }

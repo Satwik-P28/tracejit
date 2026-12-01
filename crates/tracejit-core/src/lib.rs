@@ -261,6 +261,10 @@ pub struct RunReport {
     #[serde(skip)]
     pub stderr: Vec<u8>,
     pub exit_code: i32,
+    /// How the command stopped. Present for every run this version records; `None` only for a
+    /// report reconstructed from a record written before termination was typed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub termination: Option<tracejit_effects::Termination>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phases: Option<PhaseTimings>,
 }
@@ -502,6 +506,25 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         }
         let can_reuse = candidate.classification.cache_eligible()
             && (!options.enforce || candidate.classification == DeterminismClass::Proven);
+        // A record written before termination was typed stored a signal termination as
+        // 128 + signal, indistinguishable from a real exit status in that range. Refuse it once:
+        // the retrace writes a typed record, which is then reusable if nothing else refuses it.
+        let signal_ambiguous =
+            candidate.termination.is_none() && (128..=255).contains(&candidate.exit_code);
+        let signal_terminated = matches!(
+            candidate.termination,
+            Some(tracejit_effects::Termination::Signaled { .. })
+        );
+        if can_reuse && (signal_ambiguous || signal_terminated) {
+            if last_deopt_reason.is_none() {
+                last_deopt_reason = Some(if signal_terminated {
+                    "the recorded execution was terminated by a signal, which a replay cannot reproduce; retracing".into()
+                } else {
+                    "the record predates typed termination and its exit status is signal-ambiguous; retracing".into()
+                });
+            }
+            continue;
+        }
         if !can_reuse {
             if options.enforce
                 && candidate.classification == DeterminismClass::Guarded
@@ -780,6 +803,7 @@ pub fn analyze(command: Vec<OsString>) -> Result<RunReport, CoreError> {
         stdout: outcome.stdout,
         stderr: outcome.stderr,
         exit_code: trace.execution.exit_code,
+        termination: trace.execution.termination,
         phases: None,
     })
 }
@@ -956,6 +980,31 @@ fn run_direct(
         .stderr(std::process::Stdio::piped())
         .output()?;
     let runtime_ns = started.elapsed().as_nanos();
+    // `ExitStatus::code` returns `None` when the child died by a signal. Reporting that as -1 and
+    // letting the CLI clamp it into 0..=255 turned a killed command into shell success. The typed
+    // termination keeps the distinction, and the shell-visible status follows the Bash convention
+    // (128 + signal). This returns a numeric status; the wrapper itself is not signal-killed, and
+    // nothing here claims process-level signal equivalence.
+    #[cfg(unix)]
+    let termination = {
+        use std::os::unix::process::ExitStatusExt;
+        match output.status.code() {
+            Some(code) => Some(tracejit_effects::Termination::Exited { code }),
+            None => output
+                .status
+                .signal()
+                .map(|signal| tracejit_effects::Termination::Signaled {
+                    signal,
+                    core_dumped: output.status.core_dumped(),
+                }),
+        }
+    };
+    #[cfg(not(unix))]
+    let termination = output
+        .status
+        .code()
+        .map(|code| tracejit_effects::Termination::Exited { code });
+    let exit_code = termination.map_or(1, tracejit_effects::Termination::shell_status);
     // No cache is open on the ordinary native path, so there is no cost history to update. The
     // report is unchanged: the decision is still `Skipped` for the same reason.
     if let (Some(cache), Some(lookup_key)) = (cache, lookup_key) {
@@ -987,7 +1036,8 @@ fn run_direct(
         contract: contract.map(|contract| contract.id().to_string()),
         stdout: output.stdout,
         stderr: output.stderr,
-        exit_code: output.status.code().unwrap_or(-1),
+        exit_code,
+        termination,
         phases: None,
     })
 }
@@ -1101,6 +1151,23 @@ fn store_outcome(
         outcome.trace.effects = rewritten;
     }
     let mut classification = classify(&outcome.trace.effects);
+    // A signal termination is part of the observable result and a replay cannot reproduce it: it
+    // would have to kill itself, and the recorder would have to know that it should. The record is
+    // kept (so the refusal is visible and the cost is known) but it is never eligible for reuse.
+    if let Some(
+        termination @ tracejit_effects::Termination::Signaled {
+            signal,
+            core_dumped,
+        },
+    ) = outcome.trace.execution.termination
+    {
+        classification.class = DeterminismClass::Unknown;
+        classification.reasons.push(format!(
+            "termination: the root process died by signal {signal}{}, which a replay cannot reproduce; reuse refused",
+            if core_dumped { " (core dumped)" } else { "" }
+        ));
+        let _ = termination;
+    }
     if let Some(path) = non_writable_output_prestate {
         classification.class = DeterminismClass::Unknown;
         classification.reasons.push(format!(
@@ -1199,6 +1266,7 @@ fn store_outcome(
         stdout: stdout_hash,
         stderr: stderr_hash,
         exit_code: outcome.trace.execution.exit_code,
+        termination: outcome.trace.execution.termination,
         baseline_runtime_ns: outcome.trace.execution.runtime_ns,
         process_count: outcome.trace.processes.len(),
         trace: outcome.trace,
@@ -1648,6 +1716,7 @@ fn report_from_record(
         stdout,
         stderr,
         exit_code: record.exit_code,
+        termination: record.termination,
         phases: None,
     }
 }

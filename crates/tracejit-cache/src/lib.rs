@@ -108,6 +108,10 @@ pub struct StoredExecution {
     pub stdout: Hash,
     pub stderr: Hash,
     pub exit_code: i32,
+    /// How the recorded execution stopped. `None` on records written before termination was typed;
+    /// the reuse path refuses those when `exit_code` is in the signal range.
+    #[serde(default)]
+    pub termination: Option<tracejit_effects::Termination>,
     pub baseline_runtime_ns: u128,
     #[serde(default)]
     pub process_count: usize,

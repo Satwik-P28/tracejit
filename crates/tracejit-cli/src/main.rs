@@ -224,7 +224,13 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     let cli_parse_ns = u64::try_from(parse_started.elapsed().as_nanos()).unwrap_or(u64::MAX);
     match run_cli(cli, process_startup_ns, cli_parse_ns) {
-        Ok(code) => ExitCode::from(code.clamp(0, 255) as u8),
+        // Never mask a termination as success. A signal-terminated child arrives here as
+        // 128 + signal and an impossible status becomes 1, not 0.
+        Ok(code) => ExitCode::from(if (0..=255).contains(&code) {
+            code as u8
+        } else {
+            1
+        }),
         Err(error) => {
             eprintln!("tracejit: {error:#}");
             ExitCode::FAILURE
@@ -568,6 +574,7 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "stdout_bytes": report.stdout,
             "stderr_bytes": report.stderr,
             "exit_code": report.exit_code,
+            "termination": report.termination,
         });
         // Compact JSON. The pretty printer spends most of its time re-indenting the captured
         // stdout and stderr byte arrays, which dominates a large `--json` hit, and this output is
@@ -588,6 +595,17 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
         let _ = writeln!(text, "\nTraceJIT\n");
         if let Some(contract) = &report.contract {
             let _ = writeln!(text, "contract       {contract}");
+        }
+        if let Some(tracejit_effects::Termination::Signaled {
+            signal,
+            core_dumped,
+        }) = report.termination
+        {
+            let _ = writeln!(
+                text,
+                "termination    signal {signal}{}",
+                if core_dumped { " (core dumped)" } else { "" }
+            );
         }
         match report.kind {
             RunKind::Executed => {
