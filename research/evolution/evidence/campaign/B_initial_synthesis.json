@@ -1,0 +1,769 @@
+{
+  "archive_cells": 6,
+  "best": {
+    "canonical": [
+      "if",
+      "int",
+      [
+        "action",
+        "EXAM_CHANGED_KEPT"
+      ],
+      [
+        "action",
+        "REBUILD_FULL"
+      ],
+      [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_UNKEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "action",
+          "ACCEPT"
+        ]
+      ]
+    ],
+    "generation": 0,
+    "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+    "mutation": "enumerated",
+    "parents": [],
+    "score": {
+      "cases": 160,
+      "comparisons": 57.01875,
+      "examinations": 12.8,
+      "ok": true,
+      "repairs": 0.0,
+      "scans": 1.6
+    }
+  },
+  "best_pipeline_eligible": true,
+  "campaign": "B",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "counterexamples": [
+    {
+      "case": {
+        "changes": {
+          "1": 0,
+          "3": 0
+        },
+        "k": 1,
+        "scores": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "detail": "result differs from the oracle",
+      "domain": "top-k",
+      "mechanism": "wrong-result"
+    }
+  ],
+  "enumerated": 400,
+  "evaluated": 428,
+  "evolution": {
+    "evaluations": 120,
+    "lineage_size": 28,
+    "operators": {
+      "crossover": 31,
+      "negate_predicate": 15,
+      "replace_leaf": 28,
+      "swap_branches": 26,
+      "wrap_guard": 20
+    }
+  },
+  "frontier": [
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "REBUILD_FULL"
+          ],
+          [
+            "action",
+            "ACCEPT"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 57.01875,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.0,
+        "scans": 1.6
+      }
+    }
+  ],
+  "ok": true,
+  "repair": {
+    "accepted": [
+      {
+        "accepted": true,
+        "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+        "name": "fallback-for-repair",
+        "note": "retested on every minimised counterexample and the full regression corpus",
+        "operator": "fallback-for-repair",
+        "passed_counterexample": true,
+        "passed_regression": true,
+        "score": {
+          "cases": 60,
+          "comparisons": 58.5,
+          "examinations": 13.333333333333334,
+          "ok": true,
+          "repairs": 0.0,
+          "scans": 1.6666666666666667
+        }
+      }
+    ],
+    "candidate": "958f27910edcaed09d84d462aa985c1790e3be68e01926e9e77db5e39e9f72aa",
+    "chosen": {
+      "accepted": true,
+      "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+      "name": "fallback-for-repair",
+      "note": "retested on every minimised counterexample and the full regression corpus",
+      "operator": "fallback-for-repair",
+      "passed_counterexample": true,
+      "passed_regression": true,
+      "score": {
+        "cases": 60,
+        "comparisons": 58.5,
+        "examinations": 13.333333333333334,
+        "ok": true,
+        "repairs": 0.0,
+        "scans": 1.6666666666666667
+      }
+    },
+    "counterexamples": [
+      {
+        "case": {
+          "changes": {
+            "1": 0,
+            "3": 0
+          },
+          "k": 1,
+          "scores": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "detail": "result differs from the oracle",
+        "domain": "top-k",
+        "mechanism": "wrong-result"
+      },
+      {
+        "case": {
+          "changes": {
+            "2": 0,
+            "3": 0
+          },
+          "k": 1,
+          "scores": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "detail": "result differs from the oracle",
+        "domain": "top-k",
+        "mechanism": "wrong-result"
+      },
+      {
+        "case": {
+          "changes": {
+            "1": 0,
+            "3": 0
+          },
+          "k": 1,
+          "scores": [
+            0,
+            0,
+            0,
+            2
+          ]
+        },
+        "detail": "result differs from the oracle",
+        "domain": "top-k",
+        "mechanism": "wrong-result"
+      }
+    ],
+    "historical_link": [
+      {
+        "finding": "F4/C3: the first top-k change-local rule refused a valid reuse; the boundary rule does not identify the k+1-th element",
+        "phase": "14",
+        "relationship": "same mechanism, reached here by synthesis rather than by hand"
+      },
+      {
+        "finding": "F4/C3: the first top-k change-local rule refused a valid reuse; the boundary rule does not identify the k+1-th element",
+        "phase": "14",
+        "relationship": "same mechanism, reached here by synthesis rather than by hand"
+      },
+      {
+        "finding": "F4/C3: the first top-k change-local rule refused a valid reuse; the boundary rule does not identify the k+1-th element",
+        "phase": "14",
+        "relationship": "same mechanism, reached here by synthesis rather than by hand"
+      }
+    ],
+    "holdout": {
+      "detail": "54 held-out cases",
+      "evidence": {
+        "cases": 54,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 2093.814814814815,
+        "mean_examinations": 239.40740740740742,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.6481481481481481,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 113066,
+          "examinations": 12928,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "9_holdout",
+      "status": "pass"
+    },
+    "mechanisms": [
+      "wrong-result"
+    ],
+    "proposals": [
+      {
+        "accepted": true,
+        "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+        "name": "fallback-for-repair",
+        "note": "retested on every minimised counterexample and the full regression corpus",
+        "operator": "fallback-for-repair",
+        "passed_counterexample": true,
+        "passed_regression": true,
+        "score": {
+          "cases": 60,
+          "comparisons": 58.5,
+          "examinations": 13.333333333333334,
+          "ok": true,
+          "repairs": 0.0,
+          "scans": 1.6666666666666667
+        }
+      },
+      {
+        "accepted": false,
+        "hash": "f21dcb73fa48cdd013474903b3c6f6e1ad4907ed63522df862ff7bab0b3f8b9a",
+        "name": "guard-repair",
+        "note": "retested on every minimised counterexample and the full regression corpus",
+        "operator": "guard-repair",
+        "passed_counterexample": false,
+        "passed_regression": false,
+        "score": null
+      },
+      {
+        "accepted": false,
+        "hash": "9bab37c8f8167b33d33f6c90f6e42bbdb8a52598b9445bf31a787fbb50c2a130",
+        "name": "fallback-for-accept",
+        "note": "retested on every minimised counterexample and the full regression corpus",
+        "operator": "fallback-for-accept",
+        "passed_counterexample": false,
+        "passed_regression": false,
+        "score": null
+      }
+    ],
+    "repaired_policy": [
+      "if",
+      "int",
+      [
+        "action",
+        "EXAM_CHANGED_KEPT"
+      ],
+      [
+        "action",
+        "REBUILD_FULL"
+      ],
+      [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_UNKEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "action",
+          "ACCEPT"
+        ]
+      ]
+    ]
+  },
+  "repaired_verified": true,
+  "stages": [
+    {
+      "detail": "well-typed, bounded, deterministic",
+      "evidence": {
+        "actions": [
+          "ACCEPT",
+          "EXAM_CHANGED_KEPT",
+          "EXAM_CHANGED_UNKEPT",
+          "REBUILD_FULL"
+        ],
+        "canonical": "[\"if\",\"int\",[\"action\",\"EXAM_CHANGED_KEPT\"],[\"action\",\"REBUILD_FULL\"],[\"if\",\"int\",[\"action\",\"EXAM_CHANGED_UNKEPT\"],[\"action\",\"REBUILD_FULL\"],[\"action\",\"ACCEPT\"]]]",
+        "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+        "nodes": 7,
+        "type": "int"
+      },
+      "stage": "0_schema",
+      "status": "pass"
+    },
+    {
+      "detail": "0 wrong, 0 illegal of 504",
+      "evidence": {
+        "cases": 504,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 709.1825396825396,
+        "mean_examinations": 93.84126984126983,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.6527777777777777,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 357428,
+          "examinations": 47296,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "1_regression",
+      "status": "pass"
+    },
+    {
+      "detail": "single-change exhaustive: 0 wrong, 0 illegal of 648",
+      "evidence": {
+        "cases": 648,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 20.746913580246915,
+        "mean_examinations": 6.172839506172839,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.5432098765432098,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 13444,
+          "examinations": 4000,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "2_exhaustive_small",
+      "status": "pass"
+    },
+    {
+      "detail": "54 randomised cases",
+      "evidence": {
+        "cases": 54,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 522.3518518518518,
+        "mean_examinations": 76.74074074074075,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.9074074074074074,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 28207,
+          "examinations": 4144,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "3_property",
+      "status": "pass"
+    },
+    {
+      "detail": "54 oracle comparisons",
+      "evidence": {
+        "cases": 54,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 522.3518518518518,
+        "mean_examinations": 76.74074074074075,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.9074074074074074,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 28207,
+          "examinations": 4144,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "4_differential",
+      "status": "pass"
+    },
+    {
+      "detail": "200 relation checks",
+      "evidence": {},
+      "stage": "5_metamorphic",
+      "status": "pass"
+    },
+    {
+      "detail": "192 adversarial cases",
+      "evidence": {
+        "cases": 192,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 326.5052083333333,
+        "mean_examinations": 46.479166666666664,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.3802083333333333,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 62689,
+          "examinations": 8924,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "6_fuzz",
+      "status": "pass"
+    },
+    {
+      "detail": "0 certificates refused of 504",
+      "evidence": {},
+      "stage": "7_certificate",
+      "status": "pass"
+    },
+    {
+      "detail": "no SMT/proof assistant and no network; bounded exhaustive evidence substitutes and is labelled as such",
+      "evidence": {
+        "availability": {
+          "lean": false,
+          "network": false,
+          "tla": false,
+          "z3": false
+        }
+      },
+      "stage": "8_symbolic",
+      "status": "blocked"
+    },
+    {
+      "detail": "pair-change exhaustive: 0 wrong, 0 illegal of 3888",
+      "evidence": {
+        "cases": 3888,
+        "first_failure": null,
+        "illegal": 0,
+        "mean_comparisons": 24.030864197530864,
+        "mean_examinations": 6.685185185185185,
+        "mean_repairs": 0.0,
+        "mean_scans": 1.6712962962962963,
+        "mean_writes": 0.0,
+        "ok": true,
+        "totals": {
+          "comparisons": 93432,
+          "examinations": 25992,
+          "steps": 0,
+          "writes": 0
+        },
+        "wrong": 0
+      },
+      "stage": "2b_exhaustive_pairs",
+      "status": "pass"
+    }
+  ],
+  "title": "initial synthesis",
+  "top_policies": [
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "REBUILD_FULL"
+          ],
+          [
+            "action",
+            "ACCEPT"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "0b248c96874ba951aaf58d1a4d114b48f0ab1e65077d3bfabb2f0ab6fae45dc5",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 57.01875,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.0,
+        "scans": 1.6
+      }
+    },
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "REBUILD_FULL"
+          ],
+          [
+            "action",
+            "REPAIR_BOUNDARY"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "7c169fe3787b3402dd8b859d2495c6c2d39420c79dbe043930578021a8c59b7d",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 60.03125,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.4,
+        "scans": 1.6
+      }
+    },
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "FALLBACK"
+          ],
+          [
+            "action",
+            "ACCEPT"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "4b4c94699a1bbebbb756b8c83d5da6cf5fb4872b6aa4afe70b1642e3f337ea8d",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 57.01875,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.0,
+        "scans": 1.6
+      }
+    },
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "REBUILD_FULL"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "FALLBACK"
+          ],
+          [
+            "action",
+            "REPAIR_BOUNDARY"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "ae5417c596911c9dc84f10eca3d945e1b71c5154afc5c340a99d4f8f7e25b19a",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 60.03125,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.4,
+        "scans": 1.6
+      }
+    },
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "FALLBACK"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "REBUILD_FULL"
+          ],
+          [
+            "action",
+            "ACCEPT"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "38633175db37595cc3772942e0eb72805e654c9cb15c04545cfb03c8a21f5e0a",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 57.01875,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.0,
+        "scans": 1.6
+      }
+    },
+    {
+      "canonical": [
+        "if",
+        "int",
+        [
+          "action",
+          "EXAM_CHANGED_KEPT"
+        ],
+        [
+          "action",
+          "FALLBACK"
+        ],
+        [
+          "if",
+          "int",
+          [
+            "action",
+            "EXAM_CHANGED_UNKEPT"
+          ],
+          [
+            "action",
+            "REBUILD_FULL"
+          ],
+          [
+            "action",
+            "REPAIR_BOUNDARY"
+          ]
+        ]
+      ],
+      "generation": 0,
+      "hash": "b97475a69cec95d42124a3bd8f212369147a1c049ce528312b3c5e2d603a7e12",
+      "mutation": "enumerated",
+      "parents": [],
+      "score": {
+        "cases": 160,
+        "comparisons": 60.03125,
+        "examinations": 12.8,
+        "ok": true,
+        "repairs": 0.4,
+        "scans": 1.6
+      }
+    }
+  ]
+}

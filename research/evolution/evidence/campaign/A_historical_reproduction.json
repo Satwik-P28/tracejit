@@ -1,0 +1,103 @@
+{
+  "artifacts_recovered": 17,
+  "campaign": "A",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "knowledge_files": {
+    "experiment_index.jsonl": "5db6819f985b09d63ece5a630ba6c444b2096441a506e0155ad9edad73f0932f",
+    "historical_inventory.json": "dd9d9ce5cafbc041bcc77cfb23fce04191ba52b89d3d726a3d6a9feac1f4d64f",
+    "known_failure_modes.jsonl": "cecf5c1034c4263aeedb04019ec0a16e5096124563eec0a059942d49fadb4f67",
+    "provenance_manifest.json": "c41903514623827d7c27f5654d076448f12ec916674166fbd506cc15797695a9",
+    "superseded_findings.md": "b6c2e7b75f952d546385fb47e5246576f7188c4f6ab724a17bceadac6c85e55f",
+    "unresolved_questions.json": "158a7dc092e3fb16d38c54e007d3290c2492f798cfba86b3261af66dc02e8c38",
+    "unresolved_questions.md": "53cdc9803fc2f487970c6e5c1cc641a477a9005c175dfffaf156bbc12122bc70",
+    "verified_findings.md": "1c3b653688abef0d68a01bc20e1dc6d19f8ae0af718e8e761c0086c4d3e3b6bb"
+  },
+  "ok": true,
+  "rederived_lemmas": {
+    "dependency_order": {
+      "closure_checks": 1035,
+      "extensive": true,
+      "graphs": 76,
+      "idempotent": true,
+      "is_distributive_lattice": true,
+      "is_join_semilattice": true,
+      "is_meet_semilattice": true,
+      "join_broken": 0,
+      "join_preserved": 4638,
+      "meet_broken": 0,
+      "meet_preserved": 4638,
+      "monotone": 4398,
+      "pairs": 4638,
+      "verdict": "input-closed states are closed under BOTH union and intersection; the conjectured join/meet duality with the top-k domain is FALSE (see NEGATIVE_RESULTS N15-4). They form a distributive lattice of down-sets with a closure operator, and the closure is what the worklist computes."
+    },
+    "minimum_certificate": {
+      "mean_minimum_size": 1.831578947368421,
+      "targets": 285,
+      "verdict": "the minimum sound certificate is unique and equals the backward closure of the target",
+      "violations": 0
+    },
+    "predecessor_order_lemma3": {
+      "graphs": 434,
+      "is_join_semilattice": true,
+      "is_meet_semilattice": false,
+      "join_broken": 0,
+      "join_preserved": 1498,
+      "meet_broken": 314,
+      "meet_preserved": 1184,
+      "verdict": "predecessor-set certificates under an existential witness condition: joins survive, meets fail. This independently re-derives the recovered Phase-14 Lemma 3."
+    }
+  },
+  "refs": {
+    "origin/main": {
+      "ahead_of_main": 0,
+      "fast_forwardable": true,
+      "sha": "abc3198edb25bc624a8473f97219535380b8e3f6"
+    },
+    "phase12/corrective-gate": {
+      "ahead_of_main": 4,
+      "fast_forwardable": false,
+      "sha": "799a335a1a0cf4895c6119083b8c2fe9c7c88c96"
+    },
+    "phase13/corrective-signals": {
+      "ahead_of_main": 5,
+      "fast_forwardable": false,
+      "sha": "5fedfbd777139617411528af652f8ef7ca184cae"
+    },
+    "phase13/integration": {
+      "ahead_of_main": 10,
+      "fast_forwardable": true,
+      "sha": "15ff7c38f0cde17767ec1e8e0131ce31e32d2171"
+    },
+    "phase14/semantic-reuse": {
+      "ahead_of_main": 11,
+      "fast_forwardable": true,
+      "sha": "a36404fed9368536f07df8bc0d66ff07ef0ed885"
+    },
+    "v0.2.0-beta.1": {
+      "ahead_of_main": 0,
+      "fast_forwardable": false,
+      "sha": "7a594b98e01b9513e2bf090e1ddcb466df9469b0"
+    },
+    "v0.3.0-beta.1": {
+      "ahead_of_main": 0,
+      "fast_forwardable": false,
+      "sha": "9f07f7b1bad12fdd15691290b69033feff64ed23"
+    }
+  },
+  "refs_present": 7,
+  "reproduced_negative_result": {
+    "box_size": 3888,
+    "id": "F4/C3",
+    "reference_policy_correct": 3888,
+    "statement": "a boundary-repair rule is not sound",
+    "wrong_on_pair_change_box": 738
+  },
+  "title": "historical reproduction",
+  "unrecoverable": [
+    {
+      "item": "12,000-mutation shortest-path experiment reported to the principal investigator",
+      "reason": "no branch, tag or artifact in this clone contains it; Phase 14 recorded the same absence",
+      "status": "unverified"
+    }
+  ]
+}

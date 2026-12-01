@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Entry point for the TraceJIT research engine.
+# Standard library only; no network; safe to run offline.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PYTHONPATH="${HERE}${PYTHONPATH:+:${PYTHONPATH}}"
+exec python3 -m tj_evolve.cli "$@"

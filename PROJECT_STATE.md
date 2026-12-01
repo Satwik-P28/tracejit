@@ -276,3 +276,33 @@ Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 `benchmarks/results/`.
 
 Phase 13 commits: repair `c103b58` (cherry-picked onto the corrective branch as `5fedfbd`), research `7c1543e`. Branches `phase13/corrective-signals` and `phase13/integration` are local; nothing was pushed, merged into `main`, tagged or published.
+
+## Phase 15 — autonomous verified algorithm discovery (`research/evolution/`)
+
+Isolated stdlib-Python research engine. This host has no Rust toolchain, so **no engine claim
+is made** and nothing here is linked into or executed by the crates.
+
+- Base commit: `phase14/semantic-reuse` (`a36404f`), 11 ahead of `origin/main` (`abc3198`).
+- Domains activated: A (exact dynamic top-k) and D (dependency invalidation). B was already
+  falsified in Phase 14, C needs a compiled solver, E has no recovered baseline.
+- Resolves Phase 14 F8: with a single metric (examinations) the top-k question has a single
+  answer — certified reuse cannot beat a maintained sorted index; the earlier sign flip was a
+  metric artifact, not a disagreement about the algorithm (N15-1).
+- Results: Lemma A1 (break-even, after one self-detected correction N15-5), Lemma A2 (no
+  scan-free top-k repair), D1 (cone-intersection exactness), D2 (input-closed states form a
+  distributive lattice — this phase's own duality conjecture was false, N15-4), D3 (closure =
+  minimum sound certificate), D4 (re-derives Phase-14 Lemma 3 on every DAG with ≤4 nodes).
+- Dependency verification over 126 cases: guarded 3,137 examinations vs recompute 13,186 and
+  forward propagation 16,882, all exact; the advantage vanishes exactly when the change set
+  lies inside the target's cone (D5).
+- Campaigns A–G pass; verifier fault injection 9/9 detected; 45 infrastructure tests pass.
+- Reproduction is a clean directory plus a separate interpreter on one host, not a second
+  machine. Stage 8 (symbolic) is blocked: no solver, no network. Holdouts are synthetic.
+
+```bash
+python3 research/evolution/campaigns.py --campaign all
+python3 -m unittest discover -s research/evolution/tests -v
+```
+
+Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
+`constitution/CONSTITUTION.md`, `reports/*.md`, `state/latest.md`.

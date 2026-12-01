@@ -1,0 +1,326 @@
+{
+  "campaign": "G",
+  "cold_new_experiments": [
+    "E15-VERIFY-0001",
+    "E15-REPAIR-0002"
+  ],
+  "cold_snapshots": [
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "record",
+        "report"
+      ],
+      "new_experiments": [
+        "E15-VERIFY-0001",
+        "E15-REPAIR-0002"
+      ],
+      "skipped": [
+        "benchmark:cadence",
+        "learn:cadence",
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "best_history",
+        "counterexamples",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "discover": "ok",
+        "record": "ok",
+        "repair": "ok",
+        "report": "ok",
+        "verify": "ok"
+      },
+      "tick": 14,
+      "used_seconds": 1.135
+    },
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "learn",
+        "record",
+        "report"
+      ],
+      "new_experiments": [],
+      "skipped": [
+        "benchmark:cadence",
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "best_history",
+        "counterexamples",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "learning",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "discover": "ok",
+        "learn": "ok",
+        "record": "ok",
+        "repair": "the unsound candidate has already been repaired and the repair verified",
+        "report": "ok",
+        "verify": "candidate unchanged since its last verification"
+      },
+      "tick": 15,
+      "used_seconds": 2.299
+    },
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "record",
+        "report"
+      ],
+      "new_experiments": [],
+      "skipped": [
+        "benchmark:cadence",
+        "learn:cadence",
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "best_history",
+        "counterexamples",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "learning",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "discover": "ok",
+        "record": "ok",
+        "repair": "the unsound candidate has already been repaired and the repair verified",
+        "report": "ok",
+        "verify": "candidate unchanged since its last verification"
+      },
+      "tick": 16,
+      "used_seconds": 2.692
+    },
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "record",
+        "report"
+      ],
+      "new_experiments": [],
+      "skipped": [
+        "benchmark:cadence",
+        "learn:cadence",
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "best_history",
+        "counterexamples",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "learning",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "discover": "ok",
+        "record": "ok",
+        "repair": "the unsound candidate has already been repaired and the repair verified",
+        "report": "ok",
+        "verify": "candidate unchanged since its last verification"
+      },
+      "tick": 17,
+      "used_seconds": 3.166
+    },
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "learn",
+        "benchmark",
+        "record",
+        "report"
+      ],
+      "new_experiments": [],
+      "skipped": [
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "benchmark",
+        "best_history",
+        "counterexamples",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "learning",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "benchmark": "ok",
+        "discover": "ok",
+        "learn": "ok",
+        "record": "ok",
+        "repair": "the unsound candidate has already been repaired and the repair verified",
+        "report": "ok",
+        "verify": "candidate unchanged since its last verification"
+      },
+      "tick": 18,
+      "used_seconds": 4.73
+    }
+  ],
+  "cold_state_root": "/tmp/tj15-g-cold-6baom1yu",
+  "commit": "a36404fed9368536f07df8bc0d66ff07ef0ed885",
+  "cycles": 5,
+  "evidence_carry_over_cycles": 4,
+  "note": "Each cycle re-reads engine_state.json, so a later cycle starts from the earlier candidate, repair and benchmark results rather than repeating them. The warm run is expected to ingest nothing: the engine refuses duplicate work and says so with an explicit reason.",
+  "ok": true,
+  "title": "autonomous scheduler cycles from a cold state, then deduplication on the warm one",
+  "warm_new_experiments": [],
+  "warm_skips": [
+    "benchmark:cadence",
+    "learn:cadence",
+    "reproduce:cadence",
+    "benchmark:cadence",
+    "learn:cadence",
+    "reproduce:cadence"
+  ],
+  "warm_snapshots": [
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "record",
+        "report"
+      ],
+      "new_experiments": [],
+      "skipped": [
+        "benchmark:cadence",
+        "learn:cadence",
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "benchmark",
+        "best_history",
+        "budget_seconds",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "last_reproduction",
+        "learning",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "used_seconds",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "discover": "ok",
+        "record": "ok",
+        "repair": "the unsound candidate has already been repaired and the repair verified",
+        "report": "ok",
+        "verify": "candidate unchanged since its last verification"
+      },
+      "tick": 19,
+      "used_seconds": 0.384
+    },
+    {
+      "best_hash": "0b248c96874b",
+      "executed": [
+        "discover",
+        "verify",
+        "repair",
+        "record",
+        "report"
+      ],
+      "new_experiments": [],
+      "skipped": [
+        "benchmark:cadence",
+        "learn:cadence",
+        "reproduce:cadence"
+      ],
+      "state_keys": [
+        "benchmark",
+        "best_history",
+        "budget_seconds",
+        "discovery",
+        "experiments",
+        "holdout_exposures",
+        "last_reproduction",
+        "learning",
+        "ledger_audit",
+        "repair",
+        "repair_verified",
+        "repaired_candidate",
+        "seq",
+        "stagnant_cycles",
+        "used_seconds",
+        "verification",
+        "verified_hash"
+      ],
+      "task_outcomes": {
+        "discover": "ok",
+        "record": "ok",
+        "repair": "the unsound candidate has already been repaired and the repair verified",
+        "report": "ok",
+        "verify": "candidate unchanged since its last verification"
+      },
+      "tick": 20,
+      "used_seconds": 0.79
+    }
+  ]
+}
