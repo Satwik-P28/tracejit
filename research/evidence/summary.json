@@ -1,0 +1,46 @@
+{
+  "max_flow/default": {
+    "accepted": 2395,
+    "accepted_refresh": 2584,
+    "cert_self_rejections": 0,
+    "false_invalidation": 189,
+    "false_invalidation_refresh": 0,
+    "incorrect": 0,
+    "incorrect_refresh": 0,
+    "oracle_valid": 2584,
+    "trials": 3876
+  },
+  "shortest_path/multi": {
+    "accepted": 2148,
+    "accepted_refresh": 2148,
+    "cert_self_rejections": 0,
+    "false_invalidation": 0,
+    "false_invalidation_refresh": 0,
+    "incorrect": 0,
+    "incorrect_refresh": 0,
+    "oracle_valid": 2148,
+    "trials": 4346
+  },
+  "shortest_path/single": {
+    "accepted": 836,
+    "accepted_refresh": 836,
+    "cert_self_rejections": 0,
+    "false_invalidation": 38,
+    "false_invalidation_refresh": 38,
+    "incorrect": 0,
+    "incorrect_refresh": 0,
+    "oracle_valid": 874,
+    "trials": 2420
+  },
+  "topk/default": {
+    "accepted": 1633,
+    "accepted_refresh": 1634,
+    "cert_self_rejections": 0,
+    "false_invalidation": 1,
+    "false_invalidation_refresh": 0,
+    "incorrect": 0,
+    "incorrect_refresh": 0,
+    "oracle_valid": 1634,
+    "trials": 3998
+  }
+}

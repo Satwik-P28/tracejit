@@ -1,0 +1,89 @@
+{
+  "schema": "phase14/hypotheses/v1",
+  "hypotheses": [
+    {
+      "id": "H-SP-SOUND",
+      "statement": "A distance vector plus tight-predecessor sets is a sound certificate for single-source shortest paths on strictly positive weights.",
+      "status": "supported",
+      "evidence": "Lemma 1; 4,346 trials including 2,430 exhaustive single-arc mutations; 0 incorrect accepts, 0 false invalidations",
+      "artifact": "research/evidence/pass_A.jsonl"
+    },
+    {
+      "id": "H-SP-DELTA",
+      "statement": "Change-local verification of that certificate is equivalent to full verification and costs O(|delta|).",
+      "status": "supported",
+      "evidence": "Lemma 2; 0 false invalidations and 0 incorrect accepts over 4,346 trials; 0.0004-0.0013 ms vs 0.08-1.93 ms recomputation",
+      "artifact": "research/evidence/scaling.json"
+    },
+    {
+      "id": "H-SP-ECON",
+      "statement": "Certificate reuse beats incremental repair on shortest paths.",
+      "status": "contradicted",
+      "evidence": "holdout: 0.179 ms vs 0.017 ms per query, both correct; miss rate 0.356",
+      "artifact": "research/evidence/holdout.json"
+    },
+    {
+      "id": "H-MULTI",
+      "statement": "Keeping every tight predecessor recovers reuse that a single shortest-path tree loses.",
+      "status": "supported",
+      "evidence": "38 of 874 valid cases (4.3 %) recovered; certificate size 1.19 predecessors per vertex on random graphs",
+      "artifact": "research/evidence/summary.json"
+    },
+    {
+      "id": "H-SELECT",
+      "statement": "Selecting which predecessors to keep is a set-cover-like NP-hard problem.",
+      "status": "contradicted",
+      "evidence": "Lemma 4: survival depends on |P(v)| only, so the objective is separable and greedy allocation is optimal",
+      "artifact": "research/FORMAL_RESULTS.md"
+    },
+    {
+      "id": "H-FLOW-SOUND",
+      "statement": "A feasible flow plus a cut of equal capacity certifies optimality exactly (integer capacities).",
+      "status": "supported",
+      "evidence": "Lemma 5; 3,876 trials (2,430 exhaustive), 0 incorrect accepts; Dinic cross-checked against Edmonds-Karp and brute-force min cut on 400 graphs",
+      "artifact": "research/evidence/pass_A.jsonl"
+    },
+    {
+      "id": "H-FLOW-ECON",
+      "statement": "Certificate reuse beats both full Dinic and a feasible-flow warm start for capacity edits.",
+      "status": "preliminary",
+      "evidence": "holdout: 0.043 ms vs 0.278 ms warm start and 0.383 ms recompute, 0 incorrect; survival 0.938. Depends on Dinic's setup-dominated cost at n<=162 and on a Python baseline",
+      "artifact": "research/evidence/holdout.json"
+    },
+    {
+      "id": "H-TOPK-SOUND",
+      "statement": "A sorted top-k list with a boundary key and a floor lower bound is a sound and change-locally complete certificate.",
+      "status": "supported",
+      "evidence": "Lemma 8; 3,998 trials (2,430 exhaustive), 0 incorrect accepts, 1 false invalidation",
+      "artifact": "research/evidence/summary.json"
+    },
+    {
+      "id": "H-TOPK-ECON",
+      "statement": "Certificate reuse beats a maintained top-k index.",
+      "status": "preliminary",
+      "evidence": "session: 0.010 ms vs 0.034 ms at n=20,000 (survival 1.0); microbenchmark: 0.0012 ms vs 0.0022 ms at n=10,000. Sign depends on index quality",
+      "artifact": "research/evidence/holdout.json"
+    },
+    {
+      "id": "H-LATTICE",
+      "statement": "Certificates form a lattice under a strength order.",
+      "status": "contradicted",
+      "evidence": "Lemma 3: join-semilattice, no meet; explicit two-tree counterexample",
+      "artifact": "research/FORMAL_RESULTS.md"
+    },
+    {
+      "id": "H-FORMAL",
+      "statement": "The certificate soundness theorems can be machine-checked in this environment.",
+      "status": "blocked",
+      "evidence": "no Lean 4, TLA+, Alloy or Z3 available; no network",
+      "artifact": "research/STATE.md"
+    },
+    {
+      "id": "H-AUTH-FLOW",
+      "statement": "Max-flow reuse can be evaluated on authentic capacity revisions.",
+      "status": "blocked",
+      "evidence": "the repository contains no capacity-revision dataset; synthetic-only results are labelled as such",
+      "artifact": "research/evidence/authentic.json"
+    }
+  ]
+}

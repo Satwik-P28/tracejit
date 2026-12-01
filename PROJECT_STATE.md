@@ -223,6 +223,22 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   corrective semantics and was not merged. Hosted CI, MSRV and the Landlock tier remain unexecuted.
 - Report: `PHASE13_REPORT.md`. Evidence: `benchmarks/results/generations13/`.
 
+## Phase 14 — semantic reuse research (prototypes, not engine)
+
+- Three certificate families implemented outside the engine: shortest paths (distances + tight
+  predecessors), maximum flow (feasible flow + min cut), top-k (sorted result + boundary + floor
+  bound). Each has a full verifier and a change-local verifier; 14,640 trials, 0 incorrect accepts.
+- Change-local verification is proved equivalent to full verification for all three and measured at
+  0.0004-0.067 ms against 0.08-91.7 ms recomputation.
+- Economic result: certificate reuse **loses** to incremental shortest-path repair (0.179 vs 0.017 ms
+  per query) and is a wash against a maintained top-k index, but **wins** for max flow (0.043 vs
+  0.278 ms warm start and 0.383 ms recompute) at the sizes tested, on synthetic data only.
+- Two negative structural results: certificate selection has no coverage structure here (survival
+  depends only on predecessor-set size), and the certificate order is a join-semilattice without
+  meets. Nothing was integrated; no engine commit came from this phase.
+- Report: `PHASE14_REPORT.md`. Memory: `research/` (STATE, CLAIMS, HYPOTHESES, FORMAL_RESULTS,
+  FAILURES, APPLICATION_MATRIX, WORLD_CLASS_SCORECARD). Evidence: `research/evidence/`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands
