@@ -262,10 +262,31 @@ by 4.5×; originality stays low because the mechanisms are re-derivations of sta
 
 ## P. Commits, branches and pull requests
 
-Recorded in §"Integration record" at the end of this file after the push; see also
-`PROJECT_STATE.md`. Pull requests could not be opened from this environment: the only Git transport
-available is the managed fetch/push endpoint, which exposes no pull-request API. Exact `gh` commands
-are given there for a maintainer.
+| Ref | Commit | Note |
+| --- | --- | --- |
+| `phase15/integration` | `9e25e72` | Phase 15 research crate, evidence, proofs, corrected Phase 14 economics |
+| `main` (pre-push) | `4ab0c1f` | merge of `9e25e72` with the parallel `research/evolution` Phase 15 line (`4c9d9a3`) |
+| `phase14/semantic-reuse` | `a36404f` | pushed |
+| `phase13/integration` | `15ff7c3` | pushed |
+| `phase13/corrective-signals` | `5fedfbd` | pushed; content present on `main` via `c103b58`, but the commit is not an ancestor (different parent) |
+| `phase12/corrective-gate` | `799a335` | pushed |
+
+All five branches were accepted by `origin`; the push receipt URLs are
+`https://github.com/Satwik-P28/tracejit/pull/new/<branch>`. **Pull requests were not opened**: the
+only Git transport available here is a managed fetch/push endpoint with no pull-request API, and no
+`gh`/token is available to the shell. A maintainer can open them with:
+
+```bash
+gh pr create --base main --head phase15/integration \
+  --title "Phase 15: certified dynamic maximum flow, cut lattices, corrected reuse economics"
+gh pr create --base main --head phase14/semantic-reuse --title "Phase 14: semantic reuse research"
+gh pr create --base main --head phase13/integration   --title "Phase 13: termination and directory repairs"
+```
+
+**Hosted CI was not observed.** No workflow run could be triggered or read from this environment, so
+no CI result is claimed; the local gates above are the only evidence. The branch-protection status of
+`main` is also unknown. If GitHub refuses the direct `main` push, the same merge commit can be landed
+through a pull request from `phase15/integration` without changing any file.
 
 ## Q. Evidence paths and reproduction
 
@@ -338,5 +359,6 @@ worth running first.
 
 ## Integration record
 
-Filled after push; exact hashes and the commands needed to open the pull request are in
-`PROJECT_STATE.md` and in the final campaign message.
+The integration branch was pushed, `main` was fast-forwarded to it, then the remote's parallel Phase 15
+line was merged. Exact remote tips are in the final campaign message and in `PROJECT_STATE.md`; the
+remote `main` tip is the commit that contains this file.
