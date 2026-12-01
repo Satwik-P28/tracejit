@@ -63,3 +63,41 @@ comparison therefore depends on index quality, and no claim of a robust win is m
 Four real revision pairs preserve every old distance, so the certificate is trivially valid. This
 does not distinguish certificate reuse from the obvious "compute the new commits" strategy, and is
 reported as weak authentic evidence rather than support for the framework.
+
+## F10 — `verify_decrease` accepted capacity increases (Phase 15)
+
+The first monotone-decrease verifier received only the *new* network, so it could not check that the
+transition was a decrease. The exhaustive pass caught **283 incorrect accepts** in Pass 1 (851 in
+Pass 2): it accepted increases whose optimum had moved. Repaired by passing the old network and
+rejecting any update with `c'(e) > c(e)`. After the fix: 0 incorrect accepts.
+
+## F11 — `verify_decrease` was `O(E)`, not `O(|Δ|)` (Phase 15)
+
+Even after F10, the verifier called a full feasibility scan. Its measured cost was 3.5 µs/query at
+n=501 — the cost of a graph traversal, not of a two-arc check — and it made the monotone fast path
+look like a tie with the warm start. Removed: conservation is invariant under capacity edits and the
+stored flow was feasible, so checking the changed arcs is complete. Measured afterwards: 0.00002 ms
+per accepted query.
+
+## F12 — The push-relabel baseline is not competitive (Phase 15)
+
+FIFO push-relabel without gap or global relabeling took 0.94 ms at n≈8.7k against Dinic's 0.036 ms
+(26×), and 1.34 s in an earlier run before a generator fix. It is reported separately and the
+recompute baseline is the faster of the two. This is disclosed rather than tuned, but it means the
+"strong push-relabel" arm of the brief is not satisfied.
+
+## F13 — The layered generator could isolate the sink (Phase 15)
+
+Random arcs were the only path into `n−1`, and with 300 arcs into the last layer the probability that
+none targets that vertex is about 4.9 %. One seed produced a 600-vertex "benchmark" whose maximum
+flow was 1, making every policy trivially correct and every timing meaningless. The zero-value rows
+were discarded, not averaged in. Repaired by a single-sink construction with `width·degree` incoming
+arcs, and pinned by `tests/large.rs`.
+
+## F14 — Negative result: cut portfolios add no survival (Phase 15)
+
+Greedy portfolios of `k=1,3,5` minimum cuts were selected on 16 training scenarios and evaluated on 16
+held-out scenarios per window. `k=3` and `k=5` never exceeded `k=1`, and none exceeded the per-scenario
+relocated cut. This is the predicted dominance (Lemma 16), but it falsifies the Phase 14 follow-up
+hypothesis H3 that "a spanning set of minimum cuts" would recover the 7.3 % false-invalidation rate at
+`o(E)` cost. The rate is recoverable, but by *adaptivity*, not by a portfolio.

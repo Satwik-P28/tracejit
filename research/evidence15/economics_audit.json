@@ -1,0 +1,59 @@
+{
+  "families": {
+    "max_flow": {
+      "correct_breakeven_p": 0.0434285257033948,
+      "detail": {
+        "construction_share_of_model_ms": 0.027493450000000003,
+        "handset_model_error_ms": 0.045442331249999995,
+        "holdout_measured_mean_per_query_ms": 0.04029793125,
+        "holdout_predicted_no_construction": 0.0582468125,
+        "holdout_predicted_per_query_ms_charged_construction": 0.0857402625,
+        "holdout_recompute_ms": 0.38285125,
+        "holdout_speedup_vs_recompute": 9.500518714592824,
+        "holdout_speedup_vs_warm_start": 6.906198193486668,
+        "holdout_warm_start_ms": 0.2783055,
+        "p_holdout": 0.9375,
+        "p_pilot": 0.90625,
+        "pilot_n": 82,
+        "pilot_predicted_per_query_ms": 0.10292366875,
+        "pilot_recompute_ms": 0.549869
+      },
+      "hit_rate_used_by_model": 0.90625,
+      "holdout_hit_rate": 0.9375,
+      "holdout_measured_mean_per_query_ms": 0.04029793125,
+      "holdout_total_ms": 6.447669,
+      "nominal_speedup_vs_recompute_at_model_p": 7.289770719377637,
+      "reported_breakeven_p": 0.9565714742966052,
+      "reported_equals_one_minus_h_over_n": true
+    },
+    "shortest_path": {
+      "correct_breakeven_p": 0.001937742377150958,
+      "detail": {},
+      "hit_rate_used_by_model": 0.6619791666666667,
+      "holdout_hit_rate": 0.64375,
+      "holdout_measured_mean_per_query_ms": 0.1873809625,
+      "holdout_total_ms": 29.980954,
+      "nominal_speedup_vs_recompute_at_model_p": 2.941534855857322,
+      "reported_breakeven_p": 0.9980622576228491,
+      "reported_equals_one_minus_h_over_n": true
+    },
+    "topk": {
+      "correct_breakeven_p": 0.00015261004260168037,
+      "detail": {},
+      "hit_rate_used_by_model": 0.44743589743589746,
+      "holdout_hit_rate": 1.0,
+      "holdout_measured_mean_per_query_ms": 0.01046805,
+      "holdout_total_ms": 1.674888,
+      "nominal_speedup_vs_recompute_at_model_p": 1.809245092814062,
+      "reported_breakeven_p": 0.9998473899573983,
+      "reported_equals_one_minus_h_over_n": true
+    }
+  },
+  "verdict": {
+    "mathematical_inconsistency": false,
+    "primary_cause": "formula inversion: (N-H)/(M-H) with M=H+N equals 1-H/N, the complement of the break-even p*=H/N",
+    "reading": "hit rate 0.938 clears the true threshold 0.043 by 21.6x; the reported 0.957 is the probability at which the certificate would STOP winning, not the probability it needs",
+    "secondary_cause": "the model charges certificate construction over 20 queries while the holdout session times exclude the initial solve",
+    "tertiary_cause": "pilot population (n=82, single-arc mutations, pass B/C) differs from the holdout population (n=60, session mutations); recompute cost differs by 1.44x"
+  }
+}

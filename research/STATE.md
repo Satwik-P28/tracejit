@@ -1,18 +1,18 @@
-# TraceJIT research state — Phase 14
+# TraceJIT research state — Phase 15
 
-Updated by the Phase 14 campaign. This directory is the persistent scientific memory; the campaign
-report is `PHASE14_REPORT.md` at the repository root.
+Updated by the Phase 15 campaign. `research/` is the persistent scientific memory; the campaign report
+is `PHASE15_REPORT.md` at the repository root.
 
 ## Current identity
 
 | Item | Value |
 | --- | --- |
-| Engine commit | `15ff7c3` (branch `phase13/integration`) |
-| Corrective branch | `5fedfbd` (`phase13/corrective-signals`) |
-| Engine gates | fmt, clippy `-D warnings`, workspace tests, `linux_integration` 90/90, release build — all green at `15ff7c3` |
-| Prototype language | Python 3.12.3, standard library only |
-| Host | Linux 7.0.0-38-generic, ext4, 2 cores, 3 GiB RAM |
-| Absent tooling | Lean 4, TLA+, Alloy, Z3, numpy, scipy, networkx |
+| Integration branch | `phase15/integration`, based on `origin/main` `abc3198` + all qualified work |
+| Engine gates | fmt, clippy `-D warnings`, workspace tests, `linux_integration`, release build — see `PHASE15_REPORT.md` §F and `PROJECT_STATE.md` |
+| Research crate | `crates/tracejit-reuse` (not a dependency of the engine) |
+| Prototype language | Rust 1.100.1 (research crate), Python 3.12.3 (audit and tables) |
+| Host | Linux, ext4, 2 cores, 3 GiB RAM |
+| Absent tooling | Lean 4, TLA+, Alloy, Z3, external max-flow solvers, dynamic graph-cut datasets, network |
 
 ## Evidence ledger
 
@@ -20,74 +20,56 @@ report is `PHASE14_REPORT.md` at the repository root.
 
 | Finding | Artifact |
 | --- | --- |
-| Signal-terminated children were reported as shell status 0 on the default path | `PHASE13_REPORT.md` §B, `phase13_signal_semantics.rs` |
-| Directory reuse collapsed above ~850 entries because the guard compared uninitialised dirent padding | `PHASE13_REPORT.md` §C–F, `benchmarks/results/generations13/` |
-| Repaired directory reuse holds from 100 to 10,000 entries | same |
-| 23-case directory adversarial matrix: 0 incorrect hits | same |
-| Static certificate reuse is sound for shortest paths, max flow and top-k over 14,640 trials | `research/evidence/` |
-| Change-local verification is O(|Δ|) for all three families and 12–4,000× cheaper than recomputation | `research/evidence/scaling.json` |
-| Certificate reuse is dominated by incremental repair for shortest paths (10.7×) and by a maintained index for top-k at small n | `research/evidence/holdout.json` |
-| Certificate reuse beats recomputation and warm start for max flow (8.9× / 6.5×) | `research/evidence/holdout.json` |
+| Monotone capacity decreases preserve optimality with an `O(\|Δ\|)` check (Lemma 9) | `crates/tracejit-reuse`, `pass1`/`pass2`, `holdout` decrease arm |
+| Fixed-cut delta verification is sound and complete for its witness (Lemma 11) | 17,768 trials, 0 incorrect accepts |
+| Exact witness relocation decides cut survivability in `O(E+\|Δ\|)` (Lemma 15) | relocation vs exhaustive cut enumeration, 0 mismatches |
+| Minimum cuts are closed under union/intersection; essential arcs are `Reach(s)→Anc(t)` | `tests/properties.rs`, `lattice.rs` |
+| Portfolios never exceed one relocated cut (Lemma 16) | `distribution.json`, `k=1/3/5` |
+| verify-then-warm-start beats the warm start by 3.9× and recomputation by 51× | `holdout.json` |
+| The Phase 14 break-even was inverted (`1 − H/N` reported instead of `H/N`) | `evidence15/economics_audit.json` |
 
 ### 2. Previously reported, reproduced here
 
 | Claim | Status |
 | --- | --- |
-| Declared-input caching can outperform TraceJIT | reproduced in Phase 12 (`d6a92cd`), not re-run in Phase 14 |
-| Native workload eligibility is narrow | reproduced in Phase 13 census; unchanged |
-| Multi-predecessor shortest-path certificates recover opportunities a single tree loses | reproduced: 38 of 874 valid cases (4.3 %) |
-| The validate-to-restore race exists | measured in Phase 13 (13/20 stale hits) |
+| Signal-terminated children, directory padding, and cache independence are repaired | reproduced by the Phase 13/12 gates merged into this line |
+| A 94 %-class hit rate can still lose economically | reproduced, and the reason isolated: the fallback cost dominates, not the verification |
 
-### 3. Local artifacts only
+### 3. Superseded measurements
 
-* The 14,640-trial certificate campaign, its scaling and holdout sessions, and the authentic
-  revision passes exist only in `research/evidence/`. They are not in any release.
-* The prototype is Python; none of its measurements transfer to the Rust engine without re-running.
+* Phase 14's `breakeven_p` values for all three families. They are `1 − H/N`; the correct thresholds are
+  `H/N` (0.043 / 0.0019 / 0.00015). See `PHASE14_REPORT.md` §W.
+* An early Phase 15 scaling/holdout run used a layered generator that could leave the sink with one
+  incoming arc; its zero-value rows were discarded, not averaged in (F13).
+* A Phase 15 `verify_decrease` that accepted capacity increases (F10) and one that scanned every arc
+  (F11). Both repaired before the reported numbers.
 
-### 4. Superseded measurements
-
-* An early Phase 14 dynamic shortest-path baseline (28/160 wrong results) and warm-start flow
-  baseline (29/160 wrong) were superseded by corrected implementations. Both failures are recorded in
-  `FAILURES.md`; the numbers above are from the corrected versions.
-* The first top-k change-local rule (`new key ≤ old boundary`) was unsound-ish in the opposite
-  direction: it *rejected* a valid reuse. Superseded by the `floor_lb` rule. Counterexample in
-  `FAILURES.md`.
-
-### 5. Contradicted hypotheses
+### 4. Contradicted hypotheses
 
 | Hypothesis | Verdict |
 | --- | --- |
-| Multi-predecessor certificates need cost/benefit selection (Max Coverage, NP-hard) | contradicted: under every mutation model tested the objective is separable in `|P(v)|`, so the selection problem is a greedy budget allocation, not a coverage problem (Lemma 4) |
-| Semantic reuse will beat incremental algorithms on shortest paths | contradicted: incremental repair is 10.7× faster with equal correctness |
-| Semantic reuse will beat a maintained top-k index | mixed: at n=20,000 with 1–2 changed ids the certificate is 3.2× faster; in the microbenchmark the index is 1.8× faster; neither is decisive |
-| Certificate verification is the bottleneck | contradicted: verification is 0.0008–0.04 ms; the cost is the miss rate |
+| More cut diversity recovers reuse a single cut loses | contradicted: `k=3,5` never beat `k=1`; dominance proved (Lemma 16) |
+| The Phase 14 flow result was economically indefensible | contradicted: the threshold was miscomputed; the real reason flow is interesting is composition with a warm start |
+| Certificate reuse beats a maintained dynamic algorithm on its own | contradicted: 0.0087 vs 0.0041 ms/query on mixed changes |
+| Verification cost is the bottleneck | contradicted again: verification is 0.02 µs; survival and fallback cost decide |
 
-### 6. Unverified claims
+### 5. Unverified claims
 
-* Formal proofs are paper proofs (Section D/E of the report); no proof assistant was available, so
-  nothing is machine-checked.
-* The flow positive result depends on a Python Dinic implementation whose recompute cost is dominated
-  by graph setup at these sizes; a C or Rust solver would shift the ratio.
-* Authentic evidence covers two families only. Max flow has no authentic revision dataset.
+* All proofs are paper proofs; nothing is machine-checked.
+* Baseline competitiveness: Dinic is mine; push-relabel is mine and slow. No external solver.
+* Held-out numbers come from one synthetic family, one host, one build.
 
-### 7. Proposed
+## Known defects in the research code
 
-See "Next experiment" below.
-
-## Known defects in the research code (not the engine)
-
-* `affected_region_recompute` is exact on 4,000/4,000 randomized checks but its dirty region is
-  conservative; a cheaper exact DRL implementation was not attempted.
-* `IncrementalTopK` uses lazy heaps and grows across updates; its 20,000-element session cost
-  (0.034 ms) is about 16× its steady-state microbenchmark (0.002 ms), so the top-k comparison is
-  sensitive to implementation quality.
-* The certificate economics model charges construction once per 20-query session; longer histories
-  would lower the amortised construction cost.
+* Push-relabel lacks gap/global relabeling (26× slower than Dinic at n≈8.7k); reported separately.
+* `lattice::all_cuts` is a bitmask enumeration capped at 18 components; larger lattices are sampled via
+  relocation only.
+* `bounds` uses a single stored cut plus the trivial cut; a portfolio of bounds was not measured.
+* `pass_distribution` caps candidate cuts at 64, so portfolio coverage is a lower bound on what a full
+  lattice could offer (dominance makes this immaterial for survival).
 
 ## Next experiment
 
-Freeze the three families, then test the one configuration where certificates have a structural
-advantage and no cheap dynamic competitor: **maximum flow with capacity increases on arcs away from
-the cut, at sizes where Dinic's recompute cost is augmentation-dominated rather than setup-dominated**
-(capacities ≥ 10^4, n ≥ 2,000). If the certificate still wins there, it justifies a Rust prototype;
-if not, the direction is closed for flow as well.
+Authentic dynamic graph cuts: measure survival `p` and warm-start miss cost on a real sequence with
+ground truth (Waterloo dynamic max-flow sets). Falsifier: `p < H/W ≈ 0.005`, or warm-start miss cost
+above recomputation.

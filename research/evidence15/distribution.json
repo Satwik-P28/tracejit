@@ -1,0 +1,134 @@
+[
+  {
+    "best_single_cut_coverage": 0.8793103448275862,
+    "family": "random",
+    "mutation": "mixed",
+    "portfolio_k1": 0.8620689655172413,
+    "portfolio_k3": 0.8663793103448276,
+    "portfolio_k5": 0.8663793103448276,
+    "scenarios": 464,
+    "stored_cut_coverage": 0.8383620689655172,
+    "windows": 29
+  },
+  {
+    "best_single_cut_coverage": 0.255859375,
+    "family": "random",
+    "mutation": "on_cut",
+    "portfolio_k1": 0.255859375,
+    "portfolio_k3": 0.255859375,
+    "portfolio_k5": 0.255859375,
+    "scenarios": 512,
+    "stored_cut_coverage": 0.21875,
+    "windows": 32
+  },
+  {
+    "best_single_cut_coverage": 0.9516129032258065,
+    "family": "random",
+    "mutation": "outside_cut",
+    "portfolio_k1": 0.9516129032258065,
+    "portfolio_k3": 0.9516129032258065,
+    "portfolio_k5": 0.9516129032258065,
+    "scenarios": 496,
+    "stored_cut_coverage": 0.9516129032258065,
+    "windows": 31
+  },
+  {
+    "best_single_cut_coverage": 0.7458333333333333,
+    "family": "layered",
+    "mutation": "mixed",
+    "portfolio_k1": 0.7291666666666666,
+    "portfolio_k3": 0.7375,
+    "portfolio_k5": 0.7375,
+    "scenarios": 240,
+    "stored_cut_coverage": 0.7166666666666667,
+    "windows": 15
+  },
+  {
+    "best_single_cut_coverage": 0.03125,
+    "family": "layered",
+    "mutation": "on_cut",
+    "portfolio_k1": 0.03125,
+    "portfolio_k3": 0.03125,
+    "portfolio_k5": 0.03125,
+    "scenarios": 128,
+    "stored_cut_coverage": 0.0,
+    "windows": 8
+  },
+  {
+    "best_single_cut_coverage": 0.859375,
+    "family": "layered",
+    "mutation": "outside_cut",
+    "portfolio_k1": 0.859375,
+    "portfolio_k3": 0.859375,
+    "portfolio_k5": 0.859375,
+    "scenarios": 192,
+    "stored_cut_coverage": 0.859375,
+    "windows": 12
+  },
+  {
+    "best_single_cut_coverage": 0.71875,
+    "family": "grid",
+    "mutation": "mixed",
+    "portfolio_k1": 0.6875,
+    "portfolio_k3": 0.703125,
+    "portfolio_k5": 0.703125,
+    "scenarios": 64,
+    "stored_cut_coverage": 0.6875,
+    "windows": 4
+  },
+  {
+    "best_single_cut_coverage": 0.5,
+    "family": "grid",
+    "mutation": "on_cut",
+    "portfolio_k1": 0.5,
+    "portfolio_k3": 0.5,
+    "portfolio_k5": 0.5,
+    "scenarios": 80,
+    "stored_cut_coverage": 0.0,
+    "windows": 5
+  },
+  {
+    "best_single_cut_coverage": 0.8035714285714286,
+    "family": "grid",
+    "mutation": "outside_cut",
+    "portfolio_k1": 0.8035714285714286,
+    "portfolio_k3": 0.8035714285714286,
+    "portfolio_k5": 0.8035714285714286,
+    "scenarios": 112,
+    "stored_cut_coverage": 0.8035714285714286,
+    "windows": 7
+  },
+  {
+    "best_single_cut_coverage": 0.4270833333333333,
+    "family": "bipartite",
+    "mutation": "mixed",
+    "portfolio_k1": 0.3854166666666667,
+    "portfolio_k3": 0.3958333333333333,
+    "portfolio_k5": 0.3958333333333333,
+    "scenarios": 192,
+    "stored_cut_coverage": 0.3854166666666667,
+    "windows": 12
+  },
+  {
+    "best_single_cut_coverage": 0.10416666666666667,
+    "family": "bipartite",
+    "mutation": "on_cut",
+    "portfolio_k1": 0.075,
+    "portfolio_k3": 0.075,
+    "portfolio_k5": 0.075,
+    "scenarios": 240,
+    "stored_cut_coverage": 0.0,
+    "windows": 15
+  },
+  {
+    "best_single_cut_coverage": 0.6875,
+    "family": "bipartite",
+    "mutation": "outside_cut",
+    "portfolio_k1": 0.6875,
+    "portfolio_k3": 0.6875,
+    "portfolio_k5": 0.6875,
+    "scenarios": 128,
+    "stored_cut_coverage": 0.6875,
+    "windows": 8
+  }
+]

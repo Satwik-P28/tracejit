@@ -193,7 +193,9 @@ Stationary model on pilot distributions: S P 2.56×, flow 5.34×, top-k 1.66× a
 the model is descriptive, not predictive, and the sessions above are the primary evidence.
 
 **Crossover.** The break-even survival probability is `p* = (N − H)/(N + M − H)`, which is 0.998 for
-shortest paths, 0.957 for flow and 0.9998 for top-k at these sizes. Because the flow hit rate (0.938)
+shortest paths, 0.957 for flow and 0.9998 for top-k at these sizes. **[Corrected in Phase 15 §W:
+this formula is wrong; it returns the complement of the threshold, and the conclusions drawn from it
+below are superseded.]** Because the flow hit rate (0.938)
 is the only one that clears its threshold with margin, flow is the only family where the mechanism is
 economically defensible. For top-k the threshold is met only because `N` is enormous (24.8 ms) and
 mutations are 1–2 ids out of 20,000; the maintained index still does the job 3.2× faster than the
@@ -366,3 +368,26 @@ are `O(E)` to refresh), and it can be falsified in one experiment:
    reuse direction for optimisation problems and report the negative result.
 
 That experiment decides whether the framework has a defensible positive case at all.
+
+---
+
+## W. Phase 15 correction (supersedes §J's crossover paragraph)
+
+With `M = H + N`, the quantity `(N − H)/(M − H)` equals `1 − H/N`, not a break-even probability. The
+model's own cost is `p·H + (1−p)(H+N) = H + (1−p)N`, so the certificate beats recomputation iff
+`p > H/N`, which is **0.043** for flow, 0.0019 for shortest paths and 0.00015 for top-k. The reported
+values were the probabilities at which the certificate would *stop* winning, read as probabilities it
+needed. The apparent contradiction between a 0.938 hit rate and a 0.957 threshold was therefore an
+inversion, not an inconsistency.
+
+Two secondary modelling errors are quantified in `research/evidence15/economics_audit.json`: the pilot
+population (n=82, single-arc mutations) differed from the holdout (n=60, session mutations), and the
+model charged one construction over 20 queries while the holdout timing excluded the initial solve.
+Together they account for a 2.1× over-prediction.
+
+The corrected conclusion is narrower and different: **recomputation is the wrong fallback.** The
+Phase 15 campaign shows that verifying and then falling back to a *warm start* beats the warm start by
+3.9× and recomputation by 51×, because the threshold against a warm start is `H/W ≈ 0.005`. The
+Phase 14 statement that flow is "the only economically defensible family" is withdrawn; what survives
+is that a certificate must be composed with the strongest available fallback, and that shortest paths
+still lose because their clean incremental repair is cheaper than any fallback.

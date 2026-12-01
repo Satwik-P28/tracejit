@@ -7,6 +7,7 @@ members = [
     "crates/tracejit-guards",
     "crates/tracejit-sandbox",
     "crates/tracejit-trace",
+    "crates/tracejit-reuse",
 ]
 resolver = "2"
 

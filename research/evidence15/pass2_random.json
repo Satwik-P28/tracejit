@@ -1,0 +1,19 @@
+{
+  "accepted_decrease": 2734,
+  "accepted_delta": 7572,
+  "bounds_tight": 7814,
+  "counterexamples": [],
+  "cut_broken": 1083,
+  "false_invalidations": 232,
+  "false_invalidations_recovered": 94,
+  "feasible_after_update": 8655,
+  "incorrect_accepts_decrease": 0,
+  "incorrect_accepts_delta": 0,
+  "infeasible": 1345,
+  "mean_bounds_gap": 3.53,
+  "oracle_checks": 400,
+  "oracle_mismatches": 0,
+  "relocation_available": 8037,
+  "relocation_mismatches": 0,
+  "trials": 10000
+}

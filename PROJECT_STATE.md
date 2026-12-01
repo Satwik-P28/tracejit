@@ -239,6 +239,33 @@ Bounded campaign on dependency precision, plus the corrective release gate.
 - Report: `PHASE14_REPORT.md`. Memory: `research/` (STATE, CLAIMS, HYPOTHESES, FORMAL_RESULTS,
   FAILURES, APPLICATION_MATRIX, WORLD_CLASS_SCORECARD). Evidence: `research/evidence/`.
 
+## Phase 15 — dynamic optimization, minimum-cut lattices, certificate sensitivity
+
+- Isolated research crate `crates/tracejit-reuse` (not a dependency of the engine): exact flow
+  certificates, fixed-cut and monotone-decrease delta verifiers, residual refresh, the residual SCC
+  minimum-cut lattice, exact witness relocation, portfolio selection, Dinic/push-relabel/Edmonds–Karp
+  and an exhaustive min-cut oracle. 17,768 correctness trials, 1,120 held-out session queries, 0
+  incorrect accepts.
+- **Corrected the Phase 14 economics.** The reported "break-even survival probability" was
+  `(N−H)/(M−H) = 1 − H/N`, the complement of the threshold. The correct threshold is `H/N` (0.043 for
+  flow, 0.0019 for shortest paths, 0.00015 for top-k). The contradiction between a 0.938 hit rate and
+  a 0.957 "requirement" was an inversion, plus a pilot/holdout population difference and asymmetric
+  construction accounting. `PHASE14_REPORT.md` §W records the correction; `research/evidence15/
+  economics_audit.json` has every intermediate quantity.
+- **Positive result (synthetic, one host).** Composing an `O(|Δ|)` certificate check with a strong warm
+  start beats the warm start by **3.9×** and recomputation by **51×** on held-out mixed-capacity
+  sessions; the monotone-decrease fast path is **61×** faster than the warm start by median session
+  cost. The certificate *alone* loses to the warm start (0.0087 vs 0.0041 ms/query): verification is
+  0.02 µs, so survival and the fallback cost decide.
+- **Negative structural result.** No fixed portfolio of minimum cuts beats one adaptively relocated
+  cut (Lemma 16), and measured `k=3,5` portfolios never exceeded `k=1`. The coverage structure that
+  Phase 14's shortest-path certificates lacked *does* exist here, but adaptivity dominates it.
+- Proofs: `research/FORMAL_RESULTS15.md` (Lemmas 9–17). Paper proofs only; exhaustive finite checks
+  substitute, recorded as blocked for machine verification.
+- Authentic dynamic max-flow data remains unavailable (no network, no dataset), so the composition is
+  not claimed for real workloads. Report: `PHASE15_REPORT.md`; evidence: `research/evidence15/`;
+  reproduction: `bash research/reproduce15.sh`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands
@@ -275,4 +302,4 @@ python3 benchmarks/realworld_v2/runner.py --tracejit target/release/tracejit --m
 Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 `benchmarks/results/`.
 
-Phase 13 commits: repair `c103b58` (cherry-picked onto the corrective branch as `5fedfbd`), research `7c1543e`. Branches `phase13/corrective-signals` and `phase13/integration` are local; nothing was pushed, merged into `main`, tagged or published.
+Phase 13 commits: repair `c103b58` (cherry-picked onto the corrective branch as `5fedfbd`), research `7c1543e`. Phase 15 integrated the corrective, Phase 13 and Phase 14 lines into `phase15/integration` on top of `origin/main` `abc3198`; the integration record with remote hashes is in the Phase 15 campaign message and `PHASE15_REPORT.md` §P. Nothing is tagged or published.

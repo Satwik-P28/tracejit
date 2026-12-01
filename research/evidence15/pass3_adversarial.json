@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "case": "parallel_arcs",
+      "note": "two parallel arcs (0,1) are distinct; cut is 4",
+      "passed": true
+    },
+    {
+      "case": "antiparallel_arcs",
+      "note": "antiparallel pair does not create free residual capacity",
+      "passed": true
+    },
+    {
+      "case": "all_zero_capacity",
+      "note": "zero-flow certificate with an empty cut is valid",
+      "passed": true
+    },
+    {
+      "case": "self_loops",
+      "note": "self-loops carry no flow and never cross a cut",
+      "passed": true
+    },
+    {
+      "case": "disconnected",
+      "note": "the source-minimal zero cut is the residual-reachable set, which excludes disconnected parts",
+      "passed": true
+    },
+    {
+      "case": "overflow_boundary",
+      "note": "u64::MAX capacity is summed exactly in u128",
+      "passed": true
+    },
+    {
+      "case": "unique_min_cut",
+      "note": "asymmetric path capacities leave {0} as the unique minimum cut",
+      "passed": true
+    },
+    {
+      "case": "multiple_min_cuts",
+      "note": "two disjoint paths admit the four combinations of the two cut pairs",
+      "passed": true
+    },
+    {
+      "case": "change_outside_cut",
+      "note": "increasing a capacity outside the stored cut keeps it tight",
+      "passed": true
+    },
+    {
+      "case": "change_on_cut",
+      "note": "a capacity change on a cut arc breaks tightness of that cut",
+      "passed": true
+    }
+  ],
+  "matched": 10,
+  "total": 10
+}

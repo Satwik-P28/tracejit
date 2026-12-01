@@ -1,0 +1,9 @@
+[package]
+name = "tracejit-reuse"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Isolated research crate: exact optimality certificates for dynamic maximum flow. Not used by the engine."
+
+[dependencies]
+serde_json = { workspace = true }

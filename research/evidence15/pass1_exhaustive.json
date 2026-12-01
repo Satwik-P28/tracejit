@@ -1,0 +1,15 @@
+{
+  "accepted_decrease": 4418,
+  "accepted_delta": 6056,
+  "counterexamples": [],
+  "false_invalidations": 665,
+  "false_invalidations_recovered": 382,
+  "four_vertex_trials": 7182,
+  "incorrect_accepts_decrease": 0,
+  "incorrect_accepts_delta": 0,
+  "infeasible": 754,
+  "relocation_available": 6909,
+  "relocation_mismatches": 0,
+  "three_vertex_trials": 576,
+  "trials": 7758
+}
