@@ -1,0 +1,562 @@
+   Compiling tracejit-cli v0.3.0-beta.1 (/workspace/chats/b28c657afaaa6f99a42d2593/.wt/corrective/crates/tracejit-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running unittests src/lib.rs (target/debug/build/tracejit-cache/d9a92d508e18eebe/out/tracejit_cache-d9a92d508e18eebe)
+
+running 45 tests
+test tests::a_deletion_artifact_with_metadata_fails_closed ... ok
+test tests::a_corrupt_object_fails_before_any_destination_is_touched ... ok
+test tests::a_hard_linked_destination_is_refused_without_touching_either_link ... ok
+test tests::a_malformed_record_fails_closed_instead_of_reusing ... ok
+test tests::a_marker_written_by_a_peer_is_not_unrelated_content ... ok
+test tests::a_metadata_failure_leaves_the_destination_untouched ... ok
+test tests::a_preexisting_empty_namespace_at_a_recorded_path_is_never_removed ... ok
+test tests::a_pruned_cas_object_before_open_fails_closed ... ok
+test tests::a_preexisting_entry_at_the_planned_namespace_name_is_never_adopted ... ok
+test tests::a_symlink_substituted_before_the_swap_cannot_redirect_the_write ... ok
+test tests::a_version_two_file_artifact_without_complete_metadata_fails_closed ... ok
+test tests::a_second_attempt_after_a_failed_restoration_recovers ... ok
+test tests::arbitrary_bytes_never_decode_as_stored_execution ... ok
+test tests::admission_u64_columns_round_trip_or_fail_closed ... ok
+test tests::cache_root_refuses_existing_unrelated_content ... ok
+test tests::cache_open_descriptors_are_close_on_exec ... ok
+test tests::cas_deduplicates_and_detects_corruption ... ok
+test tests::clear_removes_only_owned_cache_entries ... ok
+test tests::concurrent_restores_of_one_record_all_produce_the_cached_bytes ... ok
+test tests::deleting_a_cas_object_after_open_still_restores_verified_bytes ... ok
+test tests::deleting_a_path_replaced_by_a_directory_fails_closed ... ok
+test tests::failure_during_a_later_replacement_rolls_the_first_one_back ... ok
+test tests::leftover_intent_is_detected_on_open_and_consumable ... ok
+test tests::legacy_artifact_without_a_schema_version_fails_closed ... ok
+test tests::legacy_intent_without_starttime_is_interrupted ... ok
+test tests::legacy_or_incomplete_file_artifacts_fail_closed ... ok
+test tests::legacy_schema_one_marker_is_consumed_without_deleting_anything ... ok
+test tests::live_peer_intent_does_not_count_as_interrupted ... ok
+test tests::malformed_candidate_bytes_decode_to_none ... ok
+test tests::metadata_replay_round_trips_mode_owner_and_times ... ok
+test tests::mixed_file_and_deletion_restoration_rolls_both_back ... ok
+test tests::mixed_mid_restore_workspace_is_detectable_without_a_journal ... ok
+test tests::output_restoration_is_content_checked ... ok
+test tests::previous_schema_marker_is_consumed_without_deleting_anything ... ok
+test tests::recovery_removes_only_transaction_owned_backups ... ok
+test tests::recycled_pid_intent_with_mismatched_starttime_is_interrupted ... ok
+test tests::replacing_a_cas_object_after_open_fails_closed ... ok
+test tests::restoration_rejects_symlink_substitution ... ok
+test tests::restoration_respects_create_precondition ... ok
+test tests::restores_multiple_outputs_over_existing_content ... ok
+test tests::restoring_no_outputs_writes_no_restore_intent ... ok
+test tests::successful_restore_clears_intent_and_never_leaves_partial_ok ... ok
+test tests::truncating_a_cas_object_after_open_fails_closed ... ok
+test tests::v1_cache_is_migrated_without_losing_its_record ... ok
+test tests::concurrent_first_initialization_never_refuses_its_own_marker ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.16s
+
+     Running unittests src/main.rs (target/debug/build/tracejit-cli/52bf8a24d0bdc08d/out/tracejit-52bf8a24d0bdc08d)
+
+running 5 tests
+test tests::dependency_summary_names_effects_without_environment_values ... ok
+test tests::doctor_command_parses ... ok
+test tests::duration_format_uses_measured_value ... ok
+test tests::command_requires_separator_and_program ... ok
+test tests::version_flag_is_available ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/execution_fidelity.rs (target/debug/build/tracejit-cli/9b4e583afe2dc634/out/execution_fidelity-9b4e583afe2dc634)
+
+running 1 test
+test ordinary_developer_commands_execute_like_native ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.92s
+
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/8111bedc8360e8a3/out/linux_integration-8111bedc8360e8a3)
+
+running 90 tests
+test a_contract_does_not_absorb_application_randomness ... ok
+test a_corrupted_cached_output_fails_closed ... ok
+test a_hard_linked_output_retraces_instead_of_aborting ... ok
+test a_missing_cached_object_retraces_instead_of_aborting ... ok
+test a_missing_cached_output_object_retraces_instead_of_aborting ... ok
+test a_missing_cached_stderr_object_retraces_instead_of_aborting ... ok
+test a_missing_object_in_a_multi_output_record_never_partially_restores ... ok
+test a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit ... ok
+test a_permission_denied_cached_object_fails_closed_without_running_the_command ... ok
+test a_producer_that_replaces_an_existing_output_is_not_promoted ... ok
+test a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery ... ok
+test a_repointed_symlink_before_dotdot_is_never_a_cache_hit ... ok
+test a_repointed_symlink_chain_before_dotdot_is_never_a_cache_hit ... ok
+test a_self_killed_child_is_reported_and_never_reused ... ok
+test a_traced_script_sees_the_callers_script_path ... ok
+test a_symlinked_cache_root_is_refused ... ok
+test access_check_is_replayed_as_a_predicate ... ok
+test allocator_contract_handles_concurrent_initialization ... ok
+test allocator_contract_leaves_valid_allocation_cycles_unchanged ... ok
+test allocator_contract_preserves_allocator_diagnostics_byte_for_byte ... ok
+test adversarial_classification_table ... ok
+test allocator_contract_records_do_not_satisfy_another_contract ... ok
+test allocator_contract_refuses_an_unaudited_library_probe ... ok
+test allocator_double_free_detection_survives_the_contract ... ok
+test allocator_entropy_contract_reuses_a_glibc_tool ... ok
+test alternating_inputs_reuse_a_retained_candidate ... ok
+test an_absence_guard_reports_a_file_that_appeared ... ok
+test an_application_visible_tracejit_test_variable_is_part_of_cache_identity ... ok
+test an_inheritable_parent_descriptor_is_refused ... ok
+test application_stack_entropy_is_never_admitted_by_a_contract ... ok
+test changing_stdin_from_null_to_regular_is_not_reused ... ok
+test auto_admission_skips_short_commands_and_caches_expensive_ones ... ok
+test cloexec_source_already_on_fd9_still_reaches_the_child ... ok
+test child_process_dependency_change_deoptimizes ... ok
+test close_on_exec_descriptor_is_not_an_inherited_boundary ... ok
+test concurrent_cache_reads_all_reuse_the_same_result ... ok
+test concurrent_inherited_descriptor_replacements_are_refused ... ok
+test concurrent_identical_runs_neither_fail_nor_reuse_unsafely ... ok
+test corrupted_objects_are_repaired_and_reuse_resumes ... ok
+test corrupt_stream_is_rejected_before_output_restoration ... ok
+test create_only_epoll_is_reusable ... ok
+test descriptor_enumeration_failure_is_fail_closed ... ok
+test dev_null_seek_is_reusable ... ok
+test dev_null_read_family_is_reusable ... ok
+test dup2_same_descriptor_preserves_directory_and_pipe_tracking ... ok
+test epoll_registration_is_refused ... ok
+test enforced_execution_is_proven_reused_and_invalidated ... ok
+test fast_guard_mode_still_deoptimizes_on_a_content_change ... ok
+test executed_interpreter_change_deoptimizes ... ok
+test fcntl_setfl_is_unknown_and_never_reused ... ok
+test gzip_reuse_survives_creating_entries_beside_the_input ... ok
+test hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit ... ok
+test guarded_hit_deopt_restore_and_replay ... ok
+test hardlink_input_path_replacement_is_never_a_stale_hit ... ok
+test inherited_stdin_reuse_is_stable_across_fresh_sessions ... ok
+test inherited_descriptor_beyond_stdin_is_never_reused ... ok
+test interrupted_restore_intent_refuses_hit ... ok
+test metadata_preserving_program_reuses_and_replays_mode_and_times ... ok
+test inherited_stdin_seek_model_reproduces_offsets_and_refuses_unsound_cases ... ok
+test negative_lookup_deopts_when_the_path_appears ... ok
+test metadata_symlink_and_environment_changes_miss ... ok
+test null_device_open_is_reusable ... ok
+test nondeterministic_and_unknown_cases_never_reuse ... ok
+test otmpfile_is_unknown_and_never_reused ... ok
+test observable_status_flag_rewrites_are_refused ... ok
+test output_prestate_refuses_non_file_destinations ... ok
+test permission_change_deoptimizes ... ok
+test output_prestate_reuse_matches_native_filesystem_effects ... ok
+test real_gzip_workload_is_reused_and_invalidated ... ok
+copy_stable                  ok
+copy_content_change          ok
+rename_exchange              ok
+getrandom_never_hit          ok
+RESULT phase-k2-oracle incorrect_hits=0 regress_eligible=0 cases=4 -> /tmp/.tmpw0jloI/oracle-seed-7.json
+test phase_k2_independent_obs_oracle_seed7 ... ok
+test regular_file_stdin_read_uses_the_offset_stream_model ... ok
+test regular_file_blocking_bit_is_reusable ... ok
+test regular_file_stdin_seek_is_reused_as_an_offset_stream ... ok
+test removing_a_dependency_deoptimizes ... ok
+test renameat2_exchange_is_unknown_and_never_reused ... ok
+test rename_source_bytes_are_an_input_even_when_the_source_is_recreated ... ok
+test retained_candidates_with_an_unrecorded_input_never_hit ... ok
+test restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record ... ok
+test runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused ... ok
+test sandbox_child ... ok
+
+running 1 test
+test sandbox_child ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 0.00s
+
+test sandbox_declared_path_succeeds_and_other_effects_are_denied ... ok
+test same_size_content_change_with_original_mtime_deoptimizes ... ok
+test superseded_delete_does_not_pin_the_next_run_to_the_old_bytes ... ok
+test terminal_delete_still_requires_the_deleted_bytes ... ok
+test traced_execution_preserves_the_caller_supplied_argv0 ... ok
+test un_audited_program_does_not_reuse_across_its_output_presence_change ... ok
+test vfork_children_that_exit_without_exec_do_not_stall ... ok
+test toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit ... ok
+test working_directory_change_is_a_miss ... ok
+test vfork_exec_children_are_registered_before_their_first_stop ... ok
+
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.09s
+
+     Running tests/phase10_admission_precedence.rs (target/debug/build/tracejit-cli/429a408596882978/out/phase10_admission_precedence-429a408596882978)
+
+running 4 tests
+test an_unparseable_environment_value_fails_closed ... ok
+test the_default_mode_preserves_streams_and_exit_status ... ok
+test an_explicit_flag_beats_the_environment_in_both_directions ... ok
+test the_environment_supplies_the_policy_when_no_flag_is_present ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/phase12_native_cache_independence.rs (target/debug/build/tracejit-cli/c775192085d20aba/out/phase12_native_cache_independence-c775192085d20aba)
+
+running 11 tests
+test a_cache_path_occupied_by_a_regular_file_does_not_affect_native_execution ... ok
+test a_corrupt_sqlite_database_does_not_affect_native_execution ... ok
+test a_native_run_states_no_reuse_assumption ... ok
+test a_read_only_cache_root_does_not_affect_native_execution ... ok
+test a_signal_terminated_child_is_reported_rather_than_masked ... ok
+test an_uncreatable_cache_root_does_not_affect_native_execution ... ok
+test explicit_opt_in_still_fails_loudly_on_an_unusable_cache ... ok
+test invalid_cache_metadata_does_not_affect_native_execution ... ok
+test native_execution_forwards_arguments_and_working_directory ... ok
+test ordinary_execution_does_not_create_the_cache_root ... ok
+test an_explicit_reuse_hit_discloses_that_it_is_conditional ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/phase9_default_admission.rs (target/debug/build/tracejit-cli/a989aa5db95dd1e1/out/phase9_default_admission-a989aa5db95dd1e1)
+
+running 2 tests
+test the_default_admission_policy_never_reuses ... ok
+test reuse_is_still_reachable_when_the_caller_opts_in ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/phase_d_verification.rs (target/debug/build/tracejit-cli/41df32dd24bc244b/out/phase_d_verification-41df32dd24bc244b)
+
+running 6 tests
+test phase_d_concurrent_candidate_inserts_retain_safe_hits ... ok
+test phase_d_concurrent_identical_cmds_and_candidate_readers ... ok
+test phase_d_full_observable_contract_on_fixture_hit ... ok
+test phase_d_recovery_mixed_workspace_is_detectable_or_fail_closed ... ok
+test phase_d_restore_under_contention_does_not_serve_corrupt_bytes ... ok
+test phase_d_adversarial_scenarios_never_reuse_stale_observables ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.46s
+
+     Running tests/phase_k_crash_recovery.rs (target/debug/build/tracejit-cli/38da4521b35f3b89/out/phase_k_crash_recovery-38da4521b35f3b89)
+
+running 1 test
+test phase_k4_restore_fault_harness_passes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/phase_k_modelcheck.rs (target/debug/build/tracejit-cli/61820bfa3fe8ba7e/out/phase_k_modelcheck-61820bfa3fe8ba7e)
+
+running 1 test
+test phase_k3_state_machine_checker_passes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running unittests src/lib.rs (target/debug/build/tracejit-core/59b16112e0009416/out/tracejit_core-59b16112e0009416)
+
+running 23 tests
+test admission_research::tests::always_traces_ineligible_identities ... ok
+test admission_research::tests::expected_benefit_fails_closed_without_samples ... ok
+test admission_research::tests::expected_benefit_positive_when_hits_dominate ... ok
+test admission_research::tests::held_out_comparison_prefers_simple_policy_when_tied_or_better ... ok
+test admission_research::tests::never_policy_never_hits ... ok
+test certificate::tests::limitations_document_mutable_state_trust ... ok
+test certificate::tests::parse_rejects_malformed_json ... ok
+test certificate::tests::strict_cas_rejects_missing_object ... ok
+test certificate::tests::structural_mode_still_ok_without_cache ... ok
+test certificate::tests::verifier_accepts_consistent_reuse_certificate ... ok
+test certificate::tests::verifier_rejects_full_equivalence_claim ... ok
+test certificate::tests::verifier_rejects_legacy_artifact_on_reuse ... ok
+test certificate::tests::verifier_rejects_missing_cas_object ... ok
+test certificate::tests::verifier_rejects_reused_with_ineligible_class ... ok
+test tests::cache_path_fails_closed_when_it_cannot_be_created ... ok
+test certificate::tests::strict_cas_accepts_when_objects_present ... ok
+test tests::existing_cache_directory_is_writable_without_being_created ... ok
+test tests::missing_cache_directory_is_creatable_when_an_ancestor_is_writable ... ok
+test tests::read_before_write_remains_a_dependency ... ok
+test tests::simplified_admission_declines_cheap_and_frequently_invalidating_identities ... ok
+test tests::stat_start_ticks_skip_spaces_inside_comm ... ok
+test tests::write_then_read_is_not_an_input_dependency ... ok
+test tests::unsupported_platform_explains_why_reuse_is_unavailable ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/debug/build/tracejit-effects/f35ba1dd9a8d86ba/out/tracejit_effects-f35ba1dd9a8d86ba)
+
+running 40 tests
+test cegar::tests::directory_mtime_overabstraction_proposes_but_does_not_deploy ... ok
+test cegar::tests::engine_is_driven_by_input_not_hardcoded_cycle_table ... ok
+test cegar::tests::getrusage_stays_fail_closed ... ok
+test cegar::tests::ignore_whitelist_sketch_is_rejected_unsafe ... ok
+test cegar::tests::rename_exchange_ce_keeps_fail_closed_and_blocked ... ok
+test cegar::tests::unmodeled_flags_are_not_auto_admitted ... ok
+test refinement::tests::directory_opened_cycle_is_accepted_and_safe ... ok
+test refinement::tests::getrusage_cycle_is_rejected ... ok
+test refinement::tests::ignore_proposals_are_unsafe ... ok
+test registry::tests::directory_open_is_guarded ... ok
+test registry::tests::getrusage_stays_nondeterministic ... ok
+test registry::tests::registry_has_no_duplicate_names ... ok
+test tests::a_changed_suffix_is_refused ... ok
+test tests::a_buffer_load_that_displaces_the_destination_is_refused ... ok
+test tests::a_different_syscall_number_is_refused ... ok
+test tests::a_different_request_length_is_refused ... ok
+test tests::a_missing_nonblock_flag_is_refused ... ok
+test tests::a_profile_that_asserts_the_wrong_destination_is_refused ... ok
+test tests::a_program_read_before_a_replaced_delete_stays_guarded ... ok
+test tests::a_rename_destination_prestate_is_elided_while_its_source_stays ... ok
+test tests::a_reordered_request_is_refused ... ok
+test tests::audited_sites_match_a_reference_library ... ignored
+test tests::an_ambiguous_buffer_load_window_is_refused ... ok
+test tests::execution_identity_environment_round_trips_as_ordered_entries ... ok
+test tests::hash_hex_round_trip ... ok
+test tests::effect_json_round_trip ... ok
+test tests::hash_rejects_non_hex ... ok
+test tests::hash_round_trip ... ok
+test tests::ineligible_classes_never_claim_cache_eligibility ... ok
+test tests::random_or_clock_is_nondeterministic_not_eligible ... ok
+test tests::records_written_before_the_marker_existed_stay_strict ... ok
+test tests::refusal_reasons_name_the_observed_syscall ... ok
+test tests::serialization_round_trip ... ok
+test tests::superseded_delete_snapshot_is_not_an_input_dependency ... ok
+test tests::terminal_delete_snapshot_remains_an_input_dependency ... ok
+test tests::the_admitted_shape_constants_are_the_bytes_they_name ... ok
+test tests::the_audited_sequence_derives_its_destination_from_the_instruction ... ok
+test tests::unknown_effect_classification_is_never_cache_eligible ... ok
+test tests::unknown_takes_precedence_over_nondeterminism ... ok
+test tests::hash_rejects_wrong_length ... ok
+
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running unittests src/lib.rs (target/debug/build/tracejit-guards/d847fc0d007b3158/out/tracejit_guards-d847fc0d007b3158)
+
+running 54 tests
+test phase_x_tests::a_content_guard_fails_at_its_own_position_in_record_order ... ok
+test phase_x_tests::a_content_guard_is_rechecked_even_when_the_path_appears_twice_in_one_pass ... ok
+test phase_x_tests::a_same_size_rewrite_in_the_same_timestamp_tick_is_still_detected ... ok
+test phase_z_tests::a_displaced_syscall_number_is_refused ... ok
+test phase_z_tests::a_record_from_another_contract_is_refused ... ok
+test phase_z_tests::a_decoy_buffer_load_in_the_window_is_refused_rather_than_chosen ... ok
+test phase_z_tests::a_record_outside_the_audited_table_is_refused ... ok
+test phase_z_tests::a_record_naming_another_builds_site_is_refused ... ok
+test phase_z_tests::a_record_with_a_destination_the_library_does_not_encode_is_refused ... ok
+test phase_z_tests::a_record_with_a_changed_runtime_library_is_refused ... ok
+test phase_z_tests::a_record_with_a_different_request_shape_is_refused ... ok
+test phase_z_tests::a_record_with_a_value_the_contract_did_not_supply_is_refused ... ok
+test phase_z_tests::a_runtime_whose_encoded_destination_disagrees_with_its_profile_is_refused ... ok
+test phase_z_tests::every_audited_profile_names_a_distinct_build_and_site ... ok
+test phase_z_tests::a_synthetic_runtime_with_the_audited_sequence_is_admitted ... ok
+test profile::tests::other_time_never_underflows ... ok
+test profile::tests::profiling_is_off_by_default ... ok
+test tests::absence_metadata_guard_detects_creation ... ok
+test tests::access_guard_keeps_a_recorded_denial_that_still_holds ... ok
+test tests::access_guard_replays_the_kernel_answer ... ok
+test tests::an_access_check_replays_only_for_the_recorded_identity ... ok
+test tests::an_access_check_without_a_recorded_identity_is_refused ... ok
+test phase_z_tests::the_same_build_id_with_different_bytes_is_pinned_by_the_recorded_hash ... ok
+test tests::canonical_hash_is_stable_for_sorted_maps ... ok
+test tests::compiler_runtime_guard_requires_the_audited_profile ... ok
+test tests::content_hash_does_not_override_permission_change ... ok
+test tests::controlled_entropy_guard_requires_the_recorded_runtime_and_shape ... ok
+test tests::descriptor_scan_fails_after_entries_without_treating_them_as_eof ... ok
+test tests::descriptor_scan_fails_before_the_first_entry ... ok
+test tests::descriptor_scan_fails_when_fcntl_cannot_establish_identity ... ok
+test tests::canonical_hash_is_deterministic ... ok
+test tests::descriptor_scan_reports_close_failure_even_when_no_descriptor_was_found ... ok
+test tests::descriptor_scan_reports_directory_fd_failure_and_closes ... ok
+test tests::descriptor_scan_returns_first_surviving_descriptor ... ok
+test tests::descriptor_scan_skips_cloexec_and_directory_descriptors ... ok
+test tests::directory_enumeration_guard_replays_the_exact_entry_stream ... ok
+test tests::directory_open_guard_detects_permission_change ... ok
+test tests::directory_open_guard_detects_a_type_change ... ok
+test tests::directory_open_guard_detects_removal ... ok
+test tests::directory_open_guard_detects_replacement ... ok
+test tests::directory_open_guard_ignores_timestamps_size_and_link_count ... ok
+test tests::directory_open_guard_ignores_entries_created_beside_an_input ... ok
+test tests::directory_open_guard_requires_the_recorded_credentials ... ok
+test tests::explicit_directory_metadata_guard_still_compares_timestamps ... ok
+test tests::directory_open_guard_replays_o_path_without_read_permission ... ok
+test tests::fast_mode_accepts_unchanged_metadata_without_hashing ... ok
+test tests::filesystem_stat_guard_replays_every_field_and_detects_capacity_change ... ok
+test tests::file_hash_guard_detects_change ... ok
+test tests::guard_report_stops_at_first_failure ... ok
+test tests::inherited_stream_guard_refuses_stdin_that_is_not_the_recorded_file ... ok
+test tests::output_prestate_admits_only_an_absent_or_writable_regular_file ... ok
+test tests::strict_mode_hashes_after_safe_metadata_change ... ok
+test tests::symlink_metadata_guard_detects_target_replacement ... ok
+test tests::no_unexpected_effects_guard_always_passes ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/build/tracejit-sandbox/430fcf396e9c3f3d/out/tracejit_sandbox-430fcf396e9c3f3d)
+
+running 8 tests
+test tests::enforcement_refuses_when_landlock_is_absent ... ok
+test tests::capability_mismatch_refuses_an_inexpressible_policy ... ok
+test tests::policy_installation_failure_is_reported ... ok
+test tests::seccomp_filter_alone_denies_its_forbidden_surface ... ok
+test tests::read_and_write_access_are_separate ... ok
+test tests::unexpected_dependency_in_a_declared_directory_is_denied ... ok
+test tests::unsupported_or_partial_sandbox_cannot_prove ... ok
+test tests::supported_sandbox_enforces_declared_surface ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/tracejit-trace/3ad805b63a343071/out/tracejit_trace-3ad805b63a343071)
+
+running 21 tests
+test linux::phase3d_tests::null_device_identity_is_not_path_only ... ok
+test linux::tests::a_partial_write_refuses_reuse ... ok
+test linux::tests::a_scheduler_stable_pipe_transfer_is_not_an_effect ... ok
+test linux::tests::a_short_read_followed_by_more_data_refuses_reuse ... ok
+test linux::tests::an_untracked_vectored_transfer_refuses_reuse ... ok
+test linux::tests::anonymous_shared_mmap_flags_are_refused ... ok
+test linux::tests::deleted_proc_fd_pathname_is_not_treated_as_a_live_path ... ok
+test linux::tests::descriptor_reuse_through_close_open_socket_and_pipe_forgets_enumeration ... ok
+test linux::tests::dup2_same_descriptor_preserves_file_directory_pipe_and_cloexec_state ... ok
+test linux::tests::a_short_read_before_end_of_file_stays_stable ... ok
+test linux::tests::fcntl_flag_queries_refuse_inherited_descriptors ... ok
+test linux::tests::munmap_drops_only_the_covered_range ... ok
+test linux::tests::normalize_keeps_parent_components_so_links_resolve_like_the_kernel ... ok
+test linux::tests::ordinary_duplicates_still_replace_destination_and_reset_cloexec ... ok
+test linux::tests::private_mprotect_write_is_not_a_shared_store ... ok
+test linux::tests::reusing_a_descriptor_forgets_its_directory_enumeration ... ok
+test linux::tests::shared_mprotect_write_is_visible_to_the_guard ... ok
+test linux::tests::synthetic_vdso_time_symbols_are_patched_in_place ... ok
+test linux::tests::two_writers_make_byte_order_scheduling_dependent ... ok
+test linux::tests::vdso_stub_is_mov_syscall_ret ... ok
+test linux::tests::refuses_to_trace_an_executable_that_no_longer_matches_its_identity ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tracejit_cache
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tracejit_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tracejit_effects
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tracejit_guards
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tracejit_sandbox
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tracejit_trace
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+WORKSPACE_EXIT=0
+   Compiling tracejit-cli v0.3.0-beta.1 (/workspace/chats/b28c657afaaa6f99a42d2593/.wt/corrective/crates/tracejit-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/10e4f83e8a839a21/out/linux_integration-10e4f83e8a839a21)
+
+running 90 tests
+test a_contract_does_not_absorb_application_randomness ... ok
+test a_corrupted_cached_output_fails_closed ... ok
+test a_hard_linked_output_retraces_instead_of_aborting ... ok
+test a_missing_cached_object_retraces_instead_of_aborting ... ok
+test a_missing_cached_output_object_retraces_instead_of_aborting ... ok
+test a_missing_cached_stderr_object_retraces_instead_of_aborting ... ok
+test a_missing_object_in_a_multi_output_record_never_partially_restores ... ok
+test a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit ... ok
+test a_permission_denied_cached_object_fails_closed_without_running_the_command ... ok
+test a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery ... ok
+test a_producer_that_replaces_an_existing_output_is_not_promoted ... ok
+test a_repointed_symlink_before_dotdot_is_never_a_cache_hit ... ok
+test a_repointed_symlink_chain_before_dotdot_is_never_a_cache_hit ... ok
+test a_self_killed_child_is_reported_and_never_reused ... ok
+test a_symlinked_cache_root_is_refused ... ok
+test a_traced_script_sees_the_callers_script_path ... ok
+test access_check_is_replayed_as_a_predicate ... ok
+test adversarial_classification_table ... ok
+test allocator_contract_handles_concurrent_initialization ... ok
+test allocator_contract_leaves_valid_allocation_cycles_unchanged ... ok
+test allocator_contract_preserves_allocator_diagnostics_byte_for_byte ... ok
+test allocator_contract_records_do_not_satisfy_another_contract ... ok
+test allocator_contract_refuses_an_unaudited_library_probe ... ok
+test allocator_double_free_detection_survives_the_contract ... ok
+test allocator_entropy_contract_reuses_a_glibc_tool ... ok
+test alternating_inputs_reuse_a_retained_candidate ... ok
+test an_absence_guard_reports_a_file_that_appeared ... ok
+test an_application_visible_tracejit_test_variable_is_part_of_cache_identity ... ok
+test an_inheritable_parent_descriptor_is_refused ... ok
+test application_stack_entropy_is_never_admitted_by_a_contract ... ok
+test auto_admission_skips_short_commands_and_caches_expensive_ones ... ok
+test changing_stdin_from_null_to_regular_is_not_reused ... ok
+test child_process_dependency_change_deoptimizes ... ok
+test cloexec_source_already_on_fd9_still_reaches_the_child ... ok
+test close_on_exec_descriptor_is_not_an_inherited_boundary ... ok
+test concurrent_cache_reads_all_reuse_the_same_result ... ok
+test concurrent_identical_runs_neither_fail_nor_reuse_unsafely ... ok
+test concurrent_inherited_descriptor_replacements_are_refused ... ok
+test corrupt_stream_is_rejected_before_output_restoration ... ok
+test corrupted_objects_are_repaired_and_reuse_resumes ... ok
+test create_only_epoll_is_reusable ... ok
+test descriptor_enumeration_failure_is_fail_closed ... ok
+test dev_null_read_family_is_reusable ... ok
+test dev_null_seek_is_reusable ... ok
+test dup2_same_descriptor_preserves_directory_and_pipe_tracking ... ok
+test enforced_execution_is_proven_reused_and_invalidated ... ok
+test epoll_registration_is_refused ... ok
+test executed_interpreter_change_deoptimizes ... ok
+test fast_guard_mode_still_deoptimizes_on_a_content_change ... ok
+test fcntl_setfl_is_unknown_and_never_reused ... ok
+test guarded_hit_deopt_restore_and_replay ... ok
+test gzip_reuse_survives_creating_entries_beside_the_input ... ok
+test hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit ... ok
+test hardlink_input_path_replacement_is_never_a_stale_hit ... ok
+test inherited_descriptor_beyond_stdin_is_never_reused ... ok
+test inherited_stdin_reuse_is_stable_across_fresh_sessions ... ok
+test inherited_stdin_seek_model_reproduces_offsets_and_refuses_unsound_cases ... ok
+test interrupted_restore_intent_refuses_hit ... ok
+test metadata_preserving_program_reuses_and_replays_mode_and_times ... ok
+test metadata_symlink_and_environment_changes_miss ... ok
+test negative_lookup_deopts_when_the_path_appears ... ok
+test nondeterministic_and_unknown_cases_never_reuse ... ok
+test null_device_open_is_reusable ... ok
+test observable_status_flag_rewrites_are_refused ... ok
+test otmpfile_is_unknown_and_never_reused ... ok
+test output_prestate_refuses_non_file_destinations ... ok
+test output_prestate_reuse_matches_native_filesystem_effects ... ok
+test permission_change_deoptimizes ... ok
+test phase_k2_independent_obs_oracle_seed7 ... copy_stable                  ok
+copy_content_change          ok
+rename_exchange              ok
+getrandom_never_hit          ok
+RESULT phase-k2-oracle incorrect_hits=0 regress_eligible=0 cases=4 -> /tmp/.tmprq1g3s/oracle-seed-7.json
+ok
+test real_gzip_workload_is_reused_and_invalidated ... ok
+test regular_file_blocking_bit_is_reusable ... ok
+test regular_file_stdin_read_uses_the_offset_stream_model ... ok
+test regular_file_stdin_seek_is_reused_as_an_offset_stream ... ok
+test removing_a_dependency_deoptimizes ... ok
+test rename_source_bytes_are_an_input_even_when_the_source_is_recreated ... ok
+test renameat2_exchange_is_unknown_and_never_reused ... ok
+test restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record ... ok
+test retained_candidates_with_an_unrecorded_input_never_hit ... ok
+test runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused ... ok
+test same_size_content_change_with_original_mtime_deoptimizes ... ok
+test sandbox_child ... ok
+test sandbox_declared_path_succeeds_and_other_effects_are_denied ... 
+running 1 test
+test sandbox_child ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 0.00s
+
+ok
+test superseded_delete_does_not_pin_the_next_run_to_the_old_bytes ... ok
+test terminal_delete_still_requires_the_deleted_bytes ... ok
+test toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit ... ok
+test traced_execution_preserves_the_caller_supplied_argv0 ... ok
+test un_audited_program_does_not_reuse_across_its_output_presence_change ... ok
+test vfork_children_that_exit_without_exec_do_not_stall ... ok
+test vfork_exec_children_are_registered_before_their_first_stop ... ok
+test working_directory_change_is_a_miss ... ok
+
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.22s
+
+INTEGRATION_EXIT=0

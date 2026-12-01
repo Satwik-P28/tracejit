@@ -24,8 +24,11 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after
-  the release-gate correctness fix below. **Unpublished**: publication needs explicit approval, and
-  the `v0.2.0-beta.1` release is unchanged.
+  the release-gate correctness fixes below. **Not yet published**: the repository owner authorised
+  publication, but this build environment has no GitHub credentials (no token, no `gh`, anonymous
+  reads only), so the tag and release could not be created here. The exact commands, at the release
+  revision `9f07f7b`, are `docs/RELEASE_QUALIFICATION_V03.md` §12. The `v0.2.0-beta.1` release is
+  unchanged.
 - Phase AF/AF1/AF2 work is on `research/phase-af`; the AF1 head and its workflow conclusions are in
   `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch and its release-gate follow-up in
   `docs/PHASE_AF2_REPORT.md` §1–§7.
@@ -86,6 +89,10 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - Public-beta material is in place: `docs/RESEARCH_GUIDELINES.md`,
   `docs/EXTERNAL_BENCHMARK_REPRODUCTION.md`, the research/branch policy in `ROADMAP.md`, the
   research and benchmark issue templates, and `docs/PUBLIC_RELEASE_AUDIT.md` for the release audit.
+- Research launch: `docs/RESEARCH_PROPOSALS.md` states the five open experiments (enforceably
+  immutable inputs, generalized runtime determinism, predictive economic admission, scientific
+  pipeline integration, independent benchmark reproduction) with hypothesis, prior art, harness and
+  acceptance criteria. None has been started.
 
 ## Phase AC (correctness recovery, output semantics, non-compiler workloads)
 
@@ -139,6 +146,52 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   direct 1639 ms, oracle 653 ms). No production change (`docs/ECONOMIC_ADMISSION.md`).
 - TOCTOU window unchanged; no Landlock here (`capability,selinux`), so `PROVEN` is unenforced.
   Full report: `docs/PHASE_AD_REPORT.md`. Paper verdict **B**.
+
+## Phase 11 (corrective review, declared-input baseline, manifest ablations)
+
+- **Corrective-release review:** `main` and `fix/public-hidden-channels` are siblings off the
+  published tag (`9f07f7b`). The published binary replays all three hidden channels on an ordinary
+  invocation (reproduced); the corrective binary skips all three. Of seven review properties, four
+  hold and three fail: explicit reuse does not disclose its conditional nature, and an unusable or
+  corrupt cache root still aborts ordinary execution. Full detail: `CORRECTIVE_RELEASE_FINAL_REVIEW.md`.
+  Release verdict: **conditional**, not ready as it stands.
+- **Declared-input baseline:** `benchmarks/declared_input/` (standalone, not a workspace member)
+  beats TraceJIT on hit latency at every size except 16 MiB vs CLI, and serves a **measured stale
+  hit** when an undeclared `GZIP` variable changes. Discovery, not latency, is TraceJIT's measured
+  advantage. Detail: `DECLARED_ACTION_BASELINE.md`.
+- **Eligibility is narrower than reported:** on glibc 2.39 `gzip -k`, `bzip2`, `cat`, `wc`, `sed`,
+  `sha256sum` and `/bin/echo` all refuse as `Nondeterministic` (`getrandom`); only `gzip -c` and
+  `/bin/true` are reused. Detail: `REALISTIC_SESSION_BENCHMARKS.md`.
+- **Manifest representation:** independent zstd compression already cuts manifest bytes 57.5%/58.6%
+  (`docs/`/`crates/`, 40 revisions), so the persistent Merkle directory DAG was **not** built;
+  adjacent deltas reach −93.5%/−97.5% and beat Git's trees, but their reconstruction depth is
+  unmeasured. Detail: `STRUCTURAL_MANIFEST_COMPRESSION.md`.
+- Hosted CI still unexecuted; the matrix is `.github/workflows/phase11-matrix.yml`. Phase 11 index:
+  `PHASE11_REPORT.md`.
+
+## Phase 12
+
+Bounded campaign on dependency precision, plus the corrective release gate.
+`PHASE12_REPORT.md`, `CORRECTIVE_QUALIFICATION.md`, evidence in
+`benchmarks/results/generations12/`.
+
+- Corrective line (`phase12/corrective-gate`, off `ec607ab`): the three Phase 11 property failures
+  are fixed. `admission = never` with no enforcement and no contract now opens **no cache**, so an
+  unusable or corrupt cache cannot abort a native run; a served hit prints
+  `reuse conditional (assumes syscall-mediated observations; not certified)` and `--json` carries
+  `reuse_assumption`. P3/P6/P7 pass; P5 does not exist on this line. `cargo fmt`, workspace Clippy,
+  `cargo test --workspace` and `linux_integration` (90 tests) all pass. Not published.
+- Group S fixture: an allocation-free C workload (`fixtures/workload.c`). Allocation matters — on
+  this glibc the malloc path reads `getrandom`, so allocating programs are `Nondeterministic`.
+  Nine of twelve authentic candidates refuse for that or an adjacent reason.
+- Result: the declared-input oracle cache wins at every size (0.65× native, 95 % CI 0.63–0.73);
+  TraceJIT's conditional cache is 2.70× native (2.50–3.01) at 100 files despite 94.8 % hits, beats
+  the conservative declaration at 500 files (1.5–1.6×), and reuses **never** at 2,000 files.
+- New mechanism defect: the `DirectoryEnumerated` guard records raw `getdents64` payloads, so it only
+  validates while the listing fits one 32 KiB read. Reuse holds at 852 entries and fails at 902.
+- Discovery-to-contract gate **not passed**: closure is complete on the fixture and survives 11/11
+  adversarial cases, but the per-hit cost is process start, identity, SQLite and guard validation —
+  not contract processing — and no authentic workload has a dependency set worth compiling.
 
 ## Known limitations
 

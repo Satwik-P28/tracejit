@@ -1,0 +1,66 @@
+[
+ {
+  "files": 700,
+  "entries": 702,
+  "decisions": [
+   "Executed",
+   "Reused"
+  ]
+ },
+ {
+  "files": 850,
+  "entries": 852,
+  "decisions": [
+   "Executed",
+   "Reused"
+  ]
+ },
+ {
+  "files": 900,
+  "entries": 902,
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ]
+ },
+ {
+  "files": 950,
+  "entries": 952,
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ]
+ },
+ {
+  "files": 980,
+  "entries": 982,
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ]
+ },
+ {
+  "files": 1000,
+  "entries": 1002,
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ]
+ },
+ {
+  "files": 1024,
+  "entries": 1026,
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ]
+ },
+ {
+  "files": 1100,
+  "entries": 1102,
+  "decisions": [
+   "Executed",
+   "Deoptimized"
+  ]
+ }
+]

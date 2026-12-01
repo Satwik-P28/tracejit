@@ -74,6 +74,11 @@ tracejit run --admission always -- echo hello   # Reused: replayed, and reported
 tracejit explain -- echo hello      # which guard decided, and what it observed
 ```
 
+`/bin/true` is the smallest command that reuses natively. Coreutils such as `echo` and `cat` read
+entropy during startup on glibc, so they are classified `NONDETERMINISTIC` and run again every time
+(§7); that is the honest outcome for most ordinary programs, not a misconfiguration. §4 is a
+workload with real output.
+
 `run --json` prints the decision (`Executed`, `Reused`, `Deoptimized`), the class, the reason and
 the observed effects. `cache stats` and `cache clear` manage the store under `doctor`'s cache path.
 
@@ -200,6 +205,8 @@ Everything is in this repository; nothing is behind a request form.
   [docs/RELEASE_QUALIFICATION_V03.md](docs/RELEASE_QUALIFICATION_V03.md).
 - Claims ledger: [docs/PAPER_CLAIMS_LEDGER.md](docs/PAPER_CLAIMS_LEDGER.md).
 - Research rules for new experiments: [docs/RESEARCH_GUIDELINES.md](docs/RESEARCH_GUIDELINES.md).
+- Open research proposals, none of them started:
+  [docs/RESEARCH_PROPOSALS.md](docs/RESEARCH_PROPOSALS.md).
 - Roadmap and branch policy: [ROADMAP.md](ROADMAP.md).
 
 ## CLI

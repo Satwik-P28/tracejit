@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0-beta.1 (public research beta; prepared, publication needs explicit approval)
+## 0.3.0-beta.1 (public research beta)
 
 The qualified `0.3.0-alpha.1` candidate was renamed before publication. The rename is not a claim of
 stability. It records that the last open correctness defect against the candidate — recovery

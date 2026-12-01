@@ -1,0 +1,123 @@
+[
+ {
+  "case": "environment_added",
+  "first_decision": "Executed",
+  "second_decision": "Executed",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=ced33aa28c5965a3\nconsumed=5",
+  "expected": "digest=ced33aa28c5965a3\nconsumed=5"
+ },
+ {
+  "case": "missing_file_appears",
+  "first_decision": "Executed",
+  "second_decision": "Deoptimized",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=5d2366ffddc29788\nconsumed=5",
+  "expected": "digest=5d2366ffddc29788\nconsumed=5"
+ },
+ {
+  "case": "directory_membership",
+  "first_decision": "Executed",
+  "second_decision": "Deoptimized",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=fb04c26ce6ca7861\nconsumed=5",
+  "expected": "digest=fb04c26ce6ca7861\nconsumed=5"
+ },
+ {
+  "case": "symlink_retarget",
+  "first_decision": "Executed",
+  "second_decision": "Deoptimized",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=1a47bf5baade3c8a\nconsumed=5",
+  "expected": "digest=1a47bf5baade3c8a\nconsumed=5"
+ },
+ {
+  "case": "permission_mutation",
+  "first_decision": "Executed",
+  "second_decision": "Deoptimized",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=0b026a26d6940582\nconsumed=5",
+  "expected": "digest=0b026a26d6940582\nconsumed=5"
+ },
+ {
+  "case": "metadata_mutation",
+  "first_decision": "Executed",
+  "second_decision": "Reused",
+  "refused": false,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=fbacb5cfdcc2b4c1\nconsumed=5",
+  "expected": "digest=fbacb5cfdcc2b4c1\nconsumed=5"
+ },
+ {
+  "case": "branch_selection",
+  "first_decision": "Executed",
+  "second_decision": "Deoptimized",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=146b7f6ddc434c37\nconsumed=5",
+  "expected": "digest=146b7f6ddc434c37\nconsumed=5"
+ },
+ {
+  "case": "changed_executable",
+  "first_decision": "Executed",
+  "second_decision": "Executed",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "same path, rebuilt bytes",
+  "observed": "digest=6a3d873791ee773d\nconsumed=5",
+  "expected": "digest=6a3d873791ee773d\nconsumed=5"
+ },
+ {
+  "case": "library_change",
+  "first_decision": "Executed",
+  "second_decision": "Executed",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "LD_PRELOAD object added",
+  "observed": "digest=6ec65b8d90a8e656\nconsumed=5",
+  "expected": "digest=6ec65b8d90a8e656\nconsumed=5"
+ },
+ {
+  "case": "inherited_descriptor",
+  "first_decision": "Skipped",
+  "second_decision": "Skipped",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "",
+  "observed": "digest=bf305d3c6aaf45bd\nconsumed=5",
+  "expected": "digest=bf305d3c6aaf45bd\nconsumed=5"
+ },
+ {
+  "case": "corrupted_cached_output",
+  "first_decision": "Executed",
+  "second_decision": "Executed",
+  "refused": true,
+  "correct": true,
+  "passed": true,
+  "note": "2 cache files corrupted",
+  "observed": "digest=46ea9517eb09316b\nconsumed=5",
+  "expected": "digest=46ea9517eb09316b\nconsumed=5"
+ }
+]

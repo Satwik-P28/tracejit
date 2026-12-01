@@ -1,7 +1,8 @@
-# TraceJIT v0.3.0-beta.1 — public research beta (prepared; publication needs explicit approval)
+# TraceJIT v0.3.0-beta.1 — public research beta
 
-Status: **prepared and qualified, not published.** Publishing is a separate, explicit decision. The
-previous release, `v0.2.0-beta.1`, is unchanged and is not withdrawn.
+This is the release body for the qualified beta. The artifact, its digests and the gate results are
+recorded in `docs/RELEASE_QUALIFICATION_V03.md` §11; the tag and release are created at the revision
+that section names. The previous release, `v0.2.0-beta.1`, is unchanged and is not withdrawn.
 
 TraceJIT reuses an unmodified Linux x86_64 command only when the dependencies it observed on an
 earlier run still pass synchronous guards. Anything it cannot re-check — the clock, entropy,

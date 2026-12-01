@@ -1,0 +1,330 @@
+{
+  "gzip": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 35902588,
+      "dependency_count": 9,
+      "output_count": 1
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 35249689,
+      "dependency_count": 9,
+      "output_count": 1
+    }
+  },
+  "gzip-stdout": {
+    "first": {
+      "exit": 0,
+      "decision": "Executed",
+      "classification": "Guarded",
+      "eligible": true,
+      "reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "runtime_ns": 32940762,
+      "dependency_count": 9,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Reused",
+      "classification": "Guarded",
+      "eligible": true,
+      "reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "runtime_ns": 7582299,
+      "dependency_count": 9,
+      "output_count": 0
+    }
+  },
+  "bzip2": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 120530655,
+      "dependency_count": 11,
+      "output_count": 1
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 127645014,
+      "dependency_count": 11,
+      "output_count": 1
+    }
+  },
+  "bzip2-stdout": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 125062318,
+      "dependency_count": 10,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 123675140,
+      "dependency_count": 10,
+      "output_count": 0
+    }
+  },
+  "xz": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "eligible": false,
+      "reasons": [
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded",
+        "unmodeled successful syscall 72: status-flag change on fd 3 whose open file description is shared or unclassified",
+        "unmodeled successful syscall 72: status-flag change on fd 4 whose open file description is shared or unclassified",
+        "failed filesystem effect is not guardable: /tmp/phase11-census-wxcmnezu/xz/input.bin.xz (errno 2)"
+      ],
+      "runtime_ns": 302960420,
+      "dependency_count": 55,
+      "output_count": 1
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "eligible": false,
+      "reasons": [
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded",
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 2, whose flags are not guarded",
+        "unmodeled successful syscall 72: status-flag change on fd 3 whose open file description is shared or unclassified",
+        "unmodeled successful syscall 72: status-flag change on fd 4 whose open file description is shared or unclassified",
+        "failed filesystem effect is not guardable: /tmp/phase11-census-wxcmnezu/xz/input.bin.xz (errno 2)"
+      ],
+      "runtime_ns": 285882354,
+      "dependency_count": 55,
+      "output_count": 1
+    }
+  },
+  "cat": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 9025697,
+      "dependency_count": 52,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 9015397,
+      "dependency_count": 52,
+      "output_count": 0
+    }
+  },
+  "sha256sum": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 9946306,
+      "dependency_count": 54,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 9556626,
+      "dependency_count": 54,
+      "output_count": 0
+    }
+  },
+  "sed": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 133282156,
+      "dependency_count": 63,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 119017706,
+      "dependency_count": 63,
+      "output_count": 0
+    }
+  },
+  "sort": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom",
+        "process read system information via sched_getaffinity",
+        "process read system information via prlimit64",
+        "process read system information via sysinfo"
+      ],
+      "runtime_ns": 14433819,
+      "dependency_count": 55,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom",
+        "process read system information via sched_getaffinity",
+        "process read system information via prlimit64",
+        "process read system information via sysinfo"
+      ],
+      "runtime_ns": 17607965,
+      "dependency_count": 55,
+      "output_count": 0
+    }
+  },
+  "wc": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 6278910,
+      "dependency_count": 52,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 6245060,
+      "dependency_count": 52,
+      "output_count": 0
+    }
+  },
+  "true": {
+    "first": {
+      "exit": 0,
+      "decision": "Executed",
+      "classification": "Guarded",
+      "eligible": true,
+      "reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "runtime_ns": 2274537,
+      "dependency_count": 6,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Reused",
+      "classification": "Guarded",
+      "eligible": true,
+      "reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "runtime_ns": 2241437,
+      "dependency_count": 6,
+      "output_count": 0
+    }
+  },
+  "printf": {
+    "first": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 6644370,
+      "dependency_count": 50,
+      "output_count": 0
+    },
+    "second": {
+      "exit": 0,
+      "decision": "Ineligible",
+      "classification": "Nondeterministic",
+      "eligible": false,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "runtime_ns": 6535690,
+      "dependency_count": 50,
+      "output_count": 0
+    }
+  }
+}
