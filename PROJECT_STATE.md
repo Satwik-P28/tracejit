@@ -258,3 +258,5 @@ python3 benchmarks/realworld_v2/runner.py --tracejit target/release/tracejit --m
 
 Historical phase narratives live in `docs/PHASE_*_REPORT.md`; gate evidence in
 `benchmarks/results/`.
+
+Phase 13 commits: repair `c103b58` (cherry-picked onto the corrective branch as `5fedfbd`), research `7c1543e`. Branches `phase13/corrective-signals` and `phase13/integration` are local; nothing was pushed, merged into `main`, tagged or published.
