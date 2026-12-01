@@ -13,12 +13,13 @@ Read from git at the start of the work, not from the Phase 15 report:
 
 | ref | value | note |
 | --- | --- | --- |
-| `main` | `30cb163` | the twelve Phase 15 experimental commits are in `main`'s history; they were **not** reverted |
+| `origin/main` | `abc3198` | **verified with `git ls-remote`**: the remote default branch never received the Phase 15 integration |
+| local `main` | `30cb163` | the Phase 15 line advanced the *local* branch only; those 16 commits are still unpublished |
 | `abc3198` | ancestor of `main` | pre-integration baseline, unchanged |
 | `a36404f` | ancestor of `main` | Phase 14 |
 | `4c9d9a3` | ancestor of `main` | Phase 15 publication |
 | `a3d5291` | ancestor of `main` | state-regeneration commit — **recovered**: it is reachable, nothing needed to be re-created |
-| `research/phase16-continuous-discovery` | branched from `30cb163` | all Phase 16 work is here |
+| `research/phase16-continuous-discovery` | branched from `30cb163`, pushed | all Phase 16 work is here; `18` commits ahead of `origin/main`, of which `2` are Phase 16 and `16` are the earlier unpublished line |
 
 No force-push, no revert, no release, no repository-settings change, no push to `main`.
 The push target is the explicit branch name; there is no helper that defaults to `main`.
@@ -367,9 +368,22 @@ The state commit cannot name itself: `source_commit` is the commit whose content
 evaluated, `state_generation_commit` is `null` and a note explains that the publication
 commit is the one containing the file.
 
-PR: **not opened** — no GitHub API credential exists in this environment. The branch is
-pushed to the repository and the PR text is in this report; opening it, enabling the
-schedules, and setting the Actions budget are the repository owner's steps.
+Branch pushed: `research/phase16-continuous-discovery`.
+
+PR: **not opened** — no GitHub API credential exists in this environment, so the pull
+request itself is the owner's click. GitHub's own push response supplies the URL:
+
+```
+https://github.com/Satwik-P28/tracejit/pull/new/research/phase16-continuous-discovery
+```
+
+**Read this before merging.** The branch is `18` commits ahead of `origin/main` (`abc3198`):
+`2` are Phase 16, and `16` are the Phase 10–15 line that was fast-forwarded into *local*
+`main` only and never reached the remote. Merging therefore publishes both, which is a
+release decision and is not made here. If only Phase 16 content is wanted on top of
+`abc3198`, it must be re-based onto `abc3198` first; that is a conflict-resolving history
+operation and is explicitly not done without authorization. Enabling the workflow schedules
+and setting the Actions minute budget are also owner steps.
 
 ---
 
