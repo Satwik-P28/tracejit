@@ -254,7 +254,10 @@ class ResearchEngine:
         previous = self.state.get("discovery") or {}
         warm = [_tupleize(v["canonical"]) for v in
                 previous.get("archive", {}).get("cells", {}).values()]
-        enumerated = [] if warm else S.enumerate_policies(max_depth=2, max_programs=self.max_programs)
+        repaired = self.state.get("repaired_candidate") or {}
+        if self.state.get("repair_verified") and "policy" in repaired:
+            warm.append(_tupleize(repaired["policy"]))
+        enumerated = [] if previous.get("archive", {}).get("cells") else S.enumerate_policies(max_depth=2, max_programs=self.max_programs)
         archive = S.Archive()
         lineage: dict[str, S.Individual] = {}
         for prog in enumerated:
@@ -419,14 +422,26 @@ class ResearchEngine:
         boundary-repair policy, whose failure Phase 14 recorded by hand (F4) and
         this phase rediscovers by synthesis.
         """
-        if self.state.get("repair_verified"):
-            return {"skipped": "the unsound candidate has already been repaired and the repair verified"}
-        target = D.policy_repair()
+        best = (self.state.get("discovery") or {}).get("best")
+        verification = self.state.get("verification") or {}
+        if best and verification.get("candidate") == best["hash"] and not verification.get("eligible"):
+            target = _tupleize(best["canonical"])
+            target_hash = best["hash"]
+        else:
+            target = D.policy_repair()
+            target_hash = S.make_individual(target, [], "repair-target",
+                                            S.score_policy(target, self.suites.alloc)).hash
+        if self.state.get("last_repair_target") == target_hash:
+            return {"skipped": "this counterexample target already processed", "target": target_hash}
         ces = V.find_counterexamples(target, self.suites.exhaustive_pairs, limit=3)
+        if not ces:
+            ces = V.find_counterexamples(target, self.suites.regression + self.suites.property + self.suites.fuzz, limit=3)
         for ce in ces:
             self._record_ce(ce)
         if not ces:
-            return {"skipped": "no counterexample found for the unsound candidate"}
+            self.state["last_repair_target"] = target_hash
+            self._save()
+            return {"skipped": "no concrete counterexample recovered", "target": target_hash}
         rec = R.repair(target, ces, self.suites.regression, self.suites.alloc)
         chosen = rec.get("chosen")
         verified = False
@@ -477,6 +492,7 @@ class ResearchEngine:
                 )
         rec["verified"] = verified
         self.state["repair"] = rec
+        self.state["last_repair_target"] = target_hash
         self._save()
         self.results["repair"] = rec
         return {
