@@ -1,12 +1,14 @@
 name: TraceJIT exploratory paired data collection
 on:
   schedule:
-    - cron: '19 */6 * * *'
+    - cron: '19 */2 * * *'
   workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/research-data-collection.yml'
-      - 'benchmarks/realworld_v2/exploratory-block-protocol.json'
+      - 'benchmarks/realworld_v2/**'
+      - 'crates/**'
+      - 'Cargo.lock'
 permissions:
   contents: read
 concurrency:
