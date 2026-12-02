@@ -873,6 +873,7 @@ dependencies = [
  "libc",
  "nix",
  "serde",
+ "tempfile",
  "thiserror",
  "tracejit-effects",
  "tracejit-guards",

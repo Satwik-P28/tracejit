@@ -13,3 +13,6 @@ thiserror.workspace = true
 tracejit-effects = { path = "../tracejit-effects" }
 tracejit-guards = { path = "../tracejit-guards" }
 tracejit-sandbox = { path = "../tracejit-sandbox" }
+
+[dev-dependencies]
+tempfile.workspace = true
