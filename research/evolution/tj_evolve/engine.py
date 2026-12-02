@@ -136,8 +136,8 @@ class ResearchEngine:
         if self.state_path.exists():
             try:
                 return json.loads(self.state_path.read_text())
-            except Exception:  # noqa: BLE001
-                return {}
+            except (OSError, ValueError) as exc:
+                raise RuntimeError("cannot restore research state; refusing a silent reset") from exc
         return {}
 
     def _save(self) -> None:
@@ -321,7 +321,11 @@ class ResearchEngine:
         best = (self.state.get("discovery") or {}).get("best")
         if not best:
             return {"skipped": "no candidate from discovery"}
-        if self.state.get("verified_hash") == best["hash"] and self.state.get("verification"):
+        if (self.state.get("verified_hash") == best["hash"]
+                and self.state.get("verification_epoch") == 17
+                and self.state.get("verification")
+                and self.state.get("generated_policy", {}).get("hash") == best["hash"]
+                and self.ledger.count() > 0):
             return {
                 "skipped": "candidate unchanged since its last verification",
                 "verified_hash": best["hash"][:12],
@@ -361,6 +365,7 @@ class ResearchEngine:
             "holdout_exposures": exposures,
         }
         self.state["verified_hash"] = best["hash"]
+        self.state["verification_epoch"] = 17
         if eligible and best["score"]["ok"]:
             self.state["generated_policy"] = CG.export_verified(
                 policy, best["hash"], self.root / "generated",
