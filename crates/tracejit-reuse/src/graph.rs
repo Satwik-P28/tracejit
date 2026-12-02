@@ -112,8 +112,8 @@ impl Network {
             return false;
         }
         let mut balance = vec![0i128; self.n];
-        for e in 0..self.arc_count() {
-            if flow[e] > self.cap[e] {
+        for (e, &arc_flow) in flow[..self.arc_count()].iter().enumerate() {
+            if arc_flow > self.cap[e] {
                 return false;
             }
             if self.is_self_loop(e) {
@@ -121,8 +121,8 @@ impl Network {
             }
             let u = self.tail[e] as usize;
             let v = self.head[e] as usize;
-            balance[u] -= i128::from(flow[e]);
-            balance[v] += i128::from(flow[e]);
+            balance[u] -= i128::from(arc_flow);
+            balance[v] += i128::from(arc_flow);
         }
         for (v, &net_flow) in balance.iter().enumerate() {
             if v != s && v != t && net_flow != 0 {
@@ -169,16 +169,16 @@ impl Network {
     /// Successor lists of the residual graph, self-loops dropped.
     pub fn residual_succ(&self, flow: &[u64]) -> Vec<Vec<u32>> {
         let mut succ = vec![Vec::new(); self.n];
-        for e in 0..self.arc_count() {
+        for (e, &arc_flow) in flow[..self.arc_count()].iter().enumerate() {
             if self.is_self_loop(e) {
                 continue;
             }
             let u = self.tail[e] as usize;
             let v = self.head[e] as usize;
-            if flow[e] < self.cap[e] {
+            if arc_flow < self.cap[e] {
                 succ[u].push(v as u32);
             }
-            if flow[e] > 0 {
+            if arc_flow > 0 {
                 succ[v].push(u as u32);
             }
         }
