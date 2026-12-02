@@ -90,7 +90,7 @@ def run_native(argv: list[str], cwd: Path, stdin: bytes = b"") -> dict[str, Any]
         argv,
         cwd=cwd,
         env=base_env(),
-        input=stdin,
+        **({"input": stdin} if stdin else {"stdin": subprocess.DEVNULL}),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         close_fds=True,
@@ -109,7 +109,7 @@ def run_tracejit(
         [str(find_tracejit()), "run", "--json", "--", *argv],
         cwd=cwd,
         env=base_env(cache),
-        input=stdin,
+        **({"input": stdin} if stdin else {"stdin": subprocess.DEVNULL}),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         close_fds=True,
@@ -253,11 +253,15 @@ def case_copy_stable(seed: int) -> dict[str, Any]:
             collect_files(native, ["out.txt"]),
         )
         warm_obs = obs_from_report(report_warm, collect_files(traced, ["out.txt"]))
-        decision = report_warm.get("cache_decision") or report_warm.get("kind")
+        decision = report_warm["kind"]
+        cold_obs = obs_from_report(report_cold, files_cold)
         incorrect = decision == "Reused" and warm_obs != native_obs
+        wrong_execution = native_run["exit"] != 0 or cold_obs != native_obs or warm_obs != native_obs
         return {
             "case": "copy_stable",
-            "status": "incorrect_hit" if incorrect else "ok",
+            "status": "incorrect_hit" if incorrect else ("error" if wrong_execution else "ok"),
+            "warm_cache_decision": report_warm.get("cache_decision"),
+            "warm_reasons": report_warm.get("reasons"),
             "decision": decision,
             "classification_cold": report_cold.get("classification"),
             "native": native_obs,
@@ -301,7 +305,7 @@ def case_copy_content_change(seed: int) -> dict[str, Any]:
             collect_files(native, ["out.txt"]),
         )
         actual = obs_from_report(report, collect_files(traced, ["out.txt"]))
-        decision = report.get("cache_decision") or report.get("kind")
+        decision = report["kind"]
         incorrect = decision == "Reused" and actual != native_obs
         return {
             "case": "copy_content_change",
@@ -338,7 +342,7 @@ def case_rename_exchange(seed: int) -> dict[str, Any]:
             collect_files(native, ["a", "b"]),
         )
         warm_obs = obs_from_report(report_warm, collect_files(traced, ["a", "b"]))
-        decision = report_warm.get("cache_decision") or report_warm.get("kind")
+        decision = report_warm["kind"]
         # Also flag eligibility after cold if classified Guarded (pre-fix bug class).
         cold_class = report_cold.get("classification")
         incorrect = decision == "Reused" and warm_obs != native_obs
@@ -376,7 +380,7 @@ int main(void) {
         r2, _ = run_tracejit(["./rnd"], work, cache)
         if r1 is None or r2 is None:
             return {"case": "getrandom_never_hit", "status": "error"}
-        decisions = [r1.get("cache_decision") or r1.get("kind"), r2.get("cache_decision") or r2.get("kind")]
+        decisions = [r1["kind"], r2["kind"]]
         incorrect = "Reused" in decisions
         return {
             "case": "getrandom_never_hit",
@@ -397,6 +401,7 @@ CASES = [
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--require-reuse", action="store_true", help="Fail if the stable positive control never reuses.")
     parser.add_argument(
         "--output",
         type=Path,
@@ -449,6 +454,9 @@ def main() -> int:
         f"RESULT phase-k2-oracle incorrect_hits={incorrect} regress_eligible={regress} "
         f"cases={len(results)} -> {out}"
     )
+    if args.require_reuse and not summary["positive_control_reused"]:
+        print("INCONCLUSIVE: stable positive control did not reuse", file=sys.stderr)
+        return 1
     return 0 if incorrect == 0 and regress == 0 and errors == 0 else 1
 
 
