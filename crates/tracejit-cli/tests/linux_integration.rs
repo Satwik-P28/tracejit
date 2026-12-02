@@ -3005,6 +3005,8 @@ fn nondeterministic_and_unknown_cases_never_reuse() {
     let binary = compile_fixture(temporary.path());
     let cache = temporary.path().join("cache");
     for case in [
+        "stdout_stat_legacy",
+        "stdout_stat_empty",
         "getrandom",
         "unknown_ioctl",
         "network_send",
