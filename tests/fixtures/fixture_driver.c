@@ -368,6 +368,16 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
+  if (!strcmp(name, "stdout_stat_legacy") || !strcmp(name, "stdout_stat_empty")) {
+    struct stat metadata;
+    int result = !strcmp(name, "stdout_stat_legacy")
+        ? syscall(SYS_fstat, STDOUT_FILENO, &metadata)
+        : syscall(SYS_newfstatat, STDOUT_FILENO, "", &metadata, AT_EMPTY_PATH);
+    if (result != 0) return 1;
+    // The application observes the actual pipe inode, not just its mode.
+    uint64_t fields[] = {(uint64_t)metadata.st_ino, (uint64_t)metadata.st_dev};
+    return write(STDOUT_FILENO, fields, sizeof fields) != sizeof fields;
+  }
   if (!strcmp(name, "at_empty_path_stale")) {
     // A named descriptor can outlive its original pathname. Use private
     // fixture paths so repeated classification runs do not mutate input.txt.
