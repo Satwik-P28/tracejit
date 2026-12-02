@@ -6,6 +6,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/research-reproduction.yml'
+      - 'crates/**'
+      - 'tests/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
 permissions:
   contents: read
 concurrency:
