@@ -1,0 +1,99 @@
+name: TraceJIT durable research coordinator
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/research-durable.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tracejit-durable-${{ github.event_name == 'pull_request' && 'validation' || 'scheduled' }}
+  cancel-in-progress: false
+
+jobs:
+  coordinate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5f877285595d2418bebc645ae8bede2eefeaf22c
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check z3-solver pyyaml
+      - name: Restore last successful default-branch checkpoint
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prior=$(gh api "repos/$REPO/actions/workflows/research-durable.yml/runs?branch=main&status=success&per_page=20" --jq '.workflow_runs | map(select(.event == "schedule" or .event == "workflow_dispatch")) | first | .id // empty')
+          if [ -n "$prior" ]; then
+            gh run download "$prior" --repo "$REPO" -n checkpoint -D "$RUNNER_TEMP/prior"
+            python - "$RUNNER_TEMP/prior/checkpoint.tar.gz" <<'PY'
+          import pathlib, sys, tarfile
+          root = pathlib.Path("research/evolution").resolve()
+          with tarfile.open(sys.argv[1], "r:gz") as t:
+              for member in t.getmembers():
+                  p = pathlib.PurePosixPath(member.name)
+                  allowed = (p.parts and p.parts[0] == "ledger") or (len(p.parts) == 2 and p.parts[0] == "state" and p.parts[1] in {"engine_state.json", "compute_ledger.json", "circuit_breaker.json", "tick.json", "skip_log.jsonl", "latest.json", "latest.md"})
+                  if not allowed or p.is_absolute() or ".." in p.parts or not (member.isdir() or member.isfile()):
+                      raise ValueError(f"unsafe checkpoint member: {member.name}")
+              t.extractall(root, filter="data")
+          PY
+          else
+            echo "No successful scheduled checkpoint exists; bootstrap from pinned source."
+          fi
+      - name: Run bounded research cycle
+        env:
+          TRACEJIT_COMMIT: 5f877285595d2418bebc645ae8bede2eefeaf22c
+          TRACEJIT_BRANCH: research/phase16-continuous-discovery
+        run: |
+          set -euo pipefail
+          cd research/evolution
+          python -m tj_evolve.cli --json run --profile hosted-research --cycles 1 --budget-seconds 300 > ../../coordinator.json
+          cd ../..
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          body = json.loads(Path("coordinator.json").read_text())
+          assert body["ok"] and len(body["results"]) == 1
+          for cycle in body["results"]:
+              print("executed:", cycle["executed"])
+              print("skipped:", cycle["skipped"])
+          PY
+      - name: Create durable checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/checkpoint"
+          python - <<'PY'
+          import os, pathlib, tarfile
+          root = pathlib.Path("research/evolution")
+          dest = pathlib.Path(os.environ["RUNNER_TEMP"]) / "checkpoint/checkpoint.tar.gz"
+          with tarfile.open(dest, "w:gz") as t:
+              for rel in ["ledger", "state/engine_state.json", "state/compute_ledger.json", "state/circuit_breaker.json", "state/tick.json", "state/skip_log.jsonl", "state/latest.json", "state/latest.md"]:
+                  p = root / rel
+                  if p.exists():
+                      t.add(p, arcname=rel)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint
+          path: ${{ runner.temp }}/checkpoint/checkpoint.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supervisor-${{ github.run_id }}
+          path: coordinator.json
+          retention-days: 30
