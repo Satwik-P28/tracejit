@@ -238,7 +238,7 @@ fn witness_relocation_is_exact() {
                         continue;
                     }
                     assert!(
-                        !(side[net.tail[e] as usize] && !side[net.head[e] as usize]),
+                        !side[net.tail[e] as usize] || side[net.head[e] as usize],
                         "relocated cut must avoid every changed arc"
                     );
                 }
