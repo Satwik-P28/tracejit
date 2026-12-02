@@ -1400,6 +1400,18 @@ fn decode_entry(
                         buffer: args[2],
                     }
                 }
+                // The runtime identity binds the actual inherited stdin object.
+                // Its observable metadata is still checked against both the
+                // named object and the syscall result, including access time.
+                Some(FdState::InheritedFile(path))
+                    if args[0] == 0 && !state.descriptor_sharing =>
+                {
+                    PendingSyscall::DescriptorMetadata {
+                        fd: 0,
+                        path: path.clone(),
+                        buffer: args[2],
+                    }
+                }
                 _ => PendingSyscall::Unknown {
                     number,
                     detail: format!(
