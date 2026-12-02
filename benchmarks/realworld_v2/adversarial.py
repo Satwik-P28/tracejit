@@ -98,7 +98,7 @@ def run_traced(tracejit: Path, cache: Path, argv: list[str], ws: Path) -> dict:
     env = os.environ.copy()
     env["TRACEJIT_CACHE_DIR"] = str(cache)
     completed = subprocess.run(
-        [str(tracejit), "run", "--json", "--", *argv], cwd=ws, env=env, capture_output=True, check=False
+        [str(tracejit), "run", "--admission", "always", "--json", "--", *argv], cwd=ws, env=env, capture_output=True, check=False
     )
     try:
         report = json.loads(completed.stdout)
@@ -247,14 +247,15 @@ def race_window(root: Path, tracejit: Path, trials: int, seed: int) -> dict:
         run_traced(tracejit, cache, [str(helper), "in.txt", "copy.txt"], work)
 
         expected_a = (work / "copy.txt").read_bytes()
-        (work / "in.txt").write_bytes(b"B" * 65536)
         expected_b = b"B" * 65536
         (work / "copy.txt").unlink(missing_ok=True)
         writer_done = work / "writer.done"
 
         def writer() -> None:
             time.sleep(rng.uniform(0.0005, 0.004))
-            (work / "in.txt").write_bytes(b"B" * 65536)
+            replacement = work / "replacement.tmp"
+            replacement.write_bytes(b"B" * 65536)
+            os.replace(replacement, work / "in.txt")
             writer_done.write_text("done")
 
         import threading
@@ -264,6 +265,8 @@ def race_window(root: Path, tracejit: Path, trials: int, seed: int) -> dict:
         traced = run_traced(tracejit, cache, [str(helper), "in.txt", "copy.txt"], work)
         thread.join()
         content = (work / "copy.txt").read_bytes() if (work / "copy.txt").is_file() else None
+        # Atomic replacement permits only complete old or new inputs; distinguish
+        # native failures from stale cache observations in the retained report.
         acceptable = content in (expected_a, expected_b)
         results.append(
             {

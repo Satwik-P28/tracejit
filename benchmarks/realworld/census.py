@@ -787,8 +787,7 @@ def tracejit_json(
     prefix = [str(tracejit), "run", "--json"]
     if contract:
         prefix += ["--contract", contract]
-    if admission != "always":
-        prefix += ["--admission", admission]
+    prefix += ["--admission", admission]
     completed = run_command(
         [*prefix, "--", *command],
         cwd,
@@ -939,8 +938,7 @@ def census_workload(
         prefix = [str(tracejit), "run", "--json"]
         if contract:
             prefix += ["--contract", contract]
-        if admission != "always":
-            prefix += ["--admission", admission]
+        prefix += ["--admission", admission]
         elapsed, completed = timed([*prefix, "--", *command], cwd, hit_env)
         hit_report = json.loads(completed.stdout)
         if hit_report.get("kind") != "Reused":

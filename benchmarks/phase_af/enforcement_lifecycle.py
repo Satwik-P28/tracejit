@@ -133,7 +133,7 @@ def main(argv: list[str]) -> int:
     capable = bool((doctor or {}).get("proven"))
 
     def invoke(workload: list[str], enforce: bool) -> dict:
-        prefix = [str(tracejit), "run"]
+        prefix = [str(tracejit), "run", "--admission", "always"]
         if enforce:
             prefix.append("--enforce")
         if args.contract:

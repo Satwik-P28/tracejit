@@ -93,6 +93,8 @@ def run_tracejit(
         [
             str(tracejit),
             "run",
+            "--admission",
+            "always",
             "--json",
             "--",
             str(binary),

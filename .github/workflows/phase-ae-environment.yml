@@ -57,9 +57,9 @@ jobs:
           cd "$ws"
           head -c 1048576 /dev/zero | tr '\0' 'a' > corpus.txt
           TRACEJIT_CACHE_DIR="$ws/cache" "$GITHUB_WORKSPACE"/target/release/tracejit \
-            run --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt > first.gz 2> first.txt
+            run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt > first.gz 2> first.txt
           TRACEJIT_CACHE_DIR="$ws/cache" "$GITHUB_WORKSPACE"/target/release/tracejit \
-            run --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt > second.gz 2> second.txt
+            run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt > second.gz 2> second.txt
           cmp first.gz second.gz
           decision=$(grep -o "cache          [A-Z]*" second.txt | head -1)
           echo "::notice title=phase-ae-reuse-smoke::second=$decision identical_bytes=yes"
