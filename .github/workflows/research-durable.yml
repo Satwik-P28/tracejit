@@ -23,12 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5f877285595d2418bebc645ae8bede2eefeaf22c
+          ref: ddb8566729da1278bf248856c33b3c156f03d142
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install --disable-pip-version-check z3-solver pyyaml
+      - name: Progressive engine and source compiler regressions
+        run: |
+          cd research/evolution
+          python -m unittest -v test_progressive_codegen
       - name: Restore last successful default-branch checkpoint
         if: github.event_name != 'pull_request'
         env:
@@ -45,7 +49,7 @@ jobs:
           with tarfile.open(sys.argv[1], "r:gz") as t:
               for member in t.getmembers():
                   p = pathlib.PurePosixPath(member.name)
-                  allowed = (p.parts and p.parts[0] == "ledger") or (len(p.parts) == 2 and p.parts[0] == "state" and p.parts[1] in {"engine_state.json", "compute_ledger.json", "circuit_breaker.json", "tick.json", "skip_log.jsonl", "latest.json", "latest.md"})
+                  allowed = (p.parts and p.parts[0] in {"ledger", "generated"}) or (len(p.parts) == 2 and p.parts[0] == "state" and p.parts[1] in {"engine_state.json", "compute_ledger.json", "circuit_breaker.json", "tick.json", "skip_log.jsonl", "latest.json", "latest.md"})
                   if not allowed or p.is_absolute() or ".." in p.parts or not (member.isdir() or member.isfile()):
                       raise ValueError(f"unsafe checkpoint member: {member.name}")
               t.extractall(root, filter="data")
@@ -55,8 +59,8 @@ jobs:
           fi
       - name: Run bounded research cycle
         env:
-          TRACEJIT_COMMIT: 5f877285595d2418bebc645ae8bede2eefeaf22c
-          TRACEJIT_BRANCH: research/phase16-continuous-discovery
+          TRACEJIT_COMMIT: ddb8566729da1278bf248856c33b3c156f03d142
+          TRACEJIT_BRANCH: research/phase17-progressive-codegen
         run: |
           set -euo pipefail
           cd research/evolution
@@ -71,6 +75,30 @@ jobs:
               print("executed:", cycle["executed"])
               print("skipped:", cycle["skipped"])
           PY
+      - name: Verify second cycle resumes the persisted engine
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          cd research/evolution
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("state/engine_state.json").read_text())
+          assert state.get("discovery_cycles", 0) >= 1, "discovery did not execute"
+          Path("../../cycle1.json").write_text(json.dumps(state))
+          PY
+          python -m tj_evolve.cli --json run --profile hosted-research --cycles 1 --budget-seconds 300 > ../../coordinator-second.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          first = json.loads(Path("../../cycle1.json").read_text())
+          second = json.loads(Path("state/engine_state.json").read_text())
+          assert second["discovery_cycles"] > first["discovery_cycles"]
+          assert set(first["seen_candidate_hashes"]) <= set(second["seen_candidate_hashes"])
+          assert second["discovery"]["seed"] != first["discovery"]["seed"]
+          assert second["discovery"]["enumerated"] == 0
+          print("Successive processes retain candidate memory and change search seed.")
+          PY
       - name: Create durable checkpoint
         run: |
           set -euo pipefail
@@ -80,7 +108,7 @@ jobs:
           root = pathlib.Path("research/evolution")
           dest = pathlib.Path(os.environ["RUNNER_TEMP"]) / "checkpoint/checkpoint.tar.gz"
           with tarfile.open(dest, "w:gz") as t:
-              for rel in ["ledger", "state/engine_state.json", "state/compute_ledger.json", "state/circuit_breaker.json", "state/tick.json", "state/skip_log.jsonl", "state/latest.json", "state/latest.md"]:
+              for rel in ["ledger", "generated", "state/engine_state.json", "state/compute_ledger.json", "state/circuit_breaker.json", "state/tick.json", "state/skip_log.jsonl", "state/latest.json", "state/latest.md"]:
                   p = root / rel
                   if p.exists():
                       t.add(p, arcname=rel)
@@ -95,5 +123,8 @@ jobs:
         if: always()
         with:
           name: supervisor-${{ github.run_id }}
-          path: coordinator.json
+          path: |
+            coordinator.json
+            coordinator-second.json
+            research/evolution/generated/
           retention-days: 30
