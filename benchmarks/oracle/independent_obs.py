@@ -123,6 +123,8 @@ def run_tracejit(
         report = json.loads(completed.stdout)
     except json.JSONDecodeError:
         return None, raw
+    if not isinstance(report, dict) or report.get("kind") not in ("Executed", "Reused") or not isinstance(report.get("exit_code"), int):
+        return None, raw
     return report, raw
 
 
@@ -278,8 +280,10 @@ def case_copy_content_change(seed: int) -> dict[str, Any]:
             shutil.copy(binary, side / "copy")
             (side / "in.txt").write_bytes(b"payload-one\n" * 64)
         cache = root / "cache"
-        run_tracejit(["./copy", "in.txt", "out.txt"], traced, cache)
-        run_tracejit(["./copy", "in.txt", "out.txt"], traced, cache)  # warm fill
+        for _ in range(2):
+            primed, raw = run_tracejit(["./copy", "in.txt", "out.txt"], traced, cache)
+            if primed is None or primed["exit_code"] != 0:
+                return {"case": "copy_content_change", "status": "error", "detail": "prime failed", "raw": str(raw)}
         # mutate both twins identically
         new_payload = f"changed-{rng.random()}\n".encode() * 40
         (traced / "in.txt").write_bytes(new_payload)
@@ -404,8 +408,12 @@ def main() -> int:
     results: list[dict[str, Any]] = []
     incorrect = 0
     regress = 0
+    errors = 0
     for case_fn in CASES:
-        entry = case_fn(rng.randrange(1 << 30))
+        try:
+            entry = case_fn(rng.randrange(1 << 30))
+        except Exception as exc:
+            entry = {"case": case_fn.__name__, "status": "error", "detail": repr(exc)}
         results.append(entry)
         if entry.get("status") == "incorrect_hit":
             incorrect += 1
@@ -417,6 +425,11 @@ def main() -> int:
             fail = args.output / "failures" / f"{entry['case']}-eligible.json"
             fail.parent.mkdir(parents=True, exist_ok=True)
             fail.write_text(json.dumps(entry, indent=2) + "\n")
+        elif entry.get("status") != "ok":
+            errors += 1
+            fail = args.output / "failures" / f"{entry['case']}-error.json"
+            fail.parent.mkdir(parents=True, exist_ok=True)
+            fail.write_text(json.dumps(entry, indent=2) + "\n")
         print(f"{entry['case']:28} {entry['status']}")
     summary = {
         "seed": args.seed,
@@ -424,6 +437,9 @@ def main() -> int:
         "cases": len(results),
         "incorrect_hits": incorrect,
         "regress_eligible": regress,
+        "errors": errors,
+        "observed_reuse_cases": sum(e.get("decision") == "Reused" or "Reused" in e.get("decisions", []) for e in results),
+        "positive_control_reused": any(e.get("case") == "copy_stable" and e.get("decision") == "Reused" for e in results),
         "independence": "CLI-only; no product crate imports",
         "results": results,
     }
@@ -433,7 +449,7 @@ def main() -> int:
         f"RESULT phase-k2-oracle incorrect_hits={incorrect} regress_eligible={regress} "
         f"cases={len(results)} -> {out}"
     )
-    return 0 if incorrect == 0 and regress == 0 else 1
+    return 0 if incorrect == 0 and regress == 0 and errors == 0 else 1
 
 
 if __name__ == "__main__":
