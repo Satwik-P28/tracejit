@@ -398,6 +398,8 @@ def evolve(
     population: int = 6,
     operators: Sequence[str] = MUTATIONS,
     selector: Callable[[Archive, int, random.Random], str] | None = None,
+    warm_start: Sequence[Any] = (),
+    seen_hashes: Iterable[str] = (),
 ) -> SearchResult:
     """Deterministic evolutionary search under a fixed evaluation budget.
 
@@ -415,7 +417,14 @@ def evolve(
         lineage[ind.hash] = ind
         archive.offer(ind)
 
-    seeds = list(builtin_candidates().values())
+    seen = set(seen_hashes) | set(lineage)
+    for prog in warm_start:
+        check(prog, "int")
+        ind = make_individual(prog, [], "checkpoint", score_policy(prog, cases))
+        if ind.hash not in lineage:
+            lineage[ind.hash] = ind
+            archive.offer(ind)
+    seen.update(lineage)
     while evaluations < budget:
         pick = selector(archive, evaluations, rng) if selector else rng.choice(operators)
         op = pick if pick in operators else rng.choice(operators)
@@ -429,11 +438,13 @@ def evolve(
             check(child, "int")
         except Exception:  # noqa: BLE001
             continue
-        sc = score_policy(child, cases)
-        ind = make_individual(child, [parent.hash], op, sc, parent.generation + 1)
-        if ind.hash in lineage:
+        h = content_hash({"ir": "tj-ir/1", "canonical": canonicalize(child)})
+        if h in seen:
             archive.duplicates += 1
             continue
+        seen.add(h)
+        sc = score_policy(child, cases)
+        ind = make_individual(child, [parent.hash], op, sc, parent.generation + 1)
         lineage[ind.hash] = ind
         archive.offer(ind)
     return SearchResult(archive=archive, lineage=lineage, evaluations=evaluations, seed=seed, operators=op_counts)

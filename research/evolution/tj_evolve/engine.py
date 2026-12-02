@@ -22,6 +22,7 @@ from typing import Any, Mapping, Sequence
 
 from .core import Meter, content_hash
 from . import domains as D
+from . import codegen as CG
 from . import learning as L
 from . import ledger as LED
 from . import mathlab as M
@@ -259,19 +260,33 @@ class ResearchEngine:
             lineage[ind.hash] = ind
             archive.offer(ind)
         budget = self.evolve_budget if self.profile != "ci-smoke" else 10
-        evo = S.evolve(cases, seed=17, budget=budget, population=6)
+        previous = self.state.get("discovery") or {}
+        cycle = int(self.state.get("discovery_cycles", 0))
+        seed = 17 + cycle
+        warm = [_tupleize(v["canonical"]) for v in
+                previous.get("archive", {}).get("cells", {}).values()]
+        seen = set(self.state.get("seen_candidate_hashes", []))
+        evo = S.evolve(cases, seed=seed, budget=budget, population=6,
+                       warm_start=warm, seen_hashes=seen)
+        self.state["discovery_cycles"] = cycle + 1
+        self.state["seen_candidate_hashes"] = sorted(seen | set(evo.lineage) | set(lineage))
         for h, ind in evo.lineage.items():
             lineage.setdefault(h, ind)
             archive.offer(ind)
         best = archive.best()
         self.state["discovery"] = {
             "enumerated": len(enumerated),
+            "seed": seed,
+            "cycle": cycle + 1,
+            "distinct_seen": len(self.state["seen_candidate_hashes"]),
+            "mutation_attempts": evo.evaluations,
             "evaluated": archive.all_evaluated,
             "archive": archive.as_dict(),
             "frontier": [i.as_dict() for i in archive.frontier()],
             "best": best.as_dict() if best else None,
             "operators": evo.operators,
         }
+        stagnation = self._stagnation(archive, int(self.state.get("stagnant_cycles", 0)))
         self._save()
         self.results["discovery"] = self.state["discovery"]
         return {
@@ -280,7 +295,9 @@ class ResearchEngine:
             "best_hash": best.hash[:12] if best else None,
             "best_ok": best.score.ok if best else None,
             "best_examinations": best.score.examinations if best else None,
-            "stagnation": self._stagnation(archive, int(self.state.get("stagnant_cycles", 0))),
+            "stagnation": stagnation,
+            "seed": seed,
+            "distinct_seen": len(self.state["seen_candidate_hashes"]),
         }
 
     def _stagnation(self, archive: S.Archive, previous: int) -> dict[str, Any]:
@@ -324,7 +341,8 @@ class ResearchEngine:
         exposures = int(self.state.get("holdout_exposures", 0))
         holdout_result = None
         if eligible and pair.status == "pass" and best["score"]["ok"]:
-            if exposures < 3:
+            if exposures < 3 and self.profile in ("local-research", "dedicated-continuous"):
+                # Hosted iterations must not repeatedly optimize against the holdout.
                 holdout_result = V.stage_holdout(policy, self.suites.holdout)
                 exposures += 1
                 self.state["holdout_exposures"] = exposures
@@ -343,6 +361,13 @@ class ResearchEngine:
             "holdout_exposures": exposures,
         }
         self.state["verified_hash"] = best["hash"]
+        if eligible and best["score"]["ok"]:
+            self.state["generated_policy"] = CG.export_verified(
+                policy, best["hash"], self.root / "generated",
+                self.suites.regression + self.suites.property + self.suites.fuzz)
+            if self.state["generated_policy"].get("status") == "failed":
+                eligible = False
+                self.state["verification"]["eligible"] = False
         self._save()
         # Measure on the *full* regression suite, not the search-time subsample,
         # so the recorded number is reproducible from a named suite.
@@ -413,8 +438,10 @@ class ResearchEngine:
                 )
                 pair = V.stage_exhaustive(pick, self.suites.exhaustive_pairs, "pair-change exhaustive")
                 verified = elig and pair.status == "pass"
-                held = V.stage_holdout(pick, self.suites.holdout)
-                verified = verified and held.status == "pass"
+                held = (V.stage_holdout(pick, self.suites.holdout)
+                        if self.profile in ("local-research", "dedicated-continuous")
+                        else V.StageResult("9_holdout", "blocked", "reserved for explicit final evaluation"))
+                verified = verified and held.status in ("pass", "blocked")
                 self.state["repair_verified"] = verified
                 self.state["repaired_candidate"] = {
                     **chosen,
