@@ -1,0 +1,85 @@
+name: TraceJIT exploratory paired data collection
+on:
+  schedule:
+    - cron: '19 */6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/research-data-collection.yml'
+      - 'benchmarks/realworld_v2/exploratory-block-protocol.json'
+permissions:
+  contents: read
+concurrency:
+  group: exploratory-collection-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [7, 29, 101]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Record provenance and freeze collection inputs
+        shell: bash
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          uname -a > evidence/kernel.txt
+          lscpu > evidence/cpu.txt
+          rustc -Vv > evidence/rust.txt
+          cargo -V > evidence/cargo.txt
+          sha256sum Cargo.lock benchmarks/realworld_v2/runner.py benchmarks/realworld_v2/corpus.py benchmarks/realworld_v2/manifest.json benchmarks/realworld_v2/exploratory-block-protocol.json > evidence/inputs.sha256
+      - name: Build exact locked source
+        run: cargo build --locked --workspace --release
+      - name: Materialize pinned inputs
+        run: python benchmarks/realworld_v2/fetch_inputs.py --vendor "$RUNNER_TEMP/vendor"
+      - name: Collect fixed family of paired dev measurements
+        env:
+          BLOCK: ${{ matrix.seed }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          p = json.loads(Path("benchmarks/realworld_v2/exploratory-block-protocol.json").read_text())
+          command = ["python", "benchmarks/realworld_v2/runner.py", "--tracejit", "target/release/tracejit",
+                     "--mode", "both", "--splits", "dev", "--workloads", ",".join(p["workloads"]),
+                     "--policies", ",".join(p["policies"]), "--reps-scale", str(p["reps_scale"]),
+                     "--seed", os.environ["BLOCK"], "--output-dir", "evidence",
+                     "--scratch", os.environ["RUNNER_TEMP"]+"/scratch", "--vendor", os.environ["RUNNER_TEMP"]+"/vendor"]
+          raise SystemExit(subprocess.call(command))
+          PY
+      - name: Bind raw observations to source and protocol
+        if: always()
+        env:
+          BLOCK: ${{ matrix.seed }}
+          RUN: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          data = Path("evidence/results.json")
+          if not data.is_file():
+              raise SystemExit("no completed observation file")
+          protocol = Path("benchmarks/realworld_v2/exploratory-block-protocol.json")
+          out = {"commit":Path("evidence/commit.txt").read_text().strip(),
+                 "run_id":os.environ["RUN"],"block":int(os.environ["BLOCK"]),
+                 "protocol_sha256":hashlib.sha256(protocol.read_bytes()).hexdigest(),
+                 "results":json.loads(data.read_text())}
+          Path("evidence/block.json").write_text(json.dumps(out, indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exploratory-block-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
