@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: tracejit-durable-${{ github.event_name == 'pull_request' && 'validation' || 'scheduled' }}
+  group: tracejit-durable-${{ github.event_name == 'pull_request' && github.ref || 'scheduled' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,28 +43,41 @@ jobs:
           set -euo pipefail
           runs=$(gh api "repos/$REPO/actions/workflows/research-durable.yml/runs?branch=main&status=completed&per_page=30" --jq '.workflow_runs | map(select(.event == "schedule" or .event == "workflow_dispatch")) | .[].id')
           prior=""
+          printf '%s\n' "$runs" > checkpoint-history.txt
           for run in $runs; do
-            count=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "checkpoint")] | length')
+            count=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "checkpoint" and .expired == false)] | length')
             if [ "$count" -gt 0 ]; then
               prior="$run"
               break
             fi
+            echo "::warning::Completed cycle $run has no unexpired checkpoint; recovery is falling back to older evidence."
           done
           if [ -n "$prior" ]; then
+            printf '%s\n' "$prior" > restored-run-id.txt
             gh run download "$prior" --repo "$REPO" -n checkpoint -D "$RUNNER_TEMP/prior"
+            sha256sum "$RUNNER_TEMP/prior/checkpoint.tar.gz" > restored-checkpoint.sha256
             python - "$RUNNER_TEMP/prior/checkpoint.tar.gz" <<'PY'
           import pathlib, sys, tarfile
           root = pathlib.Path("research/evolution").resolve()
           with tarfile.open(sys.argv[1], "r:gz") as t:
-              for member in t.getmembers():
+              seen = set()
+              total = 0
+              for member in t:
                   p = pathlib.PurePosixPath(member.name)
+                  total += member.size
+                  if p in seen or total > 512 * 1024 * 1024 or len(seen) >= 100000:
+                      raise ValueError("duplicate member or checkpoint budget exceeded")
+                  seen.add(p)
                   allowed = (p.parts and p.parts[0] in {"ledger", "generated"}) or (len(p.parts) == 2 and p.parts[0] == "state" and p.parts[1] in {"engine_state.json", "compute_ledger.json", "circuit_breaker.json", "tick.json", "skip_log.jsonl", "latest.json", "latest.md"})
                   if not allowed or p.is_absolute() or ".." in p.parts or not (member.isdir() or member.isfile()):
                       raise ValueError(f"unsafe checkpoint member: {member.name}")
               t.extractall(root, filter="data")
           PY
+          elif [ -n "$runs" ]; then
+            echo "Prior autonomous cycles exist but all checkpoints are missing or expired; refusing silent restart." >&2
+            exit 1
           else
-            echo "No prior scheduled checkpoint exists; bootstrap from pinned source."
+            echo "No prior scheduled cycle exists; bootstrap from pinned source."
           fi
       - name: Run bounded research cycle
         env:
@@ -151,6 +164,9 @@ jobs:
           path: |
             coordinator.json
             coordinator-second.json
+            checkpoint-history.txt
+            restored-run-id.txt
+            restored-checkpoint.sha256
             research/evolution/generated/
           retention-days: 30
       - name: Scientific outcome gate and supervisor summary
