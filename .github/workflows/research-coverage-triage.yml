@@ -1,0 +1,84 @@
+name: TraceJIT development coverage triage
+on:
+  schedule:
+    - cron: '43 */4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/triage_workload_coverage.py'
+      - '.github/workflows/research-coverage-triage.yml'
+      - 'crates/**'
+      - 'benchmarks/realworld_v2/**'
+      - 'Cargo.lock'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tracejit-coverage-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify triage semantics
+        run: python3 scripts/triage_workload_coverage.py --self-test
+      - name: Work admission and reproducibility identity
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        shell: bash
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          git ls-files -z crates benchmarks/realworld_v2 scripts/triage_workload_coverage.py Cargo.toml Cargo.lock .github/workflows/research-coverage-triage.yml | sort -z | xargs -0 sha256sum > evidence/inputs.sha256
+          { cat evidence/inputs.sha256; rustc -Vv; ldd --version; uname -r; printf '%s\n' "${ImageVersion:-unknown}"; date -u +%G-%V; } > evidence/identity.txt
+          key=$(sha256sum evidence/identity.txt | cut -c1-24)
+          queued=0
+          existing=0
+          status=admitted
+          if [ "$EVENT" = schedule ]; then
+            queued=$(gh api "repos/$GH_REPO/actions/runs?status=queued&per_page=1" --jq .total_count)
+            existing=$(gh api "repos/$GH_REPO/actions/artifacts?name=tracejit-coverage-$key&per_page=10" --jq '[.artifacts[] | select(.expired==false)] | length')
+            if [ "$queued" -ge 8 ]; then status=deferred; elif [ "$existing" -gt 0 ]; then status=already_measured; fi
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          printf '{"status":"%s","queued_workflows":%s,"retained_results":%s,"key":"%s"}\n' "$status" "$queued" "$existing" "$key" > evidence/admission.json
+          echo "Coverage admission: $status. Only admitted runs generate fresh measurements." >> "$GITHUB_STEP_SUMMARY"
+      - name: Build exact source
+        if: steps.admission.outputs.status == 'admitted'
+        run: cargo build --locked --workspace --release
+      - name: Materialize pinned workload inputs
+        if: steps.admission.outputs.status == 'admitted'
+        run: python3 benchmarks/realworld_v2/fetch_inputs.py --vendor "$RUNNER_TEMP/vendor"
+      - name: Qualify development workloads without timing sweep
+        if: steps.admission.outputs.status == 'admitted'
+        shell: bash
+        run: |
+          workloads=$(python3 -c 'import sys; sys.path.insert(0,"scripts"); from triage_workload_coverage import WORKLOADS; print(",".join(WORKLOADS))')
+          set +e
+          python3 benchmarks/realworld_v2/runner.py --tracejit target/release/tracejit --mode qualify --splits dev --workloads "$workloads" --policies native,allocator-entropy-v1,compiler-runtime-v1 --output-dir evidence --scratch "$RUNNER_TEMP/scratch" --vendor "$RUNNER_TEMP/vendor" 2>&1 | tee evidence/qualification.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 scripts/triage_workload_coverage.py --manifest benchmarks/realworld_v2/manifest.json --report evidence/results.json --out evidence/triage.json
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success() && steps.admission.outputs.status == 'admitted' && github.event_name == 'schedule'
+        with:
+          name: tracejit-coverage-${{ steps.admission.outputs.key }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tracejit-coverage-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
