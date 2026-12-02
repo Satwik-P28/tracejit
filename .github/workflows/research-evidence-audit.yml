@@ -1,0 +1,42 @@
+name: Research evidence and workflow health audit
+on:
+  schedule:
+    - cron: '9 7 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'research-governance/**'
+      - '.github/workflows/research-evidence-audit.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: evidence-audit-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Negative controls for provenance, skips and stale results
+        run: python3 research-governance/audit_workflows.py --self-test
+      - name: Audit default-branch execution and evidence readiness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/auditor-commit.txt
+          python3 research-governance/audit_workflows.py --repo "$GH_REPO"
+          echo 'Workflow health only, not independent replication or a novelty claim.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: research-health-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
