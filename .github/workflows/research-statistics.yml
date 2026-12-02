@@ -1,0 +1,60 @@
+name: TraceJIT independent statistical analysis
+on:
+  schedule:
+    - cron: '49 */6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/research-statistics.yml'
+      - 'scripts/analyze_research_blocks.py'
+      - 'benchmarks/realworld_v2/exploratory-block-protocol.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-statistics-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify analyzer against synthetic known answers and missing data
+        run: python scripts/analyze_research_blocks.py --self-test
+      - name: Obtain the most recent completed scheduled collection
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          mkdir -p evidence "$RUNNER_TEMP/blocks"
+          run=$(gh api "repos/$GH_REPO/actions/workflows/research-data-collection.yml/runs?branch=main&status=completed&per_page=30" --jq '[.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].id // empty')
+          test -n "$run" || { echo "No completed scheduled collection"; exit 1; }
+          gh api "repos/$GH_REPO/actions/runs/$run" > evidence/collection-run.json
+          attempt=$(jq -r .run_attempt evidence/collection-run.json)
+          gh run download "$run" --repo "$GH_REPO" --pattern "exploratory-block-$run-$attempt-*" --dir "$RUNNER_TEMP/blocks"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          run = json.loads(Path("evidence/collection-run.json").read_text())
+          for f in Path(os.environ["RUNNER_TEMP"],"blocks").rglob("block.json"):
+              block = json.loads(f.read_text())
+              assert block["run_id"] == str(run["id"]) and block["commit"] == run["head_sha"], "unexpected source identity"
+          PY
+      - name: Compute hierarchical uncertainty from paired raw observations
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          python scripts/analyze_research_blocks.py --plan benchmarks/realworld_v2/exploratory-block-protocol.json --input "$RUNNER_TEMP/blocks" --output evidence/statistics.json
+          cat evidence/statistics.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: research-statistics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90

@@ -2,15 +2,26 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: tracejit-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       TRACEJIT_REQUIRE_PROVEN: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -32,13 +43,13 @@ jobs:
       - name: Formatting
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Tests
         run: |
           set -u
           log=$(mktemp)
           set +e
-          cargo test --workspace --no-fail-fast -- --nocapture >"$log" 2>&1
+          cargo test --locked --workspace --no-fail-fast -- --nocapture >"$log" 2>&1
           status=$?
           set -e
           cat "$log"
@@ -52,7 +63,7 @@ jobs:
             exit "$status"
           fi
       - name: Release build
-        run: cargo build --workspace --release
+        run: cargo build --locked --workspace --release
       - name: Version consistency
         run: ./scripts/check-version-consistency.sh
       - name: Doctor and kernel capabilities
@@ -73,7 +84,7 @@ jobs:
           set -eu
           log=$(mktemp)
           set +e
-          cargo test -p tracejit-cli --test linux_integration -- --nocapture --test-threads=1 >"$log" 2>&1
+          cargo test --locked -p tracejit-cli --test linux_integration -- --nocapture --test-threads=1 >"$log" 2>&1
           status=$?
           set -e
           cat "$log"

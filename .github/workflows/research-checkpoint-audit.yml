@@ -1,0 +1,67 @@
+name: TraceJIT research checkpoint integrity
+on:
+  schedule:
+    - cron: '9 */3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/audit_research_checkpoint.py'
+      - '.github/workflows/research-checkpoint-audit.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: checkpoint-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Test auditor against corrupted and rolled-back checkpoints
+        run: |
+          mkdir -p evidence
+          python scripts/audit_research_checkpoint.py --self-test 2>&1 | tee evidence/self-test.log
+        shell: bash
+      - name: Retrieve exact scheduled checkpoint lineage
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/workflows/research-durable.yml/runs?branch=main&status=completed&per_page=30" --jq '.workflow_runs | map(select(.event == "schedule" or .event == "workflow_dispatch")) | .[0:2] | .[].id' > evidence/run-ids.txt
+          mapfile -t ids < evidence/run-ids.txt
+          if [ "${#ids[@]}" -eq 0 ]; then
+            echo 'No completed autonomous research cycle exists.' >&2
+            exit 1
+          fi
+          for run in "${ids[@]}"; do
+            gh api "repos/$GH_REPO/actions/runs/$run/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "checkpoint" and .expired == false)]' > "evidence/artifact-$run.json"
+            gh run download "$run" --repo "$GH_REPO" -n checkpoint -D "$RUNNER_TEMP/checkpoint-$run"
+          done
+      - name: Verify archive structure, database and monotonic lineage without executing candidates
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t ids < evidence/run-ids.txt
+          args=("$RUNNER_TEMP/checkpoint-${ids[0]}/checkpoint.tar.gz")
+          if [ "${#ids[@]}" -gt 1 ]; then
+            args+=(--previous "$RUNNER_TEMP/checkpoint-${ids[1]}/checkpoint.tar.gz")
+          fi
+          python scripts/audit_research_checkpoint.py "${args[@]}" | tee evidence/checkpoint-audit.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: checkpoint-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90

@@ -1241,7 +1241,7 @@ def aggregate(rows: list[dict]) -> dict:
         "eligibility_by_tier_and_policy": breakdown,
         "tool_unavailable": [row["workload_id"] for row in rows if row["status"] == "tool_unavailable"],
         "refused": [row["workload_id"] for row in rows if row["status"] == "refused"],
-        "incorrect_hits": [row["workload_id"] for row in rows if row["status"] == "incorrect_hit"],
+        "incorrect_hits": [row["workload_id"] for row in rows if row["status"] == "incorrect_hit" or (row.get("timing") or {}).get("status") == "incorrect_hit"],
         "timed_workloads": len({row["workload_id"] for row in measured}),
         # Descriptive only: a median comparison with no interval. Use the
         # `*_by_ci` lists for any claim about being faster or slower.
@@ -1510,7 +1510,9 @@ def finalize(rows: list[dict], environment: dict, args, output_dir: Path, elapse
     (output_dir / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
     print(json.dumps(aggregate_result, indent=2, sort_keys=True))
     failures = aggregate_result["incorrect_hits"] + [
-        row["workload_id"] for row in rows if row["status"] in ("harness_error", "cold_mismatch", "mutation_mismatch")
+        row["workload_id"] for row in rows
+        if row["status"] in ("harness_error", "cold_mismatch", "mutation_mismatch")
+        or (row.get("timing") or {}).get("status") in ("harness_error", "direct_failed_during_timing", "hit_lost_during_timing")
     ]
     if failures:
         print(f"BENCHMARK FAILURES: {', '.join(sorted(set(failures)))}", file=sys.stderr)

@@ -11,13 +11,21 @@ name: Phase 11 matrix
 # `RUSTUP_TOOLCHAIN`, which is how an MSRV claim is actually verified rather than assumed.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: phase11-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   matrix:
     name: ${{ matrix.os }} / ${{ matrix.toolchain }} / ${{ matrix.profile }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +42,8 @@ jobs:
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.toolchain }}
@@ -61,20 +71,20 @@ jobs:
       - name: Formatting
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Debug tests
         if: matrix.profile == 'debug'
-        run: cargo test --workspace --no-fail-fast
+        run: cargo test --locked --workspace --no-fail-fast
       - name: Release build and tests
         if: matrix.profile == 'release'
         run: |
-          cargo build --workspace --release
-          cargo test --workspace --release --no-fail-fast
+          cargo build --locked --workspace --release
+          cargo test --locked --workspace --release --no-fail-fast
       - name: Corrective-release reuse fixtures opt in explicitly
         # These fixtures exercise the reuse path, so they must state the policy. If a future change
         # makes reuse the default again, this step still passes — which is why the *separate*
         # safe-default test (`phase9_default_admission`) is what proves no silent replay happens.
         run: |
           set -eu
-          cargo test -p tracejit-cli --test phase9_default_admission -- --nocapture
-          cargo test -p tracejit-cli --test phase10_admission_precedence -- --nocapture
+          cargo test --locked -p tracejit-cli --test phase9_default_admission -- --nocapture
+          cargo test --locked -p tracejit-cli --test phase10_admission_precedence -- --nocapture
