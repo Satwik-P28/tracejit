@@ -25,6 +25,7 @@
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+#include <stdint.h>
 
 static void join_path(char *destination, size_t capacity, const char *root,
                       const char *name) {
@@ -351,13 +352,21 @@ int main(int argc, char **argv) {
     close(fd);
     return result != 0;
   }
-  if (!strcmp(name, "at_empty_path")) {
+  if (!strcmp(name, "at_empty_path") || !strcmp(name, "at_empty_path_observable")) {
     int fd = open(input, O_RDONLY);
     if (fd < 0) return 1;
     struct stat metadata;
     int result = syscall(SYS_newfstatat, fd, "", &metadata, AT_EMPTY_PATH);
     close(fd);
-    return result != 0;
+    if (result != 0) return 1;
+    if (!strcmp(name, "at_empty_path_observable")) {
+      // Serialize explicitly observed semantic fields, not ABI padding or stdio internals.
+      uint64_t fields[] = {(uint64_t)metadata.st_size, (uint64_t)metadata.st_mode,
+                           (uint64_t)metadata.st_ino, (uint64_t)metadata.st_mtim.tv_sec,
+                           (uint64_t)metadata.st_mtim.tv_nsec};
+      return write(STDOUT_FILENO, fields, sizeof fields) != sizeof fields;
+    }
+    return 0;
   }
   if (!strcmp(name, "at_empty_path_stale")) {
     // A named descriptor can outlive its original pathname. Use private
