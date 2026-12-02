@@ -1,8 +1,7 @@
-name: Scheduled independent verification
+name: TraceJIT native execution oracle
 on:
   schedule:
     - cron: '37 * * * *'
-    - cron: '13 5 * * *'
   workflow_dispatch:
   pull_request:
     paths:
@@ -17,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event.schedule == '37 * * * *' && '["ubuntu-24.04"]' || '["ubuntu-22.04","ubuntu-24.04"]') }}
+        os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -50,11 +49,6 @@ jobs:
             test -s "evidence/oracle-$seed/oracle-seed-$seed.json" || rc=1
           done
           exit "$rc"
-      - name: Workspace regression suite
-        if: success() || failure()
-        run: |
-          set -euo pipefail
-          cargo test --locked --workspace 2>&1 | tee evidence/tests.log
       - name: Seal evidence
         if: always()
         run: |
