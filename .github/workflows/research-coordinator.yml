@@ -51,11 +51,14 @@ jobs:
           python -m tj_evolve.cli --json \
             run --profile "${{ inputs.profile || 'hosted-research' }}" \
             --cycles 1 --budget-seconds 900 > ../../coordinator.json
+          cd ../..
           python - <<'PY'
           import json
           body = json.load(open("coordinator.json"))
-          print("executed:", [e.get("task") for e in body.get("executed", [])])
-          print("skipped:", [(s.get("task"), s.get("reason")) for s in body.get("skipped", [])])
+          assert body["ok"] is True and len(body["results"]) == body["cycles"]
+          for cycle in body["results"]:
+              print("executed:", [e.get("task") for e in cycle["executed"]])
+              print("skipped:", [(s.get("task"), s.get("reason")) for s in cycle["skipped"]])
           PY
       - name: Upload supervisor output
         uses: actions/upload-artifact@v4
