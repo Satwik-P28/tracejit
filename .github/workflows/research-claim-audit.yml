@@ -1,0 +1,71 @@
+name: Research independent claim arithmetic audit
+on:
+  schedule:
+    - cron: '13 8 * * 2'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'research-governance/reanalyze_claim.py'
+      - '.github/workflows/research-claim-audit.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: claim-audit-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  reanalyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Arithmetic negative controls
+        run: python3 research-governance/reanalyze_claim.py --self-test
+      - name: Select exact successful production evidence or known PR validation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        shell: bash
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/auditor-commit.txt
+          if [ "$EVENT" = pull_request ]; then
+            run=46818822151
+          else
+            run=$(gh api "repos/$GH_REPO/actions/workflows/research-qualified-timing.yml/runs?branch=main&status=success&per_page=30" --jq '[.workflow_runs[] | select(.event=="schedule" or .event=="workflow_run" or .event=="workflow_dispatch")][0].id // empty')
+          fi
+          if [ -z "$run" ]; then
+            echo '{"status":"not_observed","scope":"no successful production evidence yet; no claim verified"}' > evidence/reanalysis.json
+            echo 'No successful production run observed; no claim verified.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/actions/runs/$run" > evidence/source-run.json
+          test "$(jq -r .conclusion evidence/source-run.json)" = success
+          attempt=$(jq -r .run_attempt evidence/source-run.json)
+          if [ "$EVENT" != pull_request ]; then
+            test "$(jq -r .head_branch evidence/source-run.json)" = main
+          fi
+          # Successful workflows can contain explicitly deferred jobs.
+          gh api "repos/$GH_REPO/actions/runs/$run/artifacts?per_page=100" > evidence/source-artifacts.json
+          if [ "$(jq '[.artifacts[] | select(.expired==false and (.name|startswith("qualified-analysis-")))] | length' evidence/source-artifacts.json)" -eq 0 ]; then
+            echo '{"status":"no_measurement_artifact","scope":"no claim verified; inspect skipped or expired upstream work"}' > evidence/reanalysis.json
+            echo 'No retained measurement artifact; no claim verified.' >> "$GITHUB_STEP_SUMMARY"
+            if [ "$EVENT" = pull_request ]; then exit 1; fi
+            exit 0
+          fi
+          gh run download "$run" --repo "$GH_REPO" -n "qualified-plan-$run-$attempt" -D inputs/plan
+          gh run download "$run" --repo "$GH_REPO" -n "qualified-analysis-$run-$attempt" -D inputs/analysis
+          for seed in 7 29 101; do
+            gh run download "$run" --repo "$GH_REPO" -n "qualified-block-$run-$attempt-$seed" -D "inputs/$seed"
+          done
+          python3 research-governance/reanalyze_claim.py --project tracejit --input inputs --run "$run"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: independent-claim-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error

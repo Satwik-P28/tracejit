@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "project": "tracejit",
+  "queries": [
+    "system call tracing deterministic execution memoization command result caching",
+    "build systems dynamic dependency tracking filesystem process caching Rattle",
+    "reproducible builds command caching ccache execution replay",
+    "system call observability file descriptor identity deterministic replay"
+  ],
+  "workflows": {
+    "reproduction": "research-reproduction.yml",
+    "benchmark": "research-qualified-timing.yml",
+    "verification": "research-verification.yml",
+    "falsification": "research-differential.yml",
+    "discovery": "research-durable.yml",
+    "checkpoint": "research-checkpoint-audit.yml",
+    "coverage": "research-coverage-triage.yml"
+  },
+  "claim_levels": [
+    "exploratory",
+    "internally_reproduced",
+    "prospectively_confirmed",
+    "externally_replicated"
+  ],
+  "policy": {
+    "max_search_results": 8,
+    "max_runs_per_workflow": 15,
+    "production_events": [
+      "schedule",
+      "workflow_dispatch",
+      "workflow_run"
+    ],
+    "freshness_hours": 168,
+    "external_replication_requires_independent_researcher": true
+  }
+}
