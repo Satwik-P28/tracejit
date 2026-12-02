@@ -38,6 +38,8 @@ class CodegenTests(unittest.TestCase):
             result = C.export_verified(policy, program_hash(policy), Path(tmp), cases)
             self.assertEqual(result["status"], "passed", result)
             self.assertEqual(result["checked"], 2)
+            self.assertEqual(result["native_checked"], 2)
+            self.assertTrue((Path(tmp) / result["rust_source"]).is_file())
             self.assertTrue((Path(tmp) / result["source"]).is_file())
 
     def test_unrecognized_action_rejected(self):
