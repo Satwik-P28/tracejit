@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/research-verification.yml'
+      - 'benchmarks/oracle/**'
+      - 'crates/**'
+      - 'Cargo.lock'
 permissions:
   contents: read
 concurrency:
