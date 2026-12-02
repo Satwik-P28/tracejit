@@ -1,0 +1,22 @@
+{
+  "scope": "exploratory development split; not a confirmatory holdout",
+  "workloads": [
+    "gcc-cc-small-tu",
+    "gcc-cc-heavy-tu",
+    "gcc-multi-tu-link"
+  ],
+  "policies": [
+    "native",
+    "compiler-runtime-v1"
+  ],
+  "runner_blocks": 3,
+  "minimum_pairs": 3,
+  "analysis_seed": 20261201,
+  "minimum_speedup": 1.05,
+  "reps_scale": 1,
+  "method_sources": [
+    "https://kar.kent.ac.uk/33611/",
+    "https://doi.org/10.1145/1508244.1508275",
+    "https://doi.org/10.1186/s13059-019-1738-8"
+  ]
+}
