@@ -139,6 +139,7 @@ enum PendingSyscall {
         path: PathBuf,
     },
     DescriptorMetadata {
+        number: i64,
         fd: i32,
         path: PathBuf,
         buffer: u64,
@@ -1304,30 +1305,10 @@ fn decode_entry(
             args[3] as i32,
             number,
         )?,
-        libc::SYS_fstat => state
-            .fds
-            .get(&(args[0] as i32))
-            .and_then(|fd| match fd {
-                FdState::File(path) | FdState::InheritedFile(path) => {
-                    Some(PendingSyscall::Metadata { path: path.clone() })
-                }
-                // `fstat` on the null device reports a fixed device node: mode, rdev and inode are
-                // properties of the node, and size and timestamps never change on it.
-                FdState::NullDevice(path) => Some(PendingSyscall::Metadata { path: path.clone() }),
-                FdState::InternalPipe { .. } => Some(PendingSyscall::Unknown {
-                    number,
-                    detail: format!(
-                        "fstat on pipe descriptor {} reports buffered byte counts, which depend on scheduling",
-                        args[0]
-                    ),
-                }),
-                FdState::Other if args[0] <= 2 => Some(PendingSyscall::None),
-                _ => None,
-            })
-            .unwrap_or_else(|| PendingSyscall::Unknown {
-                number,
-                detail: format!("fstat on unclassified fd {}", args[0]),
-            }),
+        // fstat and newfstatat(AT_EMPTY_PATH) expose the same descriptor
+        // metadata. In particular, an anonymous stdout pipe is not a stable
+        // pathname dependency; its inode is observable by application code.
+        libc::SYS_fstat => descriptor_stat_pending(state, args[0] as i32, args[1], number),
         // A directory enumeration is recorded as the exact byte stream the kernel returned. It
         // is only admitted when the descriptor is at position zero, so a rewind or a seek that
         // this model does not track cannot silently change which entries the program saw.
@@ -1390,36 +1371,7 @@ fn decode_entry(
             if args[3] as i32 == libc::AT_EMPTY_PATH
                 && read_c_string(pid, args[1])?.is_empty() =>
         {
-            match state.fds.get(&(args[0] as i32)) {
-                Some(FdState::File(path) | FdState::NullDevice(path))
-                    if !state.descriptor_sharing =>
-                {
-                    PendingSyscall::DescriptorMetadata {
-                        fd: args[0] as i32,
-                        path: path.clone(),
-                        buffer: args[2],
-                    }
-                }
-                // The runtime identity binds the actual inherited stdin object.
-                // Its observable metadata is still checked against both the
-                // named object and the syscall result, including access time.
-                Some(FdState::InheritedFile(path))
-                    if args[0] == 0 && !state.descriptor_sharing =>
-                {
-                    PendingSyscall::DescriptorMetadata {
-                        fd: 0,
-                        path: path.clone(),
-                        buffer: args[2],
-                    }
-                }
-                _ => PendingSyscall::Unknown {
-                    number,
-                    detail: format!(
-                        "newfstatat AT_EMPTY_PATH on fd {} has no private named object",
-                        args[0]
-                    ),
-                },
-            }
+            descriptor_stat_pending(state, args[0] as i32, args[2], number)
         }
         libc::SYS_newfstatat
             if args[3] as i32 & libc::AT_EMPTY_PATH != 0
@@ -2111,6 +2063,31 @@ fn diag_dependency(tid: Pid, site: &str, path: &Path, detail: &str) {
     );
 }
 
+fn descriptor_stat_pending(
+    state: &ProcessState,
+    fd: i32,
+    buffer: u64,
+    number: i64,
+) -> PendingSyscall {
+    let named = match state.fds.get(&fd) {
+        Some(FdState::File(path) | FdState::NullDevice(path)) => Some(path),
+        Some(FdState::InheritedFile(path)) if fd == 0 => Some(path),
+        _ => None,
+    };
+    match named {
+        Some(path) if !state.descriptor_sharing => PendingSyscall::DescriptorMetadata {
+            number,
+            fd,
+            path: path.clone(),
+            buffer,
+        },
+        _ => PendingSyscall::Unknown {
+            number,
+            detail: format!("descriptor metadata on fd {fd} has no private named object"),
+        },
+    }
+}
+
 /// Bind the kernel-returned stat fields to a still-named private open object.
 /// A failed comparison is not a path observation. The supported tracer ABI
 /// is Linux x86_64, where libc::stat has the kernel's native stat layout.
@@ -2487,7 +2464,12 @@ fn complete_syscall(
         PendingSyscall::Metadata { path } => {
             record_metadata(pid, path, collector);
         }
-        PendingSyscall::DescriptorMetadata { fd, path, buffer } => {
+        PendingSyscall::DescriptorMetadata {
+            number,
+            fd,
+            path,
+            buffer,
+        } => {
             match descriptor_metadata(pid, fd, &path, buffer) {
                 Some(value) => collector.push(
                     pid,
@@ -2501,7 +2483,7 @@ fn complete_syscall(
                 None => collector.push(
                     pid,
                     Effect::Unknown(UnknownEffect {
-                        syscall: Some(libc::SYS_newfstatat),
+                        syscall: Some(number),
                         detail: format!("descriptor metadata identity cannot be guarded: fd {fd}"),
                     }),
                 ),
@@ -3150,10 +3132,10 @@ fn complete_failed_syscall(
     collector: &mut Collector,
 ) {
     match pending {
-        PendingSyscall::DescriptorMetadata { fd, .. } => collector.push(
+        PendingSyscall::DescriptorMetadata { number, fd, .. } => collector.push(
             pid,
             Effect::Unknown(UnknownEffect {
-                syscall: Some(libc::SYS_newfstatat),
+                syscall: Some(number),
                 detail: format!("descriptor metadata failed on fd {fd} (errno {errno})"),
             }),
         ),
