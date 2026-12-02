@@ -3265,13 +3265,13 @@ fn sandbox_child() {
 /// not evidence that allocator control or inherited-stream replay worked.
 fn refuses_capture_pipe_metadata(report: &Value) -> bool {
     report["classification"] == "Unknown"
-        && report["reasons"]
-            .as_array()
-            .is_some_and(|reasons| reasons.iter().any(|reason| {
+        && report["reasons"].as_array().is_some_and(|reasons| {
+            reasons.iter().any(|reason| {
                 reason.as_str().is_some_and(|text| {
                     text.contains("descriptor metadata on fd 1 has no private named object")
                 })
-            }))
+            })
+        })
 }
 
 #[test]
