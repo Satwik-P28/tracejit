@@ -337,16 +337,27 @@ def _const_int(expr: tuple) -> int | None:
     return None
 
 
+def has_action(expr: Any) -> bool:
+    """Host actions observe and mutate state; their order and count are semantic."""
+    return isinstance(expr, tuple) and (
+        expr[0] == "action" or any(has_action(c) for c in expr[1:] if isinstance(c, tuple))
+    )
+
+
 def canonicalize(expr: Any) -> Any:
     """Map equivalent programs to one syntactic normal form.
 
-    Rules are local, terminating and sound: constant folding, identity and
+    For pure expressions, rules are local and terminating (not fuel-equivalent): constant folding, identity and
     absorbing elimination, double-negation removal, branch elimination on a
     literal condition, unused-let removal, and operand sorting for the declared
     commutative operators. Anything not covered keeps its structure, so a failed
     canonicalization can only *miss* an equivalence, never create a false one.
     """
     if not isinstance(expr, tuple):
+        return expr
+    # Preserve the entire ordered effectful program, including fuel behavior.
+    # Algebraic identities for pure expressions do not apply to host actions.
+    if has_action(expr):
         return expr
     tag = expr[0]
 

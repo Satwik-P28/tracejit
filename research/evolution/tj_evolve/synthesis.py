@@ -175,7 +175,8 @@ class Score:
 
 
 def score_policy(policy: Any, cases: Sequence[tuple[D.TopKCase, Mapping[int, int]]]) -> Score:
-    g = D.grade_policy(policy, cases)
+    # Score exactly the representation stored and later verified.
+    g = D.grade_policy(canonicalize(policy), cases)
     return Score(
         ok=g["ok"],
         examinations=g["mean_examinations"],
