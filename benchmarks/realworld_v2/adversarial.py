@@ -228,7 +228,7 @@ def same_timestamp_attempt(root: Path, tracejit: Path, seed: int) -> dict:
     }
 
 
-def race_window(root: Path, tracejit: Path, trials: int, seed: int) -> dict:
+def race_window(root: Path, tracejit: Path, trials: int, seed: int, *, atomic: bool = True) -> dict:
     """Races a warm hit against a concurrent writer that flips the input.
 
     This is an empirical probe of the documented validate-to-restore window. A
@@ -239,23 +239,29 @@ def race_window(root: Path, tracejit: Path, trials: int, seed: int) -> dict:
     helper = compile_helper(COPY_C, root / "race-helper")
     results = []
     for trial in range(trials):
-        work = root / "race" / f"t{trial}"
+        work = root / ("race" if atomic else "race-nonatomic") / f"t{trial}"
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         (work / "in.txt").write_bytes(b"A" * 65536)
-        cache = root / "race" / f"cache{trial}"
+        cache = root / ("race" if atomic else "race-nonatomic") / f"cache{trial}"
         run_traced(tracejit, cache, [str(helper), "in.txt", "copy.txt"], work)
 
         expected_a = (work / "copy.txt").read_bytes()
         expected_b = b"B" * 65536
+        if not atomic:
+            # Retain the original in-place rewrite probe as a separate experiment.
+            (work / "in.txt").write_bytes(expected_b)
         (work / "copy.txt").unlink(missing_ok=True)
         writer_done = work / "writer.done"
 
         def writer() -> None:
             time.sleep(rng.uniform(0.0005, 0.004))
-            replacement = work / "replacement.tmp"
-            replacement.write_bytes(b"B" * 65536)
-            os.replace(replacement, work / "in.txt")
+            if atomic:
+                replacement = work / "replacement.tmp"
+                replacement.write_bytes(expected_b)
+                os.replace(replacement, work / "in.txt")
+            else:
+                (work / "in.txt").write_bytes(expected_b)
             writer_done.write_text("done")
 
         import threading
@@ -268,9 +274,13 @@ def race_window(root: Path, tracejit: Path, trials: int, seed: int) -> dict:
         # Atomic replacement permits only complete old or new inputs; distinguish
         # native failures from stale cache observations in the retained report.
         acceptable = content in (expected_a, expected_b)
+        kind = (traced.get("report") or {}).get("kind")
+        invalid_reuse = kind == "Reused" and (not acceptable or (not atomic and content == expected_a))
         results.append(
             {
                 "trial": trial,
+                "invalid_reuse": invalid_reuse,
+                "atomic_writer": atomic,
                 "decision": (traced.get("report") or {}).get("cache_decision"),
                 "kind": (traced.get("report") or {}).get("kind"),
                 "writer_finished": writer_done.exists(),
@@ -281,6 +291,9 @@ def race_window(root: Path, tracejit: Path, trials: int, seed: int) -> dict:
     stale = [entry for entry in results if not entry["output_matches_some_valid_execution"]]
     return {
         "trials": trials,
+        "atomic_writer": atomic,
+        "invalid_reuses": sum(entry["invalid_reuse"] for entry in results),
+        "all_trials": results,
         "stale_observations": len(stale),
         "stale_trials": stale,
         "interpretation": (
@@ -345,6 +358,7 @@ def main() -> int:
     )
     payload["workload_mutations"].append(same_timestamp_attempt(root, tracejit, args.seed))
     payload["race_window"] = race_window(root, tracejit, args.trials, args.seed)
+    payload["race_window_nonatomic"] = race_window(root, tracejit, args.trials, args.seed, atomic=False)
 
     hard_failures = [
         entry for entry in payload["workload_mutations"] if entry.get("status") == "incorrect_hit"
@@ -356,6 +370,8 @@ def main() -> int:
         "workload_mutations": len(payload["workload_mutations"]),
         "incorrect_hits": len(hard_failures),
         "race_stale_observations": payload["race_window"]["stale_observations"],
+        "nonatomic_incomplete_observations": payload["race_window_nonatomic"]["stale_observations"],
+        "race_invalid_reuses": payload["race_window"]["invalid_reuses"] + payload["race_window_nonatomic"]["invalid_reuses"],
         "unsupported_or_unresolved": [
             entry["case"] for entry in payload["workload_mutations"]
             if entry.get("status") not in ("ok", "incorrect_hit")
@@ -365,7 +381,7 @@ def main() -> int:
     output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     print(json.dumps(payload["summary"], indent=2, sort_keys=True))
     print(f"wrote {output}")
-    return 0 if preserved_ok and not hard_failures else 1
+    return 0 if preserved_ok and not hard_failures and payload["summary"]["race_invalid_reuses"] == 0 else 1
 
 
 if __name__ == "__main__":
