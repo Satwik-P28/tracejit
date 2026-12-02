@@ -2469,26 +2469,24 @@ fn complete_syscall(
             fd,
             path,
             buffer,
-        } => {
-            match descriptor_metadata(pid, fd, &path, buffer) {
-                Some(value) => collector.push(
-                    pid,
-                    Effect::Read(ReadEffect::FileMetadata(FileMetadataRead {
-                        path,
-                        fingerprint: Some(value),
-                        prestate_snapshot: false,
-                        audited_toolchain: false,
-                    })),
-                ),
-                None => collector.push(
-                    pid,
-                    Effect::Unknown(UnknownEffect {
-                        syscall: Some(number),
-                        detail: format!("descriptor metadata identity cannot be guarded: fd {fd}"),
-                    }),
-                ),
-            }
-        }
+        } => match descriptor_metadata(pid, fd, &path, buffer) {
+            Some(value) => collector.push(
+                pid,
+                Effect::Read(ReadEffect::FileMetadata(FileMetadataRead {
+                    path,
+                    fingerprint: Some(value),
+                    prestate_snapshot: false,
+                    audited_toolchain: false,
+                })),
+            ),
+            None => collector.push(
+                pid,
+                Effect::Unknown(UnknownEffect {
+                    syscall: Some(number),
+                    detail: format!("descriptor metadata identity cannot be guarded: fd {fd}"),
+                }),
+            ),
+        },
         PendingSyscall::SymlinkMetadata { path } => {
             record_symlink_metadata(pid, path, collector);
         }
