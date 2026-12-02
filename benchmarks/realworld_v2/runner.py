@@ -854,13 +854,24 @@ def time_workload(
     # cached stdout and stderr as byte arrays; serialising them inside TraceJIT and
     # parsing them in this process is harness cost that a user never pays. Phase AA
     # timed `--json` and attributed up to 60 ms of that channel to a 70 ms sed hit.
+    native_exit, native_stdout, native_stderr = _run_capture(argv, native_ws, env)
+    native_observation = oracle.process_observation(
+        native_exit, native_stdout, native_stderr, oracle.observe_workspace(native_ws)
+    )
+    reference_stdout = hashlib.sha256(native_stdout).digest()
     primed, prime_decision = run_plain(tracejit, argv, traced_ws, env, policy)
-    reference_stdout = hashlib.sha256(primed.stdout).digest()
+    if native_exit != 0 or primed.returncode != native_exit or primed.stdout != native_stdout:
+        return {
+            "workload_id": workload.id, "policy": policy,
+            "status": "harness_error", "note": "plain prime differs from independent native observation",
+        }
 
-    # One authoritative decision read per row, outside the timed region. Plain-mode
-    # text and the JSON fields must agree before any sample is timed; otherwise the
-    # channel itself would be the thing being measured.
-    _, calibration_decision, _, _, _ = run_traced(tracejit, argv, traced_ws, env, policy)
+    # The calibration is another invocation, not a continuation of the prime.
+    # Declared output producers must see the same prestate as the measured arms.
+    reset_outputs(workload, traced_ws)
+    _, calibration_decision, calibration_report, calibration_stdout, calibration_stderr = run_traced(
+        tracejit, argv, traced_ws, env, policy
+    )
     if not is_hit(calibration_decision):
         return {
             "workload_id": workload.id,
@@ -868,6 +879,18 @@ def time_workload(
             "status": "not_eligible_for_timing",
             "prime": decision_record(prime_decision),
             "calibration": decision_record(calibration_decision),
+        }
+
+    calibration_observation = oracle.process_observation(
+        int((calibration_report or {}).get("exit_code", -1)),
+        calibration_stdout, calibration_stderr, oracle.observe_workspace(traced_ws)
+    )
+    calibration_equivalence = oracle.compare(native_observation, calibration_observation)
+    if not calibration_equivalence["match"]:
+        return {
+            "workload_id": workload.id, "policy": policy,
+            "status": "incorrect_hit", "calibration_equivalence": calibration_equivalence,
+            "note": "calibration HIT differs from native observation",
         }
 
     reps = max(3, int(round(workload.reps * reps_scale)))
@@ -885,6 +908,7 @@ def time_workload(
     warm_samples: list[int] = []
     warm_decisions: list[dict] = []
     warm_stdout_mismatches = 0
+    warm_exit_mismatches = 0
 
     for _ in range(reps):
         order = ["direct", "warm"]
@@ -902,6 +926,9 @@ def time_workload(
                         "status": "direct_failed_during_timing",
                         "exit_status": exit_status,
                     }
+                if hashlib.sha256(stdout).digest() != reference_stdout:
+                    return {"workload_id": workload.id, "policy": policy,
+                            "status": "harness_error", "note": "native stdout changed during timing"}
                 direct_samples.append(elapsed)
             else:
                 reset_outputs(workload, traced_ws)
@@ -923,14 +950,17 @@ def time_workload(
                 # hash of the output that has already been read, not a second run.
                 if hashlib.sha256(completed.stdout).digest() != reference_stdout:
                     warm_stdout_mismatches += 1
+                if completed.returncode != native_exit:
+                    warm_exit_mismatches += 1
 
-    if warm_stdout_mismatches:
+    if warm_stdout_mismatches or warm_exit_mismatches:
         return {
             "workload_id": workload.id,
             "policy": policy,
             "status": "incorrect_hit",
             "warm_stdout_mismatches": warm_stdout_mismatches,
-            "note": "a timed HIT restored stdout that differs from the reference execution",
+            "warm_exit_mismatches": warm_exit_mismatches,
+            "note": "a timed HIT differs from the independent native stdout or exit status",
         }
 
 
@@ -986,6 +1016,8 @@ def time_workload(
         "cold": cold_summary,
         "timing_channel": "plain (no --json): the JSON byte-array report is harness cost",
         "calibration_decision": decision_record(calibration_decision),
+        "calibration_equivalence": calibration_equivalence,
+        "warm_exit_mismatches": warm_exit_mismatches,
         "reference_stdout_sha256": reference_stdout.hex(),
         "warm_stdout_mismatches": warm_stdout_mismatches,
         "warm_ratio": paired_ratio(direct_samples, warm_samples),
