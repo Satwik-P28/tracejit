@@ -1,0 +1,53 @@
+name: TraceJIT clean-checkout workspace reproduction
+on:
+  schedule:
+    - cron: '13 5 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/research-reproduction.yml'
+permissions:
+  contents: read
+concurrency:
+  group: tracejit-reproduction-${{ github.event_name == 'pull_request' && github.ref || 'scheduled' }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Record source and environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          uname -a > evidence/kernel.txt
+          lscpu > evidence/cpu.txt
+          ldd --version > evidence/libc.txt
+          rustc -Vv > evidence/rust.txt
+          cargo -V > evidence/cargo.txt
+          python3 --version > evidence/python.txt
+          sha256sum Cargo.lock benchmarks/oracle/independent_obs.py > evidence/inputs.sha256
+      - name: Workspace regression suite
+        run: |
+          set -euo pipefail
+          cargo test --locked --workspace 2>&1 | tee evidence/tests.log
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          (cd evidence && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tracejit-reproduction-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
