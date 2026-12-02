@@ -252,6 +252,21 @@ class ResearchEngine:
         """Enumerate, then evolve, then keep a quality-diversity archive."""
         cases = self.suites.regression[: self.discover_cases]
         previous = self.state.get("discovery") or {}
+        # Legacy hashes describe already-normalized trees, not the discarded
+        # original effectful expressions. Keep the old archive as evidence,
+        # re-score its retained trees, and reopen deduplication for epoch 18.
+        if self.state.get("search_epoch") != 18:
+            self.state["legacy_search_epoch17"] = {
+                "discovery": previous,
+                "seen_candidate_hashes": self.state.get("seen_candidate_hashes", []),
+                "verification": self.state.get("verification"),
+                "generated_policy": self.state.get("generated_policy"),
+            }
+            self.state["search_epoch"] = 18
+            self.state["seen_candidate_hashes"] = []
+            self.state["verified_hash"] = None
+            self.state["repair_verified"] = False
+            self.state["last_repair_target"] = None
         warm = [_tupleize(v["canonical"]) for v in
                 previous.get("archive", {}).get("cells", {}).values()]
         repaired = self.state.get("repaired_candidate") or {}
@@ -301,6 +316,7 @@ class ResearchEngine:
             "stagnation": stagnation,
             "seed": seed,
             "distinct_seen": len(self.state["seen_candidate_hashes"]),
+            "evaluations": evo.evaluations + len(enumerated),
         }
 
     def _stagnation(self, archive: S.Archive, previous: int) -> dict[str, Any]:
@@ -325,7 +341,7 @@ class ResearchEngine:
         if not best:
             return {"skipped": "no candidate from discovery"}
         if (self.state.get("verified_hash") == best["hash"]
-                and self.state.get("verification_epoch") == 17
+                and self.state.get("verification_epoch") == 18
                 and self.state.get("verification")
                 and self.state.get("generated_policy", {}).get("hash") == best["hash"]
                 and self.ledger.count() > 0):
@@ -368,12 +384,13 @@ class ResearchEngine:
             "holdout_exposures": exposures,
         }
         self.state["verified_hash"] = best["hash"]
-        self.state["verification_epoch"] = 17
+        self.state["verification_epoch"] = 18
+        self.state["generated_policy"] = {"status": "not_eligible", "hash": best["hash"]}
         if eligible and best["score"]["ok"]:
             self.state["generated_policy"] = CG.export_verified(
                 policy, best["hash"], self.root / "generated",
                 self.suites.regression + self.suites.property + self.suites.fuzz)
-            if self.state["generated_policy"].get("status") == "failed":
+            if self.state["generated_policy"].get("status") != "passed":
                 eligible = False
                 self.state["verification"]["eligible"] = False
         self._save()
