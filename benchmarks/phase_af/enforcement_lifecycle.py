@@ -6,7 +6,7 @@ incapable host's refusal, but never an enforced reuse. Its PR body says exactly 
 probe walks the lifecycle the product claims, separately for the two workload classes that
 behave differently, and records every decision instead of assuming a transition:
 
-    arm ``read-only``  (real tool, no declared outputs)  -- sha256sum over a 1.6 MB corpus
+    arm ``read-only``  (raw POSIX read/write positive control) -- read the full corpus
     arm ``producer``   (real tool, declared output)      -- gzip -9 -n -k -f
 
 For each arm:
@@ -168,8 +168,35 @@ def main(argv: list[str]) -> int:
 
     arms: dict[str, dict] = {}
 
-    # ---- arm 1: a real read-only tool -------------------------------------------------
-    read_only = ["sha256sum", corpus.name]
+    # ---- arm 1: an independently observable read-only positive control ---------------
+    # stdio tools can observe anonymous capture-pipe metadata (including inode),
+    # which is correctly refused. Exercise policy installation/replay using a
+    # raw read/write program with no such dependency. Preserve the real tool
+    # as a separate coverage observation below.
+    source = scratch / "read-only.c"
+    source.write_text(r"""
+#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    if (argc != 2) return 1;
+    int fd = open(argv[1], O_RDONLY);
+    if (fd < 0) return 2;
+    char buffer[4096];
+    ssize_t n;
+    while ((n = read(fd, buffer, sizeof buffer)) > 0) {
+        ssize_t pos = 0;
+        while (pos < n) {
+            ssize_t written = write(STDOUT_FILENO, buffer + pos, (size_t)(n - pos));
+            if (written <= 0) return 3;
+            pos += written;
+        }
+    }
+    return n < 0 || close(fd) != 0;
+}
+""")
+    binary = scratch / "read-only"
+    subprocess.run(["cc", "-O2", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(binary)], check=True)
+    read_only = [str(binary), corpus.name]
     native_read_only = reference(read_only)
     steps = []
     discovery = invoke(read_only, enforce=False)
@@ -209,6 +236,18 @@ def main(argv: list[str]) -> int:
         "workload": read_only,
         "native_stdout_sha256": native_read_only,
         "steps": steps,
+    }
+
+    # Keep the real tool as a separate coverage check, not a positive-control substitute.
+    env = runner.cache_env(dict(os.environ), scratch / "cache-real-tool")
+    real_tool = ["sha256sum", corpus.name]
+    real_reference = reference(real_tool)
+    real_runs = [invoke(real_tool, enforce=False), invoke(real_tool, enforce=False)]
+    real_tool_observation = {
+        "workload": real_tool,
+        "runs": real_runs,
+        "native_match": all(x["exit"] == 0 and x["stdout_sha256"] == real_reference for x in real_runs),
+        "scope": "real-tool coverage; anonymous capture metadata may require refusal",
     }
 
     # ---- arm 2: a real output producer -------------------------------------------------
@@ -257,6 +296,11 @@ def main(argv: list[str]) -> int:
     pr = {step["step"]: step for step in arms["producer"]["steps"]}
 
     assertions = {
+        "real_tool_native_output_preserved": real_tool_observation["native_match"],
+        "real_tool_refusal_never_reused": all(
+            run["kind"] != "Reused" for run in real_runs
+            if run["classification"] == "UNKNOWN"
+        ),
         # The capable-host lifecycle. On an incapable host the *converse* is required below.
         "read_only_discovery_is_guarded": ro["1_discovery_execution"]["classification"] == "GUARDED",
         "read_only_enforced_execution_is_proven_when_capable": (
@@ -321,6 +365,7 @@ def main(argv: list[str]) -> int:
         "capable": capable,
         "contract": args.contract,
         "arms": arms,
+        "real_tool_coverage": real_tool_observation,
         "assertions": assertions,
         "assertions_passed": all(assertions.values()),
     }

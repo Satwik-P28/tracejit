@@ -25,6 +25,7 @@
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+#include <stdint.h>
 
 static void join_path(char *destination, size_t capacity, const char *root,
                       const char *name) {
@@ -351,13 +352,48 @@ int main(int argc, char **argv) {
     close(fd);
     return result != 0;
   }
-  if (!strcmp(name, "at_empty_path")) {
+  if (!strcmp(name, "at_empty_path") || !strcmp(name, "at_empty_path_observable")) {
     int fd = open(input, O_RDONLY);
     if (fd < 0) return 1;
     struct stat metadata;
     int result = syscall(SYS_newfstatat, fd, "", &metadata, AT_EMPTY_PATH);
     close(fd);
-    return result != 0;
+    if (result != 0) return 1;
+    if (!strcmp(name, "at_empty_path_observable")) {
+      // Serialize explicitly observed semantic fields, not ABI padding or stdio internals.
+      uint64_t fields[] = {(uint64_t)metadata.st_size, (uint64_t)metadata.st_mode,
+                           (uint64_t)metadata.st_ino, (uint64_t)metadata.st_mtim.tv_sec,
+                           (uint64_t)metadata.st_mtim.tv_nsec};
+      return write(STDOUT_FILENO, fields, sizeof fields) != sizeof fields;
+    }
+    return 0;
+  }
+  if (!strcmp(name, "stdout_stat_legacy") || !strcmp(name, "stdout_stat_empty")) {
+    struct stat metadata;
+    int result = !strcmp(name, "stdout_stat_legacy")
+        ? syscall(SYS_fstat, STDOUT_FILENO, &metadata)
+        : syscall(SYS_newfstatat, STDOUT_FILENO, "", &metadata, AT_EMPTY_PATH);
+    if (result != 0) return 1;
+    // The application observes the actual pipe inode, not just its mode.
+    uint64_t fields[] = {(uint64_t)metadata.st_ino, (uint64_t)metadata.st_dev};
+    return write(STDOUT_FILENO, fields, sizeof fields) != sizeof fields;
+  }
+  if (!strcmp(name, "at_empty_path_stale")) {
+    // A named descriptor can outlive its original pathname. Use private
+    // fixture paths so repeated classification runs do not mutate input.txt.
+    char named[4096], moved[4096];
+    join_path(named, sizeof(named), root, "stat-named.txt");
+    join_path(moved, sizeof(moved), root, "stat-moved.txt");
+    int writer = open(named, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (writer < 0 || write(writer, "old", 3) != 3 || close(writer) != 0) return 1;
+    int fd = open(named, O_RDONLY);
+    if (fd < 0 || rename(named, moved) != 0) return 2;
+    writer = open(named, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (writer < 0 || write(writer, "replacement", 11) != 11 || close(writer) != 0) return 3;
+    struct stat metadata;
+    int result = syscall(SYS_newfstatat, fd, "", &metadata, AT_EMPTY_PATH);
+    close(fd);
+    return result != 0 || metadata.st_size != 3;
   }
   if (!strcmp(name, "stdin_metadata")) {
     struct stat metadata;

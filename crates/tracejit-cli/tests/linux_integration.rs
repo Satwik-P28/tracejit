@@ -2931,12 +2931,82 @@ fn metadata_symlink_and_environment_changes_miss() {
 }
 
 #[test]
+fn descriptor_stat_reuses_only_while_named_identity_is_valid() {
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        "at_empty_path_observable",
+        temporary.path().to_str().unwrap(),
+    ];
+    let native = Command::new(&binary)
+        .args([
+            "at_empty_path_observable",
+            temporary.path().to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(native.status.success());
+    assert!(!native.stdout.is_empty());
+    let first = invoke(&cache, &args, None);
+    let second = invoke(&cache, &args, None);
+    let cold: Value = serde_json::from_slice(&first.stdout).unwrap();
+    let warm: Value = serde_json::from_slice(&second.stdout).unwrap();
+    assert_eq!(cold["classification"], "Guarded", "{cold}");
+    assert_eq!(warm["kind"], "Reused", "{warm}");
+    for observed in [&cold, &warm] {
+        assert_eq!(observed["stdout_bytes"], serde_json::json!(native.stdout));
+        assert_eq!(observed["stderr_bytes"], serde_json::json!(native.stderr));
+        assert_eq!(observed["exit_code"], 0);
+    }
+    fs::remove_file(temporary.path().join("input.txt")).unwrap();
+    fs::write(temporary.path().join("input.txt"), b"replacement").unwrap();
+    let changed_native = Command::new(&binary)
+        .args([
+            "at_empty_path_observable",
+            temporary.path().to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(changed_native.status.success());
+    assert_ne!(native.stdout, changed_native.stdout);
+    let changed = invoke(&cache, &args, None);
+    let report: Value = serde_json::from_slice(&changed.stdout).unwrap();
+    assert_eq!(report["kind"], "Executed", "{report}");
+    assert_eq!(
+        report["stdout_bytes"],
+        serde_json::json!(changed_native.stdout)
+    );
+    assert_eq!(
+        report["stderr_bytes"],
+        serde_json::json!(changed_native.stderr)
+    );
+    assert_eq!(report["exit_code"], 0);
+    let stale = analyze_case(&binary, temporary.path(), "at_empty_path_stale");
+    assert_eq!(stale["exit_code"], 0, "{stale}");
+    assert_eq!(stale["classification"], "Unknown", "{stale}");
+    assert!(
+        stale["reasons"]
+            .to_string()
+            .contains("descriptor metadata identity cannot be guarded"),
+        "{stale}"
+    );
+}
+
+#[test]
 fn nondeterministic_and_unknown_cases_never_reuse() {
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
     let cache = temporary.path().join("cache");
     for case in [
+        "stdout_stat_legacy",
+        "stdout_stat_empty",
         "getrandom",
         "unknown_ioctl",
         "network_send",
@@ -2944,7 +3014,7 @@ fn nondeterministic_and_unknown_cases_never_reuse() {
         "mmap_anon_shared",
         "hardlink_create",
         "rename_exchange",
-        "at_empty_path",
+        "at_empty_path_stale",
     ] {
         let args = [
             "run",
@@ -3190,6 +3260,20 @@ fn sandbox_child() {
 /// runtime-internal probe, records the call site and library hash, and the execution becomes
 /// guardable and reusable. The report must say the result is reproducible *within the contract*,
 /// and a native invocation must never reuse the controlled entry.
+/// A real tool may query the anonymous capture pipe's inode/timestamps through
+/// glibc stdio. Those values have no stable path guard. A refusal is correct,
+/// not evidence that allocator control or inherited-stream replay worked.
+fn refuses_capture_pipe_metadata(report: &Value) -> bool {
+    report["classification"] == "Unknown"
+        && report["reasons"].as_array().is_some_and(|reasons| {
+            reasons.iter().any(|reason| {
+                reason.as_str().is_some_and(|text| {
+                    text.contains("descriptor metadata on fd 1 has no private named object")
+                })
+            })
+        })
+}
+
 #[test]
 fn allocator_entropy_contract_reuses_a_glibc_tool() {
     if !Command::new("sed")
@@ -3226,6 +3310,22 @@ fn allocator_entropy_contract_reuses_a_glibc_tool() {
     assert_eq!(first["contract"], "tracejit.allocator-entropy.v1");
     let second = invoke(&cache, &args, None);
     let second: Value = serde_json::from_slice(&second.stdout).unwrap();
+    if refuses_capture_pipe_metadata(&first) {
+        assert!(refuses_capture_pipe_metadata(&second), "{second}");
+        assert_ne!(second["cache_decision"], "Reused", "{second}");
+        assert_eq!(stdout_bytes_of(&first), expected);
+        assert_eq!(stdout_bytes_of(&second), expected);
+        fs::write(&input, "alpha\ngamma\n").unwrap();
+        let changed = Command::new("sed")
+            .args(["s/alpha/ALPHA/", input_text])
+            .output()
+            .unwrap();
+        let report: Value = serde_json::from_slice(&invoke(&cache, &args, None).stdout).unwrap();
+        assert_ne!(report["cache_decision"], "Reused", "{report}");
+        assert_eq!(stdout_bytes_of(&report), changed.stdout);
+        eprintln!("RESULT controlled-sed REFUSED anonymous capture metadata");
+        return;
+    }
     if let Some(build_id) = runtime_libc_build_id()
         .filter(|build_id| tracejit_effects::allocator_entropy_profile(build_id).is_none())
     {
@@ -5058,6 +5158,19 @@ fn inherited_stdin_reuse_is_stable_across_fresh_sessions() {
 
         let first = traced(&cache, &input);
         let second = traced(&cache, &input);
+        if refuses_capture_pipe_metadata(&first) {
+            assert!(refuses_capture_pipe_metadata(&second), "{second}");
+            assert_ne!(second["cache_decision"], "Reused", "{second}");
+            assert_eq!(stdout_bytes_of(&first), expected);
+            assert_eq!(stdout_bytes_of(&second), expected);
+            fs::write(&input, "gamma delta\n").unwrap();
+            let changed = direct(&input);
+            let third = traced(&cache, &input);
+            assert_ne!(third["cache_decision"], "Reused", "{third}");
+            assert_eq!(stdout_bytes_of(&third), changed);
+            eprintln!("RESULT controlled-tr REFUSED anonymous capture metadata");
+            continue;
+        }
         if let Some(build_id) = runtime_libc_build_id()
             .filter(|build_id| tracejit_effects::allocator_entropy_profile(build_id).is_none())
         {
@@ -5096,7 +5209,7 @@ fn inherited_stdin_reuse_is_stable_across_fresh_sessions() {
         );
         assert_eq!(stdout_bytes_of(&third), changed);
     }
-    eprintln!("RESULT controlled-tr PASS");
+    eprintln!("RESULT controlled-tr completed both sessions (see per-session outcomes)");
 }
 
 /// glibc's tcache key also implements double-free detection. Injecting a fixed key must not make a
@@ -5249,15 +5362,9 @@ fn allocator_contract_preserves_allocator_diagnostics_byte_for_byte() {
 /// runtime: admission is the audited build's call site, not the shape of the request.
 #[test]
 fn allocator_contract_refuses_an_unaudited_library_probe() {
-    if !Command::new("sed")
-        .arg("--version")
-        .output()
-        .is_ok_and(|output| output.status.success())
-    {
-        eprintln!("RESULT allocator-unaudited-library SKIP");
-        return;
-    }
     let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
     let source = temporary.path().join("probe.c");
     fs::write(
         &source,
@@ -5284,11 +5391,9 @@ fn allocator_contract_refuses_an_unaudited_library_probe() {
         "the unaudited library must not be in the audited table"
     );
 
-    let input = temporary.path().join("input.txt");
-    fs::write(&input, "hello\n").unwrap();
-    let input_text = input.to_str().unwrap();
-    let expected = Command::new("sed")
-        .args(["s/h/H/", input_text])
+    let root = temporary.path().to_str().unwrap();
+    let expected = Command::new(&binary)
+        .args(["read_to_stdout", root])
         .output()
         .unwrap()
         .stdout;
@@ -5302,9 +5407,9 @@ fn allocator_contract_refuses_an_unaudited_library_probe() {
                 "--contract",
                 "allocator-entropy-v1",
                 "--",
-                "sed",
-                "s/h/H/",
-                input_text,
+                binary.to_str().unwrap(),
+                "read_to_stdout",
+                root,
             ])
             .env("TRACEJIT_CACHE_DIR", &cache)
             .env("LD_PRELOAD", &library)
@@ -5335,15 +5440,15 @@ fn allocator_contract_handles_concurrent_initialization() {
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <fcntl.h>
 int main(int argc, char **argv) {
   if (argc > 1) {
     void *p = malloc(4096);
     memset(p, 0x41, 4096);
     free(p);
-    FILE *f = fopen(argv[1], "w");
-    if (!f) return 1;
-    fputs("child\n", f);
-    fclose(f);
+    int fd = open(argv[1], O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return 1;
+    if (write(fd, "child\n", 6) != 6 || close(fd) != 0) return 2;
     return 0;
   }
   char name[32];
@@ -5418,6 +5523,7 @@ fn allocator_contract_leaves_valid_allocation_cycles_unchanged() {
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <unistd.h>
 static uint64_t step(uint64_t a, const unsigned char *p, size_t n) {
   for (size_t i = 0; i < n; i++) { a ^= p[i]; a *= 1099511628211ULL; }
   return a;
@@ -5433,7 +5539,9 @@ int main(void) {
   void *c = calloc(128, 8);
   for (int i = 0; i < 1024; i++) if (((unsigned char *)c)[i]) { printf("calloc not zero\\n"); return 1; }
   free(c);
-  printf("%016llx\\n", (unsigned long long)a);
+  char digest[32];
+  int n = snprintf(digest, sizeof digest, "%016llx\\n", (unsigned long long)a);
+  if (n < 0 || (size_t)n >= sizeof digest || write(STDOUT_FILENO, digest, (size_t)n) != n) return 2;
   return 0;
 }
 "#,

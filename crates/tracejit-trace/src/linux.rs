@@ -56,6 +56,10 @@ struct ProcessState {
     /// private before a fork is not private afterwards. Status-flag rewrites are admitted only
     /// while this is false.
     descriptor_sharing: bool,
+    /// A fork/clone may share a descriptor table or writable syscall result memory.
+    /// Successful exec installs a private table/address space, but inherited open
+    /// descriptions can still share flags and offsets. Keep that separate restriction.
+    metadata_context_private: bool,
 }
 
 /// Records one directory's entry stream while the program reads it.
@@ -137,6 +141,12 @@ enum PendingSyscall {
     },
     Metadata {
         path: PathBuf,
+    },
+    DescriptorMetadata {
+        number: i64,
+        fd: i32,
+        path: PathBuf,
+        buffer: u64,
     },
     /// A successful permission, ownership or timestamp change. It is an output mutation: replay
     /// must reproduce the post-state metadata, and a wall-clock timestamp request is refused
@@ -448,6 +458,7 @@ fn adopt_child(
             stdin_stream: None,
             // From here on both processes reach the inherited descriptions.
             descriptor_sharing: true,
+            metadata_context_private: false,
             ..inherited
         },
     );
@@ -455,6 +466,7 @@ fn adopt_child(
     // was private to the parent before the fork is no longer private.
     if let Some(parent_state) = states.get_mut(&parent) {
         parent_state.descriptor_sharing = true;
+        parent_state.metadata_context_private = false;
     }
     if !processes
         .iter()
@@ -745,6 +757,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             stdin_stream,
             vdso_disarmed: true,
             descriptor_sharing: false,
+            metadata_context_private: true,
         },
     )]);
     let mut processes = vec![ProcessNode {
@@ -918,6 +931,9 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
                 state.synchronize_on_next_syscall = true;
                 state.pending = None;
                 state.file_mappings.clear();
+                // execve unshares CLONE_FILES and replaces the address space. Do not
+                // reset descriptor_sharing: inherited open descriptions remain shared.
+                state.metadata_context_private = true;
                 state.vdso_disarmed = false;
                 ptrace::syscall(pid, None).map_err(ptrace_error)?;
             }
@@ -1299,30 +1315,10 @@ fn decode_entry(
             args[3] as i32,
             number,
         )?,
-        libc::SYS_fstat => state
-            .fds
-            .get(&(args[0] as i32))
-            .and_then(|fd| match fd {
-                FdState::File(path) | FdState::InheritedFile(path) => {
-                    Some(PendingSyscall::Metadata { path: path.clone() })
-                }
-                // `fstat` on the null device reports a fixed device node: mode, rdev and inode are
-                // properties of the node, and size and timestamps never change on it.
-                FdState::NullDevice(path) => Some(PendingSyscall::Metadata { path: path.clone() }),
-                FdState::InternalPipe { .. } => Some(PendingSyscall::Unknown {
-                    number,
-                    detail: format!(
-                        "fstat on pipe descriptor {} reports buffered byte counts, which depend on scheduling",
-                        args[0]
-                    ),
-                }),
-                FdState::Other if args[0] <= 2 => Some(PendingSyscall::None),
-                _ => None,
-            })
-            .unwrap_or_else(|| PendingSyscall::Unknown {
-                number,
-                detail: format!("fstat on unclassified fd {}", args[0]),
-            }),
+        // fstat and newfstatat(AT_EMPTY_PATH) expose the same descriptor
+        // metadata. In particular, an anonymous stdout pipe is not a stable
+        // pathname dependency; its inode is observable by application code.
+        libc::SYS_fstat => descriptor_stat_pending(state, args[0] as i32, args[1], number),
         // A directory enumeration is recorded as the exact byte stream the kernel returned. It
         // is only admitted when the descriptor is at position zero, so a rewind or a seek that
         // this model does not track cannot silently change which entries the program saw.
@@ -1377,19 +1373,23 @@ fn decode_entry(
         },
         libc::SYS_readlink => readlink_pending(pid, state, libc::AT_FDCWD, args[0], number)?,
         libc::SYS_readlinkat => readlink_pending(pid, state, args[0] as i32, args[1], number)?,
-        // `AT_EMPTY_PATH` observes the open file description's inode, not a pathname. Replaying
-        // a stored path fingerprint answers a different question after rename/replace under the
-        // fd (same gap as faccessat AT_EMPTY_PATH, which already refuses). Fail closed.
+        // glibc 2.35 uses newfstatat with AT_EMPTY_PATH for fstat. A pathname is
+        // only a valid guard if the returned inode metadata matches that pathname
+        // and the actual descriptor at syscall exit. Do not infer identity from
+        // the descriptor table alone (rename, unlink and replacement are possible).
+        libc::SYS_newfstatat
+            if args[3] as i32 == libc::AT_EMPTY_PATH
+                && read_c_string(pid, args[1])?.is_empty() =>
+        {
+            descriptor_stat_pending(state, args[0] as i32, args[2], number)
+        }
         libc::SYS_newfstatat
             if args[3] as i32 & libc::AT_EMPTY_PATH != 0
                 && read_c_string(pid, args[1])?.is_empty() =>
         {
             PendingSyscall::Unknown {
                 number,
-                detail: format!(
-                    "newfstatat AT_EMPTY_PATH on fd {} is not a path observation",
-                    args[0]
-                ),
+                detail: "newfstatat AT_EMPTY_PATH with additional flags is not modeled".into(),
             }
         }
         libc::SYS_newfstatat if args[3] as i32 & libc::AT_SYMLINK_NOFOLLOW != 0 => {
@@ -2073,6 +2073,84 @@ fn diag_dependency(tid: Pid, site: &str, path: &Path, detail: &str) {
     );
 }
 
+fn descriptor_stat_pending(
+    state: &ProcessState,
+    fd: i32,
+    buffer: u64,
+    number: i64,
+) -> PendingSyscall {
+    let named = match state.fds.get(&fd) {
+        Some(FdState::File(path) | FdState::NullDevice(path)) => Some(path),
+        Some(FdState::InheritedFile(path)) if fd == 0 && !state.descriptor_sharing => Some(path),
+        _ => None,
+    };
+    match named {
+        Some(path) if state.metadata_context_private => PendingSyscall::DescriptorMetadata {
+            number,
+            fd,
+            path: path.clone(),
+            buffer,
+        },
+        _ => PendingSyscall::Unknown {
+            number,
+            detail: format!("descriptor metadata on fd {fd} has no private named object"),
+        },
+    }
+}
+
+/// Bind the kernel-returned stat fields to a still-named private open object.
+/// A failed comparison is not a path observation. The supported tracer ABI
+/// is Linux x86_64, where libc::stat has the kernel's native stat layout.
+fn descriptor_metadata(
+    pid: Pid,
+    fd: i32,
+    path: &Path,
+    buffer: u64,
+) -> Option<tracejit_effects::FileFingerprint> {
+    let descriptor_path = PathBuf::from(format!("/proc/{}/fd/{fd}", pid.as_raw()));
+    let expected = fingerprint(path).ok()?;
+    let metadata = fs::metadata(&descriptor_path).ok()?;
+    if !(metadata.is_file() || metadata.is_dir() || is_null_device_fd(pid, fd)) {
+        return None;
+    }
+    if metadata.nlink() == 0 || fingerprint(&descriptor_path).ok()? != expected {
+        return None;
+    }
+    let mut raw = [0_u8; std::mem::size_of::<libc::stat>()];
+    read_remote(pid, buffer, &mut raw).ok()?;
+    // Read semantic fields, not uninitialized ABI padding.
+    macro_rules! field {
+        ($name:ident, $ty:ty) => {{
+            let offset = std::mem::offset_of!(libc::stat, $name);
+            <$ty>::from_ne_bytes(
+                raw[offset..offset + std::mem::size_of::<$ty>()]
+                    .try_into()
+                    .ok()?,
+            )
+        }};
+    }
+    let nanos = |secs: i64, ns: i64| i128::from(secs) * 1_000_000_000 + i128::from(ns);
+    let observed = tracejit_effects::FileFingerprint {
+        device: field!(st_dev, u64),
+        inode: field!(st_ino, u64),
+        size: field!(st_size, u64),
+        blocks: field!(st_blocks, u64),
+        block_size: field!(st_blksize, u64),
+        accessed_ns: nanos(field!(st_atime, i64), field!(st_atime_nsec, i64)),
+        modified_ns: nanos(field!(st_mtime, i64), field!(st_mtime_nsec, i64)),
+        changed_ns: nanos(field!(st_ctime, i64), field!(st_ctime_nsec, i64)),
+        mode: field!(st_mode, u32),
+        link_count: field!(st_nlink, u64),
+        uid: field!(st_uid, u32),
+        gid: field!(st_gid, u32),
+        device_id: field!(st_rdev, u64),
+    };
+    if observed != expected || fingerprint(path).ok()? != expected {
+        return None;
+    }
+    Some(expected)
+}
+
 fn record_metadata(pid: Pid, path: PathBuf, collector: &mut Collector) {
     match fingerprint(&path) {
         Ok(value) => collector.push(
@@ -2396,6 +2474,29 @@ fn complete_syscall(
         PendingSyscall::Metadata { path } => {
             record_metadata(pid, path, collector);
         }
+        PendingSyscall::DescriptorMetadata {
+            number,
+            fd,
+            path,
+            buffer,
+        } => match descriptor_metadata(pid, fd, &path, buffer) {
+            Some(value) => collector.push(
+                pid,
+                Effect::Read(ReadEffect::FileMetadata(FileMetadataRead {
+                    path,
+                    fingerprint: Some(value),
+                    prestate_snapshot: false,
+                    audited_toolchain: false,
+                })),
+            ),
+            None => collector.push(
+                pid,
+                Effect::Unknown(UnknownEffect {
+                    syscall: Some(number),
+                    detail: format!("descriptor metadata identity cannot be guarded: fd {fd}"),
+                }),
+            ),
+        },
         PendingSyscall::SymlinkMetadata { path } => {
             record_symlink_metadata(pid, path, collector);
         }
@@ -3039,6 +3140,13 @@ fn complete_failed_syscall(
     collector: &mut Collector,
 ) {
     match pending {
+        PendingSyscall::DescriptorMetadata { number, fd, .. } => collector.push(
+            pid,
+            Effect::Unknown(UnknownEffect {
+                syscall: Some(number),
+                detail: format!("descriptor metadata failed on fd {fd} (errno {errno})"),
+            }),
+        ),
         PendingSyscall::ReadLink { path } if errno == libc::EINVAL as i64 => collector.push(
             pid,
             Effect::Read(ReadEffect::Symlink(SymlinkRead { path, target: None })),
@@ -4378,6 +4486,7 @@ fn pending_description(pending: &PendingSyscall) -> String {
     match pending {
         PendingSyscall::Open { path, .. }
         | PendingSyscall::Metadata { path }
+        | PendingSyscall::DescriptorMetadata { path, .. }
         | PendingSyscall::SymlinkMetadata { path }
         | PendingSyscall::ReadLink { path }
         | PendingSyscall::TerminalProbe { path }
@@ -4496,6 +4605,48 @@ mod tests {
         }
     }
 
+    #[test]
+    fn descriptor_metadata_context_is_separate_from_open_description_sharing() {
+        let mut state = ProcessState {
+            cwd: PathBuf::from("/"),
+            fds: HashMap::from([(3, FdState::File(PathBuf::from("/tmp/input")))]),
+            close_on_exec: HashSet::new(),
+            entering: false,
+            synchronize_on_next_syscall: false,
+            pending: None,
+            file_mappings: Vec::new(),
+            enumerations: HashMap::new(),
+            stdin_stream: None,
+            vdso_disarmed: false,
+            descriptor_sharing: true,
+            metadata_context_private: false,
+        };
+        assert!(matches!(
+            descriptor_stat_pending(&state, 3, 1, libc::SYS_fstat),
+            PendingSyscall::Unknown { .. }
+        ));
+        // A successful exec gives the child a private descriptor table and result
+        // buffer, not private inherited open descriptions.
+        state.metadata_context_private = true;
+        assert!(matches!(
+            descriptor_stat_pending(&state, 3, 1, libc::SYS_fstat),
+            PendingSyscall::DescriptorMetadata { .. }
+        ));
+        assert!(state.descriptor_sharing);
+        state.fds.insert(1, FdState::Other);
+        assert!(matches!(
+            descriptor_stat_pending(&state, 1, 1, libc::SYS_fstat),
+            PendingSyscall::Unknown { .. }
+        ));
+        state
+            .fds
+            .insert(0, FdState::InheritedFile(PathBuf::from("/tmp/input")));
+        assert!(matches!(
+            descriptor_stat_pending(&state, 0, 1, libc::SYS_fstat),
+            PendingSyscall::Unknown { .. }
+        ));
+    }
+
     /// A flag query is only process-local for a description this execution created. An inherited
     /// one was configured by someone else and no guard records those flags, so a program that
     /// branches on `F_GETFL(stdin)` cannot be replayed from a record taken under different flags.
@@ -4514,6 +4665,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         let query = |state: &ProcessState, fd: i32| {
             let mut registers: libc::user_regs_struct = unsafe { std::mem::zeroed() };
@@ -4577,6 +4729,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         state.fds.insert(7, FdState::File(PathBuf::from("/tmp")));
         state.close_on_exec.insert(7);
@@ -4613,6 +4766,7 @@ mod tests {
                 stdin_stream: None,
                 vdso_disarmed: false,
                 descriptor_sharing: false,
+                metadata_context_private: true,
             };
             state.fds.insert(7, FdState::File(PathBuf::from("/tmp")));
             state.enumerations.insert(
@@ -4696,6 +4850,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         file.fds
             .insert(7, FdState::File(PathBuf::from("/tmp/file")));
@@ -4729,6 +4884,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         directory
             .fds
@@ -4770,6 +4926,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         pipe.fds.insert(
             7,
@@ -4821,6 +4978,7 @@ mod tests {
                 stdin_stream: None,
                 vdso_disarmed: false,
                 descriptor_sharing: false,
+                metadata_context_private: true,
             };
             state.fds.insert(7, FdState::File(PathBuf::from("/source")));
             let reused = destination.unwrap_or(result as i32);
@@ -5130,6 +5288,29 @@ mod tests {
 mod phase3d_tests {
     use super::*;
     use std::os::unix::io::AsRawFd;
+
+    #[test]
+    fn descriptor_metadata_rejects_replaced_and_unlinked_names() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("input");
+        fs::write(&path, b"original").unwrap();
+        let file = fs::File::open(&path).unwrap();
+        let fd = file.as_raw_fd();
+        let mut observed = std::mem::MaybeUninit::<libc::stat>::zeroed();
+        assert_eq!(unsafe { libc::fstat(fd, observed.as_mut_ptr()) }, 0);
+        let address = observed.as_ptr() as u64;
+        assert!(descriptor_metadata(Pid::this(), fd, &path, address).is_some());
+
+        fs::rename(&path, directory.path().join("old")).unwrap();
+        fs::write(&path, b"original").unwrap();
+        assert_eq!(unsafe { libc::fstat(fd, observed.as_mut_ptr()) }, 0);
+        assert!(descriptor_metadata(Pid::this(), fd, &path, address).is_none());
+
+        fs::remove_file(&path).unwrap();
+        fs::remove_file(directory.path().join("old")).unwrap();
+        assert_eq!(unsafe { libc::fstat(fd, observed.as_mut_ptr()) }, 0);
+        assert!(descriptor_metadata(Pid::this(), fd, &path, address).is_none());
+    }
 
     #[test]
     fn null_device_identity_is_not_path_only() {
