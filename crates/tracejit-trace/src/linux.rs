@@ -4605,6 +4605,48 @@ mod tests {
         }
     }
 
+    #[test]
+    fn descriptor_metadata_context_is_separate_from_open_description_sharing() {
+        let mut state = ProcessState {
+            cwd: PathBuf::from("/"),
+            fds: HashMap::from([(3, FdState::File(PathBuf::from("/tmp/input")))]),
+            close_on_exec: HashSet::new(),
+            entering: false,
+            synchronize_on_next_syscall: false,
+            pending: None,
+            file_mappings: Vec::new(),
+            enumerations: HashMap::new(),
+            stdin_stream: None,
+            vdso_disarmed: false,
+            descriptor_sharing: true,
+            metadata_context_private: false,
+        };
+        assert!(matches!(
+            descriptor_stat_pending(&state, 3, 1, libc::SYS_fstat),
+            PendingSyscall::Unknown { .. }
+        ));
+        // A successful exec gives the child a private descriptor table and result
+        // buffer, not private inherited open descriptions.
+        state.metadata_context_private = true;
+        assert!(matches!(
+            descriptor_stat_pending(&state, 3, 1, libc::SYS_fstat),
+            PendingSyscall::DescriptorMetadata { .. }
+        ));
+        assert!(state.descriptor_sharing);
+        state.fds.insert(1, FdState::Other);
+        assert!(matches!(
+            descriptor_stat_pending(&state, 1, 1, libc::SYS_fstat),
+            PendingSyscall::Unknown { .. }
+        ));
+        state
+            .fds
+            .insert(0, FdState::InheritedFile(PathBuf::from("/tmp/input")));
+        assert!(matches!(
+            descriptor_stat_pending(&state, 0, 1, libc::SYS_fstat),
+            PendingSyscall::Unknown { .. }
+        ));
+    }
+
     /// A flag query is only process-local for a description this execution created. An inherited
     /// one was configured by someone else and no guard records those flags, so a program that
     /// branches on `F_GETFL(stdin)` cannot be replayed from a record taken under different flags.
