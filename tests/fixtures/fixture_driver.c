@@ -359,6 +359,23 @@ int main(int argc, char **argv) {
     close(fd);
     return result != 0;
   }
+  if (!strcmp(name, "at_empty_path_stale")) {
+    // A named descriptor can outlive its original pathname. Use private
+    // fixture paths so repeated classification runs do not mutate input.txt.
+    char named[4096], moved[4096];
+    join_path(named, sizeof(named), root, "stat-named.txt");
+    join_path(moved, sizeof(moved), root, "stat-moved.txt");
+    int writer = open(named, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (writer < 0 || write(writer, "old", 3) != 3 || close(writer) != 0) return 1;
+    int fd = open(named, O_RDONLY);
+    if (fd < 0 || rename(named, moved) != 0) return 2;
+    writer = open(named, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (writer < 0 || write(writer, "replacement", 11) != 11 || close(writer) != 0) return 3;
+    struct stat metadata;
+    int result = syscall(SYS_newfstatat, fd, "", &metadata, AT_EMPTY_PATH);
+    close(fd);
+    return result != 0 || metadata.st_size != 3;
+  }
   if (!strcmp(name, "stdin_metadata")) {
     struct stat metadata;
     return fstat(STDIN_FILENO, &metadata);

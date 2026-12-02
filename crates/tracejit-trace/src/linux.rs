@@ -2111,7 +2111,7 @@ fn descriptor_metadata(
     let descriptor_path = PathBuf::from(format!("/proc/{}/fd/{fd}", pid.as_raw()));
     let expected = fingerprint(path).ok()?;
     let metadata = fs::metadata(&descriptor_path).ok()?;
-    if !(metadata.is_file() || is_null_device_fd(pid, fd)) {
+    if !(metadata.is_file() || metadata.is_dir() || is_null_device_fd(pid, fd)) {
         return None;
     }
     if metadata.nlink() == 0 || fingerprint(&descriptor_path).ok()? != expected {

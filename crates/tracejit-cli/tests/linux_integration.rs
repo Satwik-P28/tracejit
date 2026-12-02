@@ -2931,6 +2931,40 @@ fn metadata_symlink_and_environment_changes_miss() {
 }
 
 #[test]
+fn descriptor_stat_reuses_only_while_named_identity_is_valid() {
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        "at_empty_path",
+        temporary.path().to_str().unwrap(),
+    ];
+    let first = invoke(&cache, &args, None);
+    let second = invoke(&cache, &args, None);
+    let cold: Value = serde_json::from_slice(&first.stdout).unwrap();
+    let warm: Value = serde_json::from_slice(&second.stdout).unwrap();
+    assert_eq!(cold["classification"], "Guarded", "{cold}");
+    assert_eq!(warm["kind"], "Reused", "{warm}");
+    fs::remove_file(temporary.path().join("input.txt")).unwrap();
+    fs::write(temporary.path().join("input.txt"), b"replacement").unwrap();
+    let changed = invoke(&cache, &args, None);
+    let report: Value = serde_json::from_slice(&changed.stdout).unwrap();
+    assert_eq!(report["kind"], "Executed", "{report}");
+    let stale = analyze_case(&binary, temporary.path(), "at_empty_path_stale");
+    assert_eq!(stale["exit_code"], 0, "{stale}");
+    assert_eq!(stale["classification"], "Unknown", "{stale}");
+    assert!(
+        stale["reasons"].to_string().contains("descriptor metadata identity cannot be guarded"),
+        "{stale}"
+    );
+}
+
+#[test]
 fn nondeterministic_and_unknown_cases_never_reuse() {
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
@@ -2944,7 +2978,7 @@ fn nondeterministic_and_unknown_cases_never_reuse() {
         "mmap_anon_shared",
         "hardlink_create",
         "rename_exchange",
-        "at_empty_path",
+        "at_empty_path_stale",
     ] {
         let args = [
             "run",
