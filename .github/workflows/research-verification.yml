@@ -48,7 +48,7 @@ jobs:
           rc=0
           export TRACEJIT_BINARY="$PWD/target/release/tracejit"
           for seed in 7 29 101; do
-            python3 benchmarks/oracle/independent_obs.py --seed "$seed" --output "evidence/oracle-$seed" 2>&1 | tee "evidence/oracle-$seed.log" || rc=1
+            python3 benchmarks/oracle/independent_obs.py --require-reuse --seed "$seed" --output "evidence/oracle-$seed" 2>&1 | tee "evidence/oracle-$seed.log" || rc=1
             test -s "evidence/oracle-$seed/oracle-seed-$seed.json" || rc=1
           done
           exit "$rc"
