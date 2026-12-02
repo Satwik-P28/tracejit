@@ -2959,7 +2959,9 @@ fn descriptor_stat_reuses_only_while_named_identity_is_valid() {
     assert_eq!(stale["exit_code"], 0, "{stale}");
     assert_eq!(stale["classification"], "Unknown", "{stale}");
     assert!(
-        stale["reasons"].to_string().contains("descriptor metadata identity cannot be guarded"),
+        stale["reasons"]
+            .to_string()
+            .contains("descriptor metadata identity cannot be guarded"),
         "{stale}"
     );
 }
