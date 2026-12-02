@@ -5,9 +5,10 @@ Each case runs the same command twice under one declared contract, mutates the w
 runs, and compares TraceJIT's bytes with a fresh native execution. A `Reused` decision whose bytes
 differ from the native answer is an `incorrect_hit` and fails the run.
 
-Mutations cover content, symlink chains before `..`, permissions, executable replacement,
-environment, inherited stdin offsets, a concurrent writer, a missing-then-present input, and a
-corrupt CAS object. Deterministic seeds; no claim of proof, only the cases listed in the report.
+Mutations cover content, symlink retargeting, permissions, environment, stdin bytes,
+metadata, directory replacement, truncation, append, rename and CAS corruption.
+Concurrent races and executable replacement need separate controlled oracles.
+Deterministic seeds; no claim of proof, only the cases listed in the report.
 
 Usage:
     python3 benchmarks/differential/fuzz.py [--seed N] [--output DIR]
@@ -43,6 +44,7 @@ def env_for(cache: Path | None) -> dict:
     env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/tmp"), "LC_ALL": "C", "TZ": "UTC"}
     if cache is not None:
         env["TRACEJIT_CACHE_DIR"] = str(cache)
+        env["TRACEJIT_ADMISSION"] = "always"
     return env
 
 
@@ -94,7 +96,7 @@ CASES = [
     ("cut", ["cut", "-d", " ", "-f1", "input.txt"], b""),
     ("sed-range", ["sed", "-n", "1,5p", "input.txt"], b""),
     ("sort", ["sort", "-u", "input.txt"], b""),
-    ("tr-file", ["tr", "a-z", "A-Z", "input.txt"], b""),
+    ("sed-link", ["sed", "-e", "s/alpha/ALPHA/g", "link/input.txt"], b""),
 ]
 
 
@@ -210,46 +212,55 @@ def main() -> int:
             entry["status"] = "ok" if entry["warm_matches_native"] else "refused-or-retraced"
         results["cases"].append(entry)
 
-    # Mutations: the second invocation must return what a native run observes now, or refuse.
-    for mutation in (replace_content, repoint_symlink, permissions, executable_replacement,
-                     stdin_offset, concurrent_writer, touch_metadata, directory_replacement,
+    # Mutations: independent fresh workspace per pair; concurrent races need a separate oracle.
+    for mutation in (replace_content, repoint_symlink, permissions, environment,
+                     stdin_offset, touch_metadata, directory_replacement,
                      truncate_input, append_input, rename_input):
         for name, argv, stdin_bytes in CASES:
-            local_argv = list(argv)
-            if mutation is executable_replacement:
-                local_argv = list(argv)
-                continue
             if mutation is stdin_offset and name != "tr":
                 continue
             if mutation is directory_replacement and name != "sed-sub":
                 continue
-            current_root = root
-            cache = root / f"cache-{mutation.__name__}-{name}"
-            env = env_for(cache)
-            traced(local_argv, current_root, env, stdin_bytes)
-            changed_stdin = mutation(root, rng) if mutation is stdin_offset else stdin_bytes
-            if mutation is environment:
-                env = env_for(cache) | mutation(root, rng)
-            extra_env = env
-            expected = native(local_argv, current_root, env_for(None), changed_stdin)
-            report, raw = traced(local_argv, current_root, extra_env, changed_stdin)
-            if report is None:
-                results["cases"].append({"case": f"{mutation.__name__}:{name}",
-                                         "status": "refused-or-failed-closed"})
+            if mutation is repoint_symlink and name != "sed-link":
                 continue
-            actual = bytes(report.get("stdout_bytes") or [])
-            decision = report.get("cache_decision")
-            entry = {
-                "case": f"{mutation.__name__}:{name}",
-                "decision": decision,
-                "matches_native": actual == expected["stdout"],
-                "status": "ok" if actual == expected["stdout"] else "INCORRECT_HIT",
-                "repro": f"bash: run --contract {CONTRACT} -- {' '.join(local_argv)}",
-            }
-            if decision == "Reused" and actual != expected["stdout"]:
-                results["incorrect_hits"] += 1
-                entry["status"] = "INCORRECT_HIT"
-            results["cases"].append(entry)
+            with tempfile.TemporaryDirectory(prefix="tracejit-mutation-") as tmp:
+                current_root = Path(tmp)
+                prepare(current_root)
+                cache = current_root / "cache"
+                env = env_for(cache)
+                cold, raw = traced(argv, current_root, env, stdin_bytes)
+                if cold is None:
+                    results["cases"].append({"case": f"{mutation.__name__}:{name}",
+                                             "status": "trace-failed"})
+                    continue
+                changed_stdin = stdin_bytes
+                native_env = env_for(None)
+                if mutation is stdin_offset:
+                    changed_stdin = mutation(current_root, rng)
+                elif mutation is environment:
+                    change = mutation(current_root, rng)
+                    env.update(change)
+                    native_env.update(change)
+                else:
+                    mutation(current_root, rng)
+                expected = native(argv, current_root, native_env, changed_stdin)
+                report, raw = traced(argv, current_root, env, changed_stdin)
+                if report is None:
+                    results["cases"].append({"case": f"{mutation.__name__}:{name}",
+                                             "status": "refused-or-failed-closed"})
+                    continue
+                matches = (bytes(report.get("stdout_bytes") or []) == expected["stdout"]
+                           and bytes(report.get("stderr_bytes") or []) == expected["stderr"]
+                           and report.get("exit_code") == expected["exit"])
+                decision = report.get("cache_decision")
+                incorrect = decision == "Reused" and not matches
+                results["incorrect_hits"] += int(incorrect)
+                results["cases"].append({
+                    "case": f"{mutation.__name__}:{name}",
+                    "decision": decision,
+                    "matches_native": matches,
+                    "status": "INCORRECT_HIT" if incorrect else ("ok" if matches else "refused-or-retraced"),
+                })
 
     # Corrupt a CAS object: a hit must never expose bytes that are not the stored bytes.
     cache = root / "cache-corrupt"
@@ -270,6 +281,9 @@ def main() -> int:
             entry["status"] = "ok"
     results["cases"].append(entry)
 
+    results["scope"] = "deterministic contract differential; concurrent races and executable replacement excluded"
+    results["observed_reuse_cases"] = sum(c.get("reused", False) or c.get("decision") == "Reused" for c in results["cases"])
+    results["harness_errors"] = sum(c["status"] in ("trace-failed", "warm-unparsed") for c in results["cases"])
     output = output_dir / f"fuzz-{args.seed}.json"
     output.write_text(json.dumps(results, indent=2) + "\n")
     statuses = {}
@@ -279,7 +293,7 @@ def main() -> int:
                       "incorrect_hits": results["incorrect_hits"]}, indent=2))
     shutil.rmtree(root, ignore_errors=True)
     print("RESULT differential PASS" if results["incorrect_hits"] == 0 else "RESULT differential FAIL")
-    return 0 if results["incorrect_hits"] == 0 else 1
+    return 0 if results["incorrect_hits"] == 0 and results["harness_errors"] == 0 else 1
 
 
 if __name__ == "__main__":
