@@ -1,0 +1,180 @@
+name: TraceJIT qualified workload timing
+on:
+  workflow_run:
+    workflows: ['TraceJIT development coverage triage']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/plan_qualified_timing.py'
+      - '.github/workflows/research-qualified-timing.yml'
+      - 'benchmarks/realworld_v2/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tracejit-qualified-timing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  plan:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'schedule')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.freeze.outputs.ready }}
+      commit: ${{ steps.freeze.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify planner invariants
+        run: python3 scripts/plan_qualified_timing.py --self-test
+      - name: Freeze independently checked plan
+        id: freeze
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          mkdir -p evidence
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "$commit" > evidence/commit.txt
+          if [ "$EVENT" = workflow_run ]; then
+            gh run download "$RUN_ID" --repo "$GH_REPO" -n "tracejit-coverage-diagnostic-$RUN_ID-$ATTEMPT" -D "$RUNNER_TEMP/coverage"
+            test "$(cat "$RUNNER_TEMP/coverage/commit.txt")" = "$SOURCE_SHA"
+            status=$(jq -r .status "$RUNNER_TEMP/coverage/admission.json")
+            if [ "$status" != admitted ]; then
+              echo "No new admitted screen: $status" >> "$GITHUB_STEP_SUMMARY"
+              echo ready=false >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Only analyze unchanged screened inputs; never silently transfer evidence.
+            if ! sha256sum --check --quiet "$RUNNER_TEMP/coverage/inputs.sha256"; then
+              echo 'Screened inputs changed; new qualification required.' >> "$GITHUB_STEP_SUMMARY"
+              echo ready=false >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            printf '%s/%s\n' "$RUN_ID" "$ATTEMPT" > evidence/coverage-run.txt
+            python3 scripts/plan_qualified_timing.py --coverage "$RUNNER_TEMP/coverage" --commit "$commit" --out evidence/plan.json
+          else
+            python3 scripts/plan_qualified_timing.py --smoke --commit "$commit" --out evidence/plan.json
+          fi
+          if [ -s evidence/plan.json ]; then echo ready=true >> "$GITHUB_OUTPUT"; else echo ready=false >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qualified-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
+  measure:
+    needs: plan
+    if: needs.plan.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        seed: [7,29,101]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Retrieve frozen plan from current run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          mkdir -p evidence
+          gh run download "$RUN_ID" --repo "$GH_REPO" -n "qualified-plan-$RUN_ID-$ATTEMPT" -D evidence
+          test "$(git rev-parse HEAD)" = "$(jq -r .source_commit evidence/plan.json)"
+          lscpu > evidence/cpu.txt
+          uname -a > evidence/kernel.txt
+          rustc -Vv > evidence/rust.txt
+      - name: Build and obtain pinned inputs
+        run: |
+          cargo build --locked --workspace --release
+          python3 benchmarks/realworld_v2/fetch_inputs.py --vendor "$RUNNER_TEMP/vendor"
+      - name: Requalify and measure selected cell
+        env:
+          BLOCK: ${{ matrix.seed }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          plan=Path("evidence/plan.json")
+          p=json.loads(plan.read_text())
+          seed=int(os.environ["BLOCK"])
+          assert seed in p["block_seeds"]
+          cmd=["python3","benchmarks/realworld_v2/runner.py","--tracejit","target/release/tracejit","--mode","both","--splits","dev","--workloads",",".join(p["workloads"]),"--policies",",".join(p["policies"]),"--seed",str(seed),"--reps-scale",str(p["reps_scale"]),"--output-dir","evidence","--scratch",os.environ["RUNNER_TEMP"]+"/scratch","--vendor",os.environ["RUNNER_TEMP"]+"/vendor"]
+          rc=subprocess.call(cmd)
+          data=json.loads(Path("evidence/results.json").read_text())
+          rows=data["workloads"]
+          assert len(rows)==1 and rows[0]["workload_id"]==p["workloads"][0] and rows[0]["policy"]==p["policies"][0]
+          row=rows[0]
+          assert not data["aggregate"]["incorrect_hits"]
+          assert row["status"] in ("reused","refused","eligible_but_no_hit","tool_unavailable"), row["status"]
+          if row["status"]!="tool_unavailable":
+              assert row.get("cold_equivalence",{}).get("match") is True
+          if row["status"]=="reused":
+              assert row.get("warm_equivalence",{}).get("match") is True
+              assert row.get("timing",{}).get("status") in ("measured","not_eligible_for_timing")
+          Path("evidence/block.json").write_text(json.dumps({"commit":p["source_commit"],"run_id":os.environ["RUN_ID"],"block":seed,"protocol_sha256":hashlib.sha256(plan.read_bytes()).hexdigest(),"results":data},indent=2)+"\n")
+          raise SystemExit(rc)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: qualified-block-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
+  analyze:
+    needs: [plan,measure]
+    if: needs.plan.outputs.ready == 'true' && needs.measure.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - name: Independently analyze exact three blocks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          mkdir -p evidence blocks
+          gh run download "$RUN_ID" --repo "$GH_REPO" -n "qualified-plan-$RUN_ID-$ATTEMPT" -D evidence
+          for seed in 7 29 101; do
+            gh run download "$RUN_ID" --repo "$GH_REPO" -n "qualified-block-$RUN_ID-$ATTEMPT-$seed" -D "blocks/$seed"
+            test "$(jq -r .block "blocks/$seed/block.json")" = "$seed"
+            test "$(jq -r .run_id "blocks/$seed/block.json")" = "$RUN_ID"
+            test "$(jq -r .commit "blocks/$seed/block.json")" = "$(jq -r .source_commit evidence/plan.json)"
+          done
+          python3 scripts/analyze_research_blocks.py --self-test
+          python3 scripts/analyze_research_blocks.py --plan evidence/plan.json --input blocks --output evidence/analysis.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qualified-analysis-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
