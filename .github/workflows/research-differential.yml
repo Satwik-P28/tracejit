@@ -1,0 +1,65 @@
+name: TraceJIT deterministic differential falsification
+on:
+  schedule:
+    - cron: '7 */3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/research-differential.yml'
+      - 'benchmarks/differential/**'
+      - 'crates/**'
+      - 'Cargo.lock'
+permissions:
+  contents: read
+concurrency:
+  group: tracejit-differential-${{ github.event_name == 'pull_request' && github.ref || 'scheduled' }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Record source and environment
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          uname -a > evidence/kernel.txt
+          lscpu > evidence/cpu.txt
+          ldd --version > evidence/libc.txt
+          rustc -Vv > evidence/rust.txt
+          cargo -V > evidence/cargo.txt
+          python3 --version > evidence/python.txt
+          sha256sum Cargo.lock benchmarks/differential/fuzz.py > evidence/inputs.sha256
+      - name: Build exact locked source
+        run: |
+          set -euo pipefail
+          cargo build --locked --workspace --release 2>&1 | tee evidence/build.log
+      - name: Run deterministic mutation cases with independent native oracle
+        run: |
+          set -euo pipefail
+          rc=0
+          for seed in 7 29 101; do
+            python3 benchmarks/differential/fuzz.py --seed "$seed" --output evidence 2>&1 | tee "evidence/fuzz-$seed.log" || rc=1
+            test -s "evidence/fuzz-$seed.json" || rc=1
+          done
+          exit "$rc"
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          (cd evidence && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tracejit-differential-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
