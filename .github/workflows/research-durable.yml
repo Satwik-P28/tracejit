@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ddb8566729da1278bf248856c33b3c156f03d142
+          ref: dbcc6a9d851c34e1c620ac87a4e15345d629793b
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -59,7 +59,7 @@ jobs:
           fi
       - name: Run bounded research cycle
         env:
-          TRACEJIT_COMMIT: ddb8566729da1278bf248856c33b3c156f03d142
+          TRACEJIT_COMMIT: dbcc6a9d851c34e1c620ac87a4e15345d629793b
           TRACEJIT_BRANCH: research/phase17-progressive-codegen
         run: |
           set -euo pipefail
@@ -85,6 +85,11 @@ jobs:
           from pathlib import Path
           state = json.loads(Path("state/engine_state.json").read_text())
           assert state.get("discovery_cycles", 0) >= 1, "discovery did not execute"
+          assert state.get("verification_epoch") == 17, "legacy verification was not rerun"
+          generated = state["generated_policy"]
+          assert generated["status"] == "passed", generated
+          assert (Path("generated") / generated["source"]).is_file()
+          print("Generated source:", generated)
           Path("../../cycle1.json").write_text(json.dumps(state))
           PY
           python -m tj_evolve.cli --json run --profile hosted-research --cycles 1 --budget-seconds 300 > ../../coordinator-second.json
