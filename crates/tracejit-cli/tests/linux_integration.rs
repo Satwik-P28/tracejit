@@ -2941,20 +2941,40 @@ fn descriptor_stat_reuses_only_while_named_identity_is_valid() {
         "--json",
         "--",
         binary.to_str().unwrap(),
-        "at_empty_path",
+        "at_empty_path_observable",
         temporary.path().to_str().unwrap(),
     ];
+    let native = Command::new(&binary)
+        .args(["at_empty_path_observable", temporary.path().to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(native.status.success());
+    assert!(!native.stdout.is_empty());
     let first = invoke(&cache, &args, None);
     let second = invoke(&cache, &args, None);
     let cold: Value = serde_json::from_slice(&first.stdout).unwrap();
     let warm: Value = serde_json::from_slice(&second.stdout).unwrap();
     assert_eq!(cold["classification"], "Guarded", "{cold}");
     assert_eq!(warm["kind"], "Reused", "{warm}");
+    for observed in [&cold, &warm] {
+        assert_eq!(observed["stdout_bytes"], serde_json::json!(native.stdout));
+        assert_eq!(observed["stderr_bytes"], serde_json::json!(native.stderr));
+        assert_eq!(observed["exit_code"], 0);
+    }
     fs::remove_file(temporary.path().join("input.txt")).unwrap();
     fs::write(temporary.path().join("input.txt"), b"replacement").unwrap();
+    let changed_native = Command::new(&binary)
+        .args(["at_empty_path_observable", temporary.path().to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(changed_native.status.success());
+    assert_ne!(native.stdout, changed_native.stdout);
     let changed = invoke(&cache, &args, None);
     let report: Value = serde_json::from_slice(&changed.stdout).unwrap();
     assert_eq!(report["kind"], "Executed", "{report}");
+    assert_eq!(report["stdout_bytes"], serde_json::json!(changed_native.stdout));
+    assert_eq!(report["stderr_bytes"], serde_json::json!(changed_native.stderr));
+    assert_eq!(report["exit_code"], 0);
     let stale = analyze_case(&binary, temporary.path(), "at_empty_path_stale");
     assert_eq!(stale["exit_code"], 0, "{stale}");
     assert_eq!(stale["classification"], "Unknown", "{stale}");
