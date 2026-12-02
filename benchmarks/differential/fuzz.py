@@ -76,7 +76,6 @@ def prepare(root: Path) -> None:
     (root / "b" / "input.txt").write_text("alpha from b\n" * 100)
     os.symlink("a", root / "link")
     os.symlink("a/input.txt", root / "chain")
-    (root / "copy").write_bytes((REPO / "target/release/tracejit").read_bytes() if (REPO / "target/release/tracejit").is_file() else b"")
 
 
 def native(argv, root, env, stdin_bytes=b""):
@@ -201,8 +200,8 @@ def main() -> int:
             "classification": cold.get("classification"),
             "first_decision": cold.get("cache_decision"),
             "warm_decision": warm.get("cache_decision"),
-            "first_matches_native": bytes(cold.get("stdout_bytes") or []) == expected["stdout"],
-            "warm_matches_native": bytes(warm.get("stdout_bytes") or []) == expected["stdout"],
+            "first_matches_native": (bytes(cold.get("stdout_bytes") or []) == expected["stdout"] and bytes(cold.get("stderr_bytes") or []) == expected["stderr"] and cold.get("exit_code") == expected["exit"]),
+            "warm_matches_native": (bytes(warm.get("stdout_bytes") or []) == expected["stdout"] and bytes(warm.get("stderr_bytes") or []) == expected["stderr"] and warm.get("exit_code") == expected["exit"]),
             "reused": warm.get("cache_decision") == "Reused",
         }
         if entry["reused"] and not entry["warm_matches_native"]:
@@ -292,7 +291,7 @@ def main() -> int:
     print(json.dumps({"cases": len(results["cases"]), "statuses": statuses,
                       "incorrect_hits": results["incorrect_hits"]}, indent=2))
     shutil.rmtree(root, ignore_errors=True)
-    print("RESULT differential PASS" if results["incorrect_hits"] == 0 else "RESULT differential FAIL")
+    print("RESULT differential PASS" if results["incorrect_hits"] == 0 and results["harness_errors"] == 0 else "RESULT differential FAIL")
     return 0 if results["incorrect_hits"] == 0 and results["harness_errors"] == 0 else 1
 
 
