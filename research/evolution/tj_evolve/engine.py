@@ -251,7 +251,10 @@ class ResearchEngine:
     def discover(self, ctx: Any) -> dict[str, Any]:
         """Enumerate, then evolve, then keep a quality-diversity archive."""
         cases = self.suites.regression[: self.discover_cases]
-        enumerated = S.enumerate_policies(max_depth=2, max_programs=self.max_programs)
+        previous = self.state.get("discovery") or {}
+        warm = [_tupleize(v["canonical"]) for v in
+                previous.get("archive", {}).get("cells", {}).values()]
+        enumerated = [] if warm else S.enumerate_policies(max_depth=2, max_programs=self.max_programs)
         archive = S.Archive()
         lineage: dict[str, S.Individual] = {}
         for prog in enumerated:
@@ -260,11 +263,8 @@ class ResearchEngine:
             lineage[ind.hash] = ind
             archive.offer(ind)
         budget = self.evolve_budget if self.profile != "ci-smoke" else 10
-        previous = self.state.get("discovery") or {}
         cycle = int(self.state.get("discovery_cycles", 0))
         seed = 17 + cycle
-        warm = [_tupleize(v["canonical"]) for v in
-                previous.get("archive", {}).get("cells", {}).values()]
         seen = set(self.state.get("seen_candidate_hashes", []))
         evo = S.evolve(cases, seed=seed, budget=budget, population=6,
                        warm_start=warm, seen_hashes=seen)
