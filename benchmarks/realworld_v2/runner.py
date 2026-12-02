@@ -243,7 +243,7 @@ def cache_env(base: dict, cache: Path) -> dict:
 def run_traced(
     tracejit: Path, argv: list[str], ws: Path, env: dict, policy: str, timeout: int = 900
 ) -> tuple[int, dict, dict | None, bytes, bytes]:
-    prefix = [str(tracejit), "run", "--json"]
+    prefix = [str(tracejit), "run", "--admission", "always", "--json"]
     contract = POLICIES.get(policy)
     if contract:
         prefix += ["--contract", contract]
@@ -301,7 +301,7 @@ def run_plain(
 ) -> tuple[subprocess.CompletedProcess, dict]:
     """Runs TraceJIT without ``--json`` and reads the decision from its report."""
 
-    prefix = [str(tracejit), "run"]
+    prefix = [str(tracejit), "run", "--admission", "always"]
     contract = POLICIES.get(policy)
     if contract:
         prefix += ["--contract", contract]
@@ -1043,7 +1043,7 @@ def phase_probe(
     # decodes the JSON inside the timer, which for a stdout-heavy workload is
     # tens of milliseconds of Python that a user never pays; the report is
     # decoded after the clock stops here.
-    prefix = [str(tracejit), "run", "--json"]
+    prefix = [str(tracejit), "run", "--admission", "always", "--json"]
     contract = POLICIES.get(policy)
     if contract:
         prefix += ["--contract", contract]

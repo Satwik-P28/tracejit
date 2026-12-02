@@ -16,12 +16,14 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+mod support;
+
 fn tracejit() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
 }
 
 fn invoke(cache: &Path, args: &[&str], admission: Option<&str>) -> Output {
-    let mut command = Command::new(tracejit());
+    let mut command = support::isolated(Command::new(tracejit()));
     command
         .args(["run", "--json"])
         .env("TRACEJIT_CACHE_DIR", cache)
@@ -166,7 +168,7 @@ fn an_explicit_reuse_hit_discloses_that_it_is_conditional() {
     let directory = tempfile::tempdir().unwrap();
     let cache = directory.path().join("cache");
     let explicit = |json: bool| {
-        let mut command = Command::new(tracejit());
+        let mut command = support::isolated(Command::new(tracejit()));
         command.args(["run"]);
         if json {
             command.arg("--json");
@@ -214,7 +216,7 @@ fn native_execution_forwards_arguments_and_working_directory() {
     let directory = tempfile::tempdir().unwrap();
     let workspace = directory.path().join("work");
     std::fs::create_dir(&workspace).unwrap();
-    let output = Command::new(tracejit())
+    let output = support::isolated(Command::new(tracejit()))
         .current_dir(&workspace)
         .args([
             "run",

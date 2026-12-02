@@ -22,12 +22,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
-        toolchain: [stable, "1.85"]
+        toolchain: [stable, "1.89"]
         profile: [debug, release]
         exclude:
           # The MSRV leg is a compile-and-test contract, not a packaging contract: one profile is
           # enough to establish it, and doubling it only doubles wall-clock time.
-          - toolchain: "1.85"
+          - toolchain: "1.89"
             profile: release
     env:
       RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}

@@ -16,12 +16,14 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+mod support;
+
 fn binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
 }
 
 fn run(root: &Path, arguments: &[&str]) -> Output {
-    Command::new(binary())
+    support::isolated(Command::new(binary()))
         .args(arguments)
         .current_dir(root)
         .env("TRACEJIT_CACHE_DIR", root.join("cache"))

@@ -121,7 +121,7 @@ fi
 echo "direct runtime $(( (end_ns - start_ns) / 1000000 )) ms (one run, not a median)"
 echo "RESULT direct PASS"
 
-show_run "first traced run" tracejit_run run -- "$command"
+show_run "first traced run" tracejit_run run --admission always -- "$command"
 require "cache          MISS" "$logdir/err" "first run"
 require "classified     GUARDED" "$logdir/err" "first run"
 require "next run is eligible for guarded reuse" "$logdir/err" "first run"
@@ -129,7 +129,7 @@ cmp "$logdir/direct.out" "$logdir/out"
 echo "RESULT miss PASS"
 
 cp "$logdir/out" "$logdir/first.out"
-show_run "second guarded hit" tracejit_run run -- "$command"
+show_run "second guarded hit" tracejit_run run --admission always -- "$command"
 require "cache          HIT" "$logdir/err" "second run"
 require "speedup        " "$logdir/err" "second run"
 require "saved          " "$logdir/err" "second run"
@@ -153,7 +153,7 @@ if cmp -s "$saved" "$input"; then
   echo "mutation did not change the input" >&2
   exit 1
 fi
-show_run "run after mutation" tracejit_run run -- "$command"
+show_run "run after mutation" tracejit_run run --admission always -- "$command"
 require "cache          DEOPT" "$logdir/err" "mutated run"
 if grep -q "cache          HIT" "$logdir/err"; then
   echo "mutated run reused a stale result" >&2

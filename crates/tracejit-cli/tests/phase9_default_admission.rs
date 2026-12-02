@@ -11,12 +11,14 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod support;
+
 fn tracejit() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
 }
 
 fn run(cache: &Path, extra: &[&str]) -> Value {
-    let output = Command::new(tracejit())
+    let output = support::isolated(Command::new(tracejit()))
         .args(["run", "--json"])
         .args(extra)
         .args(["--", "/bin/true"])

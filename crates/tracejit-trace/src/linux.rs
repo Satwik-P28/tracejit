@@ -2579,10 +2579,8 @@ fn complete_syscall(
             match read_remote(pid, buffer, &mut raw) {
                 Ok(()) => {
                     let mut words = [0_i64; 15];
-                    for (index, chunk) in raw.chunks_exact(8).enumerate() {
-                        let mut word = [0_u8; 8];
-                        word.copy_from_slice(chunk);
-                        words[index] = i64::from_ne_bytes(word);
+                    for (index, word) in raw.as_chunks::<8>().0.iter().enumerate() {
+                        words[index] = i64::from_ne_bytes(*word);
                     }
                     match fingerprint(&path) {
                         Ok(expected) => collector.push(
