@@ -56,6 +56,10 @@ struct ProcessState {
     /// private before a fork is not private afterwards. Status-flag rewrites are admitted only
     /// while this is false.
     descriptor_sharing: bool,
+    /// A fork/clone may share a descriptor table or writable syscall result memory.
+    /// Successful exec installs a private table/address space, but inherited open
+    /// descriptions can still share flags and offsets. Keep that separate restriction.
+    metadata_context_private: bool,
 }
 
 /// Records one directory's entry stream while the program reads it.
@@ -454,6 +458,7 @@ fn adopt_child(
             stdin_stream: None,
             // From here on both processes reach the inherited descriptions.
             descriptor_sharing: true,
+            metadata_context_private: false,
             ..inherited
         },
     );
@@ -461,6 +466,7 @@ fn adopt_child(
     // was private to the parent before the fork is no longer private.
     if let Some(parent_state) = states.get_mut(&parent) {
         parent_state.descriptor_sharing = true;
+        parent_state.metadata_context_private = false;
     }
     if !processes
         .iter()
@@ -751,6 +757,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             stdin_stream,
             vdso_disarmed: true,
             descriptor_sharing: false,
+            metadata_context_private: true,
         },
     )]);
     let mut processes = vec![ProcessNode {
@@ -924,6 +931,9 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
                 state.synchronize_on_next_syscall = true;
                 state.pending = None;
                 state.file_mappings.clear();
+                // execve unshares CLONE_FILES and replaces the address space. Do not
+                // reset descriptor_sharing: inherited open descriptions remain shared.
+                state.metadata_context_private = true;
                 state.vdso_disarmed = false;
                 ptrace::syscall(pid, None).map_err(ptrace_error)?;
             }
@@ -2071,11 +2081,11 @@ fn descriptor_stat_pending(
 ) -> PendingSyscall {
     let named = match state.fds.get(&fd) {
         Some(FdState::File(path) | FdState::NullDevice(path)) => Some(path),
-        Some(FdState::InheritedFile(path)) if fd == 0 => Some(path),
+        Some(FdState::InheritedFile(path)) if fd == 0 && !state.descriptor_sharing => Some(path),
         _ => None,
     };
     match named {
-        Some(path) if !state.descriptor_sharing => PendingSyscall::DescriptorMetadata {
+        Some(path) if state.metadata_context_private => PendingSyscall::DescriptorMetadata {
             number,
             fd,
             path: path.clone(),
@@ -4613,6 +4623,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         let query = |state: &ProcessState, fd: i32| {
             let mut registers: libc::user_regs_struct = unsafe { std::mem::zeroed() };
@@ -4676,6 +4687,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         state.fds.insert(7, FdState::File(PathBuf::from("/tmp")));
         state.close_on_exec.insert(7);
@@ -4712,6 +4724,7 @@ mod tests {
                 stdin_stream: None,
                 vdso_disarmed: false,
                 descriptor_sharing: false,
+                metadata_context_private: true,
             };
             state.fds.insert(7, FdState::File(PathBuf::from("/tmp")));
             state.enumerations.insert(
@@ -4795,6 +4808,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         file.fds
             .insert(7, FdState::File(PathBuf::from("/tmp/file")));
@@ -4828,6 +4842,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         directory
             .fds
@@ -4869,6 +4884,7 @@ mod tests {
             stdin_stream: None,
             vdso_disarmed: false,
             descriptor_sharing: false,
+            metadata_context_private: true,
         };
         pipe.fds.insert(
             7,
@@ -4920,6 +4936,7 @@ mod tests {
                 stdin_stream: None,
                 vdso_disarmed: false,
                 descriptor_sharing: false,
+                metadata_context_private: true,
             };
             state.fds.insert(7, FdState::File(PathBuf::from("/source")));
             let reused = destination.unwrap_or(result as i32);
