@@ -22,6 +22,7 @@ from typing import Any, Mapping, Sequence
 
 from .core import Meter, content_hash
 from . import domains as D
+from . import codegen as CG
 from . import learning as L
 from . import ledger as LED
 from . import mathlab as M
@@ -135,8 +136,8 @@ class ResearchEngine:
         if self.state_path.exists():
             try:
                 return json.loads(self.state_path.read_text())
-            except Exception:  # noqa: BLE001
-                return {}
+            except (OSError, ValueError) as exc:
+                raise RuntimeError("cannot restore research state; refusing a silent reset") from exc
         return {}
 
     def _save(self) -> None:
@@ -250,7 +251,13 @@ class ResearchEngine:
     def discover(self, ctx: Any) -> dict[str, Any]:
         """Enumerate, then evolve, then keep a quality-diversity archive."""
         cases = self.suites.regression[: self.discover_cases]
-        enumerated = S.enumerate_policies(max_depth=2, max_programs=self.max_programs)
+        previous = self.state.get("discovery") or {}
+        warm = [_tupleize(v["canonical"]) for v in
+                previous.get("archive", {}).get("cells", {}).values()]
+        repaired = self.state.get("repaired_candidate") or {}
+        if self.state.get("repair_verified") and "policy" in repaired:
+            warm.append(_tupleize(repaired["policy"]))
+        enumerated = [] if previous.get("archive", {}).get("cells") else S.enumerate_policies(max_depth=2, max_programs=self.max_programs)
         archive = S.Archive()
         lineage: dict[str, S.Individual] = {}
         for prog in enumerated:
@@ -259,19 +266,30 @@ class ResearchEngine:
             lineage[ind.hash] = ind
             archive.offer(ind)
         budget = self.evolve_budget if self.profile != "ci-smoke" else 10
-        evo = S.evolve(cases, seed=17, budget=budget, population=6)
+        cycle = int(self.state.get("discovery_cycles", 0))
+        seed = 17 + cycle
+        seen = set(self.state.get("seen_candidate_hashes", []))
+        evo = S.evolve(cases, seed=seed, budget=budget, population=6,
+                       warm_start=warm, seen_hashes=seen)
+        self.state["discovery_cycles"] = cycle + 1
+        self.state["seen_candidate_hashes"] = sorted(seen | set(evo.lineage) | set(lineage))
         for h, ind in evo.lineage.items():
             lineage.setdefault(h, ind)
             archive.offer(ind)
         best = archive.best()
         self.state["discovery"] = {
             "enumerated": len(enumerated),
+            "seed": seed,
+            "cycle": cycle + 1,
+            "distinct_seen": len(self.state["seen_candidate_hashes"]),
+            "mutation_attempts": evo.evaluations,
             "evaluated": archive.all_evaluated,
             "archive": archive.as_dict(),
             "frontier": [i.as_dict() for i in archive.frontier()],
             "best": best.as_dict() if best else None,
             "operators": evo.operators,
         }
+        stagnation = self._stagnation(archive, int(self.state.get("stagnant_cycles", 0)))
         self._save()
         self.results["discovery"] = self.state["discovery"]
         return {
@@ -280,7 +298,9 @@ class ResearchEngine:
             "best_hash": best.hash[:12] if best else None,
             "best_ok": best.score.ok if best else None,
             "best_examinations": best.score.examinations if best else None,
-            "stagnation": self._stagnation(archive, int(self.state.get("stagnant_cycles", 0))),
+            "stagnation": stagnation,
+            "seed": seed,
+            "distinct_seen": len(self.state["seen_candidate_hashes"]),
         }
 
     def _stagnation(self, archive: S.Archive, previous: int) -> dict[str, Any]:
@@ -304,7 +324,11 @@ class ResearchEngine:
         best = (self.state.get("discovery") or {}).get("best")
         if not best:
             return {"skipped": "no candidate from discovery"}
-        if self.state.get("verified_hash") == best["hash"] and self.state.get("verification"):
+        if (self.state.get("verified_hash") == best["hash"]
+                and self.state.get("verification_epoch") == 17
+                and self.state.get("verification")
+                and self.state.get("generated_policy", {}).get("hash") == best["hash"]
+                and self.ledger.count() > 0):
             return {
                 "skipped": "candidate unchanged since its last verification",
                 "verified_hash": best["hash"][:12],
@@ -324,7 +348,8 @@ class ResearchEngine:
         exposures = int(self.state.get("holdout_exposures", 0))
         holdout_result = None
         if eligible and pair.status == "pass" and best["score"]["ok"]:
-            if exposures < 3:
+            if exposures < 3 and self.profile in ("local-research", "dedicated-continuous"):
+                # Hosted iterations must not repeatedly optimize against the holdout.
                 holdout_result = V.stage_holdout(policy, self.suites.holdout)
                 exposures += 1
                 self.state["holdout_exposures"] = exposures
@@ -343,6 +368,14 @@ class ResearchEngine:
             "holdout_exposures": exposures,
         }
         self.state["verified_hash"] = best["hash"]
+        self.state["verification_epoch"] = 17
+        if eligible and best["score"]["ok"]:
+            self.state["generated_policy"] = CG.export_verified(
+                policy, best["hash"], self.root / "generated",
+                self.suites.regression + self.suites.property + self.suites.fuzz)
+            if self.state["generated_policy"].get("status") == "failed":
+                eligible = False
+                self.state["verification"]["eligible"] = False
         self._save()
         # Measure on the *full* regression suite, not the search-time subsample,
         # so the recorded number is reproducible from a named suite.
@@ -389,14 +422,26 @@ class ResearchEngine:
         boundary-repair policy, whose failure Phase 14 recorded by hand (F4) and
         this phase rediscovers by synthesis.
         """
-        if self.state.get("repair_verified"):
-            return {"skipped": "the unsound candidate has already been repaired and the repair verified"}
-        target = D.policy_repair()
+        best = (self.state.get("discovery") or {}).get("best")
+        verification = self.state.get("verification") or {}
+        if best and verification.get("candidate") == best["hash"] and not verification.get("eligible"):
+            target = _tupleize(best["canonical"])
+            target_hash = best["hash"]
+        else:
+            target = D.policy_repair()
+            target_hash = S.make_individual(target, [], "repair-target",
+                                            S.score_policy(target, self.suites.alloc)).hash
+        if self.state.get("last_repair_target") == target_hash:
+            return {"skipped": "this counterexample target already processed", "target": target_hash}
         ces = V.find_counterexamples(target, self.suites.exhaustive_pairs, limit=3)
+        if not ces:
+            ces = V.find_counterexamples(target, self.suites.regression + self.suites.property + self.suites.fuzz, limit=3)
         for ce in ces:
             self._record_ce(ce)
         if not ces:
-            return {"skipped": "no counterexample found for the unsound candidate"}
+            self.state["last_repair_target"] = target_hash
+            self._save()
+            return {"skipped": "no concrete counterexample recovered", "target": target_hash}
         rec = R.repair(target, ces, self.suites.regression, self.suites.alloc)
         chosen = rec.get("chosen")
         verified = False
@@ -413,8 +458,10 @@ class ResearchEngine:
                 )
                 pair = V.stage_exhaustive(pick, self.suites.exhaustive_pairs, "pair-change exhaustive")
                 verified = elig and pair.status == "pass"
-                held = V.stage_holdout(pick, self.suites.holdout)
-                verified = verified and held.status == "pass"
+                held = (V.stage_holdout(pick, self.suites.holdout)
+                        if self.profile in ("local-research", "dedicated-continuous")
+                        else V.StageResult("9_holdout", "blocked", "reserved for explicit final evaluation"))
+                verified = verified and held.status in ("pass", "blocked")
                 self.state["repair_verified"] = verified
                 self.state["repaired_candidate"] = {
                     **chosen,
@@ -445,6 +492,7 @@ class ResearchEngine:
                 )
         rec["verified"] = verified
         self.state["repair"] = rec
+        self.state["last_repair_target"] = target_hash
         self._save()
         self.results["repair"] = rec
         return {
