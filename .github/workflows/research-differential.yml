@@ -1,7 +1,7 @@
 name: TraceJIT deterministic differential falsification
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
   pull_request:
     paths:
@@ -43,12 +43,20 @@ jobs:
           set -euo pipefail
           cargo build --locked --workspace --release 2>&1 | tee evidence/build.log
       - name: Run deterministic mutation cases with independent native oracle
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           rc=0
-          # Retain fixed regression seeds and add a reproducible run-specific seed.
+          # Fixed regressions run on code changes and manual reproductions.
+          # Scheduled runs use two reproducible run-specific seeds, and retain
+          # the fixed regression set on one UTC scheduled slot per day.
           extra_seed=$((GITHUB_RUN_ID % 2147483647))
-          printf '%s\n' 7 29 101 "$extra_seed" > evidence/seeds.txt
+          second_seed=$(((extra_seed + 104729) % 2147483647))
+          printf '%s\n' "$extra_seed" "$second_seed" > evidence/seeds.txt
+          if [ "$EVENT" != schedule ] || [ "$(date -u +%H)" = 05 ]; then
+            printf '%s\n' 7 29 101 >> evidence/seeds.txt
+          fi
           for seed in $(sort -nu evidence/seeds.txt); do
             python3 benchmarks/differential/fuzz.py --seed "$seed" --output evidence 2>&1 | tee "evidence/fuzz-$seed.log" || rc=1
             test -s "evidence/fuzz-$seed.json" || rc=1
