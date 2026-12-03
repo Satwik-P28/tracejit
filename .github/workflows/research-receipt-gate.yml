@@ -1,0 +1,59 @@
+name: Research receipt protocol and continuation gate
+on:
+  pull_request:
+    paths:
+      - 'research/claims/**'
+      - 'scripts/research_receipt_gate.py'
+      - '.github/workflows/research-receipt-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'research/claims/**'
+      - 'scripts/research_receipt_gate.py'
+      - '.github/workflows/research-receipt-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: research-receipt-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  receipt-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Run transition and rejection controls
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python scripts/research_receipt_gate.py --self-test 2>&1 | tee evidence/controls.log
+      - name: Validate frozen protocol, exact references and append-only history
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="${PR_BASE:-$PUSH_BASE}"
+          args=()
+          if [ -n "$base" ] && [ "$base" != 0000000000000000000000000000000000000000 ]; then
+            [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+            git cat-file -e "$base^{commit}"
+            args+=(--base "$base")
+          fi
+          python scripts/research_receipt_gate.py "${args[@]}" | tee evidence/receipt-audit.json
+          git rev-parse HEAD > evidence/execution-sha.txt
+          sha256sum evidence/controls.log evidence/receipt-audit.json evidence/execution-sha.txt > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: research-receipt-gate-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
