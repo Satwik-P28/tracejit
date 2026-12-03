@@ -21,6 +21,35 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`
 Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. Synchronous guards.
 
+## Engineering pass 001 (no engine change, one harness defect fixed)
+
+- **Harness defect reproduced and fixed:** `benchmarks/differential/fuzz.py` reported
+  `RESULT differential PASS` with `observed_reuse_cases: 0` — 108 cases, every refusal labelled
+  `ok`. A refusal is now `refused-or-retraced`, a refusal whose bytes differ from the native
+  twin is `INCORRECT_RUN`, the artifact carries `vacuous`, the run prints `VACUOUS`, and
+  `--require-reuse` makes it exit 1. Verified both ways on this host.
+- **New campaign** `benchmarks/pass001/adversarial.py`: reusable `cc -O0` fixtures (this host
+  refuses `sed`/`wc`/`gzip`/`cp` as `Nondeterministic` via `getpid`, so the old corpus could not
+  hit), native twin oracle, 13 axes. Three seeds: 0 incorrect hits, 0 incorrect runs, 3 observed
+  reuses each. Covers same-size content with restored mtime, hard-link aliasing, a negative
+  dependency appearing, partial-write pre-state, directory replacement, deleted/typed output
+  pre-state, withdrawn permission, CAS corruption, environment change and inherited stdin
+  offsets (5→5 reused, 5→0 refused).
+- **Fresh decomposition** `benchmarks/pass001/decompose.py`: on this host a warm hit is
+  **12–13× slower** than direct execution for a 1 KiB–1 MiB copy (8.5 ms vs 0.65 ms; 13.1 ms vs
+  1.1 ms). Inside `runtime_ns`, restore is 92.3% (9.9/14.8 ms) and guard validation 6.2/6.5%.
+  Pre-runtime is 0.78/0.96 ms. Restore is dominated by two `fdatasync` (median 3.36 ms each,
+  range 0.65–10.9); a directory fsync is 0.00155 ms, so the redundant pre-rename fsync is
+  **0.02% of a hit** and was rejected on measurement rather than shipped. No removable
+  component reached the 1.10× gate, so this pass ships **no** performance optimisation.
+  `process_startup_ns` is a quantized upper bound (10 ms quantum): a trivial process reports
+  4.45 ms against a 0.375 ms wall, and `tracejit --version` is 0.77 ms. Never summed.
+- Eligibility on this host: eligible **1 of 29 attempted (3.45%)**, reused 1 (`/bin/true`);
+  blockers are randomness 6, clock 5, failed `__pycache__` effect 4, `fstat` on fd 1 16,
+  `getpid` 1, `getrusage` 4, short pipe read 2. No eligibility extension was implemented.
+- Report: `docs/ENGINEERING_PASS_001_REPORT.md`. Evidence:
+  `benchmarks/results/pass001/`. No Rust file changed.
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after

@@ -1,0 +1,317 @@
+{
+  "campaign": "engineering-pass-001-adversarial-differential",
+  "commit": "6657b399f332f2d63a0da39ceeea5d87a46fa305",
+  "binary": "/workspace/chats/2029faa54cff694c6c015c55/target/release/tracejit",
+  "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
+  "contract": "allocator-entropy-v1",
+  "environment": {
+    "uname": "Linux 7.0.0-38-generic x86_64",
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "euid": 33826378
+  },
+  "seed": 20261203,
+  "repetitions": 1,
+  "cases": 13,
+  "statuses": {
+    "ok": 3,
+    "refused-or-retraced": 10
+  },
+  "incorrect_hits": 0,
+  "incorrect_runs": 0,
+  "harness_errors": 0,
+  "observed_reuse": 3,
+  "positive_control_reused": true,
+  "oracle": "fresh native twin workspace per case; never TraceJIT's own report",
+  "scope": "deterministic contract differential over a reusable C fixture corpus on one host; concurrent mutation is excluded (the documented correctness boundary)",
+  "elapsed_s": 0.87,
+  "runs": [
+    {
+      "repetition": 0,
+      "seed": 20261203,
+      "cases": [
+        {
+          "case": "positive_control_unchanged",
+          "expected": "reuse",
+          "fixture": "copy",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Reused",
+          "reused": true,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "676324ca16ffd3a6c27c86ced1ca8a58c88e079c03361c605db0e903bba3e579"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "ok"
+        },
+        {
+          "case": "content_same_size_restored_mtime",
+          "expected": "refuse",
+          "fixture": "copy",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Deoptimized",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "427c37d352382cda1d02a2448c9e386363ce3f074447bb39e9197373e91e0ec6"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "hard_link_alias",
+          "expected": "refuse",
+          "fixture": "copy",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Deoptimized",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "de55aaa947de09b7f52e72991b348de80dd67d8fc5a76da1633d44b062d8b278"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "negative_dependency_appears",
+          "expected": "refuse",
+          "fixture": "negative",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Deoptimized",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "8ca44e93839a0534d0213a89ab3b3811ed07e5aec012e2803801786315b6f03d"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "partial_write_prestate",
+          "expected": "refuse",
+          "fixture": "partial",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Deoptimized",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "a8e9ad5ec173b266b6155ca2f3c788de5aee19a7fb2b008abe4457b331d081ce"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "directory_replaced",
+          "expected": "refuse",
+          "fixture": "nested",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Deoptimized",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "5d93832863b8c14773d8a2441ed4292f1cc47d1b250dad3837a023ea451468b8"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "output_deleted_before_reuse",
+          "expected": "either",
+          "fixture": "copy",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Reused",
+          "reused": true,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "676324ca16ffd3a6c27c86ced1ca8a58c88e079c03361c605db0e903bba3e579"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "ok"
+        },
+        {
+          "case": "output_replaced_by_directory",
+          "expected": "refuse",
+          "fixture": "copy",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Ineligible",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 1,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": null
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "read_permission_withdrawn",
+          "expected": "either",
+          "fixture": "copy",
+          "classification": "Guarded",
+          "cold_decision": "Executed",
+          "cold_eligible": true,
+          "warm_decision": "Deoptimized",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "676324ca16ffd3a6c27c86ced1ca8a58c88e079c03361c605db0e903bba3e579"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "cas_corruption",
+          "expected": "refuse",
+          "fixture": "copy",
+          "victim": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+          "warm_decision": "Executed",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "676324ca16ffd3a6c27c86ced1ca8a58c88e079c03361c605db0e903bba3e579"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "environment_changed",
+          "expected": "either",
+          "fixture": "copy",
+          "warm_decision": "Executed",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "files": {
+              "out.txt": "676324ca16ffd3a6c27c86ced1ca8a58c88e079c03361c605db0e903bba3e579"
+            },
+            "exists": {
+              "out.txt": true
+            }
+          },
+          "status": "refused-or-retraced"
+        },
+        {
+          "case": "inherited_stdin_5_then_5",
+          "expected": "reuse",
+          "fixture": "stdin",
+          "recorded_offset": 5,
+          "warm_offset": 5,
+          "classification": "Guarded",
+          "warm_decision": "Reused",
+          "reused": true,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "aff189b2ed86acb96c70d99e9f8bf460e12b60c71133a035689fb04940b5cb4f",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "status": "ok"
+        },
+        {
+          "case": "inherited_stdin_5_then_0",
+          "expected": "refuse",
+          "fixture": "stdin",
+          "recorded_offset": 5,
+          "warm_offset": 0,
+          "classification": "Guarded",
+          "warm_decision": "Executed",
+          "reused": false,
+          "matches_native": true,
+          "native": {
+            "exit": 0,
+            "stdout_sha256": "038e66f292c25c39bf5fbbd3c4759bf85c95ca16cea6c818621949655a4a2d90",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "status": "refused-or-retraced"
+        }
+      ]
+    }
+  ]
+}
