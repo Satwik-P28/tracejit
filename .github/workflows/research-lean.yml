@@ -1,0 +1,50 @@
+name: Research Lean kernel and false-theorem controls
+on:
+  pull_request:
+    paths: ['research/formal/**', '.github/workflows/research-lean.yml']
+  push:
+    branches: [main]
+    paths: ['research/formal/**', '.github/workflows/research-lean.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean toolchain via Ubuntu packaged elan
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends elan
+          elan toolchain install "$(cat research/formal/lean-toolchain)"
+          mkdir -p evidence
+          (cd research/formal && lean --version) | tee evidence/lean-version.txt
+          dpkg-query -W elan > evidence/elan-version.txt
+      - name: Check statements, proof terms and rejected false claim
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|axiom|unsafe|native_decide)\b' research/formal/Claims.lean; then exit 1; fi
+          (cd research/formal && lean Claims.lean) 2>&1 | tee evidence/kernel.log
+          if grep -E 'sorryAx|declaration uses .sorry.|error:' evidence/kernel.log; then exit 1; fi
+          printf 'import Std\ntheorem falseControl : False := by decide\n' > research/formal/FalseControl.lean
+          if (cd research/formal && lean FalseControl.lean) > evidence/false-control.log 2>&1; then
+            echo "False theorem accepted" >&2
+            exit 1
+          fi
+          grep -q 'error:' evidence/false-control.log
+          cp research/formal/Claims.lean research/formal/lean-toolchain evidence/
+          git rev-parse HEAD > evidence/execution.txt
+          sha256sum evidence/* > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lean-proof-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
