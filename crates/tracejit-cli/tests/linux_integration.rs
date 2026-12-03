@@ -777,6 +777,173 @@ fn hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit() {
     eprintln!("RESULT hard-kill-mid-restore-recovery PASS");
 }
 
+/// A single output is one atomic mutation, so an interrupted restore needs no marker.
+///
+/// `rename(2)` replaces one directory entry, so a process killed before it leaves the workspace
+/// exactly as the caller had it and a process killed after it leaves the complete staged result.
+/// This experiment stops a real process at the per-output pause (after staging, before the single
+/// rename), asserts the exact on-disk state — the caller's pre-state, no durable intent and no
+/// backup link — kills it, and checks that the next run observes its own pre-state and restores
+/// the recorded bytes, that no marker or backup survives, and that a later run still reuses.
+#[test]
+fn a_single_output_restore_is_atomic_across_a_kill_and_leaves_no_marker() {
+    let fixture_directory = tempfile::tempdir().unwrap();
+    let source = fixture_directory.path().join("single_output.c");
+    fs::write(
+        &source,
+        r#"
+#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+  if (argc < 3) return 2;
+  int in = open(argv[1], O_RDONLY);
+  if (in < 0) return 1;
+  int out = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  if (out < 0) { close(in); return 1; }
+  char buf[4096];
+  for (;;) {
+    ssize_t n = read(in, buf, sizeof buf);
+    if (n < 0) return 1;
+    if (n == 0) break;
+    if (write(out, buf, (size_t)n) != n) return 1;
+  }
+  return close(in) | close(out);
+}
+"#,
+    )
+    .unwrap();
+    let program = fixture_directory.path().join("single_output");
+    let status = Command::new("cc")
+        .args(["-O2", "-Wall", "-Wextra", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&program)
+        .status()
+        .expect("C compiler must be available");
+    assert!(status.success(), "single-output fixture compilation failed");
+
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let input = workspace_dir.path().join("in.txt");
+    let output = workspace_dir.path().join("out.txt");
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("handshake");
+    fs::write(&input, b"input one\n").unwrap();
+    let args = [
+        "run",
+        "--json",
+        "--",
+        program.to_str().unwrap(),
+        input.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let run = |cache: &Path| {
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", cache)
+            .stdin(Stdio::null());
+        command.output().unwrap()
+    };
+    let cold = run(&cache);
+    assert!(
+        cold.status.success(),
+        "recording failed: {}",
+        stderr_of(&cold)
+    );
+    // A different pre-state of the same guarded class, so the HIT must replace it.
+    fs::write(&output, b"stale\n").unwrap();
+
+    let log = state_dir.path().join("restoring.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_PATH", &output)
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let intent = cache.join(format!("restore-intent.v3.{}.json", child.id()));
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the pause: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the restore pause never fired: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    // The exact state before the single rename: the caller's pre-state, no marker, no backup.
+    assert_eq!(fs::read(&output).unwrap(), b"stale\n");
+    assert!(
+        !intent.is_file(),
+        "a single atomic mutation has nothing for a durable intent to describe"
+    );
+    assert_eq!(
+        restore_backup_count(workspace_dir.path()),
+        0,
+        "a single atomic mutation needs no rollback backup"
+    );
+
+    assert!(child.kill().is_ok(), "SIGKILL failed");
+    let status = child.wait().unwrap();
+    assert!(
+        !status.success(),
+        "the killed restore reported success: {status:?}"
+    );
+    assert!(!intent.is_file(), "no marker may be left behind");
+    assert_eq!(fs::read(&output).unwrap(), b"stale\n");
+
+    let recovered = run(&cache);
+    assert!(
+        recovered.status.success(),
+        "recovery failed: {}",
+        stderr_of(&recovered)
+    );
+    let report: Value = serde_json::from_slice(&recovered.stdout).unwrap_or_else(|_| {
+        panic!(
+            "invalid JSON: stdout={} stderr={}",
+            String::from_utf8_lossy(&recovered.stdout),
+            stderr_of(&recovered)
+        )
+    });
+    assert_eq!(
+        report["kind"], "Reused",
+        "the pre-state was untouched, so the next run must restore it: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"input one\n");
+    assert_eq!(
+        restore_backup_count(workspace_dir.path()),
+        0,
+        "no orphaned backup link"
+    );
+    assert_eq!(
+        hard_links(&output),
+        1,
+        "the destination must stay restorable"
+    );
+
+    let reused = run(&cache);
+    assert!(reused.status.success(), "post-recovery run failed");
+    let report: Value = serde_json::from_slice(&reused.stdout).unwrap();
+    assert_eq!(report["kind"], "Reused", "a clean run must reuse: {report}");
+    assert_eq!(fs::read(&output).unwrap(), b"input one\n");
+    eprintln!("RESULT single-output-restore-kill PASS");
+}
+
 fn build_two_outputs(directory: &Path) -> PathBuf {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../benchmarks/realworld/repro/two_outputs.c");

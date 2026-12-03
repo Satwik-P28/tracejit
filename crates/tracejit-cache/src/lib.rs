@@ -89,6 +89,282 @@ pub struct DecisionRecord {
     pub decided_unix_ms: u128,
 }
 
+/// Version of the restoration timing schema.
+pub const RESTORE_TIMING_SCHEMA: u32 = 1;
+
+/// Which restoration path one [`Cache::restore_outputs`] call took.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RestorePath {
+    /// Exactly one output: one atomic `rename` or `unlink`, no backup and no intent.
+    AtomicSingle,
+    /// More than one output: durable intent, private backups and rollback on failure.
+    Journalled,
+}
+
+/// The measured operations of one [`Cache::restore_outputs`] call.
+///
+/// Collected only when `TRACEJIT_RESTORE_PROFILE=1`; otherwise `measured` is `false` and every
+/// field is zero, which is an *unavailable* measurement rather than a measured zero. Each
+/// `*_ns` is a direct monotonic interval around exactly that operation, except `staging_ns`
+/// and `total_ns`, which are inclusive. `staging_ns` contains `cas_load_ns`, `verify_ns`,
+/// `temp_create_ns`, `temp_write_ns`, `data_sync_ns` and `metadata_ns`, and `verify_ns`
+/// overlaps `cas_load_ns` (hashing happens while reading). The exclusive buckets partition
+/// `total_ns` together with `other_ns`.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RestoreTimings {
+    pub schema: u32,
+    /// `false` when profiling was off: the numbers are unavailable, not zero.
+    pub measured: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<RestorePath>,
+    pub total_ns: u64,
+    /// The exclusive restore lock (`<root>/restore.lock`).
+    pub lock_ns: u64,
+    /// `validate_output_precondition` for every output.
+    pub precondition_ns: u64,
+    /// Inclusive interval of staging every output.
+    pub staging_ns: u64,
+    /// Opening and reading each content-addressed object.
+    pub cas_load_ns: u64,
+    /// BLAKE3 hashing of each object while it is copied (overlaps `cas_load_ns`).
+    pub verify_ns: u64,
+    pub temp_create_ns: u64,
+    pub temp_write_ns: u64,
+    /// `sync_data` on the staged bytes, before any destination mutation.
+    pub data_sync_ns: u64,
+    /// Ownership, mode and timestamp replay on the staged file.
+    pub metadata_ns: u64,
+    /// Directory fsync of the staging/destination parents.
+    pub directory_sync_ns: u64,
+    /// Private backup directory creation, ownership token and hard links.
+    pub backup_ns: u64,
+    /// Encoding and writing the durable restore intent.
+    pub intent_serialize_ns: u64,
+    /// Intent `sync_data` and the directory entry fsync that names it.
+    pub intent_sync_ns: u64,
+    /// The destination `rename`/`unlink` operations.
+    pub apply_ns: u64,
+    /// Unlinking backups, removing private directories and clearing the intent.
+    pub cleanup_ns: u64,
+}
+
+/// A contradiction between the measured restoration intervals.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "defect", rename_all = "snake_case")]
+pub enum RestoreTimingDefect {
+    /// A bucket claimed more time than the whole call it happened inside.
+    ExceedsTotal {
+        field: String,
+        ns: u64,
+        total_ns: u64,
+    },
+    /// The exclusive buckets sum to more than the call, so at least one was counted twice.
+    DoubleCounted {
+        exclusive_sum_ns: u64,
+        total_ns: u64,
+    },
+    /// `staging_ns` is inclusive over its buckets, so it cannot be smaller than one.
+    StagingSmallerThanBucket {
+        bucket: String,
+        bucket_ns: u64,
+        staging_ns: u64,
+    },
+}
+
+impl RestoreTimings {
+    /// Time not attributed to a measured exclusive bucket.
+    pub fn other_ns(&self) -> u64 {
+        self.total_ns.saturating_sub(self.exclusive_sum_ns())
+    }
+
+    /// The disjoint measured buckets, which partition `total_ns` with `other_ns`.
+    /// `verify_ns` is excluded because it overlaps `cas_load_ns`.
+    pub fn exclusive_sum_ns(&self) -> u64 {
+        [
+            self.lock_ns,
+            self.precondition_ns,
+            self.staging_ns,
+            self.directory_sync_ns,
+            self.backup_ns,
+            self.intent_serialize_ns,
+            self.intent_sync_ns,
+            self.apply_ns,
+            self.cleanup_ns,
+        ]
+        .into_iter()
+        .fold(0_u64, u64::saturating_add)
+    }
+
+    /// Contradictions the record contains on its own terms.
+    pub fn defects(&self) -> Vec<RestoreTimingDefect> {
+        let mut defects = Vec::new();
+        let total = self.total_ns;
+        let buckets: [(&str, u64); 9] = [
+            ("lock_ns", self.lock_ns),
+            ("precondition_ns", self.precondition_ns),
+            ("staging_ns", self.staging_ns),
+            ("directory_sync_ns", self.directory_sync_ns),
+            ("backup_ns", self.backup_ns),
+            ("intent_serialize_ns", self.intent_serialize_ns),
+            ("intent_sync_ns", self.intent_sync_ns),
+            ("apply_ns", self.apply_ns),
+            ("cleanup_ns", self.cleanup_ns),
+        ];
+        for (field, ns) in buckets {
+            if ns > total {
+                defects.push(RestoreTimingDefect::ExceedsTotal {
+                    field: field.to_owned(),
+                    ns,
+                    total_ns: total,
+                });
+            }
+        }
+        let sum = self.exclusive_sum_ns();
+        if sum > total {
+            defects.push(RestoreTimingDefect::DoubleCounted {
+                exclusive_sum_ns: sum,
+                total_ns: total,
+            });
+        }
+        let inner: [(&str, u64); 6] = [
+            ("cas_load_ns", self.cas_load_ns),
+            ("verify_ns", self.verify_ns),
+            ("temp_create_ns", self.temp_create_ns),
+            ("temp_write_ns", self.temp_write_ns),
+            ("data_sync_ns", self.data_sync_ns),
+            ("metadata_ns", self.metadata_ns),
+        ];
+        for (bucket, bucket_ns) in inner {
+            if bucket_ns > self.staging_ns {
+                defects.push(RestoreTimingDefect::StagingSmallerThanBucket {
+                    bucket: bucket.to_owned(),
+                    bucket_ns,
+                    staging_ns: self.staging_ns,
+                });
+            }
+        }
+        defects
+    }
+}
+
+/// One directly measured restore operation.
+#[derive(Clone, Copy)]
+enum ProfileSlot {
+    Lock,
+    Precondition,
+    Staging,
+    CasLoad,
+    Verify,
+    TempCreate,
+    TempWrite,
+    DataSync,
+    Metadata,
+    DirectorySync,
+    Backup,
+    IntentSerialize,
+    IntentSync,
+    Apply,
+    Cleanup,
+}
+
+struct RestoreProfiler {
+    enabled: bool,
+    started: Instant,
+    timings: RestoreTimings,
+}
+
+fn elapsed_ns(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX)
+}
+
+/// Whether per-operation restoration timing is on (`TRACEJIT_RESTORE_PROFILE=1`).
+fn restore_profile_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        std::env::var_os("TRACEJIT_RESTORE_PROFILE").is_some_and(|value| value == "1")
+    })
+}
+
+impl RestoreProfiler {
+    fn start() -> Self {
+        let enabled = restore_profile_enabled();
+        Self {
+            enabled,
+            started: Instant::now(),
+            timings: RestoreTimings {
+                schema: RESTORE_TIMING_SCHEMA,
+                measured: enabled,
+                ..RestoreTimings::default()
+            },
+        }
+    }
+
+    /// Start timing `slot`, or `None` when profiling is off (so a disabled profile costs one
+    /// predictable branch and no clock read).
+    fn mark(&self) -> Option<Instant> {
+        self.enabled.then(Instant::now)
+    }
+
+    fn span(&mut self, slot: ProfileSlot, started: Option<Instant>) {
+        let Some(started) = started else {
+            return;
+        };
+        self.add(slot, elapsed_ns(started));
+    }
+
+    /// Add a duration measured some other way (for example one that excludes a nested
+    /// bucket, so the exclusive buckets stay disjoint).
+    fn add(&mut self, slot: ProfileSlot, elapsed: u64) {
+        let counter = match slot {
+            ProfileSlot::Lock => &mut self.timings.lock_ns,
+            ProfileSlot::Precondition => &mut self.timings.precondition_ns,
+            ProfileSlot::Staging => &mut self.timings.staging_ns,
+            ProfileSlot::CasLoad => &mut self.timings.cas_load_ns,
+            ProfileSlot::Verify => &mut self.timings.verify_ns,
+            ProfileSlot::TempCreate => &mut self.timings.temp_create_ns,
+            ProfileSlot::TempWrite => &mut self.timings.temp_write_ns,
+            ProfileSlot::DataSync => &mut self.timings.data_sync_ns,
+            ProfileSlot::Metadata => &mut self.timings.metadata_ns,
+            ProfileSlot::DirectorySync => &mut self.timings.directory_sync_ns,
+            ProfileSlot::Backup => &mut self.timings.backup_ns,
+            ProfileSlot::IntentSerialize => &mut self.timings.intent_serialize_ns,
+            ProfileSlot::IntentSync => &mut self.timings.intent_sync_ns,
+            ProfileSlot::Apply => &mut self.timings.apply_ns,
+            ProfileSlot::Cleanup => &mut self.timings.cleanup_ns,
+        };
+        *counter = counter.saturating_add(elapsed);
+    }
+
+    /// Time already attributed to the durable restore intent.
+    fn intent_total_ns(&self) -> u64 {
+        self.timings
+            .intent_serialize_ns
+            .saturating_add(self.timings.intent_sync_ns)
+    }
+
+    /// Finish the measurement. `path` is `None` when there was nothing to restore.
+    ///
+    /// The path is a structural fact and is recorded even when the instrumentation is off;
+    /// only the durations are unavailable then, which `measured` states.
+    fn finish(mut self, path: Option<RestorePath>) -> RestoreTimings {
+        self.timings.path = path;
+        if self.enabled {
+            self.timings.total_ns =
+                u64::try_from(self.started.elapsed().as_nanos()).unwrap_or(u64::MAX);
+        }
+        // Only under the instrumentation: checking the defects allocates, and the hot path
+        // must not pay for a validation the caller did not ask for.
+        if self.enabled && std::env::var_os("TRACEJIT_RESTORE_PROFILE_DEFECTS").is_some() {
+            let defects = self.timings.defects();
+            if !defects.is_empty() {
+                eprintln!("tracejit: restoration timing defects: {defects:?}");
+            }
+        }
+        self.timings
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct StoredExecution {
     pub id: String,
@@ -654,7 +930,11 @@ impl Cache {
         Ok(file)
     }
 
-    pub fn restore_outputs(&self, outputs: &[OutputArtifact]) -> Result<(), CacheError> {
+    pub fn restore_outputs(
+        &self,
+        outputs: &[OutputArtifact],
+    ) -> Result<RestoreTimings, CacheError> {
+        let mut profile = RestoreProfiler::start();
         // A record with no workspace outputs has nothing to stage, rename, back up or roll back.
         // The restore intent exists so a hard kill *between two renames* cannot leave a mixed
         // workspace; with no destinations there is no such window, and writing the intent would
@@ -663,23 +943,43 @@ impl Cache {
         // of a 6.9 ms `gzip -6` hit. No guard, output or stream is affected: streams are verified
         // and replayed by the caller, not here.
         if outputs.is_empty() {
-            return Ok(());
+            return Ok(profile.finish(None));
         }
         // Serialized: an apply links a backup next to the destination, which makes it
         // multi-linked for the duration of the restore, and `validate_output_precondition`
         // refuses a multi-linked destination. Two concurrent restores of one record (or two
         // records sharing a destination) would otherwise each refuse the other's backup.
+        let lock_started = profile.mark();
         let _restore_lock = self.lock_restores()?;
+        profile.span(ProfileSlot::Lock, lock_started);
+        let precondition_started = profile.mark();
         for output in outputs {
             validate_output_precondition(output)?;
         }
+        profile.span(ProfileSlot::Precondition, precondition_started);
+        // Exactly one output is exactly one atomic mutation: `rename(2)` replaces one directory
+        // entry and `unlink(2)` removes one, so the workspace is either unchanged or exactly
+        // the staged, verified result. There is no earlier output to roll back and no
+        // half-applied set to repair, so the durable intent has nothing to name and no private
+        // backup namespace is needed. Skipping both removes the intent's `sync_data` (one of
+        // the two dominant durability costs of a hit) and the namespace's creation and
+        // removal, and it weakens no invariant: a hard kill can only land before or after the
+        // single mutation, where the next run observes its own pre-state.
+        if outputs.len() == 1 {
+            return self.restore_single_output(&outputs[0], profile);
+        }
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
-            staged.push(self.stage_output(output)?);
+            let staging_started = profile.mark();
+            let staged_output = self.stage_output(output, &mut profile)?;
+            profile.span(ProfileSlot::Staging, staging_started);
+            staged.push(staged_output);
         }
         // Durability of staged bytes/metadata before any destination rename (single-path
         // atomic replace still depends on rename; this only reduces lost-stage risk).
+        let sync_started = profile.mark();
         sync_staged_parents(outputs)?;
+        profile.span(ProfileSlot::DirectorySync, sync_started);
         // Plan the private backup namespace without creating anything: the intent has to name every
         // directory and every link before the first one exists.
         let mut plan = BackupPlan::plan(outputs)?;
@@ -687,12 +987,25 @@ impl Cache {
         // names every link this restore is about to create. Soft rollback and successful
         // completion clear it; a hard kill leaves it for the next Cache::open.
         fault::boundary("before-intent");
-        self.write_restore_intent(outputs, &plan)?;
+        self.write_restore_intent(outputs, &plan, &mut profile)?;
         fault::boundary("after-intent");
         // Create the namespace exclusively. A name that is already occupied is never adopted: the
         // sequence moves on and the intent is rewritten before any link exists, so a pre-existing
         // file can neither become a backup nor be named by a later kill as one.
-        if let Err(error) = self.install_backup_namespace(outputs, &mut plan) {
+        let backup_started = profile.mark();
+        let intent_before = profile.intent_total_ns();
+        let installed = self.install_backup_namespace(outputs, &mut plan, &mut profile);
+        // A collision retry rewrites the durable intent inside the namespace installation. That
+        // time is already attributed to the intent buckets, so it is removed here to keep the
+        // exclusive buckets disjoint.
+        if let Some(backup_started) = backup_started {
+            let intent_inside = profile.intent_total_ns().saturating_sub(intent_before);
+            profile.add(
+                ProfileSlot::Backup,
+                elapsed_ns(backup_started).saturating_sub(intent_inside),
+            );
+        }
+        if let Err(error) = installed {
             remove_backup_namespace(&plan);
             let _ = self.clear_restore_intent();
             return Err(error);
@@ -702,7 +1015,10 @@ impl Cache {
             let Some(backup) = plan.backups[index].as_ref() else {
                 continue;
             };
-            if let Err(source) = fs::hard_link(&output.path, &backup.path) {
+            let link_started = profile.mark();
+            let linked = fs::hard_link(&output.path, &backup.path);
+            profile.span(ProfileSlot::Backup, link_started);
+            if let Err(source) = linked {
                 remove_backup_namespace(&plan);
                 let _ = self.clear_restore_intent();
                 return Err(io_error(&backup.path, source));
@@ -731,7 +1047,10 @@ impl Cache {
                 let _ = self.clear_restore_intent();
                 return Err(error);
             }
-            match apply_output(output, staged, backup.map(|backup| backup.path)) {
+            let apply_started = profile.mark();
+            let outcome = apply_output(output, staged, backup.map(|backup| backup.path));
+            profile.span(ProfileSlot::Apply, apply_started);
+            match outcome {
                 Ok(Some(entry)) => applied.push(entry),
                 Ok(None) => {}
                 Err(error) => {
@@ -746,6 +1065,7 @@ impl Cache {
         // Delete the hard-link backups before clearing the intent: while the intent exists a
         // killed restore is recoverable, and the next run can name the links it has to remove.
         // A kill part-way through leaves some names that no longer exist, which recovery skips.
+        let cleanup_started = profile.mark();
         let mut removed = 0_usize;
         for entry in std::mem::take(&mut applied) {
             if let AppliedOutput::Replaced(_, backup) = entry {
@@ -762,13 +1082,56 @@ impl Cache {
         remove_backup_directories(&plan);
         fault::boundary("before-intent-removal");
         self.clear_restore_intent()?;
-        Ok(())
+        profile.span(ProfileSlot::Cleanup, cleanup_started);
+        Ok(profile.finish(Some(RestorePath::Journalled)))
+    }
+
+    /// Restores exactly one output with one atomic mutation.
+    ///
+    /// Preconditions are already validated and the restore lock is held. A single destination is
+    /// mutated by one `rename(2)` (or one `unlink(2)`), so there is no multi-file window and no
+    /// earlier output to roll back to: the durable intent and the private backup namespace have
+    /// nothing to describe and are skipped. A hard kill before the mutation leaves the
+    /// workspace exactly as the caller had it, and a hard kill after it leaves the complete,
+    /// staged and verified result, so the next run needs no recovery marker.
+    fn restore_single_output(
+        &self,
+        output: &OutputArtifact,
+        mut profile: RestoreProfiler,
+    ) -> Result<RestoreTimings, CacheError> {
+        let staging_started = profile.mark();
+        let staged = self.stage_output(output, &mut profile)?;
+        profile.span(ProfileSlot::Staging, staging_started);
+        let sync_started = profile.mark();
+        sync_staged_parents(std::slice::from_ref(output))?;
+        profile.span(ProfileSlot::DirectorySync, sync_started);
+        // Test hook: a harness can SIGKILL here. The destination is still untouched, so the
+        // workspace is exactly the caller's pre-state.
+        fault::maybe_pause(&output.path);
+        if fault::should_fail(&output.path) {
+            return Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "injected restoration failure".into(),
+            });
+        }
+        let apply_started = profile.mark();
+        let applied = apply_output(output, staged, None);
+        profile.span(ProfileSlot::Apply, apply_started);
+        // One mutation is the whole transaction: nothing was applied before it, so there is
+        // nothing to roll back and nothing to clean up.
+        let applied = applied?;
+        debug_assert!(match &applied {
+            Some(entry) => entry.path() == output.path.as_path(),
+            None => output.kind == OutputKind::Deleted,
+        });
+        Ok(profile.finish(Some(RestorePath::AtomicSingle)))
     }
 
     fn write_restore_intent(
         &self,
         outputs: &[OutputArtifact],
         plan: &BackupPlan,
+        profile: &mut RestoreProfiler,
     ) -> Result<(), CacheError> {
         let pid = std::process::id();
         let starttime = process_starttime(pid).ok_or_else(|| CacheError::OutputPrecondition {
@@ -784,12 +1147,15 @@ impl Cache {
             backups: plan.backups.iter().flatten().cloned().collect(),
         };
         let path = self.restore_intent_path();
+        let serialize_started = profile.mark();
         let bytes = serde_json::to_vec(&intent)?;
         let mut temporary =
             NamedTempFile::new_in(&self.root).map_err(|source| io_error(&self.root, source))?;
         temporary
             .write_all(&bytes)
             .map_err(|source| io_error(temporary.path(), source))?;
+        profile.span(ProfileSlot::IntentSerialize, serialize_started);
+        let sync_started = profile.mark();
         temporary
             .as_file()
             .sync_data()
@@ -799,6 +1165,7 @@ impl Cache {
             .map_err(|error| io_error(&path, error.error))?;
         // Persist the directory entry that names the intent.
         sync_dir(&self.root)?;
+        profile.span(ProfileSlot::IntentSync, sync_started);
         Ok(())
     }
 
@@ -812,6 +1179,7 @@ impl Cache {
         &self,
         outputs: &[OutputArtifact],
         plan: &mut BackupPlan,
+        profile: &mut RestoreProfiler,
     ) -> Result<(), CacheError> {
         let mut attempts = 0_u64;
         loop {
@@ -828,7 +1196,7 @@ impl Cache {
                         });
                     }
                     plan.resequence(outputs, plan.sequence.wrapping_add(1))?;
-                    self.write_restore_intent(outputs, plan)?;
+                    self.write_restore_intent(outputs, plan, profile)?;
                 }
                 Err(None) => {
                     return Err(CacheError::OutputPrecondition {
@@ -850,7 +1218,11 @@ impl Cache {
     }
 
     /// Verifies one cached output and stages it without touching the destination.
-    fn stage_output(&self, output: &OutputArtifact) -> Result<StagedOutput, CacheError> {
+    fn stage_output(
+        &self,
+        output: &OutputArtifact,
+        profile: &mut RestoreProfiler,
+    ) -> Result<StagedOutput, CacheError> {
         if output.artifact_version != OUTPUT_ARTIFACT_VERSION {
             return Err(CacheError::OutputPrecondition {
                 path: output.path.clone(),
@@ -880,6 +1252,7 @@ impl Cache {
                 // so the command never runs at all. The Phase AA real-world harness found this on
                 // an output-file workload (gzip -9 -k); the stream path already retraced, the
                 // output path did not. Regression: `a_missing_cached_output_object_retraces`.
+                let load_started = profile.mark();
                 let mut source = match File::open(&source_path) {
                     Ok(file) => file,
                     Err(source) if source.kind() == io::ErrorKind::NotFound => {
@@ -887,24 +1260,32 @@ impl Cache {
                     }
                     Err(source) => return Err(io_error(&source_path, source)),
                 };
+                profile.span(ProfileSlot::CasLoad, load_started);
                 // Test hook for the prune-versus-restore window: mutates the object *after*
                 // this descriptor is open. Unset in normal use.
                 fault::maybe_mutate_object(&source_path);
+                let create_started = profile.mark();
                 let mut temporary =
                     NamedTempFile::new_in(parent).map_err(|source| io_error(parent, source))?;
+                profile.span(ProfileSlot::TempCreate, create_started);
                 let mut hasher = blake3::Hasher::new();
                 let mut buffer = [0_u8; 64 * 1024];
                 loop {
+                    let read_started = profile.mark();
                     let read = source
                         .read(&mut buffer)
                         .map_err(|source| io_error(&source_path, source))?;
+                    profile.span(ProfileSlot::CasLoad, read_started);
                     if read == 0 {
                         break;
                     }
+                    let verify_started = profile.mark();
                     hasher.update(&buffer[..read]);
-                    temporary
-                        .write_all(&buffer[..read])
-                        .map_err(|source| io_error(temporary.path(), source))?;
+                    profile.span(ProfileSlot::Verify, verify_started);
+                    let write_started = profile.mark();
+                    let written = temporary.write_all(&buffer[..read]);
+                    profile.span(ProfileSlot::TempWrite, write_started);
+                    written.map_err(|source| io_error(temporary.path(), source))?;
                 }
                 if Hash::from(hasher.finalize()) != hash {
                     return Err(CacheError::CorruptObject { hash });
@@ -913,10 +1294,14 @@ impl Cache {
                 // the temporary name; that metadata is not part of Obs(E) and is discarded on
                 // rename. CAS object puts still use `sync_all`. Crash before rename remains
                 // fail-closed (retrace); multi-output hard-kill atomicity is unchanged.
-                temporary
+                let sync_started = profile.mark();
+                let synced = temporary
                     .as_file()
                     .sync_data()
-                    .map_err(|source| io_error(temporary.path(), source))?;
+                    .map_err(|source| io_error(temporary.path(), source));
+                profile.span(ProfileSlot::DataSync, sync_started);
+                synced?;
+                let metadata_started = profile.mark();
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
@@ -968,6 +1353,7 @@ impl Cache {
                             .map_err(|source| io_error(temporary.path(), source))?;
                     }
                 }
+                profile.span(ProfileSlot::Metadata, metadata_started);
                 Ok(StagedOutput::Content(temporary))
             }
         }
@@ -2851,9 +3237,14 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let destination = directory.path().join("a.txt");
+        let second = directory.path().join("b.txt");
         fs::write(&destination, b"cached-a").unwrap();
-        let artifacts = captured_outputs(&cache, &[(&destination, false)]);
+        fs::write(&second, b"cached-b").unwrap();
+        // Two outputs: this is the journalled path, which is the one that plans a private
+        // backup namespace. A single output is restored by one atomic mutation and plans none.
+        let artifacts = captured_outputs(&cache, &[(&destination, false), (&second, false)]);
         fs::write(&destination, b"user-a").unwrap();
+        fs::write(&second, b"user-b").unwrap();
 
         fault::force_backup_sequence(4_242);
         let squatter = backup_directory_for(directory.path(), 4_242);
@@ -2863,6 +3254,7 @@ mod tests {
         result.unwrap();
 
         assert_eq!(fs::read(&destination).unwrap(), b"cached-a");
+        assert_eq!(fs::read(&second).unwrap(), b"cached-b");
         assert_eq!(
             fs::read(&squatter).unwrap(),
             b"pre-existing unrelated file",
@@ -2874,6 +3266,141 @@ mod tests {
             "the namespace of this restore is cleaned up"
         );
         assert_eq!(link_count(&fs::symlink_metadata(&destination).unwrap()), 1);
+    }
+
+    /// A single output is one atomic mutation, so it needs no intent and no backup.
+    ///
+    /// `rename(2)` replaces exactly one directory entry, so the workspace is either unchanged
+    /// or exactly the staged, verified result. Nothing is half-applied, so there is nothing for
+    /// a durable intent to name and no earlier output to roll back to. This asserts the whole
+    /// contract of the fast path: the destination has the recorded bytes, no intent exists, a
+    /// reopened cache reports no interruption, the destination is a single link (so it stays
+    /// restorable), and no temporary file is left behind.
+    #[cfg(unix)]
+    #[test]
+    fn a_single_output_restore_needs_no_intent_and_leaves_no_backup() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache_root = directory.path().join("cache");
+        let cache = Cache::open(&cache_root).unwrap();
+        let destination = directory.path().join("a.txt");
+        fs::write(&destination, b"cached-a").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&destination, false)]);
+        fs::write(&destination, b"user-a").unwrap();
+
+        let timings = cache.restore_outputs(&artifacts).unwrap();
+        assert_eq!(fs::read(&destination).unwrap(), b"cached-a");
+        assert_eq!(timings.path, Some(RestorePath::AtomicSingle));
+        assert!(
+            !cache.restore_intent_path().is_file(),
+            "a single atomic mutation has nothing for a durable intent to describe"
+        );
+        assert_eq!(temporary_files(directory.path()), 0);
+        assert_eq!(link_count(&fs::symlink_metadata(&destination).unwrap()), 1);
+        let reopened = Cache::open(&cache_root).unwrap();
+        assert!(
+            !reopened.has_interrupted_restore(),
+            "the fast path must not leave a marker the next run has to recover"
+        );
+    }
+
+    /// The fast path still removes an absent destination and still fails closed.
+    #[cfg(unix)]
+    #[test]
+    fn a_single_output_restore_still_applies_absence_and_still_fails_closed() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let deleted = directory.path().join("gone.txt");
+        fs::write(&deleted, b"traced-run-removed-this").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&deleted, true)]);
+        // The pre-state the traced run started from: a single-link regular file.
+        fs::write(&deleted, b"user-recreated-this").unwrap();
+        let timings = cache.restore_outputs(&artifacts).unwrap();
+        assert_eq!(timings.path, Some(RestorePath::AtomicSingle));
+        assert!(!deleted.exists(), "one unlink restores the absence");
+
+        // A precondition that changed after the recording still refuses the restoration.
+        let file = directory.path().join("file.txt");
+        fs::write(&file, b"cached").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&file, false)]);
+        fs::remove_file(&file).unwrap();
+        fs::create_dir(&file).unwrap();
+        assert!(matches!(
+            cache.restore_outputs(&artifacts),
+            Err(CacheError::OutputPrecondition { .. })
+        ));
+        assert!(file.is_dir());
+    }
+
+    /// The measured record states when it is *unavailable* instead of reporting zeros.
+    #[test]
+    fn restore_timings_are_unavailable_without_the_instrumentation() {
+        if std::env::var_os("TRACEJIT_RESTORE_PROFILE").is_some() {
+            return;
+        }
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let destination = directory.path().join("a.txt");
+        fs::write(&destination, b"cached-a").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&destination, false)]);
+        fs::write(&destination, b"user-a").unwrap();
+        let timings = cache.restore_outputs(&artifacts).unwrap();
+        assert!(!timings.measured, "off is unavailable, not a measured zero");
+        assert_eq!(timings.total_ns, 0);
+        assert_eq!(timings.schema, RESTORE_TIMING_SCHEMA);
+        assert!(timings.defects().is_empty());
+    }
+
+    /// The independent validator detects a double-counted bucket and an overstated one.
+    #[test]
+    fn restore_timing_defects_detect_contradictory_records() {
+        let consistent = RestoreTimings {
+            schema: RESTORE_TIMING_SCHEMA,
+            measured: true,
+            path: Some(RestorePath::AtomicSingle),
+            total_ns: 100,
+            staging_ns: 40,
+            cas_load_ns: 30,
+            verify_ns: 5,
+            temp_write_ns: 8,
+            data_sync_ns: 20,
+            apply_ns: 2,
+            ..RestoreTimings::default()
+        };
+        assert!(consistent.defects().is_empty());
+        assert_eq!(consistent.exclusive_sum_ns(), 42);
+        assert_eq!(consistent.other_ns(), 58);
+
+        let doubled = RestoreTimings {
+            total_ns: 10,
+            staging_ns: 8,
+            apply_ns: 8,
+            ..consistent.clone()
+        };
+        assert!(doubled
+            .defects()
+            .iter()
+            .any(|defect| matches!(defect, RestoreTimingDefect::DoubleCounted { .. })));
+
+        let overstated = RestoreTimings {
+            total_ns: 5,
+            staging_ns: 40,
+            ..consistent.clone()
+        };
+        assert!(overstated
+            .defects()
+            .iter()
+            .any(|defect| matches!(defect, RestoreTimingDefect::ExceedsTotal { .. })));
+
+        let impossible = RestoreTimings {
+            total_ns: 100,
+            staging_ns: 10,
+            cas_load_ns: 20,
+            ..consistent
+        };
+        assert!(impossible
+            .defects()
+            .iter()
+            .any(|defect| matches!(defect, RestoreTimingDefect::StagingSmallerThanBucket { .. })));
     }
 
     /// A schema-1 marker from an unreleased alpha build is consumed and deletes nothing.
@@ -3026,7 +3553,9 @@ mod tests {
             allows_create: true,
         }];
         let plan = BackupPlan::plan(&outputs).unwrap();
-        cache.write_restore_intent(&outputs, &plan).unwrap();
+        cache
+            .write_restore_intent(&outputs, &plan, &mut RestoreProfiler::start())
+            .unwrap();
         // Same-process intent is live; a fresh open must not treat it as a dead writer.
         let reopened = Cache::open(&cache_root).unwrap();
         assert!(!reopened.has_interrupted_restore());
@@ -3099,7 +3628,9 @@ mod tests {
         fs::write(&output, b"cached").unwrap();
         fs::write(&victim, b"victim").unwrap();
         let artifact = output_from_path(&cache, &output, false, true).unwrap();
-        let staged = cache.stage_output(&artifact).unwrap();
+        let staged = cache
+            .stage_output(&artifact, &mut RestoreProfiler::start())
+            .unwrap();
         // The substitution happens after validation and staging, immediately before the
         // swap. rename(2) replaces the link itself instead of following it.
         fs::remove_file(&output).unwrap();

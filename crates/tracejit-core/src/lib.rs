@@ -1,5 +1,6 @@
 mod admission_research;
 mod certificate;
+pub mod timing;
 
 pub use admission_research::{
     compare_policies, expected_benefit, held_out_matrix, prefer_simpler, simulate, PolicyOutcome,
@@ -269,8 +270,19 @@ pub struct RunReport {
     pub phases: Option<PhaseTimings>,
 }
 
+fn legacy_timing_schema() -> u32 {
+    // Every record written before the versioned accounting model. A record that carries no
+    // schema keeps exactly the field semantics it was written with.
+    1
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PhaseTimings {
+    /// Schema of this record. 1 is every record written before the versioned accounting
+    /// model; 2 adds `restore_recovery_ns` and `restore` and marks the accounting as
+    /// authoritative (see `timing::describe`).
+    #[serde(default = "legacy_timing_schema")]
+    pub schema: u32,
     pub process_startup_ns: u64,
     pub cli_parse_ns: u64,
     pub identity_prepare_ns: u64,
@@ -293,6 +305,15 @@ pub struct PhaseTimings {
     /// instrumentation was enabled for this run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guard_profile: Option<tracejit_guards::GuardProfile>,
+    /// Time spent recovering a dead restore intent before this run began. Zero when there was
+    /// nothing to recover. Captured *before* `runtime_ns` starts, like the pre-runtime fields.
+    #[serde(default)]
+    pub restore_recovery_ns: u64,
+    /// Opt-in per-operation restoration profile (`TRACEJIT_RESTORE_PROFILE=1`). Its `total_ns`
+    /// is the inclusive interval of `cas_restore_ns`; `measured = false` means the numbers are
+    /// unavailable, not zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restore: Option<tracejit_cache::RestoreTimings>,
 }
 
 pub fn phase_timing_enabled() -> bool {
@@ -401,16 +422,31 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     // bytes may be mixed; refuse HIT and re-execute rather than exposing a partial restore as
     // success. Soft rollback clears the intent itself, so this path is for hard interruption.
     if cache.has_interrupted_restore() {
+        let recovery_started = Instant::now();
         let _ = cache.consume_interrupted_restore();
+        let restore_recovery_ns = phase_elapsed(timing, recovery_started);
         let reason =
             "previous multi-output restore was interrupted; refusing HIT until a clean execution"
                 .into();
-        return execute_and_store(prepared, cache, lookup_key, None, Some(reason), None);
+        let mut report = execute_and_store(prepared, cache, lookup_key, None, Some(reason), None)?;
+        // The recovery interrupts the lookup, so this run retraces and has no hit interval to
+        // decompose. Record the one interval that was measured on this path, only when timing
+        // is on; otherwise the report carries no timing record at all rather than a record of
+        // zeros that reads like measured values.
+        if timing {
+            report.phases = Some(PhaseTimings {
+                schema: timing::TIMING_SCHEMA,
+                restore_recovery_ns,
+                ..PhaseTimings::default()
+            });
+        }
+        return Ok(report);
     }
     let candidates = cache.find_candidates(lookup_key)?;
     let query = cache.last_query();
     let started = Instant::now();
     let mut phases = PhaseTimings {
+        schema: timing::TIMING_SCHEMA,
         identity_prepare_ns,
         cache_prepare_ns: open.prepare_ns,
         sqlite_open_ns: open.sqlite_open_ns,
@@ -600,8 +636,11 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         let mark = Instant::now();
         let restore = cache.restore_outputs(&candidate.outputs);
         phases.cas_restore_ns = phase_elapsed(timing, mark);
+        if let Ok(restore_timings) = &restore {
+            phases.restore = Some(restore_timings.clone());
+        }
         match restore {
-            Ok(()) => {
+            Ok(_restore_timings) => {
                 // A cached execution that read an inherited regular file advanced the caller's
                 // shared open file description. The probe above established that this seek is
                 // reproducible; reproduce it before reporting the hit.

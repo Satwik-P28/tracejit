@@ -575,6 +575,12 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "stderr_bytes": report.stderr,
             "exit_code": report.exit_code,
             "termination": report.termination,
+            // The versioned accounting: which durations decompose `runtime_ns`, which are
+            // outside it, and which are quantized bounds that must never be added.
+            "timing": report
+                .phases
+                .as_ref()
+                .map(|phases| tracejit_core::timing::describe(report.runtime_ns, phases)),
         });
         // Compact JSON. The pretty printer spends most of its time re-indenting the captured
         // stdout and stderr byte arrays, which dominates a large `--json` hit, and this output is
