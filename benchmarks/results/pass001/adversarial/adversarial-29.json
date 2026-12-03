@@ -1,11 +1,12 @@
 {
   "campaign": "engineering-pass-001-adversarial-differential",
-  "commit": "a41e92b1608369518df95167b1776f2673f233cc",
-  "tree_dirty": false,
-  "tree_dirty_paths": [],
-  "own_evidence_uncommitted": [
-    " M benchmarks/results/pass001/adversarial/adversarial-7.json"
+  "commit": "6505808e5a9cc5c67eea1f9a95074c7155590939",
+  "tree_dirty": true,
+  "tree_dirty_paths": [
+    " M PROJECT_STATE.md",
+    " M docs/ENGINEERING_PASS_001_REPORT.md"
   ],
+  "own_evidence_uncommitted": [],
   "binary": "/workspace/chats/2029faa54cff694c6c015c55/target/release/tracejit",
   "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
   "contract": "allocator-entropy-v1",
@@ -28,7 +29,7 @@
   "positive_control_reused": true,
   "oracle": "fresh native twin workspace per case; never TraceJIT's own report",
   "scope": "deterministic contract differential over a reusable C fixture corpus on one host; concurrent mutation is excluded (the documented correctness boundary)",
-  "elapsed_s": 0.62,
+  "elapsed_s": 0.58,
   "runs": [
     {
       "repetition": 0,
@@ -110,7 +111,7 @@
                   241,
                   187
                 ],
-                "path": "/tmp/tracejit-pass001-u5wb3gi0/content_same_size_restored_mtime-traced/in.txt"
+                "path": "/tmp/tracejit-pass001-_kzz_zq3/content_same_size_restored_mtime-traced/in.txt"
               }
             },
             "reason": "file content changed"
@@ -181,7 +182,7 @@
                   241,
                   187
                 ],
-                "path": "/tmp/tracejit-pass001-u5wb3gi0/hard_link_alias-traced/in.txt"
+                "path": "/tmp/tracejit-pass001-_kzz_zq3/hard_link_alias-traced/in.txt"
               }
             },
             "reason": "file content changed"
@@ -282,7 +283,7 @@
                   28,
                   161
                 ],
-                "path": "/tmp/tracejit-pass001-u5wb3gi0/partial_write_prestate-traced/out.txt"
+                "path": "/tmp/tracejit-pass001-_kzz_zq3/partial_write_prestate-traced/out.txt"
               }
             },
             "reason": "file content changed"
@@ -353,7 +354,7 @@
                   148,
                   188
                 ],
-                "path": "/tmp/tracejit-pass001-u5wb3gi0/directory_replaced-traced/sub/in.txt"
+                "path": "/tmp/tracejit-pass001-_kzz_zq3/directory_replaced-traced/sub/in.txt"
               }
             },
             "reason": "file content changed"
@@ -412,7 +413,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Ineligible",
-          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-u5wb3gi0/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
+          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-_kzz_zq3/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
           "guard_failure": {
             "unparsed_guard_report": "NoneType"
           },
@@ -444,26 +445,26 @@
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
           "guard_failure": {
-            "actual": "FileFingerprint { device: 26, inode: 827, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337756816813817, modified_ns: 1796337756804546293, changed_ns: 1796337756825813817, mode: 33024, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
-            "expected": "FileFingerprint { device: 26, inode: 827, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337756816813817, modified_ns: 1796337756804546293, changed_ns: 1796337756804546293, mode: 33188, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
+            "actual": "FileFingerprint { device: 26, inode: 919, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337908116821849, modified_ns: 1796337908109096356, changed_ns: 1796337908122821850, mode: 33024, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
+            "expected": "FileFingerprint { device: 26, inode: 919, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337908116821849, modified_ns: 1796337908109096356, changed_ns: 1796337908109096356, mode: 33188, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
             "guard": {
               "FileMetadata": {
                 "expected": {
-                  "accessed_ns": 1796337756816813817,
+                  "accessed_ns": 1796337908116821849,
                   "block_size": 4096,
                   "blocks": 24,
-                  "changed_ns": 1796337756804546293,
+                  "changed_ns": 1796337908109096356,
                   "device": 26,
                   "device_id": 0,
                   "gid": 1001,
-                  "inode": 827,
+                  "inode": 919,
                   "link_count": 1,
                   "mode": 33188,
-                  "modified_ns": 1796337756804546293,
+                  "modified_ns": 1796337908109096356,
                   "size": 8704,
                   "uid": 33826378
                 },
-                "path": "/tmp/tracejit-pass001-u5wb3gi0/read_permission_withdrawn-traced/in.txt"
+                "path": "/tmp/tracejit-pass001-_kzz_zq3/read_permission_withdrawn-traced/in.txt"
               }
             },
             "reason": "metadata changed; no content hash was recorded"

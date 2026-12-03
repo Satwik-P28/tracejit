@@ -36,21 +36,22 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   pre-state, withdrawn permission, CAS corruption, environment change and inherited stdin
   offsets (5→5 reused, 5→0 refused).
 - **Fresh decomposition** `benchmarks/pass001/decompose.py`: on this host a warm hit is
-  **~9–15× slower** than direct execution for a 1 KiB–1 MiB copy (committed run: 7.69 ms vs
-  0.65 ms; 11.66 ms vs 1.18 ms; hit IQR 5.1/7.3 ms, p95 16.0/26.8 ms; five runs of the same
-  code gave 10.0–14.9× and 9.0–12.4×). Inside `runtime_ns`, restore is the median
-  **82.5%/87.1%** (4.12/8.49 ms, per-sample range 67.1–94.4% and 80.3–94.7%) and guard
-  validation 14.2%/11.6% (0.68/0.98 ms); record decode is 2.7%/1.8% and the residual is
-  **0.0–0.1%** once the phases are split at the intervals the code uses (`record_decode_ns` is
-  *inside* `runtime_ns`; `sqlite_query_ns` is before it; `decision_persist_ns` is additional).
-  Pre-runtime is 0.63–0.68 ms. The only components above the 1.10× gate are the restore and
-  guard validation, **neither removable**, so this pass ships **no** performance optimisation.
-  Restore is dominated by two `fdatasync` (median 0.55–3.36 ms across runs of the same probe,
-  p95 4.4–8.2); a directory fsync is 0.0004–0.0016 ms, so the redundant pre-rename fsync is
+  **9.18–13.68× slower** than direct execution for a 1 KiB–1 MiB copy, over three committed
+  runs of 30 samples each (`decompose/run-{1,2}` and the headline `decompose/`); hit IQR
+  0.9–6.0 / 2.4–6.0 ms, p95 9.7–15.0 / 15.9–24.3 ms. Inside `runtime_ns`, restore is the
+  median **79.1–88.8%** (3.06–9.20 ms, per-sample low 54–77%, p95 87–95%) and guard
+  validation 9.6–16.8%; record decode is 1.5–3.5% and the residual is **≤0.1%** once the
+  phases are split at the intervals the code uses (`record_decode_ns` is *inside* `runtime_ns`;
+  `sqlite_query_ns` is before it; `decision_persist_ns` is additional). Pre-runtime is
+  0.63–0.68 ms. Every committed artifact records `tree_dirty: false` and the commit it ran on.
+  The only components above the 1.10× gate are the restore and guard validation, **neither
+  removable**, so this pass ships **no** performance optimisation.
+  Restore is dominated by two `fdatasync` (median 0.51–3.36 ms across runs of the same probe,
+  p95 0.58–8.21); a directory fsync is 0.0005 ms, so the redundant pre-rename fsync is
   ~0.01% of a hit and was rejected on measurement rather than shipped.
   `process_startup_ns` is a quantized upper bound (10 ms quantum): the committed
-  `startup_probe.c` reports 5.70 ms against a 0.365 ms whole-process wall, and
-  `tracejit --version` is 0.72–1.48 ms. Never summed. No `strace` on this host, so the
+  `startup_probe.c` reports 4.72–5.81 ms against a 0.38–0.46 ms whole-process wall, and
+  `tracejit --version` is 0.67–0.78 ms. Never summed. No `strace` on this host, so the
   restore's own durability split is an inference from the probe, not a measurement.
 - Eligibility on this host: eligible **1 of 29 attempted (3.45%)**, reused 1 (`/bin/true`).
   Blocker ranking: randomness 6, clock 5, failed `__pycache__` effect 4, short pipe read 2,

@@ -60,11 +60,16 @@ report; `Obs` is stdout bytes, stderr bytes, exit status, output-file content, e
 **kind** (`file`/`directory`/`symlink`/`absent`) — a digest alone cannot tell a file from a
 directory. The positive control must reuse (`--require-reuse`).
 
-Result on three seeds (7, 29, 20261203), each re-run after the review's corrections so every
-committed artifact was produced by the committed code: **0 incorrect hits, 0 incorrect runs, 0
-harness errors, 3 observed reuses per run.** No correctness defect was found. A refusal is
-still compared against the native twin, so a refusal that served stale bytes would be
+Result on three seeds (7, 29, 20261203), each re-run after the review's corrections:
+**0 incorrect hits, 0 incorrect runs, 0 harness errors, 3 observed reuses per run.** A refusal
+is still compared against the native twin, so a refusal that served stale bytes would be
 `INCORRECT_RUN`, not a pass.
+
+Provenance is recorded and checkable: all three committed artifacts show `tree_dirty: false`
+and `commit: a41e92b`, and `own_evidence_uncommitted` separately lists the earlier seeds'
+artifacts that were still being written when the later seeds ran. Treating those as source
+drift was a defect in the harness, not in the evidence, and is why the two lists are now
+separate.
 
 | Axis | Case | Observed `cache_decision` | Result |
 | --- | --- | --- | --- |
@@ -140,11 +145,12 @@ None. `crates/tracejit-reuse` and `research/` were not touched or promoted.
 2. **`process_startup_ns` is a quantized upper bound** (already documented in
    `docs/REAL_WORLD_BENCHMARK_PROTOCOL.md` §4.4 and `docs/PHASE_AA1_AUDIT.md`; this pass
    measured the consequence). Field 22 of `/proc/self/stat` is in clock ticks: at 100 Hz the
-   estimate is `true + uniform[0, 10 ms)`. Measured with the committed
-   `benchmarks/pass001/startup_probe.c`: it reports **5.699 ms** while the whole
-   fork+exec+run wall clock of the same program is **0.365 ms**, and `tracejit --version` is
-   0.72–1.48 ms. A naive sum of the phase struct therefore **exceeded the wall clock**
-   (11.92 ms of phases in a 9.94 ms hit). It is reported separately and never summed.
+   estimate is `true + uniform[0, 10 ms)`. Measured with    the committed
+   `benchmarks/pass001/startup_probe.c`: across the three committed runs it reports
+   **4.719–5.808 ms** while the whole fork+exec+run wall clock of the same program is
+   **0.382–0.457 ms**, and `tracejit --version` is 0.67–0.78 ms. A naive sum of the phase
+   struct therefore **exceeded the wall clock** (11.92 ms of phases in a 9.94 ms hit). It is
+   reported separately and never summed.
 3. **Accounting traps, not product bugs** (above): the `runtime_ns` interval, and per-sample
    ratios.
 
@@ -159,45 +165,57 @@ None. `crates/tracejit-reuse` and `research/` were not touched or promoted.
 
 `copy` fixture, 30 samples per arm, primed cache, interleaved. Median, with dispersion.
 
-The committed artifact (`benchmarks/results/pass001/decompose/decomposition.json`, recorded
-with `tree_dirty: false` and the commit that produced it):
+Three runs of the same 30-sample code are committed verbatim under
+`benchmarks/results/pass001/decompose/run-{1,2}` and `decompose/` (run 3, the headline). Each
+records `tree_dirty: false` and the commit it ran on, so every number below can be checked
+from the repo rather than taken on trust. `samples.json` holds every raw sample.
 
-| Workload | native | hit | hit/native | hit IQR | hit p95 |
-| --- | --- | --- | --- | --- | --- |
-| `copy-1KiB` | 0.649 ms | 7.689 ms | **11.84× slower** | 5.129 ms | 15.965 ms |
-| `copy-1MiB` | 1.180 ms | 11.660 ms | **9.88× slower** | 7.331 ms | 26.831 ms |
+| Run | Workload | native | hit (IQR, p95) | hit/native |
+| --- | --- | --- | --- | --- |
+| 1 | `copy-1KiB` | 0.568 ms | 5.945 ms (2.233, 9.661) | **10.47× slower** |
+| 1 | `copy-1MiB` | 0.903 ms | 9.436 ms (2.438, 15.950) | **10.45× slower** |
+| 2 | `copy-1KiB` | 0.593 ms | 8.106 ms (4.544, 14.867) | **13.68× slower** |
+| 2 | `copy-1MiB` | 1.060 ms | 10.355 ms (2.942, 24.256) | **9.77× slower** |
+| 3 | `copy-1KiB` | 0.630 ms | 5.789 ms (0.930, 13.574) | **9.18× slower** |
+| 3 | `copy-1MiB` | 0.960 ms | 12.284 ms (6.048, 22.224) | **12.79× slower** |
 
-**Five runs of this same committed code, unedited between them**, gave 10.0–14.9× (1 KiB) and
-9.0–12.4× (1 MiB). The conclusion below holds in every one of them, including the fastest:
-even the best run is ~9× slower than direct execution, and nothing removable reaches the gate.
-Quoting only the worst run would be cherry-picking, so the range is the result.
+So the ratio is **9.18–13.68×** across six measurements of unmodified code, and the
+conclusion below holds in every one, including the fastest: even the best run is ~9× slower
+than direct execution, and nothing removable reaches the gate. Quoting one run as *the* result
+would be cherry-picking, so the range is the result.
 
-Instrumentation cost (`profiled − hit`, paired medians): **−0.424 ms (−5.5%)** and
-**+0.277 ms (+2.4%)**. Both signs across five runs (−5.5% to +2.4%) mean the phase clock is
-noise at this scale, not a speedup and not a cost.
+Instrumentation cost (`profiled − hit`, paired medians): **+4.4%, +9.7%, +3.6%, −1.1%, +5.3%,
++1.2%**. The sign is not stable, so the phase clock is noise at this scale rather than a
+speedup or a cost; `PHASE_AA1_AUDIT` already says the instrumentation is not measurable that
+way.
 
 Inside `runtime_ns`, per-sample ratio, median with the sample range:
 
-| Workload | restore | guard validation | record decode | residual |
-| --- | --- | --- | --- | --- |
-| `copy-1KiB` | 4.120 ms, **82.5%** [67.1–94.4] | 0.681 ms, **14.2%** [4.1–20.9] | 0.142 ms, 2.7% | 0.003 ms, 0.1% |
-| `copy-1MiB` | 8.485 ms, **87.1%** [80.3–94.7] | 0.981 ms, **11.6%** [4.5–16.8] | 0.149 ms, 1.8% | 0.004 ms, 0.0% |
+| Run | Workload | restore | guard validation | record decode | residual |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `copy-1KiB` | 3.330 ms, **79.9%** [73.0–86.7] | 0.681 ms, 16.3% | 3.4% | 0.1% |
+| 1 | `copy-1MiB` | 6.280 ms, **83.0%** [59.1–90.9] | 0.980 ms, 14.5% | 2.1% | 0.0% |
+| 2 | `copy-1KiB` | 5.512 ms, **85.4%** [69.3–93.8] | 0.651 ms, 11.2% | 2.5% | 0.1% |
+| 2 | `copy-1MiB` | 6.017 ms, **82.5%** [54.3–93.7] | 1.081 ms, 15.0% | 2.1% | 0.0% |
+| 3 | `copy-1KiB` | 3.057 ms, **79.1%** [76.8–88.7] | 0.670 ms, 16.8% | 3.5% | 0.1% |
+| 3 | `copy-1MiB` | 9.201 ms, **88.8%** [60.2–94.8] | 0.931 ms, 9.6% | 1.5% | 0.0% |
 
-`runtime_ns` median 5.049 ms (IQR 4.847) and 9.666 ms (IQR 10.767). Across the five runs,
-restore's median fraction was 76–84% (1 KiB) and 73–87% (1 MiB), guards 13–19% and 11–18%,
-and the residual stayed ≤0.1%. The dispersion is real and is why no single number is quoted
-as the breakdown.
+`runtime_ns` median 3.881–6.324 ms (1 KiB) and 7.902–10.314 ms (1 MiB). The residual never
+exceeds 0.1%, so the additive model is complete on the intervals the code uses. The
+dispersion is real (restore's p95 fraction reaches 93–95% while its low sample is 54–77%) and
+is why no single number is quoted as the breakdown.
 Pre-runtime: 0.677/0.625 ms total (identity 0.12, SQLite open 0.10, schema 0.19, query 0.21,
 lookup key 0.003). `present`: 0.046/0.036 ms. `process_startup_ns` reported 8.849/4.508 ms
 — an upper bound, never summed.
 
-Amdahl: `1 / (1 - f)`, so the 1.10× threshold means `f >= 0.0909`. Above the gate:
-`cas_restore_ns` (5.71×/7.74× ceiling) and `guard_validation_ns` (1.17×/1.13×). **Both are
-the contract's own verification and restoration and neither may be eliminated**, so no component
-above the gate is removable; every other component is below the gate (decode 1.03×/1.02×,
-stdio 1.00×, residual 1.00×, pre-runtime 0.63–0.68 ms total). **Conclusion: a warm hit is ~9–15×
-slower than direct execution for these workloads on this host, and this pass ships no
-performance optimisation because the measurement rejects every candidate.**
+Amdahl: `1 / (1 - f)`, so the 1.10× threshold means `f >= 0.0909`. Above the gate in every
+run: `cas_restore_ns` (4.78×/8.93× ceiling in run 3; 4.2–8.9× across runs) and
+`guard_validation_ns` (1.20×/1.11× in run 3). **Both are the contract's own verification and
+restoration and neither may be eliminated**, so no component above the gate is removable;
+every other component is below it (decode 1.04×, stdio 1.00×, residual 1.00×, pre-runtime
+0.63–0.68 ms total). **Conclusion: a warm hit is 9–14× slower than direct execution for
+these workloads on this host, and this pass ships no performance optimisation because the
+measurement rejects every candidate.**
 
 ## 6. Workload eligibility
 
@@ -255,7 +273,9 @@ tracejit-sandbox` (no enforced lifecycle is claimed here); `scripts/check-versio
 ## 8. Raw evidence
 
 * `benchmarks/results/pass001/adversarial/adversarial-{7,29,20261203}.json`
-* `benchmarks/results/pass001/decompose/decomposition.json`
+* `benchmarks/results/pass001/decompose/decomposition.json` (run 3, the headline)
+* `benchmarks/results/pass001/decompose/run-{1,2}/{decomposition,samples}.json`
+* `benchmarks/results/pass001/decompose/samples.json` (every raw sample)
 * `benchmarks/results/pass001/census/census-native.json`
 * `benchmarks/results/pass001/baseline-gates.log`
 
@@ -271,10 +291,11 @@ their seeds.
 1. **Remove the destination-directory `fsync` before the rename (`sync_staged_parents`).** It is
    provably redundant — a destination's directory entry becomes durable only after an fsync
    *following* the rename, and the staged temp's name is destroyed by the rename — but it is
-   worth **0.0004–0.0016 ms**, i.e. ~0.01% of a hit. Rejected on measurement, so no
+   worth **0.0005 ms** (p95 0.002), i.e. ~0.01% of a hit. Rejected on measurement, so no
    crash-semantics change was made.
 2. **Remove one of the restore's two `fdatasync` calls.** They are the dominant cost
-   (0.55–3.36 ms median each) and would be a 4–8× ceiling, but both are load-bearing: the
+   (0.51–3.36 ms median across runs, p95 0.58–8.21) and would be a 4–9× ceiling, but both
+   are load-bearing: the
    staged-bytes sync makes the restored content durable, and the intent sync orders the
    write-ahead marker before the first backup link *and* names the backups so recovery can
    unlink them (without it, a killed writer leaves `nlink = 2` and the destination is refused
