@@ -38,12 +38,21 @@ jobs:
           cargo -V > evidence/cargo.txt
           python3 --version > evidence/python.txt
           sha256sum Cargo.lock benchmarks/differential/fuzz.py \
+            benchmarks/differential/test_qualification.py \
             benchmarks/pass001/adversarial.py benchmarks/pass001/decompose.py \
             benchmarks/pass001/startup_probe.c > evidence/inputs.sha256
       - name: Build exact locked source
         run: |
           set -euo pipefail
           cargo build --locked --workspace --release 2>&1 | tee evidence/build.log
+      # The gate itself is qualified before the corpus runs: refusal-only, a mismatching
+      # oracle, a missing result, a wrong child status and an unsupported environment must
+      # all fail it. If this step fails, a later PASS would mean nothing.
+      - name: Qualify the differential gate itself
+        run: |
+          set -euo pipefail
+          python3 -m unittest benchmarks/differential/test_qualification.py -v \
+            2>&1 | tee evidence/qualification-gate.log
       # This corpus is the one that reaches a hit on any host, so it runs *before* the
       # shell corpus: the step below exits non-zero when the shell corpus is refused, and a
       # later step would then be skipped, leaving the non-vacuous validation unrun.

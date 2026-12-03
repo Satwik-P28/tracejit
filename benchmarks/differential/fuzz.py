@@ -10,17 +10,25 @@ metadata, directory replacement, truncation, append, rename and CAS corruption.
 Concurrent races and executable replacement need separate controlled oracles.
 Deterministic seeds; no claim of proof, only the cases listed in the report.
 
-Non-vacuity
-------------
-This corpus uses shell tools, and on a host where they read process identity or entropy
-every one of them is refused as `Nondeterministic`. The harness used to report `PASS` in
-that situation: a refusal was labelled `ok` and the verdict only required
-`incorrect_hits == 0`, so a run that never observed a single hit still claimed success.
+Result categories
+-----------------
+Every case gets exactly one category, and the gate is computed from the categories, not
+from a count of "incorrect hits":
 
-A refused case is now `refused-or-retraced`, never `ok`; a refusal whose bytes differ
-from the fresh native execution is `INCORRECT_RUN`; and the report carries
-`observed_reuse_cases` and `vacuous`. `--require-reuse` makes the run fail when no hit
-was observed, so CI can require a host where this corpus is meaningful.
+    VERIFIED_REUSE               reused, and the bytes and status match a fresh native run
+    VERIFIED_DEOPTIMIZATION      the engine found a record and refused to verify it, and the
+                                 retrace produced the native answer
+    EXPECTED_REFUSAL             no record was reusable, and the run matches native
+    INCORRECT_REUSE              reused, but the bytes or status differ from native
+    INCORRECT_EXECUTION          executed, but the bytes or status differ from native
+    INCONCLUSIVE                 the harness could not observe the case
+    ENVIRONMENT_UNSUPPORTED      this host cannot run the engine at all
+
+A refusal is never `ok`. Correctness qualification requires at least one verified case,
+no incorrect case, and no inconclusive or unsupported case. `--require-reuse`
+additionally requires a `VERIFIED_REUSE`, so a job intended to validate cache reuse
+fails when the corpus only refused everything. `test_qualification.py` injects each of
+those failure modes and requires the gate to refuse them.
 
 Usage:
     python3 benchmarks/differential/fuzz.py [--seed N] [--output DIR] [--require-reuse]
@@ -43,6 +51,72 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 CONTRACT = "allocator-entropy-v1"
+
+VERIFIED_REUSE = "VERIFIED_REUSE"
+VERIFIED_DEOPTIMIZATION = "VERIFIED_DEOPTIMIZATION"
+EXPECTED_REFUSAL = "EXPECTED_REFUSAL"
+INCORRECT_REUSE = "INCORRECT_REUSE"
+INCORRECT_EXECUTION = "INCORRECT_EXECUTION"
+INCONCLUSIVE = "INCONCLUSIVE"
+ENVIRONMENT_UNSUPPORTED = "ENVIRONMENT_UNSUPPORTED"
+
+CATEGORIES = (
+    VERIFIED_REUSE,
+    VERIFIED_DEOPTIMIZATION,
+    EXPECTED_REFUSAL,
+    INCORRECT_REUSE,
+    INCORRECT_EXECUTION,
+    INCONCLUSIVE,
+    ENVIRONMENT_UNSUPPORTED,
+)
+
+
+def classify_case(decision, matches_native):
+    """One category per case. `decision` is the warm engine decision, or `None`."""
+    if decision is None:
+        return INCONCLUSIVE
+    if decision == "Reused":
+        return VERIFIED_REUSE if matches_native else INCORRECT_REUSE
+    if decision == "Deoptimized":
+        return VERIFIED_DEOPTIMIZATION if matches_native else INCORRECT_EXECUTION
+    if decision in ("Executed", "Skipped", "Ineligible"):
+        return EXPECTED_REFUSAL if matches_native else INCORRECT_EXECUTION
+    return INCONCLUSIVE
+
+
+def qualification(cases, require_reuse):
+    """The gate, computed from the per-case categories.
+
+    Correctness needs at least one verified case: a run that observed nothing, or that
+    could only refuse, has not checked the engine's reuse. An unsupported environment and
+    an inconclusive case are never counted as successful verification.
+    """
+    counts = {category: 0 for category in CATEGORIES}
+    for case in cases:
+        category = case.get("category")
+        if category not in counts:
+            category = INCONCLUSIVE
+        counts[category] += 1
+    verified = (
+        counts[VERIFIED_REUSE]
+        + counts[VERIFIED_DEOPTIMIZATION]
+        + counts[EXPECTED_REFUSAL]
+    )
+    incorrect = counts[INCORRECT_REUSE] + counts[INCORRECT_EXECUTION]
+    inconclusive = counts[INCONCLUSIVE] + counts[ENVIRONMENT_UNSUPPORTED]
+    reuse_qualified = counts[VERIFIED_REUSE] > 0
+    correctness_qualified = verified > 0 and incorrect == 0 and inconclusive == 0
+    return {
+        "cases": len(cases),
+        "categories": counts,
+        "verified_correctness_cases": verified,
+        "incorrect_cases": incorrect,
+        "inconclusive_cases": inconclusive,
+        "reuse_qualified": reuse_qualified,
+        "correctness_qualified": correctness_qualified,
+        "require_reuse": require_reuse,
+        "passed": correctness_qualified and (reuse_qualified or not require_reuse),
+    }
 
 
 def binary() -> Path:
@@ -201,16 +275,32 @@ def main() -> int:
     env = env_for(cache)
     results = {"seed": args.seed, "contract": CONTRACT, "cases": [], "incorrect_hits": 0}
 
+    # The environment probe: on a host where the engine cannot run at all, no case can be
+    # verified *or* refuted, and the run is unsupported rather than passed.
+    probe, _ = traced(["/bin/true"], root, env_for(root / "cache-probe"))
+    environment_supported = probe is not None and probe.get("cache_decision") is not None
+    results["environment"] = "supported" if environment_supported else "unsupported"
+
+    def unsupported_or_inconclusive(name, detail=None):
+        entry = {
+            "case": name,
+            "category": ENVIRONMENT_UNSUPPORTED if not environment_supported else INCONCLUSIVE,
+        }
+        if detail is not None:
+            entry["detail"] = detail
+        results["cases"].append(entry)
+
     for name, argv, stdin_bytes in CASES:
         cold, raw = traced(argv, root, env, stdin_bytes)
         if cold is None:
-            results["cases"].append({"case": name, "status": "trace-failed",
-                                     "stderr": raw["stderr"].decode(errors="replace")[:400]})
+            unsupported_or_inconclusive(
+                name, raw["stderr"].decode(errors="replace")[:400]
+            )
             continue
         expected = native(argv, root, env_for(None), stdin_bytes)
         warm, _ = traced(argv, root, env, stdin_bytes)
         if warm is None:
-            results["cases"].append({"case": name, "status": "warm-unparsed"})
+            unsupported_or_inconclusive(name)
             continue
         entry = {
             "case": name,
@@ -221,18 +311,9 @@ def main() -> int:
             "warm_matches_native": (bytes(warm.get("stdout_bytes") or []) == expected["stdout"] and bytes(warm.get("stderr_bytes") or []) == expected["stderr"] and warm.get("exit_code") == expected["exit"]),
             "reused": warm.get("cache_decision") == "Reused",
         }
-        if entry["reused"] and not entry["warm_matches_native"]:
-            results["incorrect_hits"] += 1
-            entry["status"] = "INCORRECT_HIT"
-        elif entry["reused"]:
-            entry["status"] = "ok"
-        elif entry["warm_matches_native"]:
-            # A refusal that produced the right bytes is neither a hit nor untested.
-            entry["status"] = "refused-or-retraced"
-        else:
-            # A refusal that produced the *wrong* bytes is a replayed stale result.
-            results["incorrect_runs"] += 1
-            entry["status"] = "INCORRECT_RUN"
+        entry["category"] = classify_case(
+            entry["warm_decision"], entry["warm_matches_native"]
+        )
         results["cases"].append(entry)
 
     # Mutations: independent fresh workspace per pair; concurrent races need a separate oracle.
@@ -253,8 +334,7 @@ def main() -> int:
                 env = env_for(cache)
                 cold, raw = traced(argv, current_root, env, stdin_bytes)
                 if cold is None:
-                    results["cases"].append({"case": f"{mutation.__name__}:{name}",
-                                             "status": "trace-failed"})
+                    unsupported_or_inconclusive(f"{mutation.__name__}:{name}")
                     continue
                 changed_stdin = stdin_bytes
                 native_env = env_for(None)
@@ -269,31 +349,18 @@ def main() -> int:
                 expected = native(argv, current_root, native_env, changed_stdin)
                 report, raw = traced(argv, current_root, env, changed_stdin)
                 if report is None:
-                    results["cases"].append({"case": f"{mutation.__name__}:{name}",
-                                             "status": "refused-or-failed-closed"})
+                    unsupported_or_inconclusive(f"{mutation.__name__}:{name}")
                     continue
                 matches = (bytes(report.get("stdout_bytes") or []) == expected["stdout"]
                            and bytes(report.get("stderr_bytes") or []) == expected["stderr"]
                            and report.get("exit_code") == expected["exit"])
                 decision = report.get("cache_decision")
-                reused = decision == "Reused"
-                incorrect = reused and not matches
-                results["incorrect_hits"] += int(incorrect)
-                if incorrect:
-                    status = "INCORRECT_HIT"
-                elif reused:
-                    status = "ok"
-                elif matches:
-                    status = "refused-or-retraced"
-                else:
-                    results["incorrect_runs"] += 1
-                    status = "INCORRECT_RUN"
                 results["cases"].append({
                     "case": f"{mutation.__name__}:{name}",
                     "decision": decision,
-                    "reused": reused,
+                    "reused": decision == "Reused",
                     "matches_native": matches,
-                    "status": status,
+                    "category": classify_case(decision, matches),
                 })
 
     # Corrupt a CAS object: a hit must never expose bytes that are not the stored bytes.
@@ -304,58 +371,55 @@ def main() -> int:
     victim = corrupt_object(cache, rng)
     expected = native(argv, root, env_for(None))
     report, raw = traced(argv, root, env)
-    entry = {"case": "corrupt-object", "victim": victim, "decision": report.get("cache_decision") if report else None,
-             "status": "refused-or-failed-closed"}
-    if report is not None:
-        actual = bytes(report.get("stdout_bytes") or [])
-        if report.get("cache_decision") == "Reused" and actual != expected["stdout"]:
-            entry["status"] = "INCORRECT_HIT"
-            results["incorrect_hits"] += 1
-        elif report.get("cache_decision") == "Reused" and actual == expected["stdout"]:
-            entry["status"] = "ok"
-        elif actual == expected["stdout"]:
-            entry["status"] = "refused-or-retraced"
-        else:
-            results["incorrect_runs"] += 1
-            entry["status"] = "INCORRECT_RUN"
+    entry = {"case": "corrupt-object", "victim": victim}
+    if report is None:
+        entry["category"] = (
+            ENVIRONMENT_UNSUPPORTED if not environment_supported else INCONCLUSIVE
+        )
+    else:
+        matches = (bytes(report.get("stdout_bytes") or []) == expected["stdout"]
+                   and bytes(report.get("stderr_bytes") or []) == expected["stderr"]
+                   and report.get("exit_code") == expected["exit"])
+        entry["decision"] = report.get("cache_decision")
+        entry["matches_native"] = matches
+        entry["category"] = classify_case(report.get("cache_decision"), matches)
     results["cases"].append(entry)
 
     results["scope"] = "deterministic contract differential; concurrent races and executable replacement excluded"
     results["observed_reuse_cases"] = sum(
-        c.get("reused", False) or c.get("decision") == "Reused" for c in results["cases"]
+        case.get("category") == VERIFIED_REUSE for case in results["cases"]
     )
-    results["harness_errors"] = sum(
-        c["status"] in ("trace-failed", "warm-unparsed") for c in results["cases"]
-    )
-    # A run that never observed a hit cannot validate a hit. Say so in the artifact and, when
-    # the caller requires a meaningful corpus, fail rather than report a vacuous PASS.
-    results["vacuous"] = results["observed_reuse_cases"] == 0
+    # The gate is computed only from the per-case categories. A run that observed no hit, a
+    # run that could only refuse, a mismatching oracle, a wrong child status, a missing
+    # result and an unsupported environment all fail it; `test_qualification.py` pins each.
+    gate = qualification(results["cases"], args.require_reuse)
+    results["qualification"] = gate
+    results["incorrect_hits"] = gate["categories"][INCORRECT_REUSE]
+    results["incorrect_runs"] = gate["categories"][INCORRECT_EXECUTION]
     results["require_reuse"] = args.require_reuse
     output = output_dir / f"fuzz-{args.seed}.json"
     output.write_text(json.dumps(results, indent=2) + "\n")
-    statuses = {}
-    for case in results["cases"]:
-        statuses[case["status"]] = statuses.get(case["status"], 0) + 1
-    print(json.dumps({"cases": len(results["cases"]), "statuses": statuses,
-                      "incorrect_hits": results["incorrect_hits"],
-                      "incorrect_runs": results.get("incorrect_runs", 0),
+    print(json.dumps({"cases": gate["cases"], "categories": gate["categories"],
+                      "reuse_qualified": gate["reuse_qualified"],
+                      "correctness_qualified": gate["correctness_qualified"],
                       "observed_reuse_cases": results["observed_reuse_cases"],
-                      "vacuous": results["vacuous"]}, indent=2))
+                      "require_reuse": gate["require_reuse"]}, indent=2))
     shutil.rmtree(root, ignore_errors=True)
-    if results["vacuous"]:
+    if not gate["reuse_qualified"]:
         print(
-            "VACUOUS: no case reused on this host; this corpus measured no hit "
-            "(use benchmarks/pass001/adversarial.py for a reusable C corpus)",
+            "NO REUSE: no case verified a cache reuse on this host; this corpus measured "
+            "no hit (use benchmarks/pass001/adversarial.py for a reusable C corpus)",
             file=sys.stderr,
         )
-    failed = (
-        results["incorrect_hits"] > 0
-        or results.get("incorrect_runs", 0) > 0
-        or results["harness_errors"] > 0
-        or (args.require_reuse and results["vacuous"])
-    )
-    print("RESULT differential FAIL" if failed else "RESULT differential PASS")
-    return 1 if failed else 0
+    if not gate["correctness_qualified"]:
+        print(
+            "NOT QUALIFIED: {} incorrect and {} inconclusive/unsupported case(s)".format(
+                gate["incorrect_cases"], gate["inconclusive_cases"]
+            ),
+            file=sys.stderr,
+        )
+    print("RESULT differential PASS" if gate["passed"] else "RESULT differential FAIL")
+    return 0 if gate["passed"] else 1
 
 
 if __name__ == "__main__":
