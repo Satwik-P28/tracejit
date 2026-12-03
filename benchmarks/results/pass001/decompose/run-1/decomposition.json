@@ -1,0 +1,358 @@
+{
+  "campaign": "engineering-pass-001-decomposition",
+  "commit": "257bdbc79fe017a3ba0c22dec75851789bf460ab",
+  "tree_dirty": false,
+  "tree_dirty_paths": [],
+  "own_evidence_uncommitted": [],
+  "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
+  "contract": "allocator-entropy-v1",
+  "samples_per_arm": 30,
+  "target_speedup": 1.1,
+  "excluded": [
+    "overlapping timers",
+    "process_startup_ns as an additive component"
+  ],
+  "workloads": [
+    {
+      "workload": "copy-1024B",
+      "input_bytes": 1024,
+      "native": {
+        "n": 30,
+        "median_ms": 0.5680509998455818,
+        "p95_ms": 0.6764710001334606,
+        "min_ms": 0.35882999964087503,
+        "max_ms": 0.6839909997324867,
+        "iqr_ms": 0.11831999972855556,
+        "samples_n": 30
+      },
+      "hit": {
+        "n": 30,
+        "median_ms": 5.944677499883255,
+        "p95_ms": 9.660513000198991,
+        "min_ms": 5.3874079999332025,
+        "max_ms": 10.096832999806793,
+        "iqr_ms": 2.233283000350639,
+        "samples_n": 30
+      },
+      "profiled": {
+        "n": 30,
+        "median_ms": 6.209033500226724,
+        "p95_ms": 9.840373000315594,
+        "min_ms": 5.641267000100925,
+        "max_ms": 12.489566000112973,
+        "iqr_ms": 0.7532509998782184,
+        "samples_n": 30
+      },
+      "hit_over_native": 10.465041873879718,
+      "instrumentation_overhead_ms": 0.2643560003434686,
+      "instrumentation_overhead_fraction": 0.044469359414141506,
+      "instrumentation_note": "the instrumentation is only bounded by the paired medians; the host's fdatasync variance exceeds the difference for the large workload",
+      "decomposition": {
+        "samples": 30,
+        "runtime_ns_median_ms": 4.19791,
+        "runtime_ns_distribution": {
+          "n": 30,
+          "median_ms": 4.19791,
+          "p95_ms": 7.86246,
+          "min_ms": 3.623105,
+          "max_ms": 10.564524,
+          "iqr_ms": 0.646031,
+          "samples_n": 30
+        },
+        "inside_runtime_only": true,
+        "pre_runtime_before_runtime_ns": {
+          "identity_prepare_ns": 0.125681,
+          "cache_prepare_ns": 0.01357,
+          "sqlite_open_ns": 0.09789,
+          "sqlite_schema_ns": 0.15515,
+          "lookup_key_ns": 0.0028,
+          "sqlite_query_ns": 0.18861
+        },
+        "pre_runtime_total_ms": 0.583701,
+        "post_runtime_additional_to_runtime_ns": {
+          "decision_persist_ns": 0.0
+        },
+        "outside_runtime_not_summed": {
+          "process_startup_ns": 8.814014,
+          "cli_parse_ns": 0.08191,
+          "present_ns": 0.02893
+        },
+        "process_startup_is_upper_bound": true,
+        "process_startup_quantum_ms": 10.0,
+        "components": [
+          {
+            "component": "cas_restore_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.7991981591146254,
+            "min_fraction": 0.7298086501578301,
+            "p95_fraction": 0.867307324279297,
+            "median_ms": 3.3296695,
+            "ceiling_if_eliminated_median": 4.980034025538832,
+            "reaches_1_10_gate_median": true,
+            "reaches_1_10_gate_worst_sample": true
+          },
+          {
+            "component": "guard_validation_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.16266650661158516,
+            "min_fraction": 0.08890487201206747,
+            "p95_fraction": 0.19405823315672371,
+            "median_ms": 0.681011,
+            "ceiling_if_eliminated_median": 1.1942672876410652,
+            "reaches_1_10_gate_median": true,
+            "reaches_1_10_gate_worst_sample": false
+          },
+          {
+            "component": "record_decode_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.03385546557235271,
+            "min_fraction": 0.013288814526806888,
+            "p95_fraction": 0.03927604417416016,
+            "median_ms": 0.14084,
+            "ceiling_if_eliminated_median": 1.0350418227976719,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false
+          },
+          {
+            "component": "stdio_replay_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.0034638629268184122,
+            "min_fraction": 0.0012996326195103536,
+            "p95_fraction": 0.004071727373212769,
+            "median_ms": 0.014525,
+            "ceiling_if_eliminated_median": 1.003475902978282,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false
+          },
+          {
+            "component": "unaccounted_residual",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.0006686804606457155,
+            "min_fraction": 0.0002782898689993037,
+            "p95_fraction": 0.0008257670379166856,
+            "median_ms": 0.00284,
+            "ceiling_if_eliminated_median": 1.0006691278933937,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false,
+            "attribution": "none: the remainder is published, not assigned"
+          },
+          {
+            "component": "guard_recheck_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.0,
+            "min_fraction": 0.0,
+            "p95_fraction": 0.0,
+            "median_ms": 0.0,
+            "ceiling_if_eliminated_median": 1.0,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false
+          }
+        ]
+      }
+    },
+    {
+      "workload": "copy-1048576B",
+      "input_bytes": 1048576,
+      "native": {
+        "n": 30,
+        "median_ms": 0.9031914999013679,
+        "p95_ms": 1.156782000180101,
+        "min_ms": 0.7487009997930727,
+        "max_ms": 1.6562220002924732,
+        "iqr_ms": 0.14815000031376258,
+        "samples_n": 30
+      },
+      "hit": {
+        "n": 30,
+        "median_ms": 9.435528000039994,
+        "p95_ms": 15.95026199993299,
+        "min_ms": 7.00899000003119,
+        "max_ms": 17.091932999846904,
+        "iqr_ms": 2.438023000195243,
+        "samples_n": 30
+      },
+      "profiled": {
+        "n": 30,
+        "median_ms": 10.348423499863202,
+        "p95_ms": 18.873644999985117,
+        "min_ms": 7.434220000050118,
+        "max_ms": 20.61853700024585,
+        "iqr_ms": 4.676927000673459,
+        "samples_n": 30
+      },
+      "hit_over_native": 10.446874224425708,
+      "instrumentation_overhead_ms": 0.9128954998232075,
+      "instrumentation_overhead_fraction": 0.09675086543321561,
+      "instrumentation_note": "the instrumentation is only bounded by the paired medians; the host's fdatasync variance exceeds the difference for the large workload",
+      "decomposition": {
+        "samples": 30,
+        "runtime_ns_median_ms": 7.9023505,
+        "runtime_ns_distribution": {
+          "n": 30,
+          "median_ms": 7.9023505,
+          "p95_ms": 16.686343,
+          "min_ms": 5.577837,
+          "max_ms": 17.993974,
+          "iqr_ms": 3.951704,
+          "samples_n": 30
+        },
+        "inside_runtime_only": true,
+        "pre_runtime_before_runtime_ns": {
+          "identity_prepare_ns": 0.10565,
+          "cache_prepare_ns": 0.01266,
+          "sqlite_open_ns": 0.099341,
+          "sqlite_schema_ns": 0.18625,
+          "lookup_key_ns": 0.00313,
+          "sqlite_query_ns": 0.19783
+        },
+        "pre_runtime_total_ms": 0.604861,
+        "post_runtime_additional_to_runtime_ns": {
+          "decision_persist_ns": 0.0
+        },
+        "outside_runtime_not_summed": {
+          "process_startup_ns": 6.526502,
+          "cli_parse_ns": 0.09276,
+          "present_ns": 0.03215
+        },
+        "process_startup_is_upper_bound": true,
+        "process_startup_quantum_ms": 10.0,
+        "components": [
+          {
+            "component": "cas_restore_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.8301461916539636,
+            "min_fraction": 0.5913828591223573,
+            "p95_fraction": 0.9092721129660167,
+            "median_ms": 6.280093,
+            "ceiling_if_eliminated_median": 5.887415829751312,
+            "reaches_1_10_gate_median": true,
+            "reaches_1_10_gate_worst_sample": true
+          },
+          {
+            "component": "guard_validation_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.1451382226225994,
+            "min_fraction": 0.06324684030331487,
+            "p95_fraction": 0.3655220247788872,
+            "median_ms": 0.9796265,
+            "ceiling_if_eliminated_median": 1.1697797544158117,
+            "reaches_1_10_gate_median": true,
+            "reaches_1_10_gate_worst_sample": false
+          },
+          {
+            "component": "record_decode_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.02053837583995518,
+            "min_fraction": 0.009680463026121968,
+            "p95_fraction": 0.030923310869424705,
+            "median_ms": 0.1501355,
+            "ceiling_if_eliminated_median": 1.0209690459874508,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false
+          },
+          {
+            "component": "stdio_replay_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.0019000874215042676,
+            "min_fraction": 0.0008925210184253906,
+            "p95_fraction": 0.0026965077883121732,
+            "median_ms": 0.01472,
+            "ceiling_if_eliminated_median": 1.0019037046267198,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false
+          },
+          {
+            "component": "unaccounted_residual",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.0003958640240837429,
+            "min_fraction": 0.00010926345342963303,
+            "p95_fraction": 0.0015561502736125682,
+            "median_ms": 0.002965,
+            "ceiling_if_eliminated_median": 1.000396020794469,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false,
+            "attribution": "none: the remainder is published, not assigned"
+          },
+          {
+            "component": "guard_recheck_ns",
+            "n": 30,
+            "dropped": 0,
+            "median_fraction": 0.0,
+            "min_fraction": 0.0,
+            "p95_fraction": 0.0,
+            "median_ms": 0.0,
+            "ceiling_if_eliminated_median": 1.0,
+            "reaches_1_10_gate_median": false,
+            "reaches_1_10_gate_worst_sample": false
+          }
+        ]
+      }
+    }
+  ],
+  "durability_cost": {
+    "fstype": "overlayfs",
+    "fdatasync": {
+      "n": 20,
+      "median_ms": 0.5217,
+      "p95_ms": 0.7593,
+      "min_ms": 0.3331,
+      "max_ms": 2.0804,
+      "iqr_ms": 0.1678,
+      "samples_n": 20
+    },
+    "directory_fsync": {
+      "n": 20,
+      "median_ms": 0.0005,
+      "p95_ms": 0.0008,
+      "min_ms": 0.0004,
+      "max_ms": 0.0014,
+      "iqr_ms": 0.0001,
+      "samples_n": 20
+    },
+    "note": "a restore pays around one fdatasync for the staged bytes and one for the intent; the directory fsyncs cost a rounding error. The restore's own fsync time is not measured here (no strace on this host), so the split of cas_restore_ns between data movement and durability is an inference from this microbenchmark, not a measurement of the restore"
+  },
+  "process_startup": {
+    "probe": "startup_probe",
+    "source": "benchmarks/pass001/startup_probe.c",
+    "reported_startup": {
+      "n": 20,
+      "median_ms": 5.8075225,
+      "p95_ms": 9.637548,
+      "min_ms": 0.538349,
+      "max_ms": 10.099288,
+      "iqr_ms": 4.028125,
+      "samples_n": 20
+    },
+    "whole_process_wall": {
+      "n": 20,
+      "median_ms": 0.4441804999260057,
+      "p95_ms": 0.50800100007109,
+      "min_ms": 0.4152910000811971,
+      "max_ms": 0.6679799998892122,
+      "iqr_ms": 0.026621000415616436,
+      "samples_n": 20
+    },
+    "tracejit_version_wall": {
+      "n": 20,
+      "median_ms": 0.7790659999500349,
+      "p95_ms": 1.3208519999352575,
+      "min_ms": 0.665731000026426,
+      "max_ms": 2.8830139999627136,
+      "iqr_ms": 0.09079000028577866,
+      "samples_n": 20
+    },
+    "conclusion": "the derived startup reports a value larger than the whole fork+exec+run wall clock of the same program, so it is an upper bound with up to one tick (10 ms) of quantization error and is never summed into the hit"
+  },
+  "raw_samples_file": "samples.json"
+}
