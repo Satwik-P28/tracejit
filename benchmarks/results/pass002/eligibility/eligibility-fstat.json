@@ -1,0 +1,230 @@
+{
+  "contract": "allocator-entropy-v1",
+  "counterexample": {
+    "case": "inherited-fstat-value-changes",
+    "cold_decision": "Executed",
+    "cold_classification": "Guarded",
+    "recorded_output": "086\n",
+    "native_output": "807\n",
+    "warm_decision": "Executed",
+    "warm_classification": "Guarded",
+    "warm_reasons": [
+      "all observed dependencies are guardable or captured outputs",
+      "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+    ],
+    "warm_output": "807\n",
+    "reused": false,
+    "served_native_value": true,
+    "recorded_value_is_stale": true,
+    "native_exit": 0
+  },
+  "pipe_identity": {
+    "case": "inherited-pipe-identity",
+    "two_fresh_pipes": [
+      "206113",
+      "606113"
+    ],
+    "identity_changes_without_process_action": true,
+    "note": "the same program with the same stdin bytes reports a different inherited pipe inode on each run, so any recorded identity is stale on reuse"
+  },
+  "blind": {
+    "case": "inherited-fstat-ignored",
+    "cold_decision": "Ineligible",
+    "cold_classification": "Unknown",
+    "warm_decision": "Ineligible",
+    "warm_classification": "Unknown",
+    "warm_reasons": [
+      "unmodeled successful syscall 5: descriptor metadata on fd 0 has no private named object",
+      "executed under the tracejit.allocator-entropy.v1 contract; reuse is reproducible within that contract, not equivalent to native execution"
+    ],
+    "reused": false
+  },
+  "census": [
+    {
+      "command": "cp",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 3,
+      "unmodelled_fstat": 0,
+      "fstat_is_the_sole_blocker": false,
+      "example": [
+        "unmodeled failed syscall 16 (errno 95): unmodeled syscall 16 args [0x4, 0x40049409, 0x3, 0x1a4, 0x4, 0x1a4]",
+        "unmodeled successful syscall 326: unmodeled syscall 326 args [0x3, 0x0, 0x4, 0x0, 0x7fffffffc0000000, 0x0]"
+      ]
+    },
+    {
+      "command": "gzip",
+      "decision": "Executed",
+      "classification": "Guarded",
+      "unmodelled": 0,
+      "unmodelled_fstat": 0,
+      "fstat_is_the_sole_blocker": false,
+      "example": []
+    },
+    {
+      "command": "bzip2",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "tar",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 3,
+      "unmodelled_fstat": 0,
+      "fstat_is_the_sole_blocker": false,
+      "example": [
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 0, whose flags are not guarded",
+        "unmodeled successful syscall 72: fcntl query 1 on inherited or unclassified fd 1, whose flags are not guarded"
+      ]
+    },
+    {
+      "command": "md5sum",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "sha256sum",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "sed",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "wc",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "sort",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "head",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "tail",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "cut",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "cat",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "tr",
+      "decision": "Executed",
+      "classification": "Guarded",
+      "unmodelled": 0,
+      "unmodelled_fstat": 0,
+      "fstat_is_the_sole_blocker": false,
+      "example": []
+    },
+    {
+      "command": "ls",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    },
+    {
+      "command": "find",
+      "decision": "Ineligible",
+      "classification": "Unknown",
+      "unmodelled": 1,
+      "unmodelled_fstat": 1,
+      "fstat_is_the_sole_blocker": true,
+      "example": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ]
+    }
+  ],
+  "conclusion": {
+    "narrow_class_implemented": false,
+    "why": "the value an inherited descriptor's fstat returns is mutable system information: another process changed the file and the recorded bytes are stale",
+    "census_commands": 16,
+    "unmodelled_fstat_commands": 12,
+    "fstat_is_the_sole_blocker": 12,
+    "finite_steps": [
+      "regular file: refused (this counterexample)",
+      "anonymous pipe: not measured here",
+      "named pipe, socket, terminal: not measured here"
+    ]
+  }
+}
