@@ -92,6 +92,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --workspace --release
       - run: python3 benchmarks/realworld_v2/fetch_inputs.py --vendor "$AA_SCRATCH/vendor"
+      - name: Provision and verify NumPy workload dependency
+        run: |
+          set -euo pipefail
+          if ! python3 -c 'import numpy; print(numpy.__version__)'; then
+            sudo apt-get update
+            sudo apt-get install -y python3-numpy
+          fi
+          python3 -c 'import sys, numpy as np; print(sys.executable, np.__version__); assert (np.eye(2) @ np.eye(2) == np.eye(2)).all()'
+          mkdir -p "$AA_SCRATCH/full"
+          python3 -c 'import json, sys, numpy; print(json.dumps({"python":sys.version,"executable":sys.executable,"numpy":numpy.__version__}, sort_keys=True))' > "$AA_SCRATCH/full/numpy-environment.json"
       - name: Install schema validator
         run: python3 -m pip install --user --break-system-packages jsonschema
       - name: Full benchmark
@@ -218,7 +228,7 @@ jobs:
           assert z["outputs_verified_against_native"] is True and z["output_mismatches"] == 0
           assert set(z["arms"]) == {"native", "ccache", "tracejit"}
           assert all(x["n"] == z["repetitions"] == 10 for x in z["arms"].values())
-          assert z["arms"]["ccache"]["observed_hits"] > 0
+          assert z["arms"]["ccache"]["observed_hits"] > 0, "ccache baseline did not demonstrate a hit"
           assert z["environment"]["ccache"]
           print("Required competitive evidence present; no speed or novelty claim.")
           PY
@@ -228,3 +238,4 @@ jobs:
           name: benchmark-v2-competitive-${{ github.sha }}
           path: ${{ env.AA_SCRATCH }}/competitive
           retention-days: 90
+          if-no-files-found: error
