@@ -1,0 +1,39 @@
+name: TraceJIT stronger integer guard comparator
+on:
+  pull_request:
+    paths: ['scripts/benchmark_guard_integer_baseline.py', '.github/workflows/guard-integer-comparator.yml', 'scripts/guard_shortest_path.py', 'scripts/verify_resource_guard_dp.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Fixed paired fresh workloads against stronger integer baseline
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python scripts/benchmark_guard_integer_baseline.py --out evidence/comparison.json
+          git rev-parse HEAD > evidence/execution.txt
+          printf '%s\n' '${{ github.event.pull_request.head.sha || github.sha }}' > evidence/candidate.txt
+          python --version > evidence/environment.txt
+          uname -a >> evidence/environment.txt
+          sha256sum evidence/*.json evidence/*.txt > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: integer-comparator-${{ github.run_id }}-${{ matrix.replica }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
