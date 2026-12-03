@@ -1,0 +1,29 @@
+name: TraceJIT profile first Amdahl prioritization gate
+on:
+  pull_request:
+    paths: ['scripts/guard_amdahl_gate.py', '.github/workflows/guard-amdahl-gate.yml', 'benchmarks/results/phaseae/replay_profile.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Audit archived hit profiles and reject invalid controls
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 scripts/guard_amdahl_gate.py --profile benchmarks/results/phaseae/replay_profile.json --out evidence/amdahl.json | tee evidence/run.log
+          git rev-parse HEAD > evidence/execution.txt
+          (cd evidence && sha256sum *.json *.txt *.log > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: guard-amdahl-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
