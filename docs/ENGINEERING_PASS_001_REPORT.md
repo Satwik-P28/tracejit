@@ -159,34 +159,45 @@ None. `crates/tracejit-reuse` and `research/` were not touched or promoted.
 
 `copy` fixture, 30 samples per arm, primed cache, interleaved. Median, with dispersion.
 
+The committed artifact (`benchmarks/results/pass001/decompose/decomposition.json`, recorded
+with `tree_dirty: false` and the commit that produced it):
+
 | Workload | native | hit | hit/native | hit IQR | hit p95 |
 | --- | --- | --- | --- | --- | --- |
-| `copy-1KiB` | 0.612 ms | 6.145 ms | **10.04× slower** | 2.248 ms | 11.066 ms |
-| `copy-1MiB` | 1.100 ms | 13.027 ms | **11.85× slower** | 7.839 ms | 34.712 ms |
+| `copy-1KiB` | 0.649 ms | 7.689 ms | **11.84× slower** | 5.129 ms | 15.965 ms |
+| `copy-1MiB` | 1.180 ms | 11.660 ms | **9.88× slower** | 7.331 ms | 26.831 ms |
 
-Instrumentation cost (`profiled − hit`, paired medians): **+0.088 ms (+1%)** and
-**−0.010 ms (−0%)**. The second is host noise, not a speedup: overlayfs `fdatasync` measured
-0.55–3.36 ms median across two runs of the same committed probe, with p95 4.4–8.2 ms.
+**Five runs of this same committed code, unedited between them**, gave 10.0–14.9× (1 KiB) and
+9.0–12.4× (1 MiB). The conclusion below holds in every one of them, including the fastest:
+even the best run is ~9× slower than direct execution, and nothing removable reaches the gate.
+Quoting only the worst run would be cherry-picking, so the range is the result.
+
+Instrumentation cost (`profiled − hit`, paired medians): **−0.424 ms (−5.5%)** and
+**+0.277 ms (+2.4%)**. Both signs across five runs (−5.5% to +2.4%) mean the phase clock is
+noise at this scale, not a speedup and not a cost.
 
 Inside `runtime_ns`, per-sample ratio, median with the sample range:
 
 | Workload | restore | guard validation | record decode | residual |
 | --- | --- | --- | --- | --- |
-| `copy-1KiB` | 3.271 ms, **78.5%** [42.8–89.1] | 0.680 ms, **17.3%** [2.6–35.8] | 0.142 ms, 3.5% | 0.003 ms, 0.1% |
-| `copy-1MiB` | 9.191 ms, **87.3%** [74.5–92.0] | 0.987 ms, **10.9%** [6.8–22.1] | 0.150 ms, 1.6% | 0.004 ms, 0.0% |
+| `copy-1KiB` | 4.120 ms, **82.5%** [67.1–94.4] | 0.681 ms, **14.2%** [4.1–20.9] | 0.142 ms, 2.7% | 0.003 ms, 0.1% |
+| `copy-1MiB` | 8.485 ms, **87.1%** [80.3–94.7] | 0.981 ms, **11.6%** [4.5–16.8] | 0.149 ms, 1.8% | 0.004 ms, 0.0% |
 
-`runtime_ns` median 4.163 ms (IQR 3.471) and 10.520 ms (IQR 5.534).
+`runtime_ns` median 5.049 ms (IQR 4.847) and 9.666 ms (IQR 10.767). Across the five runs,
+restore's median fraction was 76–84% (1 KiB) and 73–87% (1 MiB), guards 13–19% and 11–18%,
+and the residual stayed ≤0.1%. The dispersion is real and is why no single number is quoted
+as the breakdown.
 Pre-runtime: 0.677/0.625 ms total (identity 0.12, SQLite open 0.10, schema 0.19, query 0.21,
 lookup key 0.003). `present`: 0.046/0.036 ms. `process_startup_ns` reported 8.849/4.508 ms
 — an upper bound, never summed.
 
 Amdahl: `1 / (1 - f)`, so the 1.10× threshold means `f >= 0.0909`. Above the gate:
-`cas_restore_ns` (4.66×/7.85× ceiling) and `guard_validation_ns` (1.21×/1.12×). **Both are the
-contract's own verification and restoration and neither may be eliminated**, so no component above
-the gate is removable; every other component is below the gate (decode 1.04×, stdio 1.00×,
-residual 1.00×, pre-runtime 0.68 ms total). **Conclusion: a warm hit is 10–12× slower than
-direct execution for these workloads on this host, and this pass ships no performance
-optimisation because the measurement rejects every candidate.**
+`cas_restore_ns` (5.71×/7.74× ceiling) and `guard_validation_ns` (1.17×/1.13×). **Both are
+the contract's own verification and restoration and neither may be eliminated**, so no component
+above the gate is removable; every other component is below the gate (decode 1.03×/1.02×,
+stdio 1.00×, residual 1.00×, pre-runtime 0.63–0.68 ms total). **Conclusion: a warm hit is ~9–15×
+slower than direct execution for these workloads on this host, and this pass ships no
+performance optimisation because the measurement rejects every candidate.**
 
 ## 6. Workload eligibility
 
