@@ -62,11 +62,14 @@ def guard_failure(report: dict) -> dict | None:
     return failure if isinstance(failure, dict) else None
 
 
-def tree_dirty() -> bool:
+def tree_state() -> dict:
     """`commit` alone labels an artifact with a revision the binary may not have been built
-    from: an artifact once stated a commit that could not have produced it."""
-    return bool(subprocess.run(["git", "status", "--porcelain"], cwd=REPO,
-                                capture_output=True, text=True).stdout.strip())
+    from: an artifact once stated a commit that could not have produced it. The paths are
+    recorded too, so a reader can tell source drift from the previous campaign's evidence."""
+    changed = [line for line in subprocess.run(
+        ["git", "status", "--porcelain"], cwd=REPO, capture_output=True,
+        text=True).stdout.splitlines() if line.strip()]
+    return {"tree_dirty": bool(changed), "tree_dirty_paths": changed[:20]}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -656,7 +659,7 @@ def main() -> int:
         "campaign": "engineering-pass-001-adversarial-differential",
         "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
                                  capture_output=True, text=True).stdout.strip(),
-        "tree_dirty": tree_dirty(),
+        **tree_state(),
         "binary": str(binary),
         "binary_sha256": digest(binary),
         "contract": CONTRACT,
