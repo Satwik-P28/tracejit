@@ -1,8 +1,13 @@
 # TraceJIT engineering pass 001
 
-Baseline and candidate SHA: `6657b399f332f2d63a0da39ceeea5d87a46fa305`. This pass changes no
-Rust file, so candidate and baseline are the same revision (`24b1f5d` is the head of the pass
-branch; its tree differs from the baseline only in benchmarks, docs and one workflow).
+Baseline SHA: `6657b399f332f2d63a0da39ceeea5d87a46fa305`. This pass changes no Rust file, so
+the candidate tree differs from the baseline only in benchmarks, docs and one workflow; the exact
+candidate commit is the head of the pass branch, listed by
+
+```bash
+git log --oneline 6657b399..engineering/freebuff-major-pass-001
+```
+
 Branch: `engineering/freebuff-major-pass-001`, created from that revision of `main`.
 PR URL: none. Not pushed (no GitHub credentials in this environment), so **no CI workflow ran**.
 Version: `0.3.0-beta.1`; nothing is tagged, published or released.
@@ -55,10 +60,11 @@ report; `Obs` is stdout bytes, stderr bytes, exit status, output-file content, e
 **kind** (`file`/`directory`/`symlink`/`absent`) — a digest alone cannot tell a file from a
 directory. The positive control must reuse (`--require-reuse`).
 
-Result on six runs (seeds 7, 29, 20261203, then the same three after the audit's
-corrections): **0 incorrect hits, 0 incorrect runs, 0 harness errors, 3 observed reuses per
-run.** No correctness defect was found. A refusal is still compared against the native twin,
-so a refusal that served stale bytes would be `INCORRECT_RUN`, not a pass.
+Result on three seeds (7, 29, 20261203), each re-run after the review's corrections so every
+committed artifact was produced by the committed code: **0 incorrect hits, 0 incorrect runs, 0
+harness errors, 3 observed reuses per run.** No correctness defect was found. A refusal is
+still compared against the native twin, so a refusal that served stale bytes would be
+`INCORRECT_RUN`, not a pass.
 
 | Axis | Case | Observed `cache_decision` | Result |
 | --- | --- | --- | --- |

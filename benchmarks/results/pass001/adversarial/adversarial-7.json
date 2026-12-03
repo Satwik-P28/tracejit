@@ -1,6 +1,6 @@
 {
   "campaign": "engineering-pass-001-adversarial-differential",
-  "commit": "f3b617005365f790f37499361beba57c442d20c0",
+  "commit": "a20002ad5de85a9906cfc039db3a209d4a974ce0",
   "binary": "/workspace/chats/2029faa54cff694c6c015c55/target/release/tracejit",
   "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
   "contract": "allocator-entropy-v1",
@@ -23,7 +23,7 @@
   "positive_control_reused": true,
   "oracle": "fresh native twin workspace per case; never TraceJIT's own report",
   "scope": "deterministic contract differential over a reusable C fixture corpus on one host; concurrent mutation is excluded (the documented correctness boundary)",
-  "elapsed_s": 0.59,
+  "elapsed_s": 0.81,
   "runs": [
     {
       "repetition": 0,
@@ -226,7 +226,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Ineligible",
-          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-p8sp7ltw/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
+          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-km228672/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
           "reused": false,
           "matches_native": true,
           "native": {
