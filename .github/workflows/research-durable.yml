@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '13,33,53 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/research-durable.yml']
   pull_request:
     branches: [main]
     paths: ['.github/workflows/research-durable.yml']
@@ -41,7 +44,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          runs=$(gh api "repos/$REPO/actions/workflows/research-durable.yml/runs?branch=main&status=completed&per_page=30" --jq '.workflow_runs | map(select(.event == "schedule" or .event == "workflow_dispatch")) | .[].id')
+          runs=$(gh api "repos/$REPO/actions/workflows/research-durable.yml/runs?branch=main&status=completed&per_page=30" --jq '.workflow_runs | map(select(.event == "schedule" or .event == "workflow_dispatch" or .event == "push")) | .[].id')
           prior=""
           printf '%s\n' "$runs" > checkpoint-history.txt
           for run in $runs; do
@@ -169,6 +172,7 @@ jobs:
             restored-checkpoint.sha256
             research/evolution/generated/
           retention-days: 30
+          if-no-files-found: error
       - name: Scientific outcome gate and supervisor summary
         if: always()
         run: |
