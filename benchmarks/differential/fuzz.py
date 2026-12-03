@@ -10,8 +10,20 @@ metadata, directory replacement, truncation, append, rename and CAS corruption.
 Concurrent races and executable replacement need separate controlled oracles.
 Deterministic seeds; no claim of proof, only the cases listed in the report.
 
+Non-vacuity
+------------
+This corpus uses shell tools, and on a host where they read process identity or entropy
+every one of them is refused as `Nondeterministic`. The harness used to report `PASS` in
+that situation: a refusal was labelled `ok` and the verdict only required
+`incorrect_hits == 0`, so a run that never observed a single hit still claimed success.
+
+A refused case is now `refused-or-retraced`, never `ok`; a refusal whose bytes differ
+from the fresh native execution is `INCORRECT_RUN`; and the report carries
+`observed_reuse_cases` and `vacuous`. `--require-reuse` makes the run fail when no hit
+was observed, so CI can require a host where this corpus is meaningful.
+
 Usage:
-    python3 benchmarks/differential/fuzz.py [--seed N] [--output DIR]
+    python3 benchmarks/differential/fuzz.py [--seed N] [--output DIR] [--require-reuse]
 """
 
 from __future__ import annotations
@@ -173,6 +185,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--output", default="benchmarks/results/phase2j/differential")
+    parser.add_argument(
+        "--require-reuse",
+        action="store_true",
+        help="Fail when no case observed a hit: a refusal-only run tests nothing.",
+    )
     args = parser.parse_args()
     rng = random.Random(args.seed)
     output_dir = REPO / args.output
@@ -207,8 +224,15 @@ def main() -> int:
         if entry["reused"] and not entry["warm_matches_native"]:
             results["incorrect_hits"] += 1
             entry["status"] = "INCORRECT_HIT"
+        elif entry["reused"]:
+            entry["status"] = "ok"
+        elif entry["warm_matches_native"]:
+            # A refusal that produced the right bytes is neither a hit nor untested.
+            entry["status"] = "refused-or-retraced"
         else:
-            entry["status"] = "ok" if entry["warm_matches_native"] else "refused-or-retraced"
+            # A refusal that produced the *wrong* bytes is a replayed stale result.
+            results["incorrect_runs"] += 1
+            entry["status"] = "INCORRECT_RUN"
         results["cases"].append(entry)
 
     # Mutations: independent fresh workspace per pair; concurrent races need a separate oracle.
@@ -252,13 +276,24 @@ def main() -> int:
                            and bytes(report.get("stderr_bytes") or []) == expected["stderr"]
                            and report.get("exit_code") == expected["exit"])
                 decision = report.get("cache_decision")
-                incorrect = decision == "Reused" and not matches
+                reused = decision == "Reused"
+                incorrect = reused and not matches
                 results["incorrect_hits"] += int(incorrect)
+                if incorrect:
+                    status = "INCORRECT_HIT"
+                elif reused:
+                    status = "ok"
+                elif matches:
+                    status = "refused-or-retraced"
+                else:
+                    results["incorrect_runs"] += 1
+                    status = "INCORRECT_RUN"
                 results["cases"].append({
                     "case": f"{mutation.__name__}:{name}",
                     "decision": decision,
+                    "reused": reused,
                     "matches_native": matches,
-                    "status": "INCORRECT_HIT" if incorrect else ("ok" if matches else "refused-or-retraced"),
+                    "status": status,
                 })
 
     # Corrupt a CAS object: a hit must never expose bytes that are not the stored bytes.
@@ -276,23 +311,51 @@ def main() -> int:
         if report.get("cache_decision") == "Reused" and actual != expected["stdout"]:
             entry["status"] = "INCORRECT_HIT"
             results["incorrect_hits"] += 1
-        elif actual == expected["stdout"]:
+        elif report.get("cache_decision") == "Reused" and actual == expected["stdout"]:
             entry["status"] = "ok"
+        elif actual == expected["stdout"]:
+            entry["status"] = "refused-or-retraced"
+        else:
+            results["incorrect_runs"] += 1
+            entry["status"] = "INCORRECT_RUN"
     results["cases"].append(entry)
 
     results["scope"] = "deterministic contract differential; concurrent races and executable replacement excluded"
-    results["observed_reuse_cases"] = sum(c.get("reused", False) or c.get("decision") == "Reused" for c in results["cases"])
-    results["harness_errors"] = sum(c["status"] in ("trace-failed", "warm-unparsed") for c in results["cases"])
+    results["observed_reuse_cases"] = sum(
+        c.get("reused", False) or c.get("decision") == "Reused" for c in results["cases"]
+    )
+    results["harness_errors"] = sum(
+        c["status"] in ("trace-failed", "warm-unparsed") for c in results["cases"]
+    )
+    # A run that never observed a hit cannot validate a hit. Say so in the artifact and, when
+    # the caller requires a meaningful corpus, fail rather than report a vacuous PASS.
+    results["vacuous"] = results["observed_reuse_cases"] == 0
+    results["require_reuse"] = args.require_reuse
     output = output_dir / f"fuzz-{args.seed}.json"
     output.write_text(json.dumps(results, indent=2) + "\n")
     statuses = {}
     for case in results["cases"]:
         statuses[case["status"]] = statuses.get(case["status"], 0) + 1
     print(json.dumps({"cases": len(results["cases"]), "statuses": statuses,
-                      "incorrect_hits": results["incorrect_hits"]}, indent=2))
+                      "incorrect_hits": results["incorrect_hits"],
+                      "incorrect_runs": results.get("incorrect_runs", 0),
+                      "observed_reuse_cases": results["observed_reuse_cases"],
+                      "vacuous": results["vacuous"]}, indent=2))
     shutil.rmtree(root, ignore_errors=True)
-    print("RESULT differential PASS" if results["incorrect_hits"] == 0 and results["harness_errors"] == 0 else "RESULT differential FAIL")
-    return 0 if results["incorrect_hits"] == 0 and results["harness_errors"] == 0 else 1
+    if results["vacuous"]:
+        print(
+            "VACUOUS: no case reused on this host; this corpus measured no hit "
+            "(use benchmarks/pass001/adversarial.py for a reusable C corpus)",
+            file=sys.stderr,
+        )
+    failed = (
+        results["incorrect_hits"] > 0
+        or results.get("incorrect_runs", 0) > 0
+        or results["harness_errors"] > 0
+        or (args.require_reuse and results["vacuous"])
+    )
+    print("RESULT differential FAIL" if failed else "RESULT differential PASS")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
