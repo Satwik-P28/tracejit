@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "task": {
+    "id": "RQ-TJ-001",
+    "issue": 68,
+    "base_sha": "81e4c46f1da4b004fe86aa31b1a0363a311dd556",
+    "branch": "research/unseen-fiber-proof-20261203",
+    "path": "scripts/falsify_unseen_branch_acceptance.py"
+  },
+  "protocol": {
+    "hypothesis": "Empty sampled observation fiber can admit globally unsafe state; full fiber purity is necessary and sufficient in the finite immutable domain.",
+    "scope": "Finite immutable state model only; no live OS concurrency guarantee or novelty claim.",
+    "baseline": "Witness-subset universal acceptance versus full-domain safe reuse.",
+    "oracle": "Independent exhaustive state and predicate enumeration.",
+    "acceptance": "Unsafe witness detected; positive safe fiber passes; zero false acceptance from full-domain oracle.",
+    "budget": "One bounded finite enumeration up to 4 states; runner timeout 5 minutes.",
+    "partition": "Synthetic development; no holdout.",
+    "stopping_rule": "Complete fixed enumeration; retain all counterexamples.",
+    "reproduction": "Run dedicated exact Python script on clean checkout and independently inspect all enumerated cases."
+  },
+  "events": [
+    {
+      "seq": 1,
+      "state": "PROPOSED",
+      "actor": "manager",
+      "next_action": "Assign scoped research task"
+    },
+    {
+      "seq": 2,
+      "state": "ASSIGNED",
+      "actor": "manager",
+      "owner": "proof",
+      "next_action": "Read linked issue and latest receipts, then resume exact scoped work branch and path."
+    }
+  ]
+}
