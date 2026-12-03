@@ -92,16 +92,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --workspace --release
       - run: python3 benchmarks/realworld_v2/fetch_inputs.py --vendor "$AA_SCRATCH/vendor"
-      - name: Provision and verify NumPy workload dependency
+      - name: Provision and verify scientific workload dependencies
         run: |
           set -euo pipefail
-          if ! python3 -c 'import numpy; print(numpy.__version__)'; then
+          if ! python3 -c 'import numpy, PIL; print(numpy.__version__, PIL.__version__)'; then
             sudo apt-get update
-            sudo apt-get install -y python3-numpy
+            sudo apt-get install -y python3-numpy python3-pil
           fi
-          python3 -c 'import sys, numpy as np; print(sys.executable, np.__version__); assert (np.eye(2) @ np.eye(2) == np.eye(2)).all()'
+          python3 -c 'import sys, numpy as np; from PIL import Image; print(sys.executable, np.__version__, Image.__version__); assert (np.eye(2) @ np.eye(2) == np.eye(2)).all(); assert Image.new("RGB",(2,2)).size==(2,2)'
           mkdir -p "$AA_SCRATCH/full"
-          python3 -c 'import json, sys, numpy; print(json.dumps({"python":sys.version,"executable":sys.executable,"numpy":numpy.__version__}, sort_keys=True))' > "$AA_SCRATCH/full/numpy-environment.json"
+          python3 -c 'import json, sys, numpy, PIL; print(json.dumps({"python":sys.version,"executable":sys.executable,"numpy":numpy.__version__,"pillow":PIL.__version__}, sort_keys=True))' > "$AA_SCRATCH/full/numpy-environment.json"
       - name: Install schema validator
         run: python3 -m pip install --user --break-system-packages jsonschema
       - name: Full benchmark
