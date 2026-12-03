@@ -156,20 +156,29 @@ rationale: the hit's fixed cost dominates a 1 KiB–1 MiB copy.
 * requested 32, attempted 29, blocked missing tool 3, workload failed 1;
 * **eligible 1 of 29 (3.45%), reused 1** (that one is `/bin/true`).
 
-Refusal taxonomy (blocker → workloads):
+Refusal taxonomy, two aggregates that must not be conflated (`blocker_ranking` counts the
+refusal cause per workload; `unmodeled_syscall_ranking` counts refused workloads that
+*observed* a syscall, which is not the same denominator):
 
-| Blocker | Count | Workloads |
+| Blocker (`blocker_ranking`) | Workloads | Workloads |
 | --- | --- | --- |
 | `randomness` | 6 | `ar`, `awk`, `cc-lint`, `dd`, `objcopy`, `perl` |
 | `clock` | 5 | `ar`, `awk`, `cc-lint`, `dd`, `perl` |
 | failed filesystem effect (`__pycache__`) | 4 | `python-csv-json`, `python-csv-json-seeded` |
-| unmodelled `fstat` on fd 1 (16 workloads) | 16 | filters whose stdout is an inherited pipe |
-| `process_identity` | 1 | `awk-codegen` |
-| `system_information` (`getrusage`) | 4 | `cc`-driven |
 | short pipe read | 2 | `shell-pipeline` |
+| `process_identity` | 1 | `awk-codegen` |
+| `system_information` | 1 | `cc-syntax-only-lint` |
 
-Separate measured refusals, not from the census: `wc`, `gzip -c`, `sed`, `cp` and `md5sum`
-refuse as `Nondeterministic` (`getpid`), and `cp` also on `sendfile` (errno 95, unmodelled).
+| Unmodelled syscall observed (`unmodeled_syscall_ranking`) | Workloads |
+| --- | --- |
+| `5: fstat` (descriptor metadata on an inherited fd 1) | 16 |
+| `72: fcntl` | 5 |
+| `98: getrusage` | 4 |
+
+The dominant single cause is `fstat` on an inherited stdout: 16 of 29 attempted workloads
+observe it and are refused. Separate measured refusals, not from the census: `wc`,
+`gzip -c`, `sed`, `cp` and `md5sum` refuse as `Nondeterministic` (`getpid`), and `cp` also
+on `sendfile` (errno 95, unmodelled).
 The highest-value blocker that could be addressed without relaxing the contract is the
 **inherited anonymous `fstat` on fd 1**: it is an unstable inode, so it is `Nondeterministic`
 by the contract, and modelling it would require re-checking a pipe identity TraceJIT cannot

@@ -44,9 +44,11 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   component reached the 1.10× gate, so this pass ships **no** performance optimisation.
   `process_startup_ns` is a quantized upper bound (10 ms quantum): a trivial process reports
   4.45 ms against a 0.375 ms wall, and `tracejit --version` is 0.77 ms. Never summed.
-- Eligibility on this host: eligible **1 of 29 attempted (3.45%)**, reused 1 (`/bin/true`);
-  blockers are randomness 6, clock 5, failed `__pycache__` effect 4, `fstat` on fd 1 16,
-  `getpid` 1, `getrusage` 4, short pipe read 2. No eligibility extension was implemented.
+- Eligibility on this host: eligible **1 of 29 attempted (3.45%)**, reused 1 (`/bin/true`).
+  Blocker ranking: randomness 6, clock 5, failed `__pycache__` effect 4, short pipe read 2,
+  `process_identity` 1, `system_information` 1. Unmodelled syscalls observed: `fstat` on an
+  inherited fd 1 in 16 workloads, `fcntl` 5, `getrusage` 4 (a different aggregate). No
+  eligibility extension was implemented.
 - Report: `docs/ENGINEERING_PASS_001_REPORT.md`. Evidence:
   `benchmarks/results/pass001/`. No Rust file changed.
 
