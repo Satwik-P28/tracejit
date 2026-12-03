@@ -1,8 +1,9 @@
 {
   "campaign": "engineering-pass-001-adversarial-differential",
-  "commit": "f6aa3a02e7846cf9360ecadb28bd8e5dbbe9994c",
+  "commit": "a41e92b1608369518df95167b1776f2673f233cc",
   "tree_dirty": false,
   "tree_dirty_paths": [],
+  "own_evidence_uncommitted": [],
   "binary": "/workspace/chats/2029faa54cff694c6c015c55/target/release/tracejit",
   "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
   "contract": "allocator-entropy-v1",
@@ -25,7 +26,7 @@
   "positive_control_reused": true,
   "oracle": "fresh native twin workspace per case; never TraceJIT's own report",
   "scope": "deterministic contract differential over a reusable C fixture corpus on one host; concurrent mutation is excluded (the documented correctness boundary)",
-  "elapsed_s": 0.57,
+  "elapsed_s": 0.53,
   "runs": [
     {
       "repetition": 0,
@@ -107,7 +108,7 @@
                   241,
                   187
                 ],
-                "path": "/tmp/tracejit-pass001-x3bjwmcz/content_same_size_restored_mtime-traced/in.txt"
+                "path": "/tmp/tracejit-pass001-1f9_h39v/content_same_size_restored_mtime-traced/in.txt"
               }
             },
             "reason": "file content changed"
@@ -178,7 +179,7 @@
                   241,
                   187
                 ],
-                "path": "/tmp/tracejit-pass001-x3bjwmcz/hard_link_alias-traced/in.txt"
+                "path": "/tmp/tracejit-pass001-1f9_h39v/hard_link_alias-traced/in.txt"
               }
             },
             "reason": "file content changed"
@@ -210,7 +211,9 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
-          "guard_failure": null,
+          "guard_failure": {
+            "unparsed_guard_report": "str"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -277,7 +280,7 @@
                   28,
                   161
                 ],
-                "path": "/tmp/tracejit-pass001-x3bjwmcz/partial_write_prestate-traced/out.txt"
+                "path": "/tmp/tracejit-pass001-1f9_h39v/partial_write_prestate-traced/out.txt"
               }
             },
             "reason": "file content changed"
@@ -348,7 +351,7 @@
                   148,
                   188
                 ],
-                "path": "/tmp/tracejit-pass001-x3bjwmcz/directory_replaced-traced/sub/in.txt"
+                "path": "/tmp/tracejit-pass001-1f9_h39v/directory_replaced-traced/sub/in.txt"
               }
             },
             "reason": "file content changed"
@@ -407,8 +410,10 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Ineligible",
-          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-x3bjwmcz/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
-          "guard_failure": null,
+          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-1f9_h39v/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
+          "guard_failure": {
+            "unparsed_guard_report": "NoneType"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -437,26 +442,26 @@
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
           "guard_failure": {
-            "actual": "FileFingerprint { device: 26, inode: 825, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337526129801569, modified_ns: 1796337526122890130, changed_ns: 1796337526133801569, mode: 33024, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
-            "expected": "FileFingerprint { device: 26, inode: 825, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337526129801569, modified_ns: 1796337526122890130, changed_ns: 1796337526122890130, mode: 33188, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
+            "actual": "FileFingerprint { device: 26, inode: 827, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337756055813776, modified_ns: 1796337756049190214, changed_ns: 1796337756061813777, mode: 33024, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
+            "expected": "FileFingerprint { device: 26, inode: 827, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337756055813776, modified_ns: 1796337756049190214, changed_ns: 1796337756049190214, mode: 33188, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
             "guard": {
               "FileMetadata": {
                 "expected": {
-                  "accessed_ns": 1796337526129801569,
+                  "accessed_ns": 1796337756055813776,
                   "block_size": 4096,
                   "blocks": 24,
-                  "changed_ns": 1796337526122890130,
+                  "changed_ns": 1796337756049190214,
                   "device": 26,
                   "device_id": 0,
                   "gid": 1001,
-                  "inode": 825,
+                  "inode": 827,
                   "link_count": 1,
                   "mode": 33188,
-                  "modified_ns": 1796337526122890130,
+                  "modified_ns": 1796337756049190214,
                   "size": 8704,
                   "uid": 33826378
                 },
-                "path": "/tmp/tracejit-pass001-x3bjwmcz/read_permission_withdrawn-traced/in.txt"
+                "path": "/tmp/tracejit-pass001-1f9_h39v/read_permission_withdrawn-traced/in.txt"
               }
             },
             "reason": "metadata changed; no content hash was recorded"
@@ -488,7 +493,9 @@
           "warm_decision": "Executed",
           "reused": false,
           "decision_reason": "cached object 84367e9ff99f005e3df7bb64563449e592f5e5eb34d153078bd17498c5aef1bb is corrupt; retracing",
-          "guard_failure": null,
+          "guard_failure": {
+            "unparsed_guard_report": "NoneType"
+          },
           "matches_native": true,
           "native": {
             "exit": 0,
