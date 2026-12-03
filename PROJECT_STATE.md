@@ -59,9 +59,10 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - Report: `docs/ENGINEERING_PASS_001_REPORT.md`. Evidence:
   `benchmarks/results/pass001/`. No Rust file changed. CI now requires reuse for the shell
   corpus and runs the C corpus too (unverified: nothing was pushed).
-- Limits found by review, not by the campaign: an in-place write moves `ctime`, which
-  `FileFingerprint` includes, so the metadata guard is decisive for every in-place mutation and
-  the content-hash guard is never reached on this host; and
+- Limits found by review, not by the campaign: the content-hash guard **is** decisive for an
+  in-place mutation here (the metadata failure falls back to the hash when mode/uid/gid are
+  unchanged; the engine reports `file content changed`), while the artifact's
+  `decision_reason` is too coarse to say so and now records `guard_failure` too; and
   `output_replaced_by_directory` is refused *before* the record is considered.
 
 ## Current state (public research beta, v0.3.0-beta.1)

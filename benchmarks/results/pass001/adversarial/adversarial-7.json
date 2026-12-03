@@ -1,6 +1,7 @@
 {
   "campaign": "engineering-pass-001-adversarial-differential",
-  "commit": "a20002ad5de85a9906cfc039db3a209d4a974ce0",
+  "commit": "d7fdef156525cb8762a9dac1be7f1131f08a39c0",
+  "tree_dirty": true,
   "binary": "/workspace/chats/2029faa54cff694c6c015c55/target/release/tracejit",
   "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
   "contract": "allocator-entropy-v1",
@@ -23,7 +24,7 @@
   "positive_control_reused": true,
   "oracle": "fresh native twin workspace per case; never TraceJIT's own report",
   "scope": "deterministic contract differential over a reusable C fixture corpus on one host; concurrent mutation is excluded (the documented correctness boundary)",
-  "elapsed_s": 0.81,
+  "elapsed_s": 0.61,
   "runs": [
     {
       "repetition": 0,
@@ -38,6 +39,7 @@
           "cold_eligible": true,
           "warm_decision": "Reused",
           "decision_reason": "all guards passed and cached outputs were restored",
+          "guard_failure": null,
           "reused": true,
           "matches_native": true,
           "native": {
@@ -65,6 +67,50 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
+          "guard_failure": {
+            "actual": "13b8de08b90931f936900d07e4e3fc9b877ecf4a47ee8312eaef3c9345cc27e3",
+            "expected": "84367e9ff99f005e3df7bb64563449e592f5e5eb34d153078bd17498c5aef1bb",
+            "guard": {
+              "FileHash": {
+                "expected": [
+                  132,
+                  54,
+                  126,
+                  159,
+                  249,
+                  159,
+                  0,
+                  94,
+                  61,
+                  247,
+                  187,
+                  100,
+                  86,
+                  52,
+                  73,
+                  229,
+                  146,
+                  245,
+                  229,
+                  235,
+                  52,
+                  209,
+                  83,
+                  7,
+                  139,
+                  209,
+                  116,
+                  152,
+                  197,
+                  174,
+                  241,
+                  187
+                ],
+                "path": "/tmp/tracejit-pass001-0fltavn_/content_same_size_restored_mtime-traced/in.txt"
+              }
+            },
+            "reason": "file content changed"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -92,6 +138,50 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
+          "guard_failure": {
+            "actual": "778386c91c50f23e07c34341e051b482fb6416606d6fe0421e68dc54cfe27638",
+            "expected": "84367e9ff99f005e3df7bb64563449e592f5e5eb34d153078bd17498c5aef1bb",
+            "guard": {
+              "FileHash": {
+                "expected": [
+                  132,
+                  54,
+                  126,
+                  159,
+                  249,
+                  159,
+                  0,
+                  94,
+                  61,
+                  247,
+                  187,
+                  100,
+                  86,
+                  52,
+                  73,
+                  229,
+                  146,
+                  245,
+                  229,
+                  235,
+                  52,
+                  209,
+                  83,
+                  7,
+                  139,
+                  209,
+                  116,
+                  152,
+                  197,
+                  174,
+                  241,
+                  187
+                ],
+                "path": "/tmp/tracejit-pass001-0fltavn_/hard_link_alias-traced/in.txt"
+              }
+            },
+            "reason": "file content changed"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -119,6 +209,7 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
+          "guard_failure": null,
           "reused": false,
           "matches_native": true,
           "native": {
@@ -146,6 +237,50 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
+          "guard_failure": {
+            "actual": "436d6d7f1257fc0d63dcd2570078d3d7e49c0a343c676923dfa39423102df990",
+            "expected": "53b63a6fc8605d0c0ce559317a00177d72adb24d669235e4c914f443a8831ca1",
+            "guard": {
+              "FileHash": {
+                "expected": [
+                  83,
+                  182,
+                  58,
+                  111,
+                  200,
+                  96,
+                  93,
+                  12,
+                  12,
+                  229,
+                  89,
+                  49,
+                  122,
+                  0,
+                  23,
+                  125,
+                  114,
+                  173,
+                  178,
+                  77,
+                  102,
+                  146,
+                  53,
+                  228,
+                  201,
+                  20,
+                  244,
+                  67,
+                  168,
+                  131,
+                  28,
+                  161
+                ],
+                "path": "/tmp/tracejit-pass001-0fltavn_/partial_write_prestate-traced/out.txt"
+              }
+            },
+            "reason": "file content changed"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -173,6 +308,50 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
+          "guard_failure": {
+            "actual": "c4ff7d1f3e3495c9a0085d7d7c100de5b9eda60c7c87572beb98450c48ca4783",
+            "expected": "8821dc8a844909a88146065c12ceb7e4b1c4d6e7a00cbb3ccaba0231f64594bc",
+            "guard": {
+              "FileHash": {
+                "expected": [
+                  136,
+                  33,
+                  220,
+                  138,
+                  132,
+                  73,
+                  9,
+                  168,
+                  129,
+                  70,
+                  6,
+                  92,
+                  18,
+                  206,
+                  183,
+                  228,
+                  177,
+                  196,
+                  214,
+                  231,
+                  160,
+                  12,
+                  187,
+                  60,
+                  202,
+                  186,
+                  2,
+                  49,
+                  246,
+                  69,
+                  148,
+                  188
+                ],
+                "path": "/tmp/tracejit-pass001-0fltavn_/directory_replaced-traced/sub/in.txt"
+              }
+            },
+            "reason": "file content changed"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -200,6 +379,7 @@
           "cold_eligible": true,
           "warm_decision": "Reused",
           "decision_reason": "all guards passed and cached outputs were restored",
+          "guard_failure": null,
           "reused": true,
           "matches_native": true,
           "native": {
@@ -226,7 +406,8 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Ineligible",
-          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-km228672/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
+          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-0fltavn_/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
+          "guard_failure": null,
           "reused": false,
           "matches_native": true,
           "native": {
@@ -254,6 +435,31 @@
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
           "decision_reason": "cached execution deoptimized",
+          "guard_failure": {
+            "actual": "FileFingerprint { device: 26, inode: 825, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337471336798660, modified_ns: 1796337471327721630, changed_ns: 1796337471343798661, mode: 33024, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
+            "expected": "FileFingerprint { device: 26, inode: 825, size: 8704, blocks: 24, block_size: 4096, accessed_ns: 1796337471336798660, modified_ns: 1796337471327721630, changed_ns: 1796337471327721630, mode: 33188, link_count: 1, uid: 33826378, gid: 1001, device_id: 0 }",
+            "guard": {
+              "FileMetadata": {
+                "expected": {
+                  "accessed_ns": 1796337471336798660,
+                  "block_size": 4096,
+                  "blocks": 24,
+                  "changed_ns": 1796337471327721630,
+                  "device": 26,
+                  "device_id": 0,
+                  "gid": 1001,
+                  "inode": 825,
+                  "link_count": 1,
+                  "mode": 33188,
+                  "modified_ns": 1796337471327721630,
+                  "size": 8704,
+                  "uid": 33826378
+                },
+                "path": "/tmp/tracejit-pass001-0fltavn_/read_permission_withdrawn-traced/in.txt"
+              }
+            },
+            "reason": "metadata changed; no content hash was recorded"
+          },
           "reused": false,
           "matches_native": true,
           "native": {
@@ -280,6 +486,8 @@
           "victim": "84367e9ff99f005e3df7bb64563449e592f5e5eb34d153078bd17498c5aef1bb",
           "warm_decision": "Executed",
           "reused": false,
+          "decision_reason": "cached object 84367e9ff99f005e3df7bb64563449e592f5e5eb34d153078bd17498c5aef1bb is corrupt; retracing",
+          "guard_failure": null,
           "matches_native": true,
           "native": {
             "exit": 0,

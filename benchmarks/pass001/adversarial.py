@@ -52,6 +52,23 @@ REPO = Path(__file__).resolve().parents[2]
 CONTRACT = "allocator-entropy-v1"
 
 
+def guard_failure(report: dict) -> dict | None:
+    """`guards` is a dict in `--json` reports but a summary string in some formats; only a
+    dict carries the per-guard failure."""
+    guards = report.get("guards")
+    if not isinstance(guards, dict):
+        return None
+    failure = guards.get("failure")
+    return failure if isinstance(failure, dict) else None
+
+
+def tree_dirty() -> bool:
+    """`commit` alone labels an artifact with a revision the binary may not have been built
+    from: an artifact once stated a commit that could not have produced it."""
+    return bool(subprocess.run(["git", "status", "--porcelain"], cwd=REPO,
+                                capture_output=True, text=True).stdout.strip())
+
+
 # ---------------------------------------------------------------------------------------------
 # fixtures: each of these reaches `Guarded` and can reuse on this host
 # ---------------------------------------------------------------------------------------------
@@ -443,6 +460,9 @@ def run_case(binary: Path, base: Path, case) -> dict:
     entry.update({
         "warm_decision": warm.get("cache_decision"),
         "decision_reason": warm.get("decision_reason"),
+        # `decision_reason` is the engine's top-level summary ("cached execution
+        # deoptimized") and cannot say which guard refused. The per-guard failure can.
+        "guard_failure": guard_failure(warm),
         "reused": reused,
         "matches_native": matches,
         "native": expected_obs,
@@ -480,6 +500,8 @@ def cas_case(binary: Path, base: Path) -> dict:
     reused = warm.get("cache_decision") == "Reused"
     matches = actual == expected_obs
     entry.update({"warm_decision": warm.get("cache_decision"), "reused": reused,
+                  "decision_reason": warm.get("decision_reason"),
+                  "guard_failure": guard_failure(warm),
                   "matches_native": matches, "native": expected_obs,
                   "status": classify(entry, reused, matches)})
     if not matches:
@@ -634,6 +656,7 @@ def main() -> int:
         "campaign": "engineering-pass-001-adversarial-differential",
         "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
                                  capture_output=True, text=True).stdout.strip(),
+        "tree_dirty": tree_dirty(),
         "binary": str(binary),
         "binary_sha256": digest(binary),
         "contract": CONTRACT,

@@ -61,6 +61,13 @@ CONTRACT = "allocator-entropy-v1"
 TARGET = 1.10
 TICK_QUANTUM_NS = 10_000_000
 
+
+def tree_dirty() -> bool:
+    """`commit` alone labels an artifact with a revision the binary may not have been built
+    from: an artifact once stated a commit that could not have produced it."""
+    return bool(subprocess.run(["git", "status", "--porcelain"], cwd=REPO,
+                                capture_output=True, text=True).stdout.strip())
+
 COPY_C = r"""
 #include <fcntl.h>
 #include <unistd.h>
@@ -230,20 +237,23 @@ def measure(
 
 def proportion(values: list[float], totals: list[float]) -> dict:
     """Per-sample ratios. Dividing every sample by one common total lets a sample whose total
-    is far below the median exceed 100%, which is arithmetically impossible inside one run."""
-    if not values:
-        return {"n": 0}
-    fractions = [
-        value / total for value, total in zip(values, totals) if total > 0
-    ]
-    ordered = sorted(fractions)
+    is far below the median exceed 100%, which is arithmetically impossible inside one run.
+
+    One population: `median_ms` is taken over the same pairs the fractions use, and `dropped`
+    reports any sample a zero total removed, so `n` never silently shrinks one figure only.
+    """
+    pairs = [(value, total) for value, total in zip(values, totals) if total > 0]
+    if not pairs:
+        return {"n": 0, "dropped": len(values)}
+    ordered = sorted(value / total for value, total in pairs)
     count = len(ordered)
     return {
         "n": count,
+        "dropped": len(values) - len(pairs),
         "median_fraction": statistics.median(ordered),
         "min_fraction": ordered[0],
         "p95_fraction": ordered[min(count - 1, round(0.95 * (count - 1)))],
-        "median_ms": statistics.median(values) / 1e6,
+        "median_ms": statistics.median([value for value, _ in pairs]) / 1e6,
         "ceiling_if_eliminated_median": (
             1 / (1 - statistics.median(ordered))
             if statistics.median(ordered) < 1
@@ -338,7 +348,7 @@ def startup_quantization(base: Path, binary: Path) -> dict:
         reported.append(float(completed.stdout.strip()))
     version = [timed([str(binary), "--version"], base, base_env()) for _ in range(20)]
     return {
-        "probe": str(probe.relative_to(base)) if probe.is_relative_to(base) else str(probe),
+        "probe": str(probe.relative_to(base)),
         "source": "benchmarks/pass001/startup_probe.c",
         "reported_startup": distribution(reported),
         "whole_process_wall": distribution(wall),
@@ -372,6 +382,9 @@ def main() -> int:
         "campaign": "engineering-pass-001-decomposition",
         "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
                                  capture_output=True, text=True).stdout.strip(),
+        # `commit` alone cannot say whether the working tree the binary was built from matches
+        # it, and an artifact once stated a commit that could not have produced it.
+        "tree_dirty": tree_dirty(),
         "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         "contract": CONTRACT,
         "samples_per_arm": args.samples,

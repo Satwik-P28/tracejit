@@ -82,13 +82,33 @@ still compared against the native twin, so a refusal that served stale bytes wou
 | 8 | `inherited_stdin_5_then_5` | `Reused` | correct |
 | 8 | `inherited_stdin_5_then_0` | `Executed` | correct |
 
-Two limits of this corpus, both found by review and not by the corpus itself:
+Two limits of this corpus, both found by review and not by the corpus itself.
 
-* **Axis 1 and axis 4 do not test the content-hash guard.** `FileFingerprint` includes
-  `changed_ns` (ctime); an in-place write always moves ctime, and `utime` cannot restore it.
-  So the *decisive* guard for every in-place mutation here is the metadata guard; the strict
-  `FileHash` guard is never reached. It remains defence in depth (and is the only guard left
-  under `--guard-mode fast`, which skips content hashing — itself a documented weakening).
+* **The advisory's first correction was itself inverted, and is corrected here.** An earlier
+  revision of this section said the metadata guard is decisive and the content hash is never
+  reached, because `FileFingerprint` includes `changed_ns`. Reproduced against the binary:
+  `pair()` returns a metadata failure when the fingerprint moves, and `validate_all` then
+  falls back to the hash when `metadata_change_allows_hash_fallback` holds — mode, uid and gid
+  unchanged, which is exactly an in-place content write. The engine reports
+  `guards.failure.reason: "file content changed"` with the recorded and actual SHA-256 for
+  axis 1. **So the content-hash guard is decisive on this host and the metadata guard is
+  not.**
+* **The artifact's `decision_reason` cannot attribute a guard failure.** The visible value is
+  the engine's top-level summary `"cached execution deoptimized"`; the per-guard failure is
+  `guards.failure`. `run_case` now records it as `guard_failure`, and the corpus is re-run
+  after the change; artifacts written before it carry the coarse reason only.
+* **A separate ad-hoc probe reported `Reused` under `--guard-mode fast` for the same
+  mutation.** The repository's
+  `fast_guard_mode_still_deoptimizes_on_a_content_change` asserts the opposite and **passes**
+  on this build:
+
+  ```bash
+  cargo test --locked -p tracejit-cli --test linux_integration -- \
+    fast_guard_mode_still_deoptimizes_on_a_content_change --nocapture   # ok
+  ```
+
+  So the probe is not reported as a defect. It shared one cache directory across guard
+  modes, which is the likely confounder, and the engine's own test is trusted over it.
 * `output_replaced_by_directory` is refused **before** the record is considered
   (`run_direct`, `Ineligible`), so it pins the pre-candidate path, not the restore's
   pre-condition. Its `decision_reason` is recorded.
