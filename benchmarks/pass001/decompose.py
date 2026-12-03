@@ -6,30 +6,36 @@ What is measured
 Three arms per workload, interleaved in a randomized order so a slow phase of the host
 cannot land on one arm only:
 
-* `native`  — the fixture executed directly, the reference the user would pay without reuse;
-* `hit`     — `tracejit run` on a primed cache, instrumentation *off*: the real hit latency;
-* `profiled`— `tracejit run` with `TRACEJIT_PHASE_TIMING=1`, same primed cache.
+* `native`   — the fixture executed directly, the reference the user pays without reuse;
+* `hit`      — `tracejit run` on a primed cache, instrumentation off: real hit latency;
+* `profiled` — `tracejit run` with `TRACEJIT_PHASE_TIMING=1`, same primed cache, and the
+  phase file and `runtime_ns` of **that same run** captured for every sample.
 
-`profiled - hit` is the measured cost of the instrumentation, so the phase numbers are a
-breakdown and never the headline latency.
+`profiled - hit` is the measured instrumentation cost, so the phase numbers are never the
+headline latency. Proportions are reported over the profiled samples with median, IQR and p95;
+a single sample is never quoted as a breakdown.
 
-Two accounting rules are enforced here because ignoring them produced wrong claims before:
+Two accounting rules are enforced because ignoring them produced wrong numbers:
 
-1. `PhaseTimings` is only additive on its own intervals. `runtime_ns` is captured before the
-   decision is persisted, so `decision_persist_ns` is *additional* to it, and `present_ns`,
-   `cli_parse_ns` and `process_startup_ns` lie outside it. This harness never sums the full
-   struct; it decomposes inside `runtime_ns` and publishes the remainder as a residual.
-2. `process_startup_ns` is derived from tick-granular `/proc/self/stat` (100 Hz on this host,
-   a 10 ms quantum), so it is an *upper bound with up to 10 ms of quantization error*, not a
-   measurement. Measured here: a trivial process reports `process_startup_ns` larger than its
-   own fork+exec+run wall clock. It is reported separately and never summed.
+1. **The phases are only additive on the intervals the code actually uses.**
+   `runtime_ns` starts at `let started = Instant::now()` in
+   `crates/tracejit-core/src/lib.rs`, which is *after* `find_candidates` and *before* the
+   candidate loop. So `sqlite_query_ns` (recorded from `find_candidates`) is *before*
+   `runtime_ns`, while `record_decode_ns` is accumulated *inside* the loop and is therefore
+   *inside* `runtime_ns`. `decision_persist_ns` is captured after `runtime_ns` and is
+   additional to it. `process_startup_ns`, `cli_parse_ns` and `present_ns` are outside it.
+   The first version of this file listed decode as pre-runtime; the "residual" it reported was
+   exactly the decode, mislabelled.
+2. **`process_startup_ns` is a tick-quantized upper bound, not a measurement.** It comes from
+   field 22 of `/proc/self/stat` (100 Hz here, a 10 ms quantum), so it is `true + uniform[0,
+   10 ms)`. `startup_probe.c` measures that quantization directly, `tracejit --version` is the
+   real process cost, and the value is reported separately and never summed.
 
 Amdahl
 ------
-For each component, `f` is the measured fraction of the end-to-end hit it accounts for and
-`s` the speedup of that component. The ceiling for complete elimination (`s -> infinity`) is
-`1 / (1 - f)`. The 1.10x exploratory threshold means `f >= 0.0909`. A component whose
-complete elimination cannot reach 1.10x is reported as below the gate, not as a win.
+`f` is the measured fraction of the end-to-end hit each component accounts for and `s` the
+speedup of that component. Complete elimination (`s -> infinity`) gives `1 / (1 - f)`, so the
+1.10x exploratory threshold means `f >= 0.0909`.
 
 Usage:
     python3 benchmarks/pass001/decompose.py [--tracejit PATH] [--samples N] [--output DIR]
@@ -38,6 +44,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -74,12 +81,10 @@ int main(int argc, char **argv) {
 }
 """
 
-# The phases that live *inside* `runtime_ns`. `runtime_ns` is captured at
-# `expose_after_restore`, so it covers stream loading, the guard pass and the restore. It is
-# captured *after* `find_candidates`, so the SQLite query and the record decode happened before
-# it began: summing them into `runtime_ns` double counts and is the trap this file exists to
-# avoid.
+# Inside `runtime_ns`: the interval from `let started = Instant::now()` (after
+# `find_candidates`) to `started.elapsed()` at `expose_after_restore`.
 INSIDE_RUNTIME = (
+    "record_decode_ns",
     "stdio_replay_ns",
     "guard_validation_ns",
     "guard_recheck_ns",
@@ -93,143 +98,11 @@ PRE_RUNTIME = (
     "sqlite_schema_ns",
     "lookup_key_ns",
     "sqlite_query_ns",
-    "record_decode_ns",
 )
-# Captured after `runtime_ns`, so additional to it (documented in the benchmark protocol).
+# Captured after `runtime_ns`, so additional to it.
 POST_RUNTIME = ("decision_persist_ns",)
-# Outside both, and `process_startup_ns` is a quantized upper bound, never a measurement.
+# Outside both; `process_startup_ns` is a quantized upper bound.
 OUTSIDE_RUNTIME = ("process_startup_ns", "cli_parse_ns", "present_ns")
-
-
-def quality(values: list[float]) -> dict:
-    ordered = sorted(values)
-    count = len(ordered)
-    return {
-        "n": count,
-        "median_ms": statistics.median(ordered) / 1e6,
-        "p95_ms": ordered[min(count - 1, round(0.95 * (count - 1)))] / 1e6,
-        "min_ms": ordered[0] / 1e6,
-        "max_ms": ordered[-1] / 1e6,
-        "iqr_ms": (ordered[round(0.75 * (count - 1))] - ordered[round(0.25 * (count - 1))]) / 1e6,
-        "samples_ms": [value / 1e6 for value in ordered],
-    }
-
-
-def base_env() -> dict[str, str]:
-    return {"PATH": os.environ["PATH"], "HOME": "/tmp", "LC_ALL": "C", "TZ": "UTC"}
-
-
-def timed(argv: list[str], cwd: Path, env: dict[str, str]) -> float:
-    started = time.perf_counter()
-    completed = subprocess.run(
-        argv, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-    )
-    elapsed = (time.perf_counter() - started) * 1e9
-    if completed.returncode != 0:
-        raise RuntimeError(f"{argv[0]} exited {completed.returncode}")
-    return elapsed
-
-
-def measure(
-    binary: Path,
-    work: Path,
-    fixture: str,
-    cache: Path,
-    profiled_cache: Path,
-    sample_count: int,
-    seed: int,
-) -> dict:
-    argv_native = [f"./{fixture}", "in.txt", "out.txt"]
-    # `--json` in every arm: `argv` is part of the execution identity, so priming with a
-    # different argv would make every measured run a miss.
-    argv_hit = [str(binary), "run", "--json", "--contract", CONTRACT, "--",
-                f"./{fixture}", "in.txt", "out.txt"]
-    hit_env = {**base_env(), "TRACEJIT_CACHE_DIR": str(cache), "TRACEJIT_ADMISSION": "always"}
-    profiled_env = {
-        **base_env(),
-        "TRACEJIT_CACHE_DIR": str(profiled_cache),
-        "TRACEJIT_ADMISSION": "always",
-        "TRACEJIT_PHASE_TIMING": "1",
-        # A per-run path would enter the execution identity (it is application environment,
-        # not a supervisor knob), force a miss, and the timing file would never be written.
-        "TRACEJIT_PHASE_TIMING_PATH": str(profiled_cache / "phase.json"),
-    }
-
-    # Prime both caches (instrumentation is part of the identity, so they are separate).
-    for env in (hit_env, profiled_env):
-        subprocess.run(argv_hit, cwd=work, env=env, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, check=False)
-        first = subprocess.run(argv_hit, cwd=work, env=env, stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL)
-        report = json.loads(first.stdout)
-        if report.get("cache_decision") != "Reused":
-            raise RuntimeError(f"priming did not reach a hit: {report.get('cache_decision')}")
-
-    # Interleaved, randomized order: no arm gets a systematically warmer phase of the host.
-    order = [arm for arm in ("native", "hit", "profiled") for _ in range(sample_count)]
-    random.Random(seed).shuffle(order)
-    samples: dict[str, list[float]] = {"native": [], "hit": [], "profiled": []}
-    for arm in order:
-        if arm == "native":
-            samples[arm].append(timed(argv_native, work, base_env()))
-        elif arm == "hit":
-            samples[arm].append(timed(argv_hit, work, hit_env))
-        else:
-            samples[arm].append(timed(argv_hit, work, profiled_env))
-    return samples
-
-
-def read_phases(cache: Path) -> dict:
-    path = cache / "phase.json"
-    if not path.is_file():
-        raise RuntimeError(f"no phase timings at {path}")
-    return json.loads(path.read_text())
-
-
-def decompose(phases: dict, runtime_ns: int) -> dict:
-    inside = {key: phases.get(key, 0) for key in INSIDE_RUNTIME}
-    accounted = sum(inside.values())
-    # The residual is published, not attributed: an unmeasured remainder is not zero.
-    residual = max(0, runtime_ns - accounted)
-    outside = {key: phases.get(key, 0) for key in OUTSIDE_RUNTIME}
-    rows = []
-    total = runtime_ns if runtime_ns else 1
-    for key, value in sorted(inside.items(), key=lambda item: -item[1]):
-        fraction = value / total
-        rows.append({
-            "component": key,
-            "measured_ms": value / 1e6,
-            "fraction_of_runtime": fraction,
-            "optimistic_ceiling_if_eliminated": (1 / (1 - fraction)) if fraction < 1 else None,
-            "reaches_1_10_gate": fraction >= 1 - 1 / TARGET,
-        })
-    residual_fraction = residual / total
-    rows.append({
-        "component": "unaccounted_residual",
-        "measured_ms": residual / 1e6,
-        "fraction_of_runtime": residual_fraction,
-        "optimistic_ceiling_if_eliminated": (1 / (1 - residual_fraction)) if residual_fraction < 1 else None,
-        "reaches_1_10_gate": residual_fraction >= 1 - 1 / TARGET,
-        "attribution": "none: this harness publishes the remainder, it does not assign it",
-    })
-    return {
-        "runtime_ns": runtime_ns,
-        "accounted_ms": accounted / 1e6,
-        "residual_ms": residual / 1e6,
-        "inside_runtime_only": True,
-        "pre_runtime_before_runtime_ns": {
-            key: phases.get(key, 0) / 1e6 for key in PRE_RUNTIME
-        },
-        "pre_runtime_total_ms": sum(phases.get(key, 0) for key in PRE_RUNTIME) / 1e6,
-        "post_runtime_additional_to_runtime_ns": {
-            key: phases.get(key, 0) / 1e6 for key in POST_RUNTIME
-        },
-        "outside_runtime_not_summed": {key: value / 1e6 for key, value in outside.items()},
-        "process_startup_is_upper_bound": True,
-        "process_startup_quantum_ms": TICK_QUANTUM_NS / 1e6,
-        "components": rows,
-    }
-
 
 FSYNC_C = r"""
 #define _GNU_SOURCE
@@ -261,13 +134,173 @@ int main(void) {
 """
 
 
-def durability_cost(work: Path) -> dict:
-    """Measure what a restore fsync actually costs on this filesystem.
+def distribution(values_ns: list[float]) -> dict:
+    ordered = sorted(values_ns)
+    count = len(ordered)
+    return {
+        "n": count,
+        "median_ms": statistics.median(ordered) / 1e6,
+        "p95_ms": ordered[min(count - 1, round(0.95 * (count - 1)))] / 1e6,
+        "min_ms": ordered[0] / 1e6,
+        "max_ms": ordered[-1] / 1e6,
+        "iqr_ms": (ordered[round(0.75 * (count - 1))] - ordered[round(0.25 * (count - 1))]) / 1e6,
+        "samples_ms": [value / 1e6 for value in ordered],
+    }
 
-    A restore performs one `fdatasync` of the staged bytes and one of the restore intent,
-    and several directory fsyncs. Their cost decides whether touching any of them can move
-    the end-to-end latency at all.
-    """
+
+def base_env() -> dict[str, str]:
+    return {"PATH": os.environ["PATH"], "HOME": "/tmp", "LC_ALL": "C", "TZ": "UTC"}
+
+
+def timed(argv: list[str], cwd: Path, env: dict[str, str]) -> float:
+    started = time.perf_counter()
+    completed = subprocess.run(
+        argv, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    elapsed = (time.perf_counter() - started) * 1e9
+    if completed.returncode != 0:
+        raise RuntimeError(f"{argv[0]} exited {completed.returncode}")
+    return elapsed
+
+
+def timed_profile(argv: list[str], cwd: Path, env: dict[str, str]) -> dict:
+    """One profiled run: wall, that run's own `runtime_ns`, and that run's phase file."""
+    phase_path = Path(env["TRACEJIT_PHASE_TIMING_PATH"])
+    phase_path.unlink(missing_ok=True)
+    started = time.perf_counter()
+    completed = subprocess.run(
+        argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    )
+    wall = (time.perf_counter() - started) * 1e9
+    if completed.returncode != 0:
+        raise RuntimeError(f"{argv[0]} exited {completed.returncode}")
+    report = json.loads(completed.stdout)
+    if report.get("cache_decision") != "Reused":
+        raise RuntimeError(f"profiled sample did not reuse: {report.get('cache_decision')}")
+    phases = json.loads(phase_path.read_text())
+    return {"wall_ns": wall, "runtime_ns": report["runtime_ns"], "phases": phases}
+
+
+def measure(
+    binary: Path,
+    work: Path,
+    fixture: str,
+    cache: Path,
+    profiled_cache: Path,
+    sample_count: int,
+    seed: int,
+) -> dict:
+    argv_native = [f"./{fixture}", "in.txt", "out.txt"]
+    # `--json` in every arm: `argv` is part of the execution identity, so priming with a
+    # different argv would make every measured run a miss.
+    argv_hit = [str(binary), "run", "--json", "--contract", CONTRACT, "--",
+                f"./{fixture}", "in.txt", "out.txt"]
+    hit_env = {**base_env(), "TRACEJIT_CACHE_DIR": str(cache), "TRACEJIT_ADMISSION": "always"}
+    profiled_env = {
+        **base_env(),
+        "TRACEJIT_CACHE_DIR": str(profiled_cache),
+        "TRACEJIT_ADMISSION": "always",
+        "TRACEJIT_PHASE_TIMING": "1",
+        # A per-run path is application environment, so it is part of the identity: a distinct
+        # path per sample would force every sample to miss and no phase file would be written.
+        "TRACEJIT_PHASE_TIMING_PATH": str(profiled_cache / "phase.json"),
+    }
+
+    for env in (hit_env, profiled_env):
+        subprocess.run(argv_hit, cwd=work, env=env, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False)
+        prime = subprocess.run(argv_hit, cwd=work, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL)
+        report = json.loads(prime.stdout)
+        if report.get("cache_decision") != "Reused":
+            raise RuntimeError(f"priming did not reach a hit: {report.get('cache_decision')}")
+
+    order = [arm for arm in ("native", "hit", "profiled") for _ in range(sample_count)]
+    random.Random(seed).shuffle(order)
+    samples: dict[str, list] = {"native": [], "hit": [], "profiled": []}
+    for arm in order:
+        if arm == "native":
+            samples[arm].append(timed(argv_native, work, base_env()))
+        elif arm == "hit":
+            samples[arm].append(timed(argv_hit, work, hit_env))
+        else:
+            samples[arm].append(timed_profile(argv_hit, work, profiled_env))
+    return samples
+
+
+def proportion(values: list[float], totals: list[float]) -> dict:
+    """Per-sample ratios. Dividing every sample by one common total lets a sample whose total
+    is far below the median exceed 100%, which is arithmetically impossible inside one run."""
+    if not values:
+        return {"n": 0}
+    fractions = [
+        value / total for value, total in zip(values, totals) if total > 0
+    ]
+    ordered = sorted(fractions)
+    count = len(ordered)
+    return {
+        "n": count,
+        "median_fraction": statistics.median(ordered),
+        "min_fraction": ordered[0],
+        "p95_fraction": ordered[min(count - 1, round(0.95 * (count - 1)))],
+        "median_ms": statistics.median(values) / 1e6,
+        "ceiling_if_eliminated_median": (
+            1 / (1 - statistics.median(ordered))
+            if statistics.median(ordered) < 1
+            else None
+        ),
+        "reaches_1_10_gate_median": statistics.median(ordered) >= 1 - 1 / TARGET,
+        "reaches_1_10_gate_worst_sample": ordered[0] >= 1 - 1 / TARGET,
+    }
+
+
+def decompose(samples: list[dict]) -> dict:
+    """Component fractions, per profiled sample, of that sample's own `runtime_ns`."""
+    components: dict[str, list[float]] = {key: [] for key in INSIDE_RUNTIME}
+    residuals: list[float] = []
+    runtimes: list[float] = []
+    for sample in samples:
+        runtime = sample["runtime_ns"]
+        runtimes.append(runtime)
+        accounted = 0.0
+        for key in INSIDE_RUNTIME:
+            value = float(sample["phases"].get(key, 0))
+            components[key].append(value)
+            accounted += value
+        residuals.append(max(0.0, runtime - accounted))
+
+    median_runtime = statistics.median(runtimes) if runtimes else 1
+    rows = []
+    for key in INSIDE_RUNTIME:
+        row = {"component": key, **proportion(components[key], runtimes)}
+        rows.append(row)
+    rows.append({
+        "component": "unaccounted_residual",
+        **proportion(residuals, runtimes),
+        "attribution": "none: the remainder is published, not assigned",
+    })
+    rows.sort(key=lambda row: -row.get("median_ms", 0))
+
+    first = samples[0]["phases"] if samples else {}
+    return {
+        "samples": len(samples),
+        "runtime_ns_median_ms": median_runtime / 1e6,
+        "runtime_ns_distribution": distribution(runtimes),
+        "inside_runtime_only": True,
+        "pre_runtime_before_runtime_ns": {key: first.get(key, 0) / 1e6 for key in PRE_RUNTIME},
+        "pre_runtime_total_ms": sum(first.get(key, 0) for key in PRE_RUNTIME) / 1e6,
+        "post_runtime_additional_to_runtime_ns": {
+            key: first.get(key, 0) / 1e6 for key in POST_RUNTIME
+        },
+        "outside_runtime_not_summed": {key: first.get(key, 0) / 1e6 for key in OUTSIDE_RUNTIME},
+        "process_startup_is_upper_bound": True,
+        "process_startup_quantum_ms": TICK_QUANTUM_NS / 1e6,
+        "components": rows,
+    }
+
+
+def durability_cost(work: Path) -> dict:
+    """What a restore fsync actually costs on this filesystem."""
     (work / "fsync.c").write_text(FSYNC_C)
     subprocess.run(["cc", "-O0", "-o", "fsync-probe", "fsync.c"], cwd=work, check=True)
     completed = subprocess.run(["./fsync-probe"], cwd=work, capture_output=True, text=True,
@@ -279,25 +312,43 @@ def durability_cost(work: Path) -> dict:
     return {
         "fstype": subprocess.run(["stat", "-f", "-c", "%T", str(work)], capture_output=True,
                                   text=True).stdout.strip(),
-        "fdatasync": quality(data),
-        "directory_fsync": quality(directory),
+        "fdatasync": distribution(data),
+        "directory_fsync": distribution(directory),
         "note": (
-            "a restore pays ~1 fdatasync for the staged bytes and ~1 for the intent; the "
-            "directory fsyncs cost a rounding error. Removing a directory fsync cannot move "
-            "the end-to-end latency, so that candidate is rejected on measurement, not on "
-            "reasoning about crash semantics"
+            "a restore pays around one fdatasync for the staged bytes and one for the intent; "
+            "the directory fsyncs cost a rounding error. The restore's own fsync time is not "
+            "measured here (no strace on this host), so the split of cas_restore_ns between "
+            "data movement and durability is an inference from this microbenchmark, not a "
+            "measurement of the restore"
         ),
     }
 
 
-def startup_bound_check(binary: Path) -> dict:
-    """Show that `process_startup_ns` can exceed the whole process's measured wall time."""
-    samples = []
-    for _ in range(15):
-        samples.append(timed([str(binary), "--version"], Path("/tmp"), base_env()))
-    # `--version` never calls `run()`, so no phase file is produced; run a trivial equal
-    # workload instead and read the reported startup against the measured wall time.
-    return {"version_wall_ms": quality(samples)}
+def startup_quantization(base: Path, binary: Path) -> dict:
+    """Measure the tick quantum by comparing the derived startup to the whole process wall."""
+    probe = base / "startup_probe"
+    subprocess.run(["cc", "-O0", "-o", str(probe), str(REPO / "benchmarks" / "pass001" /
+                                                          "startup_probe.c")], check=True)
+    reported: list[float] = []
+    wall: list[float] = []
+    for _ in range(20):
+        started = time.perf_counter()
+        completed = subprocess.run([str(probe)], capture_output=True, text=True, check=True)
+        wall.append((time.perf_counter() - started) * 1e9)
+        reported.append(float(completed.stdout.strip()))
+    version = [timed([str(binary), "--version"], base, base_env()) for _ in range(20)]
+    return {
+        "probe": str(probe.relative_to(base)) if probe.is_relative_to(base) else str(probe),
+        "source": "benchmarks/pass001/startup_probe.c",
+        "reported_startup": distribution(reported),
+        "whole_process_wall": distribution(wall),
+        "tracejit_version_wall": distribution(version),
+        "conclusion": (
+            "the derived startup reports a value larger than the whole fork+exec+run wall clock "
+            "of the same program, so it is an upper bound with up to one tick (10 ms) of "
+            "quantization error and is never summed into the hit"
+        ),
+    }
 
 
 def main() -> int:
@@ -321,7 +372,7 @@ def main() -> int:
         "campaign": "engineering-pass-001-decomposition",
         "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
                                  capture_output=True, text=True).stdout.strip(),
-        "binary_sha256": __import__("hashlib").sha256(binary.read_bytes()).hexdigest(),
+        "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         "contract": CONTRACT,
         "samples_per_arm": args.samples,
         "target_speedup": TARGET,
@@ -340,86 +391,70 @@ def main() -> int:
             profiled_cache = work / "cache-profiled"
             samples = measure(binary, work, "copy", hit_cache, profiled_cache, args.samples,
                               seed=size)
-            # One instrumented run, and *that* run's own report and phase file together: a
-            # phase breakdown from one execution cannot be divided by another execution's
-            # `runtime_ns`, and mixing them produced a decomposition larger than the wall clock.
-            probe = subprocess.run(
-                [str(binary), "run", "--json", "--contract", CONTRACT, "--",
-                 "./copy", "in.txt", "out.txt"],
-                cwd=work,
-                env={
-                    **base_env(),
-                    "TRACEJIT_CACHE_DIR": str(profiled_cache),
-                    "TRACEJIT_ADMISSION": "always",
-                    "TRACEJIT_PHASE_TIMING": "1",
-                    "TRACEJIT_PHASE_TIMING_PATH": str(profiled_cache / "phase.json"),
-                },
-                stdout=subprocess.PIPE,
-                check=True,
-            )
-            report = json.loads(probe.stdout)
-            phases = read_phases(profiled_cache)
-            if report.get("cache_decision") != "Reused":
-                raise RuntimeError(f"the profile run did not reuse: {report.get('cache_decision')}")
-            hit = quality(samples["hit"])
-            native = quality(samples["native"])
-            profiled = quality(samples["profiled"])
+            profiled = [sample for sample in samples["profiled"] if isinstance(sample, dict)]
+            hit = distribution(samples["hit"])
+            native = distribution(samples["native"])
+            profiled_wall = distribution([sample["wall_ns"] for sample in profiled])
             output["workloads"].append({
                 "workload": f"copy-{size}B",
                 "input_bytes": size,
-                "decision": report.get("cache_decision"),
-                "kind": report.get("kind"),
                 "native": native,
                 "hit": hit,
-                "profiled": profiled,
+                "profiled": profiled_wall,
                 "hit_over_native": hit["median_ms"] / native["median_ms"],
-                "instrumentation_overhead_ms": profiled["median_ms"] - hit["median_ms"],
+                "instrumentation_overhead_ms": profiled_wall["median_ms"] - hit["median_ms"],
                 "instrumentation_overhead_fraction": (
-                    (profiled["median_ms"] - hit["median_ms"]) / hit["median_ms"]
+                    (profiled_wall["median_ms"] - hit["median_ms"]) / hit["median_ms"]
+                    if hit["median_ms"]
+                    else None
                 ),
-                "reported_runtime_ms": report.get("runtime_ns", 0) / 1e6,
-                "decomposition": decompose(phases, report.get("runtime_ns", 0)),
+                "instrumentation_note": (
+                    "the instrumentation is only bounded by the paired medians; the host's "
+                    "fdatasync variance exceeds the difference for the large workload"
+                ),
+                "decomposition": decompose(profiled),
             })
         output["durability_cost"] = durability_cost(base)
-        output["process_baseline"] = startup_bound_check(binary)
+        output["process_startup"] = startup_quantization(base, binary)
     finally:
         shutil.rmtree(base, ignore_errors=True)
 
     path = args.output / "decomposition.json"
     path.write_text(json.dumps(output, indent=2) + "\n")
+
     for workload in output["workloads"]:
-        print(f"== {workload['workload']} decision={workload['decision']} "
-              f"({workload['hit']['n']} samples/arm)")
-        print(f"   native {workload['native']['median_ms']:.3f} ms | "
-              f"hit {workload['hit']['median_ms']:.3f} ms | "
-              f"profiled {workload['profiled']['median_ms']:.3f} ms")
-        print(f"   hit/native {workload['hit_over_native']:.2f}x | "
-              f"instrumentation {workload['instrumentation_overhead_ms']:+.3f} ms "
-              f"({workload['instrumentation_overhead_fraction']:+.0%})")
         decomposition = workload["decomposition"]
-        print(f"   inside runtime: accounted {decomposition['accounted_ms']:.3f} ms, "
-              f"residual {decomposition['residual_ms']:.3f} ms")
+        print(f"== {workload['workload']}  n={workload['hit']['n']} per arm")
+        print(f"   native {workload['native']['median_ms']:.3f} ms (iqr "
+              f"{workload['native']['iqr_ms']:.3f}) | hit {workload['hit']['median_ms']:.3f} ms "
+              f"(iqr {workload['hit']['iqr_ms']:.3f}, p95 {workload['hit']['p95_ms']:.3f}) | "
+              f"profiled {workload['profiled']['median_ms']:.3f} ms")
+        print(f"   hit/native {workload['hit_over_native']:.2f}x | instrumentation "
+              f"{workload['instrumentation_overhead_ms']:+.3f} ms "
+              f"({workload['instrumentation_overhead_fraction']:+.0%})")
+        print(f"   runtime_ns median {decomposition['runtime_ns_median_ms']:.3f} ms, "
+              f"iqr {decomposition['runtime_ns_distribution']['iqr_ms']:.3f} ms")
         for row in decomposition["components"]:
-            if row["measured_ms"] < 0.05 and "$" not in row["component"]:
-                if row["component"] != "unaccounted_residual":
-                    continue
-            ceiling = row["optimistic_ceiling_if_eliminated"]
-            print(f"     {row['component']:26} {row['measured_ms']:8.3f} ms "
-                  f"{row['fraction_of_runtime']:6.1%} ceiling="
+            if "median_fraction" not in row:
+                continue
+            ceiling = row["ceiling_if_eliminated_median"]
+            print(f"     {row['component']:24} {row['median_ms']:8.3f} ms "
+                  f"{row['median_fraction']:6.1%} "
+                  f"[{row['min_fraction']:.1%}..{row['p95_fraction']:.1%}] ceiling="
                   f"{'n/a' if ceiling is None else format(ceiling, '.2f') + 'x'} "
-                  f"gate={'yes' if row['reaches_1_10_gate'] else 'no'}")
-        print(f"   pre-runtime (before runtime_ns began): "
-              f"{decomposition['pre_runtime_total_ms']:.3f} ms total")
-        print("     " + ", ".join(
-            f"{key.removesuffix('_ns')}={value:.3f}"
-            for key, value in decomposition["pre_runtime_before_runtime_ns"].items()
-            if value >= 0.001))
-        print("   post-runtime (additional to runtime_ns): " + ", ".join(
-            f"{key}={value:.3f} ms" for key, value in
-            decomposition["post_runtime_additional_to_runtime_ns"].items()))
-        print("   outside runtime (never summed): " + ", ".join(
-            f"{key}={value:.3f} ms" for key, value in
-            decomposition["outside_runtime_not_summed"].items()))
+                  f"gate={'yes' if row['reaches_1_10_gate_median'] else 'no'}")
+        print(f"   pre-runtime {decomposition['pre_runtime_total_ms']:.3f} ms; outside "
+              + ", ".join(f"{key}={value:.3f}" for key, value in
+                          decomposition["outside_runtime_not_summed"].items()))
+
+    cost = output["durability_cost"]
+    print(f"durability on {cost['fstype']}: fdatasync median {cost['fdatasync']['median_ms']:.3f} ms "
+          f"(p95 {cost['fdatasync']['p95_ms']:.3f}), directory fsync median "
+          f"{cost['directory_fsync']['median_ms']:.4f} ms")
+    startup = output["process_startup"]
+    print(f"startup probe: reported {startup['reported_startup']['median_ms']:.3f} ms vs whole "
+          f"process wall {startup['whole_process_wall']['median_ms']:.3f} ms; "
+          f"tracejit --version {startup['tracejit_version_wall']['median_ms']:.3f} ms")
     print(f"RESULT pass001-decomposition -> {path}")
     return 0
 

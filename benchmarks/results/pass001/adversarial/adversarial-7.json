@@ -1,6 +1,6 @@
 {
   "campaign": "engineering-pass-001-adversarial-differential",
-  "commit": "6657b399f332f2d63a0da39ceeea5d87a46fa305",
+  "commit": "f3b617005365f790f37499361beba57c442d20c0",
   "binary": "/workspace/chats/2029faa54cff694c6c015c55/target/release/tracejit",
   "binary_sha256": "5f6f64b06e53598393673bb7ebcd509dba1e18880468cca34102171c5fe81267",
   "contract": "allocator-entropy-v1",
@@ -23,7 +23,7 @@
   "positive_control_reused": true,
   "oracle": "fresh native twin workspace per case; never TraceJIT's own report",
   "scope": "deterministic contract differential over a reusable C fixture corpus on one host; concurrent mutation is excluded (the documented correctness boundary)",
-  "elapsed_s": 2.46,
+  "elapsed_s": 0.59,
   "runs": [
     {
       "repetition": 0,
@@ -37,6 +37,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Reused",
+          "decision_reason": "all guards passed and cached outputs were restored",
           "reused": true,
           "matches_native": true,
           "native": {
@@ -48,6 +49,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "ok"
@@ -60,6 +64,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
+          "decision_reason": "cached execution deoptimized",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -71,6 +76,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -83,6 +91,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
+          "decision_reason": "cached execution deoptimized",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -90,10 +99,13 @@
             "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             "files": {
-              "out.txt": "de55aaa947de09b7f52e72991b348de80dd67d8fc5a76da1633d44b062d8b278"
+              "out.txt": "e3044fb5f0a4e4ada86dc119e76c4f5f012f605cf0cba89e016a46dc2bd14686"
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -106,6 +118,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
+          "decision_reason": "cached execution deoptimized",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -117,6 +130,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -129,6 +145,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
+          "decision_reason": "cached execution deoptimized",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -140,6 +157,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -152,6 +172,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
+          "decision_reason": "cached execution deoptimized",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -163,6 +184,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -175,6 +199,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Reused",
+          "decision_reason": "all guards passed and cached outputs were restored",
           "reused": true,
           "matches_native": true,
           "native": {
@@ -186,18 +211,22 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "ok"
         },
         {
           "case": "output_replaced_by_directory",
-          "expected": "refuse",
+          "expected": "refuse-pre-candidate",
           "fixture": "copy",
           "classification": "Guarded",
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Ineligible",
+          "decision_reason": "cached output precondition failed at /tmp/tracejit-pass001-p8sp7ltw/output_replaced_by_directory-traced/out.txt: the current output is not a regular file; retracing",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -209,6 +238,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "directory"
             }
           },
           "status": "refused-or-retraced"
@@ -221,6 +253,7 @@
           "cold_decision": "Executed",
           "cold_eligible": true,
           "warm_decision": "Deoptimized",
+          "decision_reason": "cached execution deoptimized",
           "reused": false,
           "matches_native": true,
           "native": {
@@ -232,6 +265,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -240,7 +276,8 @@
           "case": "cas_corruption",
           "expected": "refuse",
           "fixture": "copy",
-          "victim": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+          "victim_bytes": 8704,
+          "victim": "84367e9ff99f005e3df7bb64563449e592f5e5eb34d153078bd17498c5aef1bb",
           "warm_decision": "Executed",
           "reused": false,
           "matches_native": true,
@@ -253,6 +290,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"
@@ -273,6 +313,9 @@
             },
             "exists": {
               "out.txt": true
+            },
+            "kinds": {
+              "out.txt": "file"
             }
           },
           "status": "refused-or-retraced"

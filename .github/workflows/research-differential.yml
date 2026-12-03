@@ -37,7 +37,9 @@ jobs:
           rustc -Vv > evidence/rust.txt
           cargo -V > evidence/cargo.txt
           python3 --version > evidence/python.txt
-          sha256sum Cargo.lock benchmarks/differential/fuzz.py > evidence/inputs.sha256
+          sha256sum Cargo.lock benchmarks/differential/fuzz.py \
+            benchmarks/pass001/adversarial.py benchmarks/pass001/decompose.py \
+            benchmarks/pass001/startup_probe.c > evidence/inputs.sha256
       - name: Build exact locked source
         run: |
           set -euo pipefail
@@ -57,9 +59,22 @@ jobs:
           if [ "$EVENT" != schedule ] || [ "$(date -u +%H)" = 05 ]; then
             printf '%s\n' 7 29 101 >> evidence/seeds.txt
           fi
+          # `--require-reuse`: this corpus uses shell tools, so on a runner that refuses
+          # them for process identity every case is refused and the run used to report PASS
+          # with zero hits. It now fails instead, and the C corpus below (which reaches a
+          # hit by construction) carries the correctness validation on such a runner.
           for seed in $(sort -nu evidence/seeds.txt); do
-            python3 benchmarks/differential/fuzz.py --seed "$seed" --output evidence 2>&1 | tee "evidence/fuzz-$seed.log" || rc=1
+            python3 benchmarks/differential/fuzz.py --seed "$seed" --output evidence --require-reuse 2>&1 | tee "evidence/fuzz-$seed.log" || rc=1
             test -s "evidence/fuzz-$seed.json" || rc=1
+          done
+          exit "$rc"
+      - name: Run the reusable C corpus against the fresh native twin oracle
+        run: |
+          set -euo pipefail
+          rc=0
+          for seed in 7 29; do
+            python3 benchmarks/pass001/adversarial.py --seed "$seed" --output evidence/adversarial --require-reuse 2>&1 | tee "evidence/adversarial-$seed.log" || rc=1
+            test -s "evidence/adversarial/adversarial-$seed.json" || rc=1
           done
           exit "$rc"
       - name: Seal evidence

@@ -229,6 +229,17 @@ def observe(root: Path) -> dict:
     return {
         "files": {name: digest(root / name) for name in OUTPUT_FILES},
         "exists": {name: os.path.lexists(root / name) for name in OUTPUT_FILES},
+        # `digest` returns None for a directory as well as for an absent path, so the kind is
+        # recorded separately or a destination replaced by a directory would be invisible.
+        "kinds": {
+            name: (
+                "file" if (root / name).is_file()
+                else "symlink" if (root / name).is_symlink()
+                else "directory" if (root / name).is_dir()
+                else "absent"
+            )
+            for name in OUTPUT_FILES
+        },
     }
 
 
@@ -278,13 +289,29 @@ def same_size_restored_mtime(root: Path, rng: random.Random) -> None:
 
 
 def hard_link_alias(root: Path, rng: random.Random) -> None:
-    """Axis 4: rewrite the same inode through a second name, then restore the mtime."""
+    """Axis 4: rewrite the same inode through a second name, same size, mtime restored.
+
+    The length is preserved on purpose: a shorter or longer body would change the size and
+    the case would only prove that a size change is noticed. Rewriting in place through a
+    hard link keeps device, inode, size, mode, link count and (after `utime`) mtime equal to
+    the recording. `ctime` still moves, and `FileFingerprint` includes it, so the decisive
+    guard here is the metadata guard, not the content hash — recorded in the report rather
+    than claimed as a strict-hash test.
+    """
     target = root / "in.txt"
     before = target.stat()
     alias = root / "alias.txt"
     if not alias.exists():
         os.link(target, alias)
-    alias.write_bytes(f"aliased {rng.random()}\n".encode() * 128)
+    body = bytearray((root / "in.txt").read_bytes())
+    for _ in range(8):
+        body[rng.randrange(len(body))] = ord("Z")
+    with open(alias, "r+b") as handle:
+        handle.write(bytes(body))
+        handle.flush()
+        os.fsync(handle.fileno())
+    after = target.stat()
+    assert after.st_ino == before.st_ino and after.st_size == before.st_size
     os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
 
 
@@ -333,8 +360,11 @@ CASES = [
     ("directory_replaced", "nested", ["./nested"], directory_replaced, "refuse"),
     ("output_deleted_before_reuse", "copy", ["./copy", "in.txt", "out.txt"],
      output_deleted, "either"),
+    # A destination that is a directory is refused *before* the record is considered
+    # (`run_direct` with the decision `Ineligible`), so this case pins the pre-candidate path,
+    # not the restore's own pre-condition.
     ("output_replaced_by_directory", "copy", ["./copy", "in.txt", "out.txt"],
-     output_replaced_by_directory, "refuse"),
+     output_replaced_by_directory, "refuse-pre-candidate"),
     ("read_permission_withdrawn", "copy", ["./copy", "in.txt", "out.txt"],
      read_permission_withdrawn, "either"),
 ]
@@ -412,6 +442,7 @@ def run_case(binary: Path, base: Path, case) -> dict:
     matches = actual == expected_obs
     entry.update({
         "warm_decision": warm.get("cache_decision"),
+        "decision_reason": warm.get("decision_reason"),
         "reused": reused,
         "matches_native": matches,
         "native": expected_obs,
@@ -432,10 +463,13 @@ def cas_case(binary: Path, base: Path) -> dict:
     cold, _ = run_traced(binary, argv, traced, cache)
     if cold is None:
         return {**entry, "status": "harness-error-cold"}
-    objects = sorted((cache / "objects").glob("*"), key=lambda path: path.stat().st_mtime)
+    objects = sorted((cache / "objects").glob("*"), key=lambda path: path.stat().st_size)
     if not objects:
         return {**entry, "status": "harness-error-no-objects"}
+    # The largest object is the output artifact. The newest object is the zero-byte stdout
+    # stream, whose corruption exercises `get_bytes` and never `stage_output`'s verification.
     victim = objects[-1]
+    entry["victim_bytes"] = victim.stat().st_size
     victim.write_bytes(b"\x00" * 8)
     entry["victim"] = victim.name
     expected_obs = obs_native(run_native(argv, native), native)

@@ -36,21 +36,33 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   pre-state, withdrawn permission, CAS corruption, environment change and inherited stdin
   offsets (5→5 reused, 5→0 refused).
 - **Fresh decomposition** `benchmarks/pass001/decompose.py`: on this host a warm hit is
-  **12–13× slower** than direct execution for a 1 KiB–1 MiB copy (8.5 ms vs 0.65 ms; 13.1 ms vs
-  1.1 ms). Inside `runtime_ns`, restore is 92.3% (9.9/14.8 ms) and guard validation 6.2/6.5%.
-  Pre-runtime is 0.78/0.96 ms. Restore is dominated by two `fdatasync` (median 3.36 ms each,
-  range 0.65–10.9); a directory fsync is 0.00155 ms, so the redundant pre-rename fsync is
-  **0.02% of a hit** and was rejected on measurement rather than shipped. No removable
-  component reached the 1.10× gate, so this pass ships **no** performance optimisation.
-  `process_startup_ns` is a quantized upper bound (10 ms quantum): a trivial process reports
-  4.45 ms against a 0.375 ms wall, and `tracejit --version` is 0.77 ms. Never summed.
+  **10–12× slower** than direct execution for a 1 KiB–1 MiB copy (6.1 ms vs 0.61 ms; 13.0 ms vs
+  1.1 ms; hit IQR 2.2/7.8 ms, p95 11.1/34.7 ms). Inside `runtime_ns`, restore is the median
+  **78.5%/87.3%** (3.27/9.19 ms, per-sample range 42.8–89.1% and 74.5–92.0%) and guard
+  validation 17.3%/10.9% (0.68/0.99 ms); record decode is 3.5%/1.6% and the residual is
+  **0.0–0.1%** once the phases are split at the intervals the code uses (`record_decode_ns` is
+  *inside* `runtime_ns`; `sqlite_query_ns` is before it; `decision_persist_ns` is additional).
+  Pre-runtime is 0.68/0.63 ms. The only components above the 1.10× gate are the restore and
+  guard validation, **neither removable**, so this pass ships **no** performance optimisation.
+  Restore is dominated by two `fdatasync` (median 0.55–3.36 ms across runs of the same probe,
+  p95 4.4–8.2); a directory fsync is 0.0004–0.0016 ms, so the redundant pre-rename fsync is
+  ~0.01% of a hit and was rejected on measurement rather than shipped.
+  `process_startup_ns` is a quantized upper bound (10 ms quantum): the committed
+  `startup_probe.c` reports 5.70 ms against a 0.365 ms whole-process wall, and
+  `tracejit --version` is 0.72–1.48 ms. Never summed. No `strace` on this host, so the
+  restore's own durability split is an inference from the probe, not a measurement.
 - Eligibility on this host: eligible **1 of 29 attempted (3.45%)**, reused 1 (`/bin/true`).
   Blocker ranking: randomness 6, clock 5, failed `__pycache__` effect 4, short pipe read 2,
   `process_identity` 1, `system_information` 1. Unmodelled syscalls observed: `fstat` on an
   inherited fd 1 in 16 workloads, `fcntl` 5, `getrusage` 4 (a different aggregate). No
   eligibility extension was implemented.
 - Report: `docs/ENGINEERING_PASS_001_REPORT.md`. Evidence:
-  `benchmarks/results/pass001/`. No Rust file changed.
+  `benchmarks/results/pass001/`. No Rust file changed. CI now requires reuse for the shell
+  corpus and runs the C corpus too (unverified: nothing was pushed).
+- Limits found by review, not by the campaign: an in-place write moves `ctime`, which
+  `FileFingerprint` includes, so the metadata guard is decisive for every in-place mutation and
+  the content-hash guard is never reached on this host; and
+  `output_replaced_by_directory` is refused *before* the record is considered.
 
 ## Current state (public research beta, v0.3.0-beta.1)
 
