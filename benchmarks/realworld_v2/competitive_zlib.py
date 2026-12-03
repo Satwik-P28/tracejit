@@ -82,20 +82,31 @@ def first_line(command: list[str]) -> str | None:
     return text[0] if text else None
 
 
+def parse_ccache_stats(raw: str) -> dict[str, int]:
+    """Parse the stable tab-separated counter interface (also supported by 4.9)."""
+    result = {}
+    for line in raw.splitlines():
+        key, separator, value = line.partition("\t")
+        if not separator or not key or key in result:
+            raise ValueError(f"invalid ccache counter row: {line!r}")
+        result[key] = int(value)
+    if not all(key in result for key in CCACHE_HITS):
+        raise ValueError("missing required ccache hit counters")
+    if any(result[key] < 0 for key in CCACHE_HITS):
+        raise ValueError("negative ccache hit counter")
+    return result
+
+
 def ccache_stats(ccache: Path, env: dict) -> dict[str, int]:
     completed = subprocess.run(
-        [str(ccache), "--print-stats", "--format=json"],
+        [str(ccache), "--print-stats"],
         capture_output=True,
         text=True,
         env=env,
         timeout=60,
-        check=False,
+        check=True,
     )
-    try:
-        raw = json.loads(completed.stdout)
-    except json.JSONDecodeError:
-        return {}
-    return {key: int(value) for key, value in raw.items() if isinstance(value, (int, str))}
+    return parse_ccache_stats(completed.stdout)
 
 
 def stats_delta(before: dict[str, int], after: dict[str, int]) -> dict[str, int]:
@@ -228,7 +239,9 @@ def main() -> int:
                 continue
             if arm == "ccache":
                 delta = stats_delta(before, ccache_stats(ccache, environments["ccache"]))
-                if any(delta.get(key, 0) > 0 for key in CCACHE_HITS):
+                if any(delta[key] < 0 for key in CCACHE_HITS):
+                    raise RuntimeError("ccache hit counters decreased during isolated trial")
+                if any(delta[key] > 0 for key in CCACHE_HITS):
                     hits[arm] += 1
                     decisions[arm]["hit"] = decisions[arm].get("hit", 0) + 1
                 else:
@@ -257,7 +270,7 @@ def main() -> int:
             "tracejit_sha256": sha256(tracejit),
             "tracejit_commit": first_line(["git", "-C", str(Path(__file__).parents[2]), "rev-parse", "HEAD"]),
             "ccache": first_line([str(ccache), "--version"]) if ccache else None,
-            "ccache_version_pin": "4.10.2",
+            "ccache_stats_interface": "tab-separated --print-stats",
             "zlib_sha256": hashlib.sha256((zlib / "deflate.c").read_bytes()).hexdigest(),
         },
         "arms": {},
@@ -269,6 +282,7 @@ def main() -> int:
     for arm in arms:
         entry = {
             **describe(samples[arm]),
+            "samples_ns": samples[arm],
             "population_ns": population[arm],
             "observed_hits": hits[arm],
             "decisions": decisions[arm],
