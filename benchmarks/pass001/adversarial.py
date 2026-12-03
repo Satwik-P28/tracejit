@@ -53,23 +53,37 @@ CONTRACT = "allocator-entropy-v1"
 
 
 def guard_failure(report: dict) -> dict | None:
-    """`guards` is a dict in `--json` reports but a summary string in some formats; only a
-    dict carries the per-guard failure."""
+    """`guards` is an object in `--json` reports but a summary string in some formats. A
+    shape the harness does not recognise is *reported*, not treated as "no failure": silently
+    returning `None` would make a future report change look like a pass."""
     guards = report.get("guards")
     if not isinstance(guards, dict):
-        return None
+        return {"unparsed_guard_report": type(guards).__name__}
     failure = guards.get("failure")
     return failure if isinstance(failure, dict) else None
 
 
+EVIDENCE_ROOT = "benchmarks/results/pass001/"
+
+
 def tree_state() -> dict:
     """`commit` alone labels an artifact with a revision the binary may not have been built
-    from: an artifact once stated a commit that could not have produced it. The paths are
-    recorded too, so a reader can tell source drift from the previous campaign's evidence."""
-    changed = [line for line in subprocess.run(
+    from: an artifact once stated a commit that could not have produced it.
+
+    The campaign's own committed evidence is not source drift, and treating it as drift is why
+    two correctness artifacts recorded `tree_dirty: true` for their own outputs. The two are
+    separated and both reported, so `tree_dirty` means the *source* matches the commit.
+    """
+    lines = [line for line in subprocess.run(
         ["git", "status", "--porcelain"], cwd=REPO, capture_output=True,
         text=True).stdout.splitlines() if line.strip()]
-    return {"tree_dirty": bool(changed), "tree_dirty_paths": changed[:20]}
+    source = [line for line in lines if EVIDENCE_ROOT not in line]
+    own = [line for line in lines if EVIDENCE_ROOT in line]
+    return {
+        "tree_dirty": bool(source),
+        "tree_dirty_paths": source[:20],
+        "own_evidence_uncommitted": own[:20],
+    }
 
 
 # ---------------------------------------------------------------------------------------------

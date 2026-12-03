@@ -62,14 +62,27 @@ TARGET = 1.10
 TICK_QUANTUM_NS = 10_000_000
 
 
+EVIDENCE_ROOT = "benchmarks/results/pass001/"
+
+
 def tree_state() -> dict:
     """`commit` alone labels an artifact with a revision the binary may not have been built
-    from: an artifact once stated a commit that could not have produced it. The paths are
-    recorded too, so a reader can tell source drift from the previous campaign's evidence."""
-    changed = [line for line in subprocess.run(
+    from: an artifact once stated a commit that could not have produced it.
+
+    The campaign's own committed evidence is not source drift, and treating it as drift is why
+    two correctness artifacts recorded `tree_dirty: true` for their own outputs. The two are
+    separated and both reported, so `tree_dirty` means the *source* matches the commit.
+    """
+    lines = [line for line in subprocess.run(
         ["git", "status", "--porcelain"], cwd=REPO, capture_output=True,
         text=True).stdout.splitlines() if line.strip()]
-    return {"tree_dirty": bool(changed), "tree_dirty_paths": changed[:20]}
+    source = [line for line in lines if EVIDENCE_ROOT not in line]
+    own = [line for line in lines if EVIDENCE_ROOT in line]
+    return {
+        "tree_dirty": bool(source),
+        "tree_dirty_paths": source[:20],
+        "own_evidence_uncommitted": own[:20],
+    }
 
 COPY_C = r"""
 #include <fcntl.h>
@@ -364,6 +377,26 @@ def startup_quantization(base: Path, binary: Path) -> dict:
     }
 
 
+def extract_samples(node, trail: str = "") -> dict:
+    """Move every raw sample array into a sidecar. 940 lines of embedded arrays is not a
+    table a reviewer can read, and the arrays stay committed verbatim in `samples.json`."""
+    found: dict = {}
+    if isinstance(node, dict):
+        label = node.get("workload") or node.get("component") or ""
+        here = f"{trail}/{label}".strip("/")
+        for key, value in list(node.items()):
+            if key == "samples_ms" and isinstance(value, list):
+                found[here] = value
+                node["samples_n"] = len(value)
+                del node[key]
+            else:
+                found.update(extract_samples(value, here))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            found.update(extract_samples(value, f"{trail}/{index}".strip("/")))
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Fresh paired warm-hit decomposition with instrumentation overhead."
@@ -435,6 +468,9 @@ def main() -> int:
     finally:
         shutil.rmtree(base, ignore_errors=True)
 
+    raw = extract_samples(output)
+    (args.output / "samples.json").write_text(json.dumps({"samples": raw}, indent=1) + "\n")
+    output["raw_samples_file"] = "samples.json"
     path = args.output / "decomposition.json"
     path.write_text(json.dumps(output, indent=2) + "\n")
 
