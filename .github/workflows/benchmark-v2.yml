@@ -46,6 +46,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target"
+      - name: Verify independent timing harness installs on a clean PR runner
+        run: bash benchmarks/realworld_v2/install_hyperfine.sh
       - name: Build release binary
         run: cargo build --workspace --release
       - name: Pinned inputs
@@ -88,12 +90,14 @@ jobs:
       - name: Install schema validator
         run: python3 -m pip install --user --break-system-packages jsonschema
       - name: Full benchmark
+        env:
+          BENCHMARK_SPLIT: ${{ github.event.inputs.split || 'dev,validation,heldout' }}
         run: |
           python3 benchmarks/realworld_v2/runner.py \
             --tracejit target/release/tracejit \
             --mode both \
             --policies native,allocator-entropy-v1,compiler-runtime-v1 \
-            --splits "${{ github.event.inputs.split || 'dev,validation,heldout' }}" \
+            --splits "$BENCHMARK_SPLIT" \
             --output-dir "$AA_SCRATCH/full" --vendor "$AA_SCRATCH/vendor"
       - run: python3 benchmarks/realworld_v2/validate.py "$AA_SCRATCH/full/results.json"
       - name: Upload full raw results
@@ -140,10 +144,15 @@ jobs:
           if not adv["summary"]["preserved_counterexamples_pass"]:
               bad.append("preserved counterexamples")
           oracle_files = list(__import__("pathlib").Path(root + "/oracle").glob("oracle-seed-*.json"))
+          if len(oracle_files) != 1:
+              bad.append(f"expected exactly one independent oracle report, got {len(oracle_files)}")
           for path in oracle_files:
               payload = json.loads(path.read_text())
-              if payload.get("incorrect_hits") or payload.get("regress_eligible"):
-                  bad.append(f"{path.name}: incorrect hits or new eligibility")
+              if (payload.get("seed") != 29 or not isinstance(payload.get("cases"), int)
+                      or payload["cases"] <= 0 or len(payload.get("results", [])) != payload["cases"]):
+                  bad.append(f"{path.name}: missing or invalid oracle coverage")
+              if any(payload.get(k) != 0 for k in ("incorrect_hits", "regress_eligible", "errors")):
+                  bad.append(f"{path.name}: incorrect hits, new eligibility, errors or missing counters")
           if bad:
               print("CORRECTNESS GATE FAILED: " + "; ".join(bad), file=sys.stderr)
               sys.exit(1)
@@ -167,12 +176,7 @@ jobs:
       - run: cargo build --workspace --release
       - run: python3 benchmarks/realworld_v2/fetch_inputs.py --vendor "$AA_SCRATCH/vendor"
       - name: Install independent timing harness
-        run: |
-          curl -fsSL https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-x86_64-unknown-linux-musl.tar.gz \
-            | tar -xz -C /tmp
-          mkdir -p "$HOME/.local/bin"
-          install -m 755 /tmp/hyperfine-v1.19.0-x86_64-unknown-linux-musl/hyperfine ~/.local/bin/
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        run: bash benchmarks/realworld_v2/install_hyperfine.sh
       - name: Competitive scenarios (schedulers, hyperfine cross-check)
         run: |
           python3 benchmarks/realworld_v2/competitive.py \
