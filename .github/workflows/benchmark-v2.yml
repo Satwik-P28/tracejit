@@ -3,9 +3,9 @@ name: Real-world benchmark v2
 # Phase AA benchmark infrastructure. Four jobs, deliberately separate:
 #
 #   smoke        every PR: fast, dev split only, schema + correctness gates
-#   full         manual or weekly: every split and policy, artifacts retained
+#   full         manual, weekly, or dedicated same-repo benchmark validation PR
 #   correctness  adversarial matrix, preserved counterexamples, race probe
-#   competitive  scheduler vs whole-command cache, plus hyperfine cross-check
+#   competitive  required on the same events as full; no silent missing baseline
 #
 # Gates: correctness and artifact validity fail the job. A latency increase on a
 # noisy shared runner does not, unless the comparison script decides the
@@ -19,6 +19,11 @@ on:
       - "benchmarks/oracle/**"
       - "crates/**"
       - ".github/workflows/benchmark-v2.yml"
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/benchmark-v2.yml'
+      - 'benchmarks/realworld_v2/**'
   workflow_dispatch:
     inputs:
       split:
@@ -78,7 +83,7 @@ jobs:
           retention-days: 14
 
   full:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'fix/competitive-benchmark-required-'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -107,6 +112,7 @@ jobs:
           name: benchmark-v2-full-${{ github.sha }}
           path: ${{ env.AA_SCRATCH }}/full
           retention-days: 90
+          if-no-files-found: error
 
   correctness:
     if: github.event_name != 'schedule' || github.ref == 'refs/heads/main'
@@ -166,7 +172,7 @@ jobs:
           retention-days: 90
 
   competitive:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'fix/competitive-benchmark-required-'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -182,19 +188,40 @@ jobs:
           python3 benchmarks/realworld_v2/competitive.py \
             --tracejit target/release/tracejit \
             --output-dir "$AA_SCRATCH/competitive" --vendor "$AA_SCRATCH/vendor"
-      - name: Compiler cache comparison (ccache when present)
+      - name: Require compiler-cache baseline
         run: |
-          if command -v ccache >/dev/null 2>&1; then
-            python3 benchmarks/realworld_v2/competitive_zlib.py \
-              --tracejit target/release/tracejit \
-              --ccache "$(command -v ccache)" \
-              --zlib-src "$AA_SCRATCH/vendor/zlib-1.3.1" \
-              --reps 10 \
-              --output "$AA_SCRATCH/competitive/zlib.json"
-          else
-            echo "ccache is not installed on this runner; comparison skipped explicitly" \
-              | tee "$AA_SCRATCH/competitive/ccache-unavailable.txt"
+          if ! command -v ccache >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ccache
           fi
+          ccache --version
+          python3 benchmarks/realworld_v2/competitive_zlib.py \
+            --tracejit target/release/tracejit \
+            --ccache "$(command -v ccache)" \
+            --zlib-src "$AA_SCRATCH/vendor/zlib-1.3.1" \
+            --reps 10 \
+            --output "$AA_SCRATCH/competitive/zlib.json"
+      - name: Require nonempty competitive benchmark evidence
+        run: |
+          python3 - <<'PY'
+          import json, math, os
+          from pathlib import Path
+          root = Path(os.environ["AA_SCRATCH"]) / "competitive"
+          p = json.loads((root / "competitive.json").read_text())
+          h = p["hyperfine_cross_check"]
+          assert h["available"] is True and h["ok"] is True
+          assert len(h["results"]) == 2
+          assert all(math.isfinite(x["median_s"]) and x["median_s"] > 0 for x in h["results"])
+          assert len(p["scenarios"]) == 2
+          assert p["scenarios"][1]["corrupted_output"]["tracejit"]["restored_correct_output"] is True
+          z = json.loads((root / "zlib.json").read_text())
+          assert z["outputs_verified_against_native"] is True and z["output_mismatches"] == 0
+          assert set(z["arms"]) == {"native", "ccache", "tracejit"}
+          assert all(x["n"] == z["repetitions"] == 10 for x in z["arms"].values())
+          assert z["arms"]["ccache"]["observed_hits"] > 0
+          assert z["environment"]["ccache"]
+          print("Required competitive evidence present; no speed or novelty claim.")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
