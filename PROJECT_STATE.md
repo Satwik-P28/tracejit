@@ -67,6 +67,50 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   `decision_reason` is too coarse to say so and now records `guard_failure` too; and
   `output_replaced_by_directory` is refused *before* the record is considered.
 
+## Engineering pass 002 (engine change: atomic single-output restore, versioned timing)
+
+- Branch `engineering/freebuff-major-pass-002`, from the preserved Pass 001 head
+  `59d65a8`; merges with `origin/main` without conflicts. Pass 001 is **pushed** to
+  `origin/engineering/freebuff-major-pass-001`; no PR tool exists here, so no draft PR.
+- **Restoration:** exactly one output is one atomic mutation (`rename(2)`/`unlink(2)`), so the
+  durable restore intent and the private backup namespace are skipped: there is no earlier
+  output to roll back and no half-applied set to repair. Paired against the Pass 001 binary
+  (30 samples, balanced order, equivalent pre-state): 1 KiB copy −1.019 ms (ratio 0.693),
+  1 MiB copy −1.109 ms (0.782), one-output deletion −1.245 ms (0.652), all with a 95% CI
+  below zero; the two-output and no-output controls are unchanged (CIs include zero).
+  New integration test kills a real process between staging and the single rename: the
+  pre-state is intact, no intent and no backup exist, and the next run restores and reuses.
+- **Restoration profiling** (`TRACEJIT_RESTORE_PROFILE=1`): `RestoreTimings` per call (150
+  atomic restores, median total 1.541 ms, staging 1.008 ms, `sync_data` 0.949 ms, directory
+  sync 0.369 ms, apply 0.024 ms, intent/backup/cleanup 0). `measured: false` means
+  unavailable, not zero; `defects()` detects double counting and overstated buckets.
+- **Timing model:** `PhaseTimings` schema 1 (legacy) or 2, plus `restore_recovery_ns` and the
+  nested `restore` profile. `timing::PHASES` classifies every interval as measured /
+  inclusive / exclusive / quantized and inside / before / after / outside `runtime_ns`;
+  `timing::validate` flags a bucket larger than the hit interval and exclusive buckets that
+  sum to more than it; `describe` publishes the split and `not_additive` under `timing` in
+  `--json`. The quantized startup is never added. No existing field was reinterpreted.
+- **CI:** `benchmarks/differential/fuzz.py` assigns one of 7 categories per case
+  (`VERIFIED_REUSE`, `VERIFIED_DEOPTIMIZATION`, `EXPECTED_REFUSAL`, `INCORRECT_REUSE`,
+  `INCORRECT_EXECUTION`, `INCONCLUSIVE`, `ENVIRONMENT_UNSUPPORTED`), requires a verified
+  case and fails on an unsupported environment; `--require-reuse` additionally requires
+  `VERIFIED_REUSE`. `benchmarks/differential/test_qualification.py` (10 tests) injects each
+  false pass and requires the gate to refuse it; the workflow runs it before the corpus.
+- **Economics:** cumulative cost for 5/10/25/50 invocations is an arithmetic projection of
+  the measured cold run and steady-state hit (1 MiB copy: 203.4 ms at 50 vs 764.0 ms of direct
+  dispatch). The small multi-output control loses to tracing at every count, as expected.
+- **Admission:** no change. The hit got ~1 ms cheaper, so the break-even moves, but this pass
+  collected no held-out regret for any policy; the default stays `never`.
+- **Eligibility:** the inherited-descriptor `fstat` is **not** admitted. Measured
+  counterexample: another process changes the file's size, the recorded output is stale, and
+  the engine refuses and serves the native bytes; the inherited pipe identity differs per run.
+  12 of 16 census commands are blocked *only* by that observation, so admitting it would
+  remove 12 classification errors and add **0** safe reusable workloads without a content
+  guard. New unmodelled calls on `cp`: `copy_file_range`, `ioctl(TIOCGWINSZ)`.
+- Gates: fmt, clippy, `cargo test --workspace`, MSRV `+1.89.0`, release build, restore set
+  under `TRACEJIT_REQUIRE_PROVEN=1` — all exit 0. Report:
+  `docs/ENGINEERING_PASS_002_REPORT.md`; evidence: `benchmarks/results/pass002/`.
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after
