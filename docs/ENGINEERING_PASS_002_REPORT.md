@@ -91,12 +91,15 @@ record written before it, so no existing field is reinterpreted), `restore_recov
 nested `restore` profile.
 
 `timing::PHASES` classifies every field as measured / inclusive / exclusive / quantized and
-places it inside, before, after or outside `runtime_ns`. `timing::validate` reports a bucket
-larger than the hit interval, exclusive buckets that sum to more than it, a restore profile
-larger than its `cas_restore_ns`, and nested restore defects. `timing::describe` publishes the
-classification, the inside/outside split, `residual_ns` and the `not_additive` list next to the
-raw numbers, under `"timing"` in `tracejit run --json`. The quantized startup is never part of
-the decomposition. Regression tests pin the legacy schema, the round trip, the partition, a
+places it inside, before, after or outside `runtime_ns`. Each spec carries its own accessor, so
+a classified field cannot be read as zero. `timing::validate` reports a bucket larger than the
+hit interval, exclusive buckets that sum to more than it, a restore profile larger than its
+`cas_restore_ns`, and nested restore defects. `timing::describe` publishes the classification,
+the inside/outside split, `residual_ns` and the `not_additive` list next to the raw numbers,
+under `"timing"` in `tracejit run --json`. The quantized startup is never part of the
+decomposition. A field that has not happened when the JSON is printed (`present_ns`, because
+the presentation is what prints it) is listed under `timing.not_measured` and left out of both
+bucket lists, rather than reported as a measured zero. Regression tests pin the legacy schema, the round trip, the partition, a
 bucket larger than the runtime, double counting and an oversized restore profile.
 
 The recovery interval is recorded only when phase timing is on, and only on the run that
@@ -140,7 +143,7 @@ and the arms alternate order per sample. Every sample is a warm run the engine s
 | stdout-filter-1m (control) | 1.768 ms | 1.769 ms | −0.002 ms [−0.031, +0.024] | 0.999 |
 
 The three single-output workloads improve with a confidence interval below zero: −1.466 ms
-(−37.6% of the baseline hit), −0.809 ms (−10.3%) and −1.151 ms (−33.1%). The no-output control
+(−31.6% of the baseline hit), −0.809 ms (−10.3%) and −1.151 ms (−33.4%). The no-output control
 is unchanged (its interval includes zero). The journalled control moves by −0.120 ms (−3.2%)
 with an interval below zero, although this pass does not change that path: it pays one extra
 `len()` check, not 3%, so the difference is not explained by the change. It is recorded as an
@@ -217,12 +220,22 @@ stated):
 | multi-copy (control) | 37.09 ms | 31.03 ms | 31.03 ms | −6.05 ms |
 | **mixed (all five)** | **164.48 ms** | **265.68 ms** | 409.91 ms | **101.20 ms** |
 
-`Always` has 6.05 ms of regret on the mixed matrix, all of it from the journalled control,
-where tracing loses. `CurrentAuto`, `Threshold`, `Ewma` and `ConfidenceBound` are identical on
-every row: none of them traces, because every workload's direct cost is below
-`2 × max(hit, 6 ms)` (`HIT_COST_FLOOR_NS`), including the workloads where tracing would save
-78–86 ms. The 6 ms floor, which exists so `auto` never pays 6 ms to save less, is 2.4× the
-largest measured hit here, so on this profile it blocks reuse that the oracle would take.
+The regret column is measured against the offline oracle (`Never` on the journalled control,
+`Always` elsewhere), so the control's `CurrentAuto` row is 0.00 ms, not the −6.05 ms difference
+between `auto` and `Always`. `Always` has 6.05 ms of regret on the mixed matrix, all of it from
+the journalled control where tracing loses. On the other four workloads `CurrentAuto` does not
+trace at all except on `single-copy-1m`, where it traces after paying a cold run and missing the
+first hit (1 trace, 8 hits) and still ends 15.95 ms behind. It does not trace on the other three
+because their direct cost is below `2 × max(hit, 6 ms)` (`HIT_COST_FLOOR_NS`), including the
+filter workload where tracing would save 85.56 ms. The floor itself is above the 1 KiB and
+deletion hits (2.56 / 2.30 ms) and just below the 1 MiB hit (6.16 ms), so on this profile both
+the floor and the 2× rule are what block reuse the oracle would take.
+
+`direct_ns` here is the artifact's `native_execution_ns`, the engine's measured direct-dispatch
+path, not a raw native wall clock and not `baseline_runtime_ns`. For `stdout-filter-1m` that
+number is 10.324 ms against a 1.769 ms hit, so that row's regret is dominated by a comparator
+5.8× its hit and is not comparable to the copy rows; it is reported because it is measured, not
+because it is representative.
 
 **No default change.** `never` remains the default: replaying a record whose nondeterministic
 inputs the engine cannot observe was a correctness defect, so tracing is an explicit opt-in. The
@@ -274,8 +287,8 @@ socket, terminal. All remain fail-closed.
 | --- | --- |
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --workspace --all-targets --all-features -D warnings` | exit 0 |
-| `cargo test --workspace --no-fail-fast` | exit 0; 92 integration tests, 7 new timing tests and 4 new restore tests, 0 failed, 1 ignored |
-| `cargo +1.89.0 test --locked --workspace` | exit 0 (MSRV) |
+| `cargo test --workspace --no-fail-fast` | exit 0; 28 test binaries, 0 failed, 1 ignored (including 8 timing tests and the new restore tests) |
+| `cargo +1.89.0 test --locked --workspace` | exit 0 (MSRV, re-run after the audit fixes) |
 | `TRACEJIT_REQUIRE_PROVEN=1 cargo test -p tracejit-cli --test linux_integration -- restore` | 8 passed, 0 failed, including `a_single_output_restore_is_atomic_across_a_kill_and_leaves_no_marker` |
 | `python3 -m unittest benchmarks/differential/test_qualification.py` | 10 passed |
 | `cargo build --release` | exit 0 |
@@ -316,13 +329,15 @@ backup and no marker, and that a later run reuses. The six journalled boundaries
 * No `strace` here, so the restore's own syscall split is inferred from the per-operation
   profile, not traced.
 * `native` here is the engine's direct dispatch, not a raw wall clock, and `runtime_ns` is the
-  in-process hit interval.
+  in-process hit interval. **No end-to-end wall clock was measured**, so the brief's 10%
+  end-to-end promotion target is not evaluated: the pass shows the restore is cheaper in
+  process, not that a command finishes sooner.
 * The cumulative figures are projections of measured components, not measured sequences.
 * The first lookup in a fresh cache root was refused once on both arms; the cause is not
   established and those pairs are discarded, not reported.
 * The new integration test and the restore set ran under `TRACEJIT_REQUIRE_PROVEN=1` on this
-  host; the full suite ran with the default policy. Hosted CI was not executed (nothing is
-  pushed yet at the time of the measurement).
+  host; the full suite ran with the default policy. Hosted CI had not run when these
+  measurements were taken; the branch is pushed, so it can.
 * Eligibility: three of the five descriptor classes are not measured here.
 * The multi-copy control's −0.120 ms is not explained by the change (the journalled path only
   pays one extra branch on an integer); it is recorded, not claimed as a speedup.

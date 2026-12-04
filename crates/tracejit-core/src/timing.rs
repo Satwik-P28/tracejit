@@ -347,8 +347,10 @@ pub fn describe_with(
     let mut not_measured = Vec::new();
     for spec in PHASES {
         if not_measured_fields.contains(&spec.field) {
+            // Unmeasured is not the same as outside the hit interval: keep the two lists
+            // disjoint, so a consumer that builds a decomposition is not told a measured
+            // field is excluded from it.
             not_measured.push(spec.field.to_owned());
-            not_additive.push(spec.field.to_owned());
             continue;
         }
         let bucket = TimingBucket {
@@ -540,5 +542,6 @@ mod tests {
             .all(|bucket| bucket.field != "present_ns"));
         let classified = breakdown.inside.len() + breakdown.outside.len();
         assert_eq!(classified, super::PHASES.len() - 1);
+        assert!(!breakdown.not_additive.iter().any(|f| f == "present_ns"));
     }
 }

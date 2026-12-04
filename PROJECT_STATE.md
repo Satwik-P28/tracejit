@@ -83,8 +83,8 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   the paired interval, not the level. New integration test kills a real process between
   staging and the single rename: the pre-state is intact, no intent and no backup exist, and
   the next run restores and reuses.
-- **Restoration profiling** (`TRACEJIT_RESTORE_PROFILE=1`): `RestoreTimings` per call; 30
-  atomic profiles per single-output workload (90 atomic + 60 journalled). Candidate medians:
+- **Restoration profiling** (`TRACEJIT_RESTORE_PROFILE=1`): `RestoreTimings` per call; 150
+  profiles (90 atomic, 30 journalled, 30 with no restore path). Candidate medians:
   1 KiB copy total 1.641 ms (staging 1.112, `sync_data` 1.019, dir sync 0.455, apply 0.025),
   1 MiB total 4.160 ms (3.496 / 2.562 / 0.565 / 0.036), deletion 1.399 ms (0.927 / 0.856 /
   0.382 / 0.023). `measured: false` means unavailable, not zero; `defects()` detects double
@@ -92,8 +92,9 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - **Admission evaluated, not changed** (`cargo run -p tracejit-core --release --example
   pass002_admission`): on 10-invocation sessions built from the measured components, `Always`
   costs 164.48 ms on the mixed matrix vs 265.68 ms for the production `auto` and 409.91 ms
-  for `never`; `auto` leaves 101.20 ms of regret because its 6 ms floor is 2.4× the largest
-  measured hit. The default stays `never`: one host, one session length and a synthetic
+  for `never`; `auto` leaves 101.20 ms of regret because the 6 ms floor and the 2× rule block
+  reuse, and on the 1 MiB workload it traces only after paying a cold run and missing the
+  first hit. The default stays `never`: one host, one session length and a synthetic
   repetition are not the held-out evidence a default change needs, and `Always` loses 6.05 ms
   on the journalled control.
 - **Timing model:** `PhaseTimings` schema 1 (legacy) or 2, plus `restore_recovery_ns` and the

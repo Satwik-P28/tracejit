@@ -19,22 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 RESTORE = ROOT / "benchmarks/results/pass002/restore/restore-profiled.json"
 ELIGIBILITY = ROOT / "benchmarks/results/pass002/eligibility/eligibility-fstat.json"
 
+# Only the buckets the tables print; the artifact carries the full profile.
 PROFILE_FIELDS = [
-    "lock_ns",
-    "precondition_ns",
     "staging_ns",
-    "cas_load_ns",
-    "verify_ns",
-    "temp_create_ns",
-    "temp_write_ns",
     "data_sync_ns",
-    "metadata_ns",
     "directory_sync_ns",
-    "backup_ns",
-    "intent_serialize_ns",
-    "intent_sync_ns",
     "apply_ns",
-    "cleanup_ns",
 ]
 
 
