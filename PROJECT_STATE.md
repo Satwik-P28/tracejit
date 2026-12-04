@@ -75,15 +75,27 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 - **Restoration:** exactly one output is one atomic mutation (`rename(2)`/`unlink(2)`), so the
   durable restore intent and the private backup namespace are skipped: there is no earlier
   output to roll back and no half-applied set to repair. Paired against the Pass 001 binary
-  (30 samples, balanced order, equivalent pre-state): 1 KiB copy −1.019 ms (ratio 0.693),
-  1 MiB copy −1.109 ms (0.782), one-output deletion −1.245 ms (0.652), all with a 95% CI
-  below zero; the two-output and no-output controls are unchanged (CIs include zero).
-  New integration test kills a real process between staging and the single rename: the
-  pre-state is intact, no intent and no backup exist, and the next run restores and reuses.
-- **Restoration profiling** (`TRACEJIT_RESTORE_PROFILE=1`): `RestoreTimings` per call (150
-  atomic restores, median total 1.541 ms, staging 1.008 ms, `sync_data` 0.949 ms, directory
-  sync 0.369 ms, apply 0.024 ms, intent/backup/cleanup 0). `measured: false` means
-  unavailable, not zero; `defects()` detects double counting and overstated buckets.
+  (30 samples, balanced order, equivalent pre-state): 1 KiB copy −1.466 ms (ratio 0.624),
+  1 MiB copy −0.809 ms (0.859), one-output deletion −1.151 ms (0.669), all with a 95% CI
+  below zero; the no-output control is unchanged, while the journalled control shifts by
+  −0.120 ms (−3.2%) for a reason this pass does not explain (recorded, not claimed).
+  Absolute levels move by up to 40% between runs on this host, so the claim is the sign and
+  the paired interval, not the level. New integration test kills a real process between
+  staging and the single rename: the pre-state is intact, no intent and no backup exist, and
+  the next run restores and reuses.
+- **Restoration profiling** (`TRACEJIT_RESTORE_PROFILE=1`): `RestoreTimings` per call; 30
+  atomic profiles per single-output workload (90 atomic + 60 journalled). Candidate medians:
+  1 KiB copy total 1.641 ms (staging 1.112, `sync_data` 1.019, dir sync 0.455, apply 0.025),
+  1 MiB total 4.160 ms (3.496 / 2.562 / 0.565 / 0.036), deletion 1.399 ms (0.927 / 0.856 /
+  0.382 / 0.023). `measured: false` means unavailable, not zero; `defects()` detects double
+  counting and overstated buckets.
+- **Admission evaluated, not changed** (`cargo run -p tracejit-core --release --example
+  pass002_admission`): on 10-invocation sessions built from the measured components, `Always`
+  costs 164.48 ms on the mixed matrix vs 265.68 ms for the production `auto` and 409.91 ms
+  for `never`; `auto` leaves 101.20 ms of regret because its 6 ms floor is 2.4× the largest
+  measured hit. The default stays `never`: one host, one session length and a synthetic
+  repetition are not the held-out evidence a default change needs, and `Always` loses 6.05 ms
+  on the journalled control.
 - **Timing model:** `PhaseTimings` schema 1 (legacy) or 2, plus `restore_recovery_ns` and the
   nested `restore` profile. `timing::PHASES` classifies every interval as measured /
   inclusive / exclusive / quantized and inside / before / after / outside `runtime_ns`;
@@ -97,8 +109,9 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   `VERIFIED_REUSE`. `benchmarks/differential/test_qualification.py` (10 tests) injects each
   false pass and requires the gate to refuse it; the workflow runs it before the corpus.
 - **Economics:** cumulative cost for 5/10/25/50 invocations is an arithmetic projection of
-  the measured cold run and steady-state hit (1 MiB copy: 203.4 ms at 50 vs 764.0 ms of direct
-  dispatch). The small multi-output control loses to tracing at every count, as expected.
+  the measured cold run and steady-state hit (candidate 1 MiB copy: 30.1/60.9/153.2/307.1 ms).
+  The artifact's native column disagrees with its own `native_execution_ns` for
+  `stdout-filter-1m` (8.8 ms at n=5 vs 9.570 ms), so only the trace column is used.
 - **Admission:** no change. The hit got ~1 ms cheaper, so the break-even moves, but this pass
   collected no held-out regret for any policy; the default stays `never`.
 - **Eligibility:** the inherited-descriptor `fstat` is **not** admitted. Measured

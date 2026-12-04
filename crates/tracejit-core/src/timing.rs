@@ -54,6 +54,38 @@ pub struct PhaseSpec {
     pub field: &'static str,
     pub class: TimingClass,
     pub placement: Placement,
+    /// The field's own value. Carrying the accessor here, rather than matching on `field`
+    /// in a second list, means a new field cannot be classified but read as zero: omitting
+    /// it is a compile error.
+    pub read: fn(&PhaseTimings) -> u64,
+}
+
+const fn field_eq(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// The spec for one field, resolved at compile time so a bucket that is not a field of
+/// [`PHASES`] does not build.
+const fn spec_of(field: &'static str) -> &'static PhaseSpec {
+    let mut i = 0;
+    while i < PHASES.len() {
+        if field_eq(PHASES[i].field, field) {
+            return &PHASES[i];
+        }
+        i += 1;
+    }
+    panic!("every runtime bucket must be a PHASES field");
 }
 
 /// Every measured field of [`PhaseTimings`], with its class and placement.
@@ -63,93 +95,109 @@ pub struct PhaseSpec {
 pub const PHASES: &[PhaseSpec] = &[
     PhaseSpec {
         field: "process_startup_ns",
+        read: |p| p.process_startup_ns,
         class: TimingClass::Quantized,
         placement: Placement::Outside,
     },
     PhaseSpec {
         field: "cli_parse_ns",
+        read: |p| p.cli_parse_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "identity_prepare_ns",
+        read: |p| p.identity_prepare_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "cache_prepare_ns",
+        read: |p| p.cache_prepare_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "sqlite_open_ns",
+        read: |p| p.sqlite_open_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "sqlite_schema_ns",
+        read: |p| p.sqlite_schema_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "lookup_key_ns",
+        read: |p| p.lookup_key_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "sqlite_query_ns",
+        read: |p| p.sqlite_query_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "restore_recovery_ns",
+        read: |p| p.restore_recovery_ns,
         class: TimingClass::Measured,
         placement: Placement::Before,
     },
     PhaseSpec {
         field: "record_decode_ns",
+        read: |p| p.record_decode_ns,
         class: TimingClass::Measured,
         placement: Placement::Inside,
     },
     PhaseSpec {
         field: "guard_validation_ns",
+        read: |p| p.guard_validation_ns,
         class: TimingClass::Measured,
         placement: Placement::Inside,
     },
     PhaseSpec {
         field: "guard_recheck_ns",
+        read: |p| p.guard_recheck_ns,
         class: TimingClass::Measured,
         placement: Placement::Inside,
     },
     PhaseSpec {
         field: "cas_restore_ns",
+        read: |p| p.cas_restore_ns,
         class: TimingClass::Inclusive,
         placement: Placement::Inside,
     },
     PhaseSpec {
         field: "stdio_replay_ns",
+        read: |p| p.stdio_replay_ns,
         class: TimingClass::Measured,
         placement: Placement::Inside,
     },
     PhaseSpec {
         field: "decision_persist_ns",
+        read: |p| p.decision_persist_ns,
         class: TimingClass::Measured,
         placement: Placement::After,
     },
     PhaseSpec {
         field: "present_ns",
+        read: |p| p.present_ns,
         class: TimingClass::Measured,
         placement: Placement::Outside,
     },
 ];
 
 /// The buckets that partition `runtime_ns` as disjoint, exclusive intervals.
-pub const RUNTIME_BUCKETS: [&str; 5] = [
-    "record_decode_ns",
-    "guard_validation_ns",
-    "guard_recheck_ns",
-    "cas_restore_ns",
-    "stdio_replay_ns",
+pub const RUNTIME_BUCKETS: [&PhaseSpec; 5] = [
+    spec_of("record_decode_ns"),
+    spec_of("guard_validation_ns"),
+    spec_of("guard_recheck_ns"),
+    spec_of("cas_restore_ns"),
+    spec_of("stdio_replay_ns"),
 ];
 
 /// One duration with its classification.
@@ -217,50 +265,30 @@ pub struct TimingBreakdown {
     pub exclusive_sum_ns: u64,
     pub residual_ns: u64,
     pub not_additive: Vec<String>,
+    /// Fields that had not happened when the report was produced, so their zero is *not* a
+    /// measurement and they are omitted from `inside` and `outside`.
+    pub not_measured: Vec<String>,
     pub defects: Vec<TimingDefect>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub restore: Option<tracejit_cache::RestoreTimings>,
-}
-
-fn value(phases: &PhaseTimings, field: &str) -> u64 {
-    match field {
-        "process_startup_ns" => phases.process_startup_ns,
-        "cli_parse_ns" => phases.cli_parse_ns,
-        "identity_prepare_ns" => phases.identity_prepare_ns,
-        "cache_prepare_ns" => phases.cache_prepare_ns,
-        "sqlite_open_ns" => phases.sqlite_open_ns,
-        "sqlite_schema_ns" => phases.sqlite_schema_ns,
-        "lookup_key_ns" => phases.lookup_key_ns,
-        "sqlite_query_ns" => phases.sqlite_query_ns,
-        "restore_recovery_ns" => phases.restore_recovery_ns,
-        "record_decode_ns" => phases.record_decode_ns,
-        "guard_validation_ns" => phases.guard_validation_ns,
-        "guard_recheck_ns" => phases.guard_recheck_ns,
-        "cas_restore_ns" => phases.cas_restore_ns,
-        "stdio_replay_ns" => phases.stdio_replay_ns,
-        "decision_persist_ns" => phases.decision_persist_ns,
-        "present_ns" => phases.present_ns,
-        // Not a `PHASES` field; kept total so a new field cannot silently report zero.
-        _ => 0,
-    }
 }
 
 /// The exclusive, disjoint buckets inside `runtime_ns`.
 pub fn exclusive_sum_ns(phases: &PhaseTimings) -> u64 {
     RUNTIME_BUCKETS
         .iter()
-        .map(|field| value(phases, field))
+        .map(|spec| (spec.read)(phases))
         .fold(0_u64, u64::saturating_add)
 }
 
 /// Check one record against the interval structure it claims.
 pub fn validate(runtime_ns: u128, phases: &PhaseTimings) -> TimingAudit {
     let mut defects = Vec::new();
-    for field in RUNTIME_BUCKETS {
-        let ns = value(phases, field);
+    for spec in RUNTIME_BUCKETS {
+        let ns = (spec.read)(phases);
         if u128::from(ns) > runtime_ns {
             defects.push(TimingDefect::BucketExceedsRuntime {
-                field: field.to_owned(),
+                field: spec.field.to_owned(),
                 ns,
                 runtime_ns,
             });
@@ -299,16 +327,35 @@ pub fn validate(runtime_ns: u128, phases: &PhaseTimings) -> TimingAudit {
 
 /// Publish the classification next to the raw numbers, never folding a quantized value in.
 pub fn describe(runtime_ns: u128, phases: &PhaseTimings) -> TimingBreakdown {
+    describe_with(runtime_ns, phases, &[])
+}
+
+/// [`describe`], omitting the fields that had not happened when the report was produced.
+///
+/// A field that is still running (the presentation that prints the JSON itself) has no value
+/// yet; reporting its zero would be the "unavailable as zero" trap this module exists to
+/// avoid, so it is listed in `not_measured` and left out of the bucket lists.
+pub fn describe_with(
+    runtime_ns: u128,
+    phases: &PhaseTimings,
+    not_measured_fields: &[&str],
+) -> TimingBreakdown {
     let audit = validate(runtime_ns, phases);
     let mut inside = Vec::new();
     let mut outside = Vec::new();
     let mut not_additive = Vec::new();
+    let mut not_measured = Vec::new();
     for spec in PHASES {
+        if not_measured_fields.contains(&spec.field) {
+            not_measured.push(spec.field.to_owned());
+            not_additive.push(spec.field.to_owned());
+            continue;
+        }
         let bucket = TimingBucket {
             field: spec.field.to_owned(),
             class: spec.class,
             placement: spec.placement,
-            ns: value(phases, spec.field),
+            ns: (spec.read)(phases),
         };
         match spec.placement {
             Placement::Inside => inside.push(bucket),
@@ -326,6 +373,7 @@ pub fn describe(runtime_ns: u128, phases: &PhaseTimings) -> TimingBreakdown {
         exclusive_sum_ns: audit.exclusive_sum_ns,
         residual_ns: audit.residual_ns,
         not_additive,
+        not_measured,
         defects: audit.defects,
         restore: phases.restore.clone(),
     }
@@ -476,5 +524,21 @@ mod tests {
         let mut phases = consistent_record();
         phases.restore = Some(tracejit_cache::RestoreTimings::default());
         assert!(validate(4_200_000, &phases).consistent());
+    }
+
+    #[test]
+    fn every_phase_is_classified_and_no_field_is_dropped() {
+        // `--json` prints while the presentation is still running, so `present_ns` is not
+        // measured yet. It must be named as such, not reported as a zero, and it must not
+        // appear in the buckets. Every other field is classified exactly once.
+        let breakdown = describe_with(4_200_000, &consistent_record(), &["present_ns"]);
+        assert_eq!(breakdown.not_measured, vec!["present_ns".to_owned()]);
+        assert!(breakdown
+            .inside
+            .iter()
+            .chain(breakdown.outside.iter())
+            .all(|bucket| bucket.field != "present_ns"));
+        let classified = breakdown.inside.len() + breakdown.outside.len();
+        assert_eq!(classified, super::PHASES.len() - 1);
     }
 }

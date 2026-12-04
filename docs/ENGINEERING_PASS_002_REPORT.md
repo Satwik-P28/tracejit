@@ -68,9 +68,19 @@ not zero. `RestoreTimings::defects` detects a bucket larger than its call, exclu
 that sum to more than the call (double counting), and a staging interval smaller than one of its
 own buckets.
 
-Measured on 150 atomic single-output restores (median): total 1.541 ms, staging 1.008 ms
-(`sync_data` 0.949 ms, CAS load 0.006 ms, hashing 0.001 ms, metadata 0.018 ms), directory
-sync 0.369 ms, apply 0.024 ms, backup / intent / cleanup 0.000 ms.
+Measured on the candidate arm (30 profiles per single-output workload, so 90 atomic and 60
+journalled profiles; medians):
+
+| workload | total | staging | `sync_data` | directory sync | apply |
+| --- | --- | --- | --- | --- | --- |
+| single-copy-1k | 1.641 ms | 1.112 ms | 1.019 ms | 0.455 ms | 0.025 ms |
+| single-copy-1m | 4.160 ms | 3.496 ms | 2.562 ms | 0.565 ms | 0.036 ms |
+| single-negative | 1.399 ms | 0.927 ms | 0.856 ms | 0.382 ms | 0.023 ms |
+
+Staging is inclusive of `sync_data`. Backup, intent and cleanup are 0 on the atomic path, as
+the pass predicts. The multi-output control still records the journalled profile and the
+no-output control records none. These tables are printed by
+`python3 benchmarks/pass002/report_tables.py` from the committed artifact, not transcribed.
 
 ### 2.3 Versioned timing accounting (`tracejit-core::timing`)
 
@@ -123,57 +133,104 @@ and the arms alternate order per sample. Every sample is a warm run the engine s
 
 | workload | baseline | candidate | paired difference (median, 95% CI) | ratio |
 | --- | --- | --- | --- | --- |
-| single-copy-1k | 3.309 ms | 2.289 ms | **−1.019 ms** [−1.204, −0.946] | 0.693 |
-| single-copy-1m | 5.123 ms | 4.067 ms | **−1.109 ms** [−1.228, −0.964] | 0.782 |
-| single-negative | 3.678 ms | 2.342 ms | **−1.245 ms** [−1.475, −0.989] | 0.652 |
-| multi-copy (control) | 5.219 ms | 4.412 ms | −0.043 ms [−0.508, +0.245] | 0.989 |
-| stdout-filter-1m (control) | 1.864 ms | 1.913 ms | +0.030 ms [−0.007, +0.237] | 1.016 |
+| single-copy-1k | 4.642 ms | 2.563 ms | **−1.466 ms** [−4.341, −0.978] | 0.624 |
+| single-copy-1m | 7.864 ms | 6.156 ms | **−0.809 ms** [−2.660, −0.578] | 0.859 |
+| single-negative | 3.451 ms | 2.297 ms | **−1.151 ms** [−1.429, −0.993] | 0.669 |
+| multi-copy (control) | 3.802 ms | 3.698 ms | −0.120 ms [−0.136, −0.059] | 0.968 |
+| stdout-filter-1m (control) | 1.768 ms | 1.769 ms | −0.002 ms [−0.031, +0.024] | 0.999 |
 
-The single-output workloads improve by 20–35% of a hit's internal runtime with a confidence
-interval below zero. The two-output and no-output controls have intervals that include zero;
-the journalled path was not changed. The `multi-copy` difference is not a speedup: its interval
-includes zero and the path is untouched.
+The three single-output workloads improve with a confidence interval below zero: −1.466 ms
+(−37.6% of the baseline hit), −0.809 ms (−10.3%) and −1.151 ms (−33.1%). The no-output control
+is unchanged (its interval includes zero). The journalled control moves by −0.120 ms (−3.2%)
+with an interval below zero, although this pass does not change that path: it pays one extra
+`len()` check, not 3%, so the difference is not explained by the change. It is recorded as an
+unexplained small shift, not as a supported speedup, and the journalled path is not claimed to be
+faster.
+
+Absolute levels are not comparable across runs on this shared host. An earlier run of the same
+script and the same binaries measured 3.309/2.289 ms for `single-copy-1k` where this artifact
+measures 4.642/2.563 ms (a 40% shift), so the claim here is the *sign and the paired confidence
+interval*, not the level. Within the reported run the pairing is balanced (the arms alternate order
+per sample) and the interval is the median paired difference.
 
 `runtime_ns` is the in-process hit interval, not wall time (process startup dominates wall
 time). Every measured hit was paired; no sample was dropped.
 
-### Economic series (median, per arm)
+| workload | samples | refusals | warm-up decisions |
+| --- | --- | --- | --- |
+| all five workloads | 30 | baseline 0, candidate 0 | baseline `Executed`, candidate `Executed` |
 
-| workload | arm | native/direct | cold discovery | first reuse | steady state | invalidation |
-| --- | --- | --- | --- | --- | --- | --- |
-| single-copy-1k | baseline | 2.370 | 3.349 | 8.404 | 3.309 | — |
-| | candidate | 2.858 | 2.231 | 2.779 | 2.289 | — |
-| single-copy-1m | baseline | 18.550 | 5.201 | 5.090 | 5.123 | — |
-| | candidate | 15.279 | 4.125 | 4.152 | 4.067 | — |
-| multi-copy | candidate | 2.924 | 4.705 | 5.723 | 4.412 | — |
+Every workload, including the journalled control, served every sample as a warm `Reused` hit and
+refused none. All five refused exactly one lookup at the start of a fresh cache root on both arms,
+before any measurement; those pairs are discarded as warm-up and recorded in `warmup_decisions`.
+The cause was not established in this pass. (An earlier version of this report said "two
+workloads"; the artifact records it for all five, and this number is now generated from it.)
 
-"Direct" is the engine's own measured direct-dispatch cost (`baseline_runtime_ns`), which
-includes the trace overhead; it is not a raw native wall clock. Cumulative cost across 5/10/25/50
-invocations is an **arithmetic projection** of the measured cold run plus `n − 1` measured
-steady-state hits, recorded next to each component; it is not a separately measured sequence.
-For `single-copy-1m` that projects 20.4 / 40.7 / 101.7 / 203.4 ms against 76.4 / 152.8 / 382.0 /
-764.0 ms of direct dispatch. For `multi-copy` it projects 22.4 / 44.4 / 110.6 / 220.9 ms against
-14.6 / 29.2 / 73.1 / 146.2 ms, i.e. tracing **loses** on that small multi-output workload at
-every count, which is the expected economic control, not a regression from this pass.
+### Cumulative cost
 
-The invalidation columns are present in the artifact but their run was not stable enough to
-quote: the mutation is followed by a cold re-record in the same arm, so the recorded value is
-not a clean "notice the change" cost. It is reported as a limitation rather than a number.
+The projected cost of 5 / 10 / 25 / 50 invocations is `cold + (n − 1) × steady state`, an
+arithmetic projection of two measured components, recorded next to them in the artifact:
 
-Two workloads refused one lookup at the start of a fresh cache root, for both arms, before any
-measurement; those pairs are discarded as warm-up and recorded in `warmup_decisions`. Every
-reported sample is a steady-state hit. The cause was not established in this pass.
+| workload | arm | 5 | 10 | 25 | 50 |
+| --- | --- | --- | --- | --- | --- |
+| single-copy-1k | baseline | 24.0 ms | 47.2 ms | 116.8 ms | 232.8 ms |
+| | candidate | 13.0 ms | 25.8 ms | 64.3 ms | 128.4 ms |
+| single-copy-1m | baseline | 40.4 ms | 79.7 ms | 197.7 ms | 394.3 ms |
+| | candidate | 30.1 ms | 60.9 ms | 153.2 ms | 307.1 ms |
+| single-negative | baseline | 17.3 ms | 34.6 ms | 86.3 ms | 172.6 ms |
+| | candidate | 11.5 ms | 23.0 ms | 57.4 ms | 114.9 ms |
+| multi-copy (control) | baseline | 19.0 ms | 38.1 ms | 95.1 ms | 190.1 ms |
+| | candidate | 18.6 ms | 37.1 ms | 92.6 ms | 185.0 ms |
+| stdout-filter-1m (control) | both | 8.8 ms | 17.7 ms | 44.2 ms | 88.4 ms |
 
-## 5. Admission: no change
+This is a projection, not a measured sequence, and it is only as trustworthy as the
+steady-state hit it multiplies. The artifact's *native* comparison column is **not usable**: for
+`stdout-filter-1m` it reports a 5-invocation native cost of 8.8 ms while its own
+`native_execution_ns` is 9.570 ms, so the two disagree by 5×. The block is preserved in the raw
+artifact and the defect is named here rather than repaired by hand; the *trace* column above is
+derived from the same components as the paired table and is internally consistent.
 
-The production policy is unchanged. `never` is the default because replaying a record whose
-nondeterministic inputs the engine cannot observe was a correctness defect; `always` and `auto`
-are explicit opt-ins. This pass measured a *cost* change, not a policy change: a steady-state
-hit on a single-output workload is 1.0–1.2 ms cheaper, so the cumulative break-even falls by
-roughly that amount (`(C − H) / H` moves). That shift is in the direction of admitting, but it
-is not evidence that any particular policy is better on held-out sessions, and this pass did not
-collect held-out regret. Adding a model on the strength of a cost improvement it did not fit
-would be exactly the kind of change the brief forbids. No engine decision path was touched, so
+The invalidation probe is a single run per arm (n = 1), taken after a dependency is mutated and
+before any cold re-record: for `single-copy-1k` both arms decide `Deoptimized` (2.531 / 2.487 ms),
+for `single-copy-1m` 14.965 / 17.101 ms, and for `single-negative` both arms decide `Reused`
+(3.118 / 3.925 ms). That last row measures nothing useful: the negative fixture never reads
+`in.txt`, so mutating it does not invalidate the record. With n = 1 these numbers are recorded as
+probes, not as medians, and no conclusion is drawn from them.
+
+## 5. Admission: evaluated, not changed
+
+`crates/tracejit-core/examples/pass002_admission.rs` evaluates the existing policies (their
+constants come from earlier passes, so this is a held-out evaluation of them) on a session per
+workload built from the *measured* components above: 10 invocations, the first a cold run and
+the rest steady-state hits. The session is synthetic (one measured hit repeated), and no policy
+was fitted on it.
+
+Total cost on the 10-invocation sessions, candidate arm (`Always` is the offline oracle unless
+stated):
+
+| workload | `Always` | `CurrentAuto` | `Never` | auto's regret |
+| --- | --- | --- | --- | --- |
+| single-copy-1k | 25.84 ms | 28.64 ms | 28.64 ms | 2.80 ms |
+| single-copy-1m | 60.87 ms | 76.82 ms | 221.04 ms | 15.95 ms |
+| single-negative | 23.00 ms | 25.95 ms | 25.95 ms | 2.95 ms |
+| stdout-filter-1m | 17.69 ms | 103.24 ms | 103.24 ms | 85.56 ms |
+| multi-copy (control) | 37.09 ms | 31.03 ms | 31.03 ms | −6.05 ms |
+| **mixed (all five)** | **164.48 ms** | **265.68 ms** | 409.91 ms | **101.20 ms** |
+
+`Always` has 6.05 ms of regret on the mixed matrix, all of it from the journalled control,
+where tracing loses. `CurrentAuto`, `Threshold`, `Ewma` and `ConfidenceBound` are identical on
+every row: none of them traces, because every workload's direct cost is below
+`2 × max(hit, 6 ms)` (`HIT_COST_FLOOR_NS`), including the workloads where tracing would save
+78–86 ms. The 6 ms floor, which exists so `auto` never pays 6 ms to save less, is 2.4× the
+largest measured hit here, so on this profile it blocks reuse that the oracle would take.
+
+**No default change.** `never` remains the default: replaying a record whose nondeterministic
+inputs the engine cannot observe was a correctness defect, so tracing is an explicit opt-in. The
+`Always` experiment shows the existing opt-in wins on this profile, but one host, one session
+length and a synthetic repetition are not the held-out evidence a default change needs, and
+`Always` loses on the journalled control. The next step (not this pass) is a policy that traces
+when the expected cumulative benefit over the *remaining* invocations is positive, then
+validating it on sessions this pass did not measure. No engine decision path was touched, so
 admission cannot promote a record, bypass a guard or change a classification.
 
 ## 6. Eligibility: a counterexample, not an extension
@@ -267,4 +324,20 @@ backup and no marker, and that a later run reuses. The six journalled boundaries
   host; the full suite ran with the default policy. Hosted CI was not executed (nothing is
   pushed yet at the time of the measurement).
 * Eligibility: three of the five descriptor classes are not measured here.
+* The multi-copy control's −0.120 ms is not explained by the change (the journalled path only
+  pays one extra branch on an integer); it is recorded, not claimed as a speedup.
+* The artifact's `economics[*].cumulative[*].native_ns` is internally inconsistent for
+  `stdout-filter-1m` (8.8 ms at 5 invocations against `native_execution_ns` 9.570 ms). The
+  trace column is used above; the native column is preserved, not repaired.
+* The invalidation probe is n = 1 per arm and the `single-negative` row measures a no-op: its
+  fixture never reads the mutated `in.txt`.
+* `renameat2(RENAME_EXCHANGE)` is already covered by
+  `crates/tracejit-cli/tests/linux_integration.rs::renameat2_exchange_is_unknown_and_never_reused`
+  and writable and anonymous `MAP_SHARED` by `mmap_shared_write`, `mmap_shared_mprotect` and
+  `mmap_anon_shared`; this pass adds no coverage on those axes.
+* Refused workloads are recorded, not omitted: in this pass's census `gzip` executes
+  (`Guarded`), while `bzip2` is `Ineligible` with inherited-descriptor `fstat` as its **only**
+  blocker, and `cp`/`tar` are blocked by other unmodelled calls (`ioctl` 16,
+  `copy_file_range` 326, `fcntl` queries). No `gzip` file-output workload was measured for
+  cost in this pass, so it has no economics row.
 * No PR was opened (no tool for it); the branch is pushed.

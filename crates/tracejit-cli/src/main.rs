@@ -249,11 +249,15 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
                 contract: args.contract.map(Into::into),
                 admission: args.admission.into(),
             })?;
-            let present_started = Instant::now();
-            present_report(&report, args.json, args.verbose)?;
+            // Fill what has already happened *before* the JSON is printed, so a measured
+            // number is never reported as an unmeasured zero.
             if let Some(phases) = report.phases.as_mut() {
                 phases.process_startup_ns = process_startup_ns;
                 phases.cli_parse_ns = cli_parse_ns;
+            }
+            let present_started = Instant::now();
+            present_report(&report, args.json, args.verbose)?;
+            if let Some(phases) = report.phases.as_mut() {
                 phases.present_ns =
                     u64::try_from(present_started.elapsed().as_nanos()).unwrap_or(u64::MAX);
                 phases.guard_profile = tracejit_guards::take_guard_profile();
@@ -576,11 +580,12 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
             "exit_code": report.exit_code,
             "termination": report.termination,
             // The versioned accounting: which durations decompose `runtime_ns`, which are
-            // outside it, and which are quantized bounds that must never be added.
-            "timing": report
-                .phases
-                .as_ref()
-                .map(|phases| tracejit_core::timing::describe(report.runtime_ns, phases)),
+            // outside it, and which are quantized bounds that must never be added. The
+            // presentation is still running while this JSON is assembled, so it is reported
+            // as not measured rather than as a zero.
+            "timing": report.phases.as_ref().map(|phases| {
+                tracejit_core::timing::describe_with(report.runtime_ns, phases, &["present_ns"])
+            }),
         });
         // Compact JSON. The pretty printer spends most of its time re-indenting the captured
         // stdout and stderr byte arrays, which dominates a large `--json` hit, and this output is
