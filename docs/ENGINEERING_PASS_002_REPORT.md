@@ -68,8 +68,8 @@ not zero. `RestoreTimings::defects` detects a bucket larger than its call, exclu
 that sum to more than the call (double counting), and a staging interval smaller than one of its
 own buckets.
 
-Measured on the candidate arm (30 profiles per single-output workload, so 90 atomic and 60
-journalled profiles; medians):
+Measured on the candidate arm (30 profiles per single-output workload: 90 atomic, 30
+journalled and 30 without a restore path, 150 in total; medians):
 
 | workload | total | staging | `sync_data` | directory sync | apply |
 | --- | --- | --- | --- | --- | --- |
@@ -164,9 +164,9 @@ time). Every measured hit was paired; no sample was dropped.
 | all five workloads | 30 | baseline 0, candidate 0 | baseline `Executed`, candidate `Executed` |
 
 Every workload, including the journalled control, served every sample as a warm `Reused` hit and
-refused none. All five refused exactly one lookup at the start of a fresh cache root on both arms,
-before any measurement; those pairs are discarded as warm-up and recorded in `warmup_decisions`.
-The cause was not established in this pass. (An earlier version of this report said "two
+refused none. All five ran one cold trace at the start of a fresh cache root on both arms, before any
+measurement (`Executed`, not a refusal); those pairs are discarded as warm-up and recorded in
+`warmup_decisions`. The cause was not established in this pass. (An earlier version of this report said "two
 workloads"; the artifact records it for all five, and this number is now generated from it.)
 
 ### Cumulative cost
@@ -187,11 +187,10 @@ arithmetic projection of two measured components, recorded next to them in the a
 | stdout-filter-1m (control) | both | 8.8 ms | 17.7 ms | 44.2 ms | 88.4 ms |
 
 This is a projection, not a measured sequence, and it is only as trustworthy as the
-steady-state hit it multiplies. The artifact's *native* comparison column is **not usable**: for
-`stdout-filter-1m` it reports a 5-invocation native cost of 8.8 ms while its own
-`native_execution_ns` is 9.570 ms, so the two disagree by 5×. The block is preserved in the raw
-artifact and the defect is named here rather than repaired by hand; the *trace* column above is
-derived from the same components as the paired table and is internally consistent.
+steady-state hit it multiplies. The native side is `native_execution_ns × n` and is consistent
+with it (the filter's 5-invocation native cost is 9.570 × 5 = 47.85 ms); only the trace column
+is quoted above, because the native side is a counterfactual of running every invocation
+directly, which this pass did not measure.
 
 The invalidation probe is a single run per arm (n = 1), taken after a dependency is mutated and
 before any cold re-record: for `single-copy-1k` both arms decide `Deoptimized` (2.531 / 2.487 ms),
@@ -217,7 +216,7 @@ stated):
 | single-copy-1m | 60.87 ms | 76.82 ms | 221.04 ms | 15.95 ms |
 | single-negative | 23.00 ms | 25.95 ms | 25.95 ms | 2.95 ms |
 | stdout-filter-1m | 17.69 ms | 103.24 ms | 103.24 ms | 85.56 ms |
-| multi-copy (control) | 37.09 ms | 31.03 ms | 31.03 ms | −6.05 ms |
+| multi-copy (control) | 37.09 ms | 31.03 ms | 31.03 ms | 0.00 ms (37.09 − 31.03 = 6.05 ms is the cost of `Always`) |
 | **mixed (all five)** | **164.48 ms** | **265.68 ms** | 409.91 ms | **101.20 ms** |
 
 The regret column is measured against the offline oracle (`Never` on the journalled control,
@@ -333,17 +332,16 @@ backup and no marker, and that a later run reuses. The six journalled boundaries
   end-to-end promotion target is not evaluated: the pass shows the restore is cheaper in
   process, not that a command finishes sooner.
 * The cumulative figures are projections of measured components, not measured sequences.
-* The first lookup in a fresh cache root was refused once on both arms; the cause is not
-  established and those pairs are discarded, not reported.
+* The first lookup in a fresh cache root ran one cold trace (`Executed`, not a refusal) on both
+  arms; the cause is not established and those pairs are discarded, not reported.
 * The new integration test and the restore set ran under `TRACEJIT_REQUIRE_PROVEN=1` on this
   host; the full suite ran with the default policy. Hosted CI had not run when these
   measurements were taken; the branch is pushed, so it can.
 * Eligibility: three of the five descriptor classes are not measured here.
 * The multi-copy control's −0.120 ms is not explained by the change (the journalled path only
   pays one extra branch on an integer); it is recorded, not claimed as a speedup.
-* The artifact's `economics[*].cumulative[*].native_ns` is internally inconsistent for
-  `stdout-filter-1m` (8.8 ms at 5 invocations against `native_execution_ns` 9.570 ms). The
-  trace column is used above; the native column is preserved, not repaired.
+* The cumulative native column is a counterfactual (`native_execution_ns × n`), not a measured
+  sequence; only the trace column is quoted in §4.
 * The invalidation probe is n = 1 per arm and the `single-negative` row measures a no-op: its
   fixture never reads the mutated `in.txt`.
 * `renameat2(RENAME_EXCHANGE)` is already covered by

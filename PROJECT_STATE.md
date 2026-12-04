@@ -111,8 +111,8 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   false pass and requires the gate to refuse it; the workflow runs it before the corpus.
 - **Economics:** cumulative cost for 5/10/25/50 invocations is an arithmetic projection of
   the measured cold run and steady-state hit (candidate 1 MiB copy: 30.1/60.9/153.2/307.1 ms).
-  The artifact's native column disagrees with its own `native_execution_ns` for
-  `stdout-filter-1m` (8.8 ms at n=5 vs 9.570 ms), so only the trace column is used.
+  The native column is `native_execution_ns x n` (a counterfactual, not a measured
+  sequence); only the trace column is quoted.
 - **Admission:** no change. The hit got ~1 ms cheaper, so the break-even moves, but this pass
   collected no held-out regret for any policy; the default stays `never`.
 - **Eligibility:** the inherited-descriptor `fstat` is **not** admitted. Measured
