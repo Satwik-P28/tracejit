@@ -20,6 +20,57 @@ def ns():
 def percentile(xs, p):
     return sorted(xs)[min(len(xs)-1, int((len(xs)-1)*p))]
 
+
+def storage_ablation(samples, dev):
+    """Exposed-development ablation; never select a confirmatory winner here."""
+    rows = []
+    for size in (0, 1024, 4096, 8192, 16384, 32768):
+        start = ns()
+        dictionary = zstd.train_dictionary(size, samples) if size else None
+        fit_ns = ns() - start if size else 0
+        overhead = len(dictionary.as_bytes()) + 8 if dictionary else 0
+        for level in (1, 3, 9):
+            plain = zstd.ZstdCompressor(level=level, write_checksum=True)
+            shared = zstd.ZstdCompressor(level=level, dict_data=dictionary, write_checksum=True) if dictionary else None
+            decoder = zstd.ZstdDecompressor()
+            ddecoder = zstd.ZstdDecompressor(dict_data=dictionary) if dictionary else None
+            groups = {}
+            records = []
+            for group, name, data in dev:
+                a = plain.compress(data)
+                assert decoder.decompress(a) == data
+                b = shared.compress(data) if shared else a
+                if shared:
+                    assert ddecoder.decompress(b) == data
+                # One selector per object in dictionary mode; no selector in plain-only mode.
+                base = len(a) + 56
+                candidate = min(len(a), len(b)) + 56 + int(dictionary is not None)
+                g = groups.setdefault(group, [0, 0])
+                g[0] += base
+                g[1] += candidate
+                records.append({"path": name, "group": group, "baseline_bytes": base,
+                                "candidate_bytes": candidate})
+            base = sum(g[0] for g in groups.values())
+            variable = sum(g[1] for g in groups.values())
+            saving = base - variable
+            total = variable + overhead
+            # A post-hoc envelope, not a learned admission decision.
+            # In a batch with known encoded lengths, plain wins unless savings
+            # strictly exceed the single fixed dictionary charge.
+            envelope = min(base, total)
+            rows.append({"dictionary_requested_bytes": size, "level": level,
+                         "dictionary_overhead_bytes": overhead, "fit_ns": fit_ns,
+                         "baseline_bytes": base, "candidate_bytes": total,
+                         "variable_savings_bytes": saving,
+                         "break_even": saving > overhead,
+                         "batch_oracle_bytes": envelope,
+                         "reduction_fraction": 1 - total/base,
+                         "group_count": len(groups), "group_totals": groups,
+                         "objects": records})
+    return {"scope": "exploratory development only; all arms retained",
+            "selection": "post-hoc batch oracle, no future generalization claim",
+            "arms": rows}
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -116,6 +167,7 @@ def main():
             "timing_scope":"in-process warm decoder only; excludes file IO, digest and application work",
             "timing_summary":{a:{"p50_ns":statistics.median([x["ns"] for x in v]),
                                   "p95_ns":percentile([x["ns"] for x in v],.95)} for a,v in timings.items()}}
+    result["dictionary_size_level_ablation"] = storage_ablation(samples, dev)
     out=Path(args.out);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps({k:result[k] for k in ("scope","plain_total_bytes","adaptive_total_bytes","reduction_fraction","exact_reconstructions","timing_summary")},indent=2))
