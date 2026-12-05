@@ -132,6 +132,43 @@ def frozen_size_selection(train, dev):
             "rejected_arms": rejected, "selected_size": size, "development": evaluated,
             "reduction_fraction": evaluated["saving_bytes"] / evaluated["baseline_bytes"]}
 
+
+def coarse_family_probe(candidates, root):
+    """Group by top-level benchmark campaign, not the immediate directory."""
+    seen = set()
+    fit_pool, dev_pool = [], []
+    totals = [0, 0]
+    for _, path in sorted(candidates, key=lambda v: sha(str(v[1]).encode())):
+        family = path.relative_to(root).parts[0]
+        b = path.read_bytes()
+        digest = sha(b)
+        if digest in seen:
+            continue
+        seen.add(digest)
+        slot = int(int(sha(("coarse-v1:" + family).encode()), 16) % 4 == 0)
+        pool = dev_pool if slot else fit_pool
+        if len(pool) < 120 and totals[slot] + len(b) <= 24*1024*1024:
+            pool.append((family, str(path), b))
+            totals[slot] += len(b)
+    assert not ({g for g, _, _ in fit_pool} & {g for g, _, _ in dev_pool})
+    assert not ({sha(b) for _, _, b in fit_pool} & {sha(b) for _, _, b in dev_pool})
+    if not fit_pool or not dev_pool:
+        return {"status": "insufficient_family_data"}
+    result = frozen_size_selection(fit_pool, dev_pool)
+    result["scope"] = "exploratory top-level campaign split; already exposed benchmark artifacts, no holdout"
+    result["fit_pool_objects"] = len(fit_pool)
+    result["development_objects"] = len(dev_pool)
+    if result["status"] == "evaluated":
+        m = result["development"]
+        groups = m["group_totals_excluding_fixed_cost"]
+        full = m["baseline_bytes"]
+        cost = m["candidate_bytes"]
+        result["leave_one_campaign_out"] = [
+            {"removed": g, "remaining_baseline": full-x,
+             "remaining_candidate": cost-y, "remaining_reduction": 1-(cost-y)/(full-x)}
+            for g, (x, y) in sorted(groups.items()) if full > x]
+    return result
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -230,6 +267,8 @@ def main():
                                   "p95_ns":percentile([x["ns"] for x in v],.95)} for a,v in timings.items()}}
     result["dictionary_size_level_ablation"] = storage_ablation(samples, dev)
     result["frozen_size_selection"] = frozen_size_selection(train, dev)
+    result["coarse_family_probe"] = coarse_family_probe(candidates, root)
+    print("COARSE_FAMILY_PROBE", json.dumps(result["coarse_family_probe"]))
     print("STORAGE_ABLATION", json.dumps([{k: v for k, v in a.items() if k not in ("objects", "group_totals")} for a in result["dictionary_size_level_ablation"]["arms"]]))
     policy = result["frozen_size_selection"]
     print("FROZEN_SIZE_SELECTION", json.dumps({k: v for k, v in policy.items() if k in ("status", "selected_size", "reduction_fraction", "development", "fit_groups", "calibration_groups", "development_groups")}))
