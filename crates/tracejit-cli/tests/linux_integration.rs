@@ -219,6 +219,11 @@ fn run_in_process_inheriting(name: &str, descriptors: &[i32]) -> bool {
         .args(["--exact", name, "--nocapture", "--test-threads=1"])
         .env("TRACEJIT_ISOLATED_TEST_CHILD", "1")
         .env("TRACEJIT_INHERITED_TEST_DESCRIPTORS", &recorded);
+    // First mark unrelated runner descriptors CLOEXEC in the forked child. The
+    // subsequent pre_exec hook deliberately reinstates only the test descriptors.
+    // This retains the exact high-descriptor assertion without allowing an unrelated
+    // runner descriptor to mask it in the first-refusal diagnostic.
+    without_inherited_descriptors(&mut command);
     // SAFETY: pre_exec runs between fork and exec; dup2/fcntl are async-signal-safe and the source
     // descriptor stays open in the parent until the child has exec'd.
     unsafe {
