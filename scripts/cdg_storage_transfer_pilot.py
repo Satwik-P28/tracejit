@@ -71,6 +71,67 @@ def storage_ablation(samples, dev):
             "selection": "post-hoc batch oracle, no future generalization claim",
             "arms": rows}
 
+
+def frozen_size_selection(train, dev):
+    """Fit/calibrate by distinct source groups, then evaluate one frozen choice."""
+    groups = sorted({g for g, _, _ in train}, key=lambda g: sha(g.encode()))
+    if len(groups) < 3:
+        return {"status": "insufficient_fit_groups", "groups": len(groups)}
+    cal_groups = set(groups[::3])
+    fit = [x for x in train if x[0] not in cal_groups]
+    cal = [x for x in train if x[0] in cal_groups]
+    samples = [b[i:i+4096] for _, _, b in fit for i in range(0, len(b), 4096)
+               if len(b[i:i+4096]) >= 128]
+    if len(samples) < 16 or sum(map(len, samples)) < 65536 or not cal:
+        return {"status": "insufficient_fit_samples", "fit_groups": len(set(g for g, _, _ in fit))}
+    plain = zstd.ZstdCompressor(level=3, write_checksum=True)
+    plain_dec = zstd.ZstdDecompressor()
+    def measure(records, dictionary):
+        base = 0
+        candidate = len(dictionary.as_bytes()) + 8 if dictionary else 0
+        encoder = zstd.ZstdCompressor(level=3, dict_data=dictionary, write_checksum=True) if dictionary else None
+        decoder = zstd.ZstdDecompressor(dict_data=dictionary) if dictionary else None
+        grouped = {}
+        for group, _, data in records:
+            a = plain.compress(data)
+            assert plain_dec.decompress(a) == data
+            b = encoder.compress(data) if encoder else a
+            if encoder:
+                assert decoder.decompress(b) == data
+            x = len(a) + 56
+            y = min(len(a), len(b)) + 56 + int(dictionary is not None)
+            base += x
+            candidate += y
+            g = grouped.setdefault(group, [0, 0])
+            g[0] += x
+            g[1] += y
+        return {"baseline_bytes": base, "candidate_bytes": candidate,
+                "saving_bytes": base-candidate, "group_totals_excluding_fixed_cost": grouped}
+    choices = [(0, None, measure(cal, None))]
+    rejected = []
+    for size in (1024, 4096, 8192, 16384, 32768):
+        if sum(map(len, samples)) < 8 * size:
+            rejected.append({"size": size, "reason": "insufficient training bytes"})
+            continue
+        try:
+            d = zstd.train_dictionary(size, samples)
+        except zstd.ZstdError as e:
+            rejected.append({"size": size, "reason": str(e)})
+            continue
+        choices.append((size, d, measure(cal, d)))
+    # Compare projected per-object savings with full dictionary overhead on calibration.
+    # Favor the baseline on ties; do not reselect using development outcomes.
+    size, dictionary, _ = max(choices, key=lambda a: (a[2]["saving_bytes"], -a[0]))
+    evaluated = measure(dev, dictionary)
+    return {"status": "evaluated", "scope": "exposed dev, not confirmatory holdout",
+            "fit_groups": sorted(set(g for g, _, _ in fit)), "calibration_groups": sorted(cal_groups),
+            "development_groups": sorted(set(g for g, _, _ in dev)),
+            "fit_input_hashes": [sha(x[2]) for x in fit], "calibration_input_hashes": [sha(x[2]) for x in cal],
+            "dictionary_sha256": sha(dictionary.as_bytes()) if dictionary else None,
+            "calibration_arms": [{"size": s, **m} for s, _, m in choices],
+            "rejected_arms": rejected, "selected_size": size, "development": evaluated,
+            "reduction_fraction": evaluated["saving_bytes"] / evaluated["baseline_bytes"]}
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
@@ -168,6 +229,10 @@ def main():
             "timing_summary":{a:{"p50_ns":statistics.median([x["ns"] for x in v]),
                                   "p95_ns":percentile([x["ns"] for x in v],.95)} for a,v in timings.items()}}
     result["dictionary_size_level_ablation"] = storage_ablation(samples, dev)
+    result["frozen_size_selection"] = frozen_size_selection(train, dev)
+    print("STORAGE_ABLATION", json.dumps([{k: v for k, v in a.items() if k not in ("objects", "group_totals")} for a in result["dictionary_size_level_ablation"]["arms"]]))
+    policy = result["frozen_size_selection"]
+    print("FROZEN_SIZE_SELECTION", json.dumps({k: v for k, v in policy.items() if k in ("status", "selected_size", "reduction_fraction", "development", "fit_groups", "calibration_groups", "development_groups")}))
     out=Path(args.out);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps({k:result[k] for k in ("scope","plain_total_bytes","adaptive_total_bytes","reduction_fraction","exact_reconstructions","timing_summary")},indent=2))
