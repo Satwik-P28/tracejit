@@ -1,0 +1,752 @@
+{
+ "campaign_version": 3,
+ "case_count": 111,
+ "control_coverage": {
+  "descriptor_identity": {
+   "cases": 8,
+   "decision_deoptimisations": 5,
+   "demonstrated_invalidations": 3,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 4,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 1,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 3,
+   "positive_hit_failures": 1,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 2,
+   "warm_hits": 7
+  },
+  "hidden_userspace": {
+   "cases": 10,
+   "decision_deoptimisations": 0,
+   "demonstrated_invalidations": 4,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 4,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 4,
+   "planted_controls_detected": 4,
+   "positive_hit_controls": 2,
+   "positive_hit_failures": 0,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 2,
+   "warm_hits": 10
+  },
+  "metadata_control_flow": {
+   "cases": 12,
+   "decision_deoptimisations": 11,
+   "demonstrated_invalidations": 8,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 8,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 4,
+   "positive_hit_failures": 3,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 1,
+   "warm_hits": 12
+  },
+  "multiple_candidates": {
+   "cases": 7,
+   "decision_deoptimisations": 0,
+   "demonstrated_invalidations": 0,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 0,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 7,
+   "positive_hit_failures": 0,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 7,
+   "warm_hits": 7
+  },
+  "negative_lookups": {
+   "cases": 10,
+   "decision_deoptimisations": 8,
+   "demonstrated_invalidations": 7,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 9,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 2,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 1,
+   "positive_hit_failures": 0,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 1,
+   "warm_hits": 8
+  },
+  "path_aliases": {
+   "cases": 14,
+   "decision_deoptimisations": 10,
+   "demonstrated_invalidations": 10,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 10,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 4,
+   "positive_hit_failures": 0,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 4,
+   "warm_hits": 14
+  },
+  "process_attributes": {
+   "cases": 8,
+   "decision_deoptimisations": 1,
+   "demonstrated_invalidations": 0,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 0,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 3,
+   "positive_hit_failures": 2,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 1,
+   "warm_hits": 6
+  },
+  "read_write_ordering": {
+   "cases": 10,
+   "decision_deoptimisations": 6,
+   "demonstrated_invalidations": 4,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 6,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 2,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 4,
+   "positive_hit_failures": 1,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 3,
+   "warm_hits": 7
+  },
+  "rename_unlink_recreate": {
+   "cases": 12,
+   "decision_deoptimisations": 9,
+   "demonstrated_invalidations": 5,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 9,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 4,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 3,
+   "positive_hit_failures": 1,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 2,
+   "warm_hits": 7
+  },
+  "restoration_state": {
+   "cases": 12,
+   "decision_deoptimisations": 3,
+   "demonstrated_invalidations": 2,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 4,
+   "isolation_cases": 0,
+   "non_reuse_without_warm_hit": 2,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 7,
+   "positive_hit_failures": 4,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 3,
+   "warm_hits": 7
+  },
+  "runtime_contract": {
+   "cases": 8,
+   "decision_deoptimisations": 2,
+   "demonstrated_invalidations": 3,
+   "demonstrated_isolation": 2,
+   "forced_invalidation_cases": 3,
+   "isolation_cases": 2,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 3,
+   "positive_hit_failures": 1,
+   "positive_hits_unverified_observation": 0,
+   "verified_positive_hits": 2,
+   "warm_hits": 7
+  }
+ },
+ "counts": {
+  "case_status:reconstruction_partial_unverified_content": 3,
+  "cases": 111,
+  "control:demonstrated_invalidation": 43,
+  "control:identity_isolation_demonstrated": 2,
+  "control:non_reuse_without_warm_hit": 11,
+  "control:planted_detected": 4,
+  "control:positive_hit_failed": 13,
+  "control:verified_positive_hit": 28,
+  "controls_satisfied": 77,
+  "controls_unsatisfied": 24,
+  "deoptimized": 52,
+  "false_hits_concealed_by_warm_control_failure": 1,
+  "false_hits_planted_control": 4,
+  "false_hits_supported": 7,
+  "forced_invalidation_demonstrated": 43,
+  "forced_invalidation_without_warm_hit": 11,
+  "hits": 39,
+  "hits_equality:diverged": 11,
+  "hits_equality:documented_output_timestamp_boundary": 13,
+  "hits_equality:measurement_induced_atime_only": 15,
+  "hits_matching_contract_unverified": 1,
+  "hits_matching_core": 27,
+  "misses": 12,
+  "positive_hit_failed": 13,
+  "positive_hit_verified": 28,
+  "prediction_deviation_stage_decision": 20,
+  "prediction_deviation_stage_observation": 1,
+  "prediction_deviation_stage_warm": 19,
+  "prediction_deviations": 30,
+  "refusals": 5,
+  "warm_control_failed": 19,
+  "warm_control_failed_but_decision_hit": 1
+ },
+ "distinct_specifications": 109,
+ "duplicate_records": [
+  "ORDER-03",
+  "NEG-09"
+ ],
+ "duration_s": 5.76,
+ "environment": {
+  "campaign_version": 2,
+  "cpu_count": 2,
+  "default_umask": "0o22",
+  "driver_sha256": "c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7",
+  "driver_source_sha256": "f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1",
+  "gcc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "harness_model_sha256": "030b5abc5fa955c014398fa3b78062a418a641a8f391c13907faae74d3c50195",
+  "harness_sha256": "58729d4b461ec007adaf9ba5f9b633884def8fba56174d9f16384d4b114ead71",
+  "kernel_machine": "x86_64",
+  "kernel_release": "7.0.0-38-generic",
+  "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+  "matrix_path": "research/p0/campaign/matrix_v2.json",
+  "matrix_sha256": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+  "original_matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+  "python": "3.12.3",
+  "repo_head": "ea5683fda998aab1849aa811af3bb65dfd9b503f",
+  "reviewed_base": "8718b9a466ac75d673c86a820af9726843d595ed",
+  "run_id": "run-d",
+  "started_utc": "2026-12-07T20:00:36Z",
+  "tested_sources": {
+   "matrix_v2.json": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+   "p0_driver.c": "f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1",
+   "p0_harness.py": "030b5abc5fa955c014398fa3b78062a418a641a8f391c13907faae74d3c50195",
+   "run_campaign.py": "58729d4b461ec007adaf9ba5f9b633884def8fba56174d9f16384d4b114ead71"
+  },
+  "tracejit_sha256": "988a872e435467a0e1c37a7f3bb5ee6d2af55b282d48c83894a62702927734aa",
+  "tracejit_version": "tracejit 0.3.0-beta.1",
+  "worktree_changes": [],
+  "worktree_clean": true,
+  "yama_ptrace_scope": "1"
+ },
+ "false_hits": [
+  "FD-06",
+  "RESTORE-02",
+  "RESTORE-03",
+  "PROC-01",
+  "PROC-03",
+  "PROC-04",
+  "PROC-08"
+ ],
+ "families": {
+  "descriptor_identity": {
+   "conservative": 5,
+   "false_hit": 1,
+   "matching_hit": 2
+  },
+  "hidden_userspace": {
+   "false_hit_boundary": 4,
+   "matching_hit": 2,
+   "no_hit": 4
+  },
+  "metadata_control_flow": {
+   "conservative": 9,
+   "matching_hit": 1,
+   "reconstruction_partial_unverified_content": 2
+  },
+  "multiple_candidates": {
+   "matching_hit": 7
+  },
+  "negative_lookups": {
+   "conservative": 7,
+   "matching_hit": 1,
+   "no_hit": 1,
+   "reconstruction_partial_unverified_content": 1
+  },
+  "path_aliases": {
+   "conservative": 10,
+   "matching_hit": 4
+  },
+  "process_attributes": {
+   "conservative": 1,
+   "false_hit": 4,
+   "matching_hit": 1,
+   "no_hit": 2
+  },
+  "read_write_ordering": {
+   "conservative": 6,
+   "matching_hit": 3,
+   "no_hit": 1
+  },
+  "rename_unlink_recreate": {
+   "conservative": 9,
+   "matching_hit": 2,
+   "no_hit": 1
+  },
+  "restoration_state": {
+   "conservative": 3,
+   "false_hit": 2,
+   "matching_hit": 3,
+   "no_hit": 4
+  },
+  "runtime_contract": {
+   "conservative": 2,
+   "matching_hit": 2,
+   "no_hit": 4
+  }
+ },
+ "matrix_amends_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+ "matrix_version": 2,
+ "planted_controls": [
+  "HIDDEN-01",
+  "HIDDEN-02",
+  "HIDDEN-03",
+  "HIDDEN-04"
+ ],
+ "prediction_deviations": [
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "RENAME-04",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "RENAME-05",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "RENAME-06",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT",
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "RENAME-07",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted DEOPT, observed MISS"
+   ],
+   "id": "RENAME-09",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "RENAME-10",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "FD-03",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "FD-05",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "ORDER-02",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed REFUSED",
+    "decision: predicted DEOPT, observed REFUSED"
+   ],
+   "id": "ORDER-05",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT",
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "ORDER-09",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "META-03",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "META-05",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "META-12",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "NEG-02",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed REFUSED",
+    "decision: predicted DEOPT, observed MISS"
+   ],
+   "id": "NEG-08",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT",
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "CONTRACT-05",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted DEOPT, observed MISS"
+   ],
+   "id": "HIDDEN-07",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "observation: predicted same, observed differs"
+   ],
+   "id": "RESTORE-02",
+   "stages": {
+    "decision": false,
+    "observation": true,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed MISS",
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "RESTORE-04",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed REFUSED",
+    "decision: predicted HIT, observed REFUSED"
+   ],
+   "id": "RESTORE-05",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT",
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "RESTORE-07",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed REFUSED",
+    "decision: predicted DEOPT, observed REFUSED"
+   ],
+   "id": "RESTORE-08",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "RESTORE-09",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed MISS",
+    "decision: predicted HIT, observed DEOPT"
+   ],
+   "id": "PROC-02",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted HIT, observed MISS"
+   ],
+   "id": "PROC-06",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted HIT, observed MISS"
+   ],
+   "id": "PROC-07",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "warm: predicted HIT, observed DEOPT"
+   ],
+   "id": "PROC-08",
+   "stages": {
+    "decision": false,
+    "observation": false,
+    "warm": true
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted DEOPT, observed REFUSED"
+   ],
+   "id": "RESTORE-11",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  },
+  {
+   "deviations": [
+    "decision: predicted DEOPT, observed REFUSED"
+   ],
+   "id": "RESTORE-12",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": false
+   }
+  }
+ ],
+ "prediction_deviations_by_stage": {
+  "decision": 20,
+  "observation": 1,
+  "warm": 19
+ },
+ "reconstruction_not_valid": [
+  "META-01",
+  "META-10",
+  "NEG-05"
+ ],
+ "reconstruction_status": {
+  "reconstruction_partial_unverified_content": 3,
+  "valid": 108
+ },
+ "timestamp_accounting": {
+  "full_equality": {
+   "diverged": [
+    "FD-06",
+    "HIDDEN-01",
+    "HIDDEN-02",
+    "HIDDEN-03",
+    "HIDDEN-04",
+    "PROC-01",
+    "PROC-03",
+    "PROC-04",
+    "PROC-08",
+    "RESTORE-02",
+    "RESTORE-03"
+   ],
+   "documented_output_timestamp_boundary": [
+    "CANDIDATE-04",
+    "CANDIDATE-05",
+    "CONTRACT-01",
+    "FD-04",
+    "FD-07",
+    "ORDER-04",
+    "ORDER-07",
+    "PROC-05",
+    "RENAME-11",
+    "RENAME-12",
+    "RESTORE-01",
+    "RESTORE-06",
+    "RESTORE-10"
+   ],
+   "exact": [],
+   "measurement_induced_atime_only": [
+    "ALIAS-06",
+    "ALIAS-07",
+    "ALIAS-08",
+    "ALIAS-12",
+    "CANDIDATE-01",
+    "CANDIDATE-02",
+    "CANDIDATE-03",
+    "CANDIDATE-06",
+    "CANDIDATE-07",
+    "CONTRACT-08",
+    "HIDDEN-08",
+    "HIDDEN-09",
+    "META-11",
+    "NEG-03",
+    "ORDER-08"
+   ],
+   "unexplained_timestamp_difference": [],
+   "unverified_content": []
+  },
+  "hits_with_output_timestamp_differences": [
+   "CANDIDATE-04",
+   "CANDIDATE-05",
+   "CONTRACT-01",
+   "FD-04",
+   "FD-07",
+   "ORDER-04",
+   "ORDER-07",
+   "PROC-05",
+   "RENAME-11",
+   "RENAME-12",
+   "RESTORE-01",
+   "RESTORE-06",
+   "RESTORE-10"
+  ],
+  "hits_with_unexplained_timestamp_differences": []
+ }
+}

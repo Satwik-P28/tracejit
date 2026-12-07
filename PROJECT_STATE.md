@@ -336,3 +336,40 @@ python3 -m unittest discover -s research/evolution/tests -v
 Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 `constitution/CONSTITUTION.md`, `reports/*.md`, `state/latest.md`.
 
+## P0 observation-completeness audit (branch `research/p0-observation-completeness-audit`, base `8718b9a`)
+
+- Preregistered 109-case campaign, amended to 111 records / 109 distinct specifications, and
+  re-run after a second review. Corrected runs `run-c`/`run-d` come from the clean tree `ea5683f`:
+  108 reconstructions fully verified, 3 partial (`META-01`, `META-10`, `NEG-05`) and excluded.
+  Counted outcomes: 39 hits (27 native core matches, 1 controlled case with unverified contract
+  semantics, 7 supported-contract false hits, 4 planted controls), 52 deoptimised, 12 identity
+  misses, 5 refusals.
+- **Blocking finding (metadata-only, not fixed):** the mode of a restored output is replayed from
+  the record. `umask` is not in the reuse identity and `Guard::OutputPrestate` compares only the
+  destination's pre-state class. **Seven** reproductions, each verified twice: `PROC-01/03/04/08`,
+  `FD-06`, `RESTORE-02/03`; content, stdout, stderr and exit matched every time. `PROC-08` (warm
+  `Deoptimized`, decision `Reused`, 20/20 guards, restored 0644 vs fresh 0600) is the case the
+  original verdict precedence had concealed.
+- Precision corrections: unreadable pre-state content now makes a reconstruction partial rather
+  than valid; hardlink topology is compared as canonical inode groups; timestamp differences are
+  classified as documented output boundary (13 hits), measurement-induced input atime (15 hits) or
+  unexplained (0) — no hit is timestamp-identical.
+- Control accounting (review R3, recomputed from stored records in `raw/recomputed-r3/`):
+  verified-reconstruction population 43 demonstrated invalidations of 54, 11 non-reuse without a
+  warm hit, 27 native verified positive hits, 1 controlled hit with unverified equivalence
+  (`CONTRACT-01`), 13 failed positives; partial population 3 observed transitions. 46 is the
+  observed warm-hit-to-non-hit total, not a verified-control count.
+- The reproducer separates defect reproduction from the corrective-acceptance branch. Acceptance
+  permits a correction to refuse admission from the cold invocation onward and requires a present
+  expected output with the recipe's fresh mode; the fixture is rebuilt from source each run.
+  14/14 trials reproduced; acceptance mode correctly rejects the current behaviour.
+- Contract §1 includes output metadata and §11 does not list output mode, so either umask plus
+  destination-mode guarding or mode recomputation at restoration is required; narrowing the
+  contract is rejected. No production change was made; corrective implementation awaits review.
+- Non-blocking: atime guards deoptimise read+stat commands (removal suggestion withdrawn);
+  directory outputs are never restorable; `append`/self-overwrite correctly never re-hit.
+- Validation: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace` 332 passed
+  / 0 failed (28 binaries); 63 harness tests pass.
+- Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md` §14,
+  `research/p0/README.md`; evidence in `research/p0/campaign/raw/` (R3 populations in
+  `raw/recomputed-r3/`).

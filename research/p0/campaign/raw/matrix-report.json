@@ -1,0 +1,83 @@
+{
+ "amendments": [
+  {
+   "case": "RENAME-11",
+   "change": "structured control and prediction restored",
+   "reason": "v1 stored the family hypothesis in prediction and the note in control",
+   "v1_control": "Truncating create then read: the pre-existing contents cannot influence the result.",
+   "v1_prediction": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed."
+  },
+  {
+   "case": "ORDER-03",
+   "change": "annotated duplicate_of",
+   "reason": "identical specification to ALIAS-01"
+  },
+  {
+   "case": "NEG-09",
+   "change": "annotated duplicate_of",
+   "reason": "identical specification to RENAME-08"
+  },
+  {
+   "case": "CONTRACT-01",
+   "change": "equivalence_scope=controlled_unverified",
+   "reason": "controlled record; a native oracle cannot certify controlled semantics"
+  },
+  {
+   "case": "CONTRACT-02",
+   "change": "equivalence_scope=identity_isolation",
+   "reason": "conclusion limited to identity isolation between native and controlled"
+  },
+  {
+   "case": "CONTRACT-06",
+   "change": "equivalence_scope=identity_isolation",
+   "reason": "conclusion limited to identity isolation between controlled and native"
+  },
+  {
+   "case": "RESTORE-11",
+   "change": "added",
+   "reason": "restoration-state family lacked a forced-invalidation control after a successful warm hit"
+  },
+  {
+   "case": "RESTORE-12",
+   "change": "added",
+   "reason": "destination type change after a successful warm hit"
+  }
+ ],
+ "v1": {
+  "case_count": 109,
+  "distinct_specifications": 107,
+  "duplicate_groups": [
+   [
+    "ALIAS-01",
+    "ORDER-03"
+   ],
+   [
+    "RENAME-08",
+    "NEG-09"
+   ]
+  ],
+  "path": "matrix.json",
+  "schema_problems": [
+   "v1[24] RENAME-11: control is not a structured value: 'Truncating create then read: the pre-existing contents cannot influence the result.'",
+   "v1[24] RENAME-11: prediction must be an object, found str"
+  ],
+  "sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c"
+ },
+ "v2": {
+  "case_count": 111,
+  "distinct_specifications": 109,
+  "duplicate_groups": [
+   [
+    "ALIAS-01",
+    "ORDER-03"
+   ],
+   [
+    "RENAME-08",
+    "NEG-09"
+   ]
+  ],
+  "path": "matrix_v2.json",
+  "schema_problems": [],
+  "sha256": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a"
+ }
+}

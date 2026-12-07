@@ -1,0 +1,6 @@
+record decision          Executed
+warm decision (umask 022) Reused  kind=Reused
+decision (umask 077)      Reused  kind=Reused
+restored mode             0o644
+fresh executed mode       0o600
+divergence

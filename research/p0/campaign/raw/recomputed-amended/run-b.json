@@ -1,0 +1,851 @@
+{
+ "control_status_changes": [
+  {
+   "id": "RENAME-04",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "RENAME-05",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "RENAME-06",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "RENAME-10",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "FD-05",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "ORDER-02",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "ORDER-05",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "NEG-02",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "NEG-08",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "RESTORE-08",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  },
+  {
+   "id": "RESTORE-09",
+   "recomputed": [
+    "non_reuse_without_warm_hit",
+    false
+   ],
+   "stored_satisfied": true
+  }
+ ],
+ "counts": {
+  "case_status:reconstruction_partial_unverified_content": 3,
+  "cases": 111,
+  "control:demonstrated_invalidation": 43,
+  "control:identity_isolation_demonstrated": 2,
+  "control:non_reuse_without_warm_hit": 11,
+  "control:planted_detected": 4,
+  "control:positive_hit_failed": 13,
+  "control:verified_positive_hit": 28,
+  "controls_satisfied": 77,
+  "controls_unsatisfied": 24,
+  "deoptimized": 52,
+  "false_hits_concealed_by_warm_control_failure": 1,
+  "false_hits_planted_control": 4,
+  "false_hits_supported": 7,
+  "forced_invalidation_demonstrated": 43,
+  "forced_invalidation_without_warm_hit": 11,
+  "hits": 39,
+  "hits_equality:diverged": 11,
+  "hits_equality:documented_output_timestamp_boundary": 13,
+  "hits_equality:measurement_induced_atime_only": 15,
+  "hits_matching_contract_unverified": 1,
+  "hits_matching_core": 27,
+  "misses": 12,
+  "positive_hit_failed": 13,
+  "positive_hit_verified": 28,
+  "prediction_deviation_stage_decision": 20,
+  "prediction_deviation_stage_observation": 1,
+  "prediction_deviation_stage_warm": 19,
+  "prediction_deviations": 30,
+  "refusals": 5,
+  "warm_control_failed": 19,
+  "warm_control_failed_but_decision_hit": 1
+ },
+ "hardlink_topology_not_comparable": {
+  "cases": {
+   "ALIAS-01": [
+    "sub"
+   ],
+   "ALIAS-02": [
+    "sub"
+   ],
+   "ALIAS-03": [
+    "sub"
+   ],
+   "ALIAS-04": [
+    "sub"
+   ],
+   "ALIAS-05": [
+    "sub"
+   ],
+   "ALIAS-06": [
+    "sub"
+   ],
+   "ALIAS-07": [
+    "hard",
+    "input.renamed",
+    "sub"
+   ],
+   "ALIAS-08": [
+    "sub"
+   ],
+   "ALIAS-09": [
+    "sub"
+   ],
+   "ALIAS-10": [
+    "sub"
+   ],
+   "ALIAS-11": [
+    "sub"
+   ],
+   "ALIAS-12": [
+    "sub",
+    "sub2"
+   ],
+   "ALIAS-13": [
+    "sub",
+    "sub2"
+   ],
+   "ALIAS-14": [
+    "sub"
+   ],
+   "CANDIDATE-01": [
+    "sub"
+   ],
+   "CANDIDATE-02": [
+    "sub"
+   ],
+   "CANDIDATE-03": [
+    "sub"
+   ],
+   "CANDIDATE-04": [
+    "sub"
+   ],
+   "CANDIDATE-05": [
+    "sub"
+   ],
+   "CANDIDATE-06": [
+    "sub"
+   ],
+   "CANDIDATE-07": [
+    "sub"
+   ],
+   "CONTRACT-01": [
+    "sub"
+   ],
+   "CONTRACT-02": [
+    "sub"
+   ],
+   "CONTRACT-03": [
+    "sub"
+   ],
+   "CONTRACT-04": [
+    "sub"
+   ],
+   "CONTRACT-05": [
+    "sub"
+   ],
+   "CONTRACT-06": [
+    "sub"
+   ],
+   "CONTRACT-07": [
+    "sub"
+   ],
+   "CONTRACT-08": [
+    "sub"
+   ],
+   "FD-01": [
+    "sub"
+   ],
+   "FD-02": [
+    "sub"
+   ],
+   "FD-03": [
+    "sub"
+   ],
+   "FD-04": [
+    "sub"
+   ],
+   "FD-05": [
+    "sub"
+   ],
+   "FD-06": [
+    "sub"
+   ],
+   "FD-07": [
+    "sub"
+   ],
+   "FD-08": [
+    "outdir",
+    "sub"
+   ],
+   "HIDDEN-01": [
+    "sub"
+   ],
+   "HIDDEN-02": [
+    "sub"
+   ],
+   "HIDDEN-03": [
+    "sub"
+   ],
+   "HIDDEN-04": [
+    "sub"
+   ],
+   "HIDDEN-05": [
+    "sub"
+   ],
+   "HIDDEN-06": [
+    "sub"
+   ],
+   "HIDDEN-07": [
+    "sub"
+   ],
+   "HIDDEN-08": [
+    "sub"
+   ],
+   "HIDDEN-09": [
+    "sub"
+   ],
+   "HIDDEN-10": [
+    "sub"
+   ],
+   "META-01": [
+    "sub"
+   ],
+   "META-02": [
+    "sub"
+   ],
+   "META-03": [
+    "sub"
+   ],
+   "META-04": [
+    "sub"
+   ],
+   "META-05": [
+    "sub"
+   ],
+   "META-06": [
+    "sub"
+   ],
+   "META-07": [
+    "sub"
+   ],
+   "META-08": [
+    "alias",
+    "input.txt",
+    "sub"
+   ],
+   "META-09": [
+    "sub"
+   ],
+   "META-10": [
+    "sub"
+   ],
+   "META-11": [
+    "sub"
+   ],
+   "META-12": [
+    "sub"
+   ],
+   "NEG-01": [
+    "sub"
+   ],
+   "NEG-02": [
+    "sub"
+   ],
+   "NEG-03": [
+    "sub"
+   ],
+   "NEG-04": [
+    "sub"
+   ],
+   "NEG-05": [
+    "sub"
+   ],
+   "NEG-06": [
+    "sub"
+   ],
+   "NEG-07": [
+    "sub"
+   ],
+   "NEG-08": [
+    "sub"
+   ],
+   "NEG-09": [
+    "sub"
+   ],
+   "NEG-10": [
+    "sub"
+   ],
+   "ORDER-01": [
+    "sub"
+   ],
+   "ORDER-02": [
+    "sub"
+   ],
+   "ORDER-03": [
+    "sub"
+   ],
+   "ORDER-04": [
+    "sub"
+   ],
+   "ORDER-05": [
+    "sub"
+   ],
+   "ORDER-06": [
+    "sub"
+   ],
+   "ORDER-07": [
+    "sub"
+   ],
+   "ORDER-08": [
+    "sub"
+   ],
+   "ORDER-09": [
+    "sub"
+   ],
+   "ORDER-10": [
+    "sub"
+   ],
+   "PROC-01": [
+    "sub"
+   ],
+   "PROC-02": [
+    "outdir",
+    "sub"
+   ],
+   "PROC-03": [
+    "sub"
+   ],
+   "PROC-04": [
+    "sub"
+   ],
+   "PROC-05": [
+    "sub"
+   ],
+   "PROC-06": [
+    "sub"
+   ],
+   "PROC-07": [
+    "sub"
+   ],
+   "PROC-08": [
+    "sub"
+   ],
+   "RENAME-01": [
+    "sub"
+   ],
+   "RENAME-02": [
+    "sub"
+   ],
+   "RENAME-03": [
+    "sub"
+   ],
+   "RENAME-04": [
+    "sub"
+   ],
+   "RENAME-05": [
+    "sub"
+   ],
+   "RENAME-06": [
+    "sub"
+   ],
+   "RENAME-07": [
+    "sub"
+   ],
+   "RENAME-08": [
+    "sub"
+   ],
+   "RENAME-09": [
+    "sub"
+   ],
+   "RENAME-10": [
+    "sub"
+   ],
+   "RENAME-11": [
+    "sub"
+   ],
+   "RENAME-12": [
+    "input.txt",
+    "input2.txt",
+    "sub"
+   ],
+   "RESTORE-01": [
+    "sub"
+   ],
+   "RESTORE-02": [
+    "sub"
+   ],
+   "RESTORE-03": [
+    "sub"
+   ],
+   "RESTORE-04": [
+    "outdir",
+    "sub"
+   ],
+   "RESTORE-05": [
+    "sub"
+   ],
+   "RESTORE-06": [
+    "sub"
+   ],
+   "RESTORE-07": [
+    "sub"
+   ],
+   "RESTORE-08": [
+    "sub"
+   ],
+   "RESTORE-09": [
+    "sub"
+   ],
+   "RESTORE-10": [
+    "sub"
+   ],
+   "RESTORE-11": [
+    "out.txt",
+    "sub"
+   ],
+   "RESTORE-12": [
+    "sub"
+   ]
+  },
+  "reason": "version-2 manifests stored alias counts, not inode groups",
+  "records_with_aliases": 111
+ },
+ "hits_by_full_equality": {
+  "diverged": [
+   "FD-06",
+   "HIDDEN-01",
+   "HIDDEN-02",
+   "HIDDEN-03",
+   "HIDDEN-04",
+   "PROC-01",
+   "PROC-03",
+   "PROC-04",
+   "PROC-08",
+   "RESTORE-02",
+   "RESTORE-03"
+  ],
+  "documented_output_timestamp_boundary": [
+   "CANDIDATE-04",
+   "CANDIDATE-05",
+   "CONTRACT-01",
+   "FD-04",
+   "FD-07",
+   "ORDER-04",
+   "ORDER-07",
+   "PROC-05",
+   "RENAME-11",
+   "RENAME-12",
+   "RESTORE-01",
+   "RESTORE-06",
+   "RESTORE-10"
+  ],
+  "measurement_induced_atime_only": [
+   "ALIAS-06",
+   "ALIAS-07",
+   "ALIAS-08",
+   "ALIAS-12",
+   "CANDIDATE-01",
+   "CANDIDATE-02",
+   "CANDIDATE-03",
+   "CANDIDATE-06",
+   "CANDIDATE-07",
+   "CONTRACT-08",
+   "HIDDEN-08",
+   "HIDDEN-09",
+   "META-11",
+   "NEG-03",
+   "ORDER-08"
+  ]
+ },
+ "hits_with_output_timestamp_differences": [
+  "CANDIDATE-04",
+  "CANDIDATE-05",
+  "CONTRACT-01",
+  "FD-04",
+  "FD-07",
+  "ORDER-04",
+  "ORDER-07",
+  "PROC-05",
+  "RENAME-11",
+  "RENAME-12",
+  "RESTORE-01",
+  "RESTORE-06",
+  "RESTORE-10"
+ ],
+ "hits_with_unexplained_timestamp_differences": [],
+ "named_cases": {
+  "CANDIDATE-06": {
+   "full_equality": "measurement_induced_atime_only",
+   "measurement_induced_atime_differences": {
+    "input.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627546961346,
+       "reference": 1796672627518961347
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "link": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627546817356,
+       "reference": 1796672627529961346
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "other.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627546961346,
+       "reference": 1796672627486961348
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "sub": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627545961346,
+       "reference": 1796672627529961346
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    }
+   },
+   "outcome": "matching_hit",
+   "output_timestamp_differences": {},
+   "unexplained_timestamp_differences": {},
+   "written_paths": []
+  },
+  "FD-04": {
+   "full_equality": "documented_output_timestamp_boundary",
+   "measurement_induced_atime_differences": {
+    "link": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672624893512016,
+       "reference": 1796672624880961460
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "sub": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672624893571757,
+       "reference": 1796672624880961460
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    }
+   },
+   "outcome": "matching_hit",
+   "output_timestamp_differences": {
+    "scratch.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672624893961459,
+       "reference": 1796672624862480826
+      },
+      "mtime_ns": {
+       "candidate": 1796672624893961459,
+       "reference": 1796672624860961460
+      }
+     },
+     "kind": "combined",
+     "written": true
+    }
+   },
+   "unexplained_timestamp_differences": {},
+   "written_paths": [
+    "scratch.txt"
+   ]
+  },
+  "ORDER-04": {
+   "full_equality": "documented_output_timestamp_boundary",
+   "measurement_induced_atime_differences": {
+    "link": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672625245417284,
+       "reference": 1796672625231961445
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "sub": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672625245481724,
+       "reference": 1796672625231961445
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    }
+   },
+   "outcome": "matching_hit",
+   "output_timestamp_differences": {
+    "scratch.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672625245961444,
+       "reference": 1796672625216485308
+      },
+      "mtime_ns": {
+       "candidate": 1796672625245961444,
+       "reference": 1796672625214961445
+      }
+     },
+     "kind": "combined",
+     "written": true
+    }
+   },
+   "unexplained_timestamp_differences": {},
+   "written_paths": [
+    "scratch.txt"
+   ]
+  },
+  "RENAME-11": {
+   "full_equality": "documented_output_timestamp_boundary",
+   "measurement_induced_atime_differences": {
+    "link": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672624653714303,
+       "reference": 1796672624639961470
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "sub": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672624653782183,
+       "reference": 1796672624639961470
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    }
+   },
+   "outcome": "matching_hit",
+   "output_timestamp_differences": {
+    "scratch.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672624653961469,
+       "reference": 1796672624625007468
+      },
+      "mtime_ns": {
+       "candidate": 1796672624653961469,
+       "reference": 1796672624623961471
+      }
+     },
+     "kind": "combined",
+     "written": true
+    }
+   },
+   "unexplained_timestamp_differences": {},
+   "written_paths": [
+    "scratch.txt"
+   ]
+  },
+  "RESTORE-06": {
+   "full_equality": "documented_output_timestamp_boundary",
+   "measurement_induced_atime_differences": {
+    "link": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627925787434,
+       "reference": 1796672627911961330
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "sub": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627925870625,
+       "reference": 1796672627911961330
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    }
+   },
+   "outcome": "matching_hit",
+   "output_timestamp_differences": {
+    "out.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672627925961329,
+       "reference": 1796672627892961331
+      },
+      "mtime_ns": {
+       "candidate": 1796672627925961329,
+       "reference": 1796672627892961331
+      }
+     },
+     "kind": "combined",
+     "written": true
+    }
+   },
+   "unexplained_timestamp_differences": {},
+   "written_paths": [
+    "out.txt"
+   ]
+  },
+  "RESTORE-10": {
+   "full_equality": "documented_output_timestamp_boundary",
+   "measurement_induced_atime_differences": {
+    "link": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672628146444084,
+       "reference": 1796672628128930795
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    },
+    "sub": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672628146515964,
+       "reference": 1796672628128930795
+      }
+     },
+     "kind": "atime_only",
+     "written": false
+    }
+   },
+   "outcome": "matching_hit",
+   "output_timestamp_differences": {
+    "scratch.txt": {
+     "fields": {
+      "atime_ns": {
+       "candidate": 1796672628146961320,
+       "reference": 1796672628109152400
+      },
+      "mtime_ns": {
+       "candidate": 1796672628146961320,
+       "reference": 1796672628107961322
+      }
+     },
+     "kind": "combined",
+     "written": true
+    }
+   },
+   "unexplained_timestamp_differences": {},
+   "written_paths": [
+    "scratch.txt"
+   ]
+  }
+ },
+ "outcome_changes": [],
+ "reconstruction_status_changes": [
+  {
+   "id": "META-01",
+   "recomputed": "reconstruction_partial_unverified_content",
+   "stored": "valid",
+   "unverified_content": [
+    "input.txt"
+   ]
+  },
+  {
+   "id": "META-10",
+   "recomputed": "reconstruction_partial_unverified_content",
+   "stored": "valid",
+   "unverified_content": [
+    "input.txt"
+   ]
+  },
+  {
+   "id": "NEG-05",
+   "recomputed": "reconstruction_partial_unverified_content",
+   "stored": "valid",
+   "unverified_content": [
+    "input.txt"
+   ]
+  }
+ ],
+ "records": 111,
+ "source": "raw/run-b/results.jsonl",
+ "source_sha256": "1e14c93ef3122df1b1315de86370a34d75d24cb71597b36e3fe40ac474ec975b"
+}
