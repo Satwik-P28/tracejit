@@ -153,9 +153,19 @@ def manifest(root):
                     entries[relative] = {"type": "dir", "mode": info.st_mode & 0o7777}
                     walk(entry.path, relative + "/")
                 else:
+                    # A mutation may chmod a file unreadable for the harness as well as for the
+                    # traced process. Content is then genuinely unobservable to both sides of the
+                    # comparison, and the type/mode/nlink dimensions still apply.
+                    try:
+                        content_hash = sha256_file(entry.path)
+                        unreadable = False
+                    except PermissionError:
+                        content_hash = None
+                        unreadable = True
                     entries[relative] = {
                         "type": "file",
-                        "sha256": sha256_file(entry.path),
+                        "sha256": content_hash,
+                        "unreadable": unreadable,
                         "size": info.st_size,
                         "mode": info.st_mode & 0o7777,
                         "nlink": info.st_nlink,
@@ -166,14 +176,33 @@ def manifest(root):
     return entries
 
 
-def snapshot(root, destination):
-    shutil.rmtree(destination, ignore_errors=True)
-    subprocess.run(["cp", "-a", "--", str(root), str(destination)], check=True)
+def core_manifest(entries):
+    """Manifest without mtimes: the dimensions a paired-state reconstruction must reproduce."""
+    return {
+        relative: {key: value for key, value in entry.items() if key != "mtime"}
+        for relative, entry in entries.items()
+    }
 
 
-def restore_snapshot(source, root):
+def replay_state(case, root, cache, runtime):
+    """Rebuild pre-state A and replay the recorded runs to obtain B deterministically.
+
+    A `cp -a` snapshot cannot read a file the mutation chmods to 0000, and re-reading the
+    workspace is not the point: the fixtures are deterministic, so A plus the same cold,
+    sequence and warm invocations reproduces B. The caller compares the reconstruction with the
+    manifest captured before the decision run and marks the case invalid if they differ.
+    """
     shutil.rmtree(root, ignore_errors=True)
-    subprocess.run(["cp", "-a", "--", str(source), str(root)], check=True)
+    root.mkdir(parents=True)
+    build_state(root, case["prestate"])
+    invoke_tracejit(case, root, cache, runtime)
+    sequence_env = case["runtime"].get("sequence_env") or []
+    for index, step in enumerate(case["runtime"].get("sequence") or []):
+        apply_mutation(root, {"files": [{"path": step[0], "data": step[1]}]})
+        step_runtime = make_runtime(case, {"env": sequence_env[index]}) if index < len(sequence_env) else runtime
+        invoke_tracejit(case, root, cache, step_runtime)
+    invoke_tracejit(case, root, cache, runtime)
+    apply_mutation(root, case["mutation"])
 
 
 # ------------------------------------------------------------------------------- invocation
@@ -304,14 +333,14 @@ def describe_run(result):
         "cache_decision": report.get("cache_decision"),
         "classification": report.get("classification"),
         "decision_reason": report.get("decision_reason"),
-        "reasons": (report.get("reasons") or [])[:4],
+        "reasons": report.get("reasons") or [],
         "eligible_for_reuse": report.get("eligible_for_reuse"),
         "execution_id": report.get("execution_id"),
         "dependency_count": report.get("dependency_count"),
         "output_count": report.get("output_count"),
-        "guard_failure": (guards or {}).get("failure") if isinstance(guards, dict) else None,
-        "guards_passed": (guards or {}).get("passed") if isinstance(guards, dict) else None,
-        "guards_total": (guards or {}).get("total") if isinstance(guards, dict) else None,
+        # The guard report is small (checked, passed, optional failure) and is the Phase D
+        # "guard results" field, so it is stored verbatim.
+        "guards": guards,
         "parse_error": result.get("parse_error"),
         "process_returncode": result.get("process_returncode"),
     }
@@ -379,8 +408,7 @@ def run_case(case, keep=False):
     identifier = case["id"]
     root = WORK / identifier
     cache = CACHE / identifier
-    snap = SNAPSHOT / identifier
-    for path in (root, cache, snap):
+    for path in (root, cache):
         shutil.rmtree(path, ignore_errors=True)
     root.mkdir(parents=True)
     cache.mkdir(parents=True)
@@ -426,7 +454,7 @@ def run_case(case, keep=False):
 
     apply_mutation(root, case["mutation"])
     run_runtime = make_runtime(case, case["mutation"])
-    snapshot(root, snap)
+    paired_state = manifest(root)
 
     decision = invoke_tracejit(case, root, cache, run_runtime)
     decision_summary = describe_run(decision)
@@ -439,7 +467,14 @@ def run_case(case, keep=False):
         "manifest": manifest(root),
     }
 
-    restore_snapshot(snap, root)
+    replay_state(case, root, cache, runtime)
+    reconstruction = manifest(root)
+    reconstruction_differences = {}
+    for relative in sorted(set(core_manifest(paired_state)) | set(core_manifest(reconstruction))):
+        left = core_manifest(paired_state).get(relative)
+        right = core_manifest(reconstruction).get(relative)
+        if left != right:
+            reconstruction_differences[relative] = {"before_decision": left, "reconstruction": right}
     oracle_run = invoke_native(case, root, run_runtime)
     oracle_observation = {
         "stdout": oracle_run["stdout"],
@@ -455,6 +490,8 @@ def run_case(case, keep=False):
 
     if warm_summary.get("parse_error") or decision_summary.get("parse_error"):
         verdict = "error"
+    elif reconstruction_differences:
+        verdict = "reconstruction_divergence"
     elif not is_hit(warm_summary):
         guarded = warm_summary.get("classification") in ("Guarded", "Proven")
         eligible = warm_summary.get("eligible_for_reuse") is not False
@@ -484,6 +521,8 @@ def run_case(case, keep=False):
             },
             "cached_manifest": cached_view["manifest"],
             "oracle_manifest": oracle_view["manifest"],
+            "paired_state_manifest": paired_state,
+            "reconstruction_differences": reconstruction_differences,
             "differences": differences,
             "mtime_differences": mtime_differences,
             "hit": hit,
@@ -495,7 +534,6 @@ def run_case(case, keep=False):
 
     if not keep:
         shutil.rmtree(root, ignore_errors=True)
-        shutil.rmtree(snap, ignore_errors=True)
     return evidence
 
 

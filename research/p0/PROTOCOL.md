@@ -59,9 +59,16 @@ supported-contract denominator.
 ## 4. Independent oracle
 
 For every case the harness builds pre-state A, records a candidate, confirms a warm hit in A,
-applies the preregistered mutation to obtain B, snapshots B with `cp -a` (preserving modes,
-mtimes, symlinks and hardlinks), runs one decision invocation in B, then restores B exactly and
-runs **the same command natively** from the same B, at the same absolute paths.
+applies the preregistered mutation to obtain B, runs one decision invocation in B, then rebuilds
+B independently and runs **the same command natively** from it, at the same absolute paths.
+
+> **Freeze amendment (mechanical only).** The frozen harness reconstructed B with a `cp -a`
+snapshot. `cp` cannot read a fixture whose mutation chmods a file to `0000`, so the campaign
+would have silently skipped the permission rows. Reconstruction is now deterministic replay
+(build A, replay cold/sequence/warm, apply the mutation), and the harness compares the rebuilt
+state against the manifest captured before the decision run and reports
+`reconstruction_divergence` for any case where they differ in type, content, mode or link count.
+No case, prediction, verdict rule or comparison dimension changed.
 
 The oracle is the native run's `(stdout, stderr, exit status, whole-workspace manifest)`. It
 never consults `tracejit analyze`, the classifier, the guard list or the guard result. The
