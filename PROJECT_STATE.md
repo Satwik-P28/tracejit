@@ -373,3 +373,19 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md` §14,
   `research/p0/README.md`; evidence in `research/p0/campaign/raw/` (R3 populations in
   `raw/recomputed-r3/`).
+
+## P0-F1 output-permission design gate (branch `fix/output-prestate-permission-soundness`)
+
+- Base is the merged audit: `2dd1272711e09fea79c8fa3d803bc32425c66acb` (PR #78 approved at
+  `b9d3b7e`). This branch is **design only**: no `crates/` file is modified, no guard, cache or
+  restore behaviour changes, and no production implementation is authorized until the design is
+  independently approved.
+- Design: `docs/P0_F1_OUTPUT_PERMISSION_DESIGN.md`. It maps the seven accepted counterexamples to
+  three production gaps (truncating opens record no destination pre-state; umask is ignored as a
+  known internal syscall; restoration replays the recorded mode), then specifies a per-output
+  `OutputCreation` capture + guard with umask, destination prestate, parent setgid and ACL
+  obligations, artifact/record version gates for legacy records, an explicit refusal policy, and
+  the preregistered regression matrix.
+- Chosen over umask-in-identity (total key change and no existing-destination coverage),
+  mode-only guards (misses all umask cases), and mode recomputation at restore (racy umask, no ACL
+  model, violates recorded-metadata contract).
