@@ -1,6 +1,15 @@
 mod cegar;
+mod permission;
 mod refinement;
 mod registry;
+
+pub use permission::{
+    derive_enforced, derive_observed, derive_required, final_observations, observations,
+    AccessMode, CredentialDomain, FilesystemIdentity, LifetimeId, ManifestDerivation,
+    ManifestEntry, MetadataOperation, ObligationId, ObligationKind, ObligationManifest,
+    ParentContext, PathState, PermissionArtifact, PermissionExpectation, PermissionObservation,
+    ProcessIdentity,
+};
 
 pub use cegar::{
     attach_retest, classify_hole, minimize, refine, reject_if_unsafe_model, CounterexampleInput,
@@ -126,6 +135,15 @@ impl Effect {
                 guardable: true,
                 cache_key_relevant: true,
             },
+            // A permission observation is a recorded obligation, not an input the program
+            // observed. It is enforced by its own guard and never participates in the content
+            // dependency key.
+            Self::Read(ReadEffect::Permission(_)) => EffectProperties {
+                observable: false,
+                reversible: true,
+                guardable: true,
+                cache_key_relevant: false,
+            },
             Self::Read(ReadEffect::ControlledEntropy(_)) => EffectProperties {
                 observable: false,
                 reversible: true,
@@ -173,7 +191,8 @@ impl Effect {
             },
             Self::Control(ControlEffect::Spawn(_))
             | Self::Control(ControlEffect::Exec(_))
-            | Self::Control(ControlEffect::Chdir(_)) => EffectProperties {
+            | Self::Control(ControlEffect::Chdir(_))
+            | Self::Control(ControlEffect::Umask(_)) => EffectProperties {
                 observable: true,
                 reversible: true,
                 guardable: true,
@@ -596,6 +615,8 @@ pub enum ReadEffect {
     FileMetadata(FileMetadataRead),
     DirectoryOpened(DirectoryOpen),
     OutputPrestate(OutputPrestateRead),
+    /// One ordered output-permission obligation (P0-F1). See [`permission`].
+    Permission(PermissionObservation),
     DirectoryEnumerated(DirectoryEnumerationRead),
     FilesystemStats(FilesystemStatsRead),
     InheritedStream(InheritedStreamRead),
@@ -620,12 +641,21 @@ pub enum WriteEffect {
     Ipc(IpcWrite),
 }
 
+/// One `umask(2)` call. Both values are normalized to `0o777`; `previous` is the value the kernel
+/// returned, which is an ordinary process observation even when no file is created.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UmaskEffect {
+    pub previous: u32,
+    pub set: u32,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum ControlEffect {
     Spawn(ProcessSpawn),
     Exec(ProcessExec),
     Chdir(PathBuf),
     Signal(SignalEffect),
+    Umask(UmaskEffect),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

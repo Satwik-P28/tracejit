@@ -47,6 +47,15 @@ pub enum GuardMode {
     Strict,
 }
 
+mod permission;
+
+pub use permission::{
+    compile as compile_permission_guards, credential_domain_self, filesystem_identity,
+    probe_parent, probe_path_state, supported_filesystem, validate_credential_domain,
+    validate_filesystem, validate_permission, validate_process_umask, PermissionFailure,
+    UmaskChangeRecord, UmaskCreation, UmaskExpectation,
+};
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum Guard {
     ExecutableHash {
@@ -88,6 +97,28 @@ pub enum Guard {
     OutputPrestate {
         path: PathBuf,
         expected: tracejit_effects::OutputPrestateClass,
+    },
+    /// One ordered output-permission occurrence (P0-F1). `expected` is re-derived from the live
+    /// filesystem; the guard never recomputes a mode.
+    Permission {
+        id: tracejit_effects::ObligationId,
+        expected: tracejit_effects::PermissionExpectation,
+    },
+    /// Process-level umask state: the inherited mask, the ordered `umask(2)` calls and the mask
+    /// each creation actually used.
+    ProcessUmask {
+        expectations: Vec<UmaskExpectation>,
+        changes: Vec<UmaskChangeRecord>,
+        creations: Vec<UmaskCreation>,
+    },
+    /// The supported credential domain: digest, `CapBnd`/`NoNewPrivs`, user namespace, id maps
+    /// and LSM label.
+    CredentialDomain {
+        expected: tracejit_effects::CredentialDomain,
+    },
+    /// The filesystem and mount identity of every affected output filesystem.
+    FilesystemContext {
+        expected: Vec<tracejit_effects::FilesystemIdentity>,
     },
     /// A directory enumeration replayed byte for byte.
     DirectoryEnumerated {
@@ -561,6 +592,10 @@ impl Guard {
             Self::WorkingDirectory { .. } => 14,
             Self::RuntimeIdentity { .. } => 15,
             Self::NoUnexpectedEffects => 16,
+            Self::Permission { .. } => 17,
+            Self::ProcessUmask { .. } => 18,
+            Self::CredentialDomain { .. } => 19,
+            Self::FilesystemContext { .. } => 20,
         }
     }
 
@@ -580,9 +615,13 @@ impl Guard {
             | Self::AccessCheck { path, .. } => Some(path),
             Self::ControlledEntropy { library, .. } => Some(library),
             Self::ControlledRuntime { executable, .. } => Some(executable),
+            Self::Permission { id, .. } => Some(&id.path),
             Self::EnvironmentValue { .. }
             | Self::WorkingDirectory { .. }
             | Self::RuntimeIdentity { .. }
+            | Self::ProcessUmask { .. }
+            | Self::CredentialDomain { .. }
+            | Self::FilesystemContext { .. }
             | Self::NoUnexpectedEffects => None,
         }
     }
@@ -1304,6 +1343,52 @@ impl Guard {
                         expected: describe_access(*expected),
                         actual: describe_access(actual),
                     })
+                }
+            }
+            Self::Permission { id, expected } => {
+                match permission::validate_permission(id, expected) {
+                    Ok(()) => Ok(()),
+                    Err(failure) => Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: failure.reason,
+                        expected: failure.expected,
+                        actual: failure.actual,
+                    }),
+                }
+            }
+            Self::ProcessUmask {
+                expectations,
+                changes,
+                creations,
+            } => match permission::validate_process_umask(expectations, changes, creations) {
+                Ok(()) => Ok(()),
+                Err(failure) => Err(GuardFailure {
+                    guard: Box::new(self.clone()),
+                    reason: failure.reason,
+                    expected: failure.expected,
+                    actual: failure.actual,
+                }),
+            },
+            Self::CredentialDomain { expected } => {
+                match permission::validate_credential_domain(expected) {
+                    Ok(()) => Ok(()),
+                    Err(failure) => Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: failure.reason,
+                        expected: failure.expected,
+                        actual: failure.actual,
+                    }),
+                }
+            }
+            Self::FilesystemContext { expected } => {
+                match permission::validate_filesystem(expected) {
+                    Ok(()) => Ok(()),
+                    Err(failure) => Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: failure.reason,
+                        expected: failure.expected,
+                        actual: failure.actual,
+                    }),
                 }
             }
             Self::NoUnexpectedEffects => Ok(()),

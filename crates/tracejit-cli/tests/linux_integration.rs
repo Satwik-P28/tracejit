@@ -2383,7 +2383,7 @@ int main(int argc, char **argv) {
     assert_eq!(report["kind"], "Reused", "{report}");
     let first_metadata = fs::metadata(&first).unwrap();
     assert_eq!(
-        first_metadata.permissions().mode() & 0o777,
+        first_metadata.permissions().mode() & 0o7777,
         0o600,
         "{report}"
     );
@@ -2396,7 +2396,7 @@ int main(int argc, char **argv) {
     assert_eq!(fs::read(&first).unwrap(), b"payl");
     let second_metadata = fs::metadata(&second).unwrap();
     assert_eq!(
-        second_metadata.permissions().mode() & 0o777,
+        second_metadata.permissions().mode() & 0o7777,
         0o640,
         "umask-derived creation mode must be replayed"
     );
@@ -3122,7 +3122,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     );
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
-    fs::remove_file(&output).unwrap();
+    // The destination stays in place: deleting it would change the recorded destination
+    // pre-state, which the permission guard refuses by design (see RESTORE-02).
     let reused = invoke(&cache, &args, None);
     assert!(reused.status.success());
     let reused: Value = serde_json::from_slice(&reused.stdout).unwrap();
@@ -3134,7 +3135,6 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     // The plain-mode report is what a user reads. A reuse used to print no class at all, so an
     // enforced record could be reused without the report saying the policy was installed. The
     // class printed here is the record's; it is not a claim of observational equivalence.
-    fs::remove_file(&output).unwrap();
     let plain = invoke(
         &cache,
         &[
@@ -4909,9 +4909,12 @@ fn a_hard_linked_output_retraces_instead_of_aborting() {
         "a hard-linked output aborted the command instead of retracing: {}",
         stderr_of(&retraced)
     );
+    // The hard-linked destination is now refused by the permission guard (nlink > 1) before the
+    // restore precondition runs, so the refusal is reported as a deoptimisation rather than a
+    // miss. Both mean the entry was not served; assert only that.
     assert!(
-        missed(&retraced) && !hit(&retraced),
-        "the refused entry was not reported as a miss: {}",
+        !hit(&retraced) && (missed(&retraced) || deoptimized(&retraced)),
+        "the refused entry was served: {}",
         stderr_of(&retraced)
     );
     assert_eq!(

@@ -413,3 +413,18 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   Nine new regression rows are indexed in §7.10. No production change; implementation still awaits
   independent approval. Phase D requires reproducing all seven counterexamples on a freshly built
   original-base binary and 14/14 sound acceptance trials on a freshly built corrected binary.
+
+### P0-F1 Phase D: permission layer implemented and measured (`fix/output-prestate-permission-soundness`)
+
+- Implemented the approved D3 design in production code: a permission effect/observation model with
+  ordered `ObligationId`s and an obligation manifest (schema 2), trace capture for write-capable
+  opens, `umask`, metadata changes, delete/rename and fork/exec credential state, four new guards
+  (`Permission`, `ProcessUmask`, `CredentialDomain`, `FilesystemContext`), output artifact version 3
+  with normalized mode and staged-metadata verification, and an admission gate that reconciles
+  ordinary effects, observations and compiled guards before any reuse.
+- Counterexamples: all seven reproduce 14/14 on a freshly built `2dd1272` binary. `R-UMASK-RETURN`
+  is also a real divergence and is covered by the inherited-mask guard. The corrected binary passes
+  14/14 sound acceptance trials and 6/6 umask/mask-normalization trials; `cargo test --workspace`
+  is green (including 91 `linux_integration` tests).
+- Performance: hit path +0.7 ms (filter) and +1.2 ms (output) median; cold path unchanged.
+- Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md`. Not merged; no self-approval.

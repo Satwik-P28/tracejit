@@ -616,6 +616,7 @@ mod tests {
             classification: DeterminismClass::Guarded,
             classification_reasons: vec![],
             effects: vec![],
+            permission_obligations: Default::default(),
             contract: None,
             guards: vec![Guard::WorkingDirectory {
                 expected: PathBuf::from("/tmp"),
@@ -624,6 +625,8 @@ mod tests {
                 path: PathBuf::from("out.txt"),
                 kind: OutputKind::File,
                 content: Some(content),
+                unix_file_type: Some(0o100000),
+                permission: None,
                 unix_mode: Some(0o644),
                 unix_uid: Some(0),
                 unix_gid: Some(0),

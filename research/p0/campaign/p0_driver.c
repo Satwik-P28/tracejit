@@ -121,6 +121,27 @@ int main(int argc, char **argv) {
     if (close(destination) != 0) return emitf("close-errno=%d\n", errno);
     return 0;
   }
+  // P0-F1: the umask return value is an ordinary process observation, even with no file
+  // creation. The argument and the returned previous mask are both normalized to 0777.
+  if (!strcmp(operation, "umask_return")) {
+    mode_t previous = umask(0022);
+    return emitf("%03o\n", (unsigned)previous);
+  }
+  // P0-F1: bits above 0777 in the argument are discarded by the kernel, not rejected.
+  if (!strcmp(operation, "umask_bits")) {
+    if (argc != 5) return 64;
+    unsigned argument = (unsigned)strtoul(argv[2], NULL, 8);
+    mode_t previous = umask((mode_t)argument);
+    int descriptor = open(argv[3], O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (descriptor < 0) return emitf("create-errno=%d\n", errno);
+    if (write_all(descriptor, argv[4], strlen(argv[4])) != 0) {
+      int saved = errno;
+      close(descriptor);
+      return emitf("write-errno=%d\n", saved);
+    }
+    if (close(descriptor) != 0) return emitf("close-errno=%d\n", errno);
+    return emitf("previous=%03o\n", (unsigned)previous);
+  }
   if (!strcmp(operation, "create_out")) {
     if (argc != 4) return 64;
     int descriptor = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0666);

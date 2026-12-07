@@ -113,7 +113,7 @@ what they were asked and silent about creation mode.
 - **Both the argument and the return value are normalized to `0777`.** The kernel stores
   `mask & 0777` and returns the previously stored value, so bits above `0777` in the argument are
   discarded rather than rejected and the returned value is already masked. `umask(07777)` sets
-  `0777`, so a following `0666` creation produces `0600`, not `0000`; `umask(0644)` followed by
+  `0777`, so a following `0666` creation produces `0000`, not `0600`; `umask(0644)` followed by
   `umask(0)` returns `0644`. The model records `set & 0o777`, and the exit return is normalized the
   same way before it is compared with `previous`.
 - The mask lives in the process's `fs_struct`, is copied by `fork(2)`, preserved by `execve(2)`, and
@@ -985,8 +985,8 @@ Two independent trials per case per implementation. Every mode comparison uses `
 | `R-UMASK-UNREADABLE` | test injection removes/omits the `Umask:` field | record is `Unknown`; no hit |
 | `R-CLONE-FS-SIGCHLD` | `clone(CLONE_FS\|SIGCHLD, …)` then a creation; separately `clone3` with `CLONE_FS`; control `clone(SIGCHLD)` without `CLONE_FS` | the first two are `Unknown` with reason "shared filesystem context" from the parsed flags, even though the kernel reports `PTRACE_EVENT_FORK`; the control is admitted and may hit. No hit for the refused cases in base or corrected |
 | `R-CLONE-FLAGS-UNPARSED` | test injection makes the `clone3` `clone_args` read fail (short size or unmapped pointer) | `Unknown`; no hit. An unparsed task-creating syscall is never treated as sharing-free |
-| `R-UMASK-MASK-BITS` | `umask(07777)` then create `0666`; `umask(07111)` then create `0666`; `umask(0644); umask(0)` printing the return | recorded `set` is `0777`, `0111`, `0000`; created modes `0600`, `0666`; the returned previous value is `0644`. Bits above `0777` do not refuse the record |
-| `R-UMASK-CHILD-INHERIT` | parent `022`; `umask(077)`; `fork()`; child creates | child's `inherited` is `077`; replay under a parent mask of `022` deopts; an injected child value of `022` is `Unknown` with the fork-inheritance reason |
+| `R-UMASK-MASK-BITS` | `umask(07777)` then create `0666`; `umask(07111)` then create `0666`; `umask(0644); umask(0)` printing the return | recorded `set` is `0777`, `0111`, `0000`; created modes `0000`, `0666`; the returned previous value is `0644`. Bits above `0777` do not refuse the record |
+| `R-UMASK-CHILD-INHERIT` | parent `022`; `umask(077)`; `fork()`; child creates | child's `inherited` is `077`; replay under an initial mask of `002` deopts; an injected child value of `022` is `Unknown` with the fork-inheritance reason |
 
 ### 7.3 B2 — credentials
 
@@ -1066,7 +1066,7 @@ Two independent trials per case per implementation. Every mode comparison uses `
 | `R-COMPLETE-LEGACY-GUARDS` | legacy record whose existing guards all pass | still refused by the marker gate; retrace |
 | `R-COMPLETE-DELETE-ONLY` | deletion-only record | one deletion obligation, exact manifest; hit allowed when the destination is still the recorded one-link file |
 | `R-COMPLETE-METADATA-ONLY` | chmod-only record | metadata obligation present; hit allowed only with the target identity/authority guards |
-| `R-COMPLETE-UNKNOWN-VERSION` | obligation schema `2` or `0` | refused with a typed reason; never treated as current |
+| `R-COMPLETE-UNKNOWN-VERSION` | obligation schema `0`, `1`, `3` or any unsupported value (schema `2` is current) | refused with a typed reason; never treated as current |
 | `R-COMPLETE-DUPLICATE` | duplicate obligation ids | refused; the reconciliation requires uniqueness |
 | `R-COMPLETE-MISSING-EFFECT` | v3 record with both the permission observation and its guard removed, manifest reduced to match | refused: set A, derived from the ordinary effects, still contains the occurrence, and the artifact's `origin` names an absent obligation |
 | `R-COMPLETE-REPEATED` | manifest with one creation obligation for a path created twice, with one guard | refused; occurrence identity requires two |

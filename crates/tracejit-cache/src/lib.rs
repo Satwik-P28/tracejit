@@ -45,14 +45,22 @@ pub enum OutputKind {
 /// (version 0, synthesized by `serde(default)`) are not interpretable as if the absent fields
 /// meant "no metadata was observed": a hit would restore current timestamps and the temporary
 /// file's mode instead of the recorded native effects. They fail closed and are retraced.
-pub const OUTPUT_ARTIFACT_VERSION: u32 = 2;
+pub const OUTPUT_ARTIFACT_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct OutputArtifact {
     pub path: PathBuf,
     pub kind: OutputKind,
     pub content: Option<Hash>,
+    /// Permission bits only, `st_mode & 0o7777`. Version 2 stored the whole `st_mode`, which
+    /// made a normalized comparison impossible; version 3 stores the mask and the type apart.
     pub unix_mode: Option<u32>,
+    /// The file type, `st_mode & S_IFMT`. Required for a version-3 `File` artifact.
+    #[serde(default)]
+    pub unix_file_type: Option<u32>,
+    /// The occurrence that produced the final inode state (version 3).
+    #[serde(default)]
+    pub permission: Option<tracejit_effects::PermissionArtifact>,
     /// Ownership and timestamps a metadata-preserving tool set on its output, replayed so a hit
     /// has the same filesystem effects as a native run. `#[serde(default)]` keeps records written
     /// before metadata replay readable.
@@ -99,6 +107,10 @@ pub struct StoredExecution {
     pub classification: DeterminismClass,
     pub classification_reasons: Vec<String>,
     pub effects: Vec<EffectRecord>,
+    /// The occurrence-keyed permission obligation manifest (P0-F1, schema 2). A legacy record
+    /// decodes with schema 0 and is refused at admission.
+    #[serde(default)]
+    pub permission_obligations: tracejit_effects::ObligationManifest,
     /// The controlled-execution contract this record belongs to. `None` is native mode. Entries
     /// from different contracts are never reused for each other.
     #[serde(default)]
@@ -672,6 +684,7 @@ impl Cache {
         let _restore_lock = self.lock_restores()?;
         for output in outputs {
             validate_output_precondition(output)?;
+            validate_destination_inspection(output)?;
         }
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
@@ -968,6 +981,7 @@ impl Cache {
                             .map_err(|source| io_error(temporary.path(), source))?;
                     }
                 }
+                verify_staged_metadata(&temporary, output)?;
                 Ok(StagedOutput::Content(temporary))
             }
         }
@@ -1241,12 +1255,24 @@ pub fn output_from_path(
     deleted: bool,
     allows_create: bool,
 ) -> Result<OutputArtifact, CacheError> {
+    output_from_path_with_permission(cache, path, deleted, allows_create, None)
+}
+
+pub fn output_from_path_with_permission(
+    cache: &Cache,
+    path: &Path,
+    deleted: bool,
+    allows_create: bool,
+    permission: Option<tracejit_effects::PermissionArtifact>,
+) -> Result<OutputArtifact, CacheError> {
     if deleted || !path.exists() {
         return Ok(OutputArtifact {
             path: path.to_path_buf(),
             kind: OutputKind::Deleted,
             content: None,
             unix_mode: None,
+            unix_file_type: None,
+            permission,
             unix_uid: None,
             unix_gid: None,
             unix_accessed_ns: None,
@@ -1258,11 +1284,13 @@ pub fn output_from_path(
     // Capture metadata before hashing: reading the file updates its atime (subject to
     // relatime), and the artifact must record the tool's final effects, not the cache's read.
     #[cfg(unix)]
-    let (unix_mode, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) = {
+    let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) = {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let metadata = fs::metadata(path).map_err(|source| io_error(path, source))?;
+        let mode = metadata.permissions().mode();
         (
-            Some(metadata.permissions().mode()),
+            Some(mode & 0o7777),
+            Some(mode & 0o170000),
             Some(metadata.uid()),
             Some(metadata.gid()),
             Some(i128::from(metadata.atime()) * 1_000_000_000 + i128::from(metadata.atime_nsec())),
@@ -1270,15 +1298,27 @@ pub fn output_from_path(
         )
     };
     #[cfg(not(unix))]
-    let (unix_mode, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) =
-        (None, None, None, None, None);
-    let bytes = fs::read(path).map_err(|source| io_error(path, source))?;
+    let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) =
+        (None, None, None, None, None, None);
+    // A mode with no owner-read bit (for example `umask(0777)` followed by a 0666 creation)
+    // cannot be read back after the process exits. The execution itself succeeded; only the
+    // capture is impossible, so this is a typed refusal rather than a cache I/O failure that
+    // aborts the user's command. The caller marks the record ineligible and re-executes later.
+    let bytes = fs::read(path).map_err(|source| CacheError::OutputPrecondition {
+        path: path.to_path_buf(),
+        reason: format!(
+            "the output cannot be read back for caching ({source}); this execution is not \
+             cacheable"
+        ),
+    })?;
     let content = cache.put_bytes(&bytes)?;
     Ok(OutputArtifact {
         path: path.to_path_buf(),
         kind: OutputKind::File,
         content: Some(content),
         unix_mode,
+        unix_file_type,
+        permission,
         unix_uid,
         unix_gid,
         unix_accessed_ns,
@@ -1300,6 +1340,21 @@ fn validate_artifact_shape(output: &OutputArtifact) -> Result<(), CacheError> {
             } else {
                 #[cfg(unix)]
                 {
+                    if output.unix_mode.is_some_and(|mode| mode & !0o7777 != 0) {
+                        return Err(CacheError::OutputPrecondition {
+                            path: output.path.clone(),
+                            reason: format!(
+                                "artifact mode {:#o} has bits outside 07777",
+                                output.unix_mode.unwrap_or_default()
+                            ),
+                        });
+                    }
+                    if output.artifact_version >= 3 && output.unix_file_type != Some(0o100000) {
+                        return Err(CacheError::OutputPrecondition {
+                            path: output.path.clone(),
+                            reason: "version-3 file artifact is not a regular file type".into(),
+                        });
+                    }
                     let missing: Vec<&str> = [
                         (output.unix_mode.is_none(), "mode"),
                         (output.unix_uid.is_none(), "uid"),
@@ -1326,6 +1381,7 @@ fn validate_artifact_shape(output: &OutputArtifact) -> Result<(), CacheError> {
         OutputKind::Deleted => {
             if output.content.is_some()
                 || output.unix_mode.is_some()
+                || output.unix_file_type.is_some()
                 || output.unix_uid.is_some()
                 || output.unix_gid.is_some()
                 || output.unix_accessed_ns.is_some()
@@ -3017,6 +3073,8 @@ mod tests {
             path: PathBuf::from("out.txt"),
             kind: OutputKind::File,
             content: None,
+            unix_file_type: Some(0o100000),
+            permission: None,
             unix_mode: None,
             unix_uid: None,
             unix_gid: None,
@@ -3162,6 +3220,8 @@ mod tests {
             path: path.clone(),
             kind: OutputKind::File,
             content: Some(cache.put_bytes(b"cached").unwrap()),
+            unix_file_type: Some(0o100000),
+            permission: None,
             unix_mode: Some(0o600),
             unix_uid: Some(0),
             unix_gid: Some(0),
@@ -3242,7 +3302,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "delete");
         let result = cache.restore_outputs(&[artifact]);
@@ -3260,7 +3320,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "truncate");
         let result = cache.restore_outputs(&[artifact]);
@@ -3276,7 +3336,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "replace");
         let result = cache.restore_outputs(&[artifact]);
@@ -3292,7 +3352,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         fs::remove_file(cas_object_path(&cache, &artifact)).unwrap();
         assert!(matches!(
@@ -3310,7 +3370,7 @@ mod tests {
         let cache = Cache::open(&cache_root).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         let mut handles = Vec::new();
         for _ in 0..4 {
@@ -3349,7 +3409,7 @@ mod tests {
         .unwrap();
         drop(file);
         let expected = fs::metadata(&path).unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         // The read performed by `output_from_path` must not leak into the recorded atime.
         assert_eq!(artifact.unix_accessed_ns, Some(1_000_000_000));
         fs::write(&path, b"user").unwrap();
@@ -3388,7 +3448,7 @@ mod tests {
         let path = directory.path().join("out.txt");
         let alias = directory.path().join("alias.txt");
         fs::write(&path, b"cached").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::remove_file(&path).unwrap();
         fs::write(&path, b"user").unwrap();
         fs::hard_link(&path, &alias).unwrap();
@@ -3601,7 +3661,7 @@ mod tests {
 
         #[test]
         fn legacy_or_incomplete_file_artifacts_fail_closed(
-            version in prop::sample::select(vec![0u32, 1, 3, 99]),
+            version in prop::sample::select(vec![0u32, 1, 2, 99]),
             drop_mtime in any::<bool>(),
             drop_uid in any::<bool>()
         ) {
@@ -3615,6 +3675,8 @@ mod tests {
                 kind: OutputKind::File,
                 content: Some(hash),
                 unix_mode: Some(0o600),
+                unix_file_type: Some(0o100000),
+                permission: None,
                 unix_uid: Some(unsafe { libc::geteuid() }),
                 unix_gid: Some(unsafe { libc::getegid() }),
                 unix_accessed_ns: Some(1),
@@ -3703,5 +3765,234 @@ mod tests {
                 "Cache::open left non-CLOEXEC cache descriptors {non_cloexec:?}"
             );
         }
+    }
+}
+/// Version-3 staged postcondition: `chown`/`chmod` success does not prove every requested bit
+/// survived, so the staging inode is inspected before it can be published. `chmod` quietly clears
+/// set-group-ID when the caller is not in the file's group, and `chown` clears set-user-ID.
+#[cfg(unix)]
+fn verify_staged_metadata(
+    temporary: &NamedTempFile,
+    output: &OutputArtifact,
+) -> Result<(), CacheError> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = temporary
+        .as_file()
+        .metadata()
+        .map_err(|source| io_error(temporary.path(), source))?;
+    let expected_mode = output
+        .unix_mode
+        .ok_or_else(|| CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "file artifact has no recorded permission mode".into(),
+        })?;
+    let actual_mode = metadata.mode() & 0o7777;
+    if actual_mode != expected_mode {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "staged mode {actual_mode:#o} does not match the recorded mode {expected_mode:#o}"
+            ),
+        });
+    }
+    let actual_type = metadata.mode() & 0o170000;
+    let expected_type = output.unix_file_type.unwrap_or(0o100000);
+    if actual_type != expected_type || actual_type != 0o100000 {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "staged file type {actual_type:#o} is not the recorded regular-file type {expected_type:#o}"
+            ),
+        });
+    }
+    if Some(metadata.uid()) != output.unix_uid || Some(metadata.gid()) != output.unix_gid {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "staged ownership {}:{} does not match the recorded {}:{}",
+                metadata.uid(),
+                metadata.gid(),
+                output.unix_uid.unwrap_or_default(),
+                output.unix_gid.unwrap_or_default()
+            ),
+        });
+    }
+    if metadata.nlink() != 1 {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "staged file has more than one link".into(),
+        });
+    }
+    if capability_attribute_present(temporary.path()).map_err(|detail| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: detail,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "staged file carries security.capability".into(),
+        });
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn verify_staged_metadata(
+    _temporary: &NamedTempFile,
+    _output: &OutputArtifact,
+) -> Result<(), CacheError> {
+    Ok(())
+}
+
+const FS_IOC_GETFLAGS: libc::c_ulong = 0x8008_6601;
+
+fn getxattr_present(path: &Path, name: &str) -> Result<bool, String> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let path = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| "path contains a NUL byte".to_owned())?;
+    let name = CString::new(name).map_err(|_| "attribute name contains a NUL byte".to_owned())?;
+    let result = unsafe { libc::getxattr(path.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0) };
+    if result >= 0 {
+        return Ok(true);
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENODATA) | Some(libc::ENOTSUP) => Ok(false),
+        Some(errno) => Err(format!("xattr probe failed with errno {errno}")),
+        None => Err("xattr probe failed without an errno".to_owned()),
+    }
+}
+
+fn capability_attribute_present(path: &Path) -> Result<bool, String> {
+    getxattr_present(path, "security.capability")
+}
+
+fn inode_restriction_present(path: &Path) -> Result<bool, String> {
+    use std::os::unix::io::AsRawFd;
+    let file = File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let mut flags: libc::c_int = 0;
+    let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
+    if result == 0 {
+        return Ok(flags & 0x0000_0030 != 0);
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENOTTY) | Some(libc::ENOTSUP) => Ok(false),
+        Some(errno) => Err(format!("inode-flag probe failed with errno {errno}")),
+        None => Err("inode-flag probe failed without an errno".to_owned()),
+    }
+}
+
+/// Immediately before the restore begins, re-inspect every destination for metadata that changes
+/// who may write it independently of its mode: an access ACL, a capability attribute, or an
+/// immutable/append-only inode flag. Any of them refuses the whole restore before a destination is
+/// touched. A probe error is unresolved and also refuses.
+fn validate_destination_inspection(output: &OutputArtifact) -> Result<(), CacheError> {
+    if output.kind == OutputKind::Deleted {
+        return Ok(());
+    }
+    if !output.path.exists() {
+        return Ok(());
+    }
+    if getxattr_present(&output.path, "system.posix_acl_access").map_err(|reason| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "destination carries an access ACL".into(),
+        });
+    }
+    if capability_attribute_present(&output.path).map_err(|reason| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "destination carries security.capability".into(),
+        });
+    }
+    if inode_restriction_present(&output.path).map_err(|reason| CacheError::OutputPrecondition {
+        path: output.path.clone(),
+        reason,
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "destination has an immutable or append-only inode flag".into(),
+        });
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod permission_artifact_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {
+        let content = cache.put_bytes(b"cached").unwrap();
+        OutputArtifact {
+            path: path.to_path_buf(),
+            kind: OutputKind::File,
+            content: Some(content),
+            unix_mode: Some(mode),
+            unix_file_type: Some(file_type),
+            permission: None,
+            unix_uid: Some(unsafe { libc::geteuid() }),
+            unix_gid: Some(unsafe { libc::getegid() }),
+            unix_accessed_ns: Some(1),
+            unix_modified_ns: Some(1),
+            artifact_version: OUTPUT_ARTIFACT_VERSION,
+            allows_create: true,
+        }
+    }
+
+    #[test]
+    fn version_three_records_a_normalized_mode_and_regular_type() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"cached").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
+        assert_eq!(artifact.artifact_version, 3);
+        assert_eq!(artifact.unix_mode, Some(0o644));
+        assert_eq!(artifact.unix_file_type, Some(0o100000));
+        cache.restore_outputs(&[artifact]).unwrap();
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o644
+        );
+    }
+
+    #[test]
+    fn a_full_st_mode_is_not_accepted_as_a_permission_mask() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"user").unwrap();
+        let artifact = artifact_for(&cache, &path, 0o100644, 0o100000);
+        assert!(matches!(
+            cache.restore_outputs(&[artifact]),
+            Err(CacheError::OutputPrecondition { .. })
+        ));
+        assert_eq!(fs::read(&path).unwrap(), b"user");
+    }
+
+    #[test]
+    fn a_non_regular_recorded_type_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"user").unwrap();
+        let artifact = artifact_for(&cache, &path, 0o644, 0o040000);
+        assert!(matches!(
+            cache.restore_outputs(&[artifact]),
+            Err(CacheError::OutputPrecondition { .. })
+        ));
+        assert_eq!(fs::read(&path).unwrap(), b"user");
     }
 }

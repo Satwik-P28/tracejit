@@ -1,0 +1,1143 @@
+//! Validation of the P0-F1 output-permission obligations.
+//!
+//! Every expectation recorded by `tracejit-trace` is re-derived here from the live filesystem at
+//! reuse. Validation is read-only. A probe that cannot answer is a refusal, never an absence: the
+//! distinction between "confirmed absent" and "unresolved" is the whole point of the probe
+//! taxonomy in `docs/P0_F1_OUTPUT_PERMISSION_DESIGN.md` §5.4.5.
+
+use crate::credential_identity;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::ffi::CString;
+use std::fs;
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::MetadataExt;
+use std::os::unix::io::AsRawFd;
+use std::path::Path;
+use tracejit_effects::{
+    AccessMode, CredentialDomain, FilesystemIdentity, Hash, LifetimeId, MetadataOperation,
+    ObligationId, ObligationKind, ObligationManifest, ParentContext, PathState,
+    PermissionExpectation, ProcessIdentity,
+};
+
+const FS_IOC_GETFLAGS: libc::c_ulong = 0x8008_6601;
+const FS_IMMUTABLE_FL: libc::c_int = 0x0000_0010;
+const FS_APPEND_FL: libc::c_int = 0x0000_0020;
+
+const CAP_DAC_OVERRIDE: u64 = 1 << 1;
+const CAP_DAC_READ_SEARCH: u64 = 1 << 2;
+const CAP_FOWNER: u64 = 1 << 3;
+const CAP_FSETID: u64 = 1 << 4;
+
+/// A failed obligation: the compiler builds a `GuardFailure` from these three strings.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PermissionFailure {
+    pub reason: String,
+    pub expected: String,
+    pub actual: String,
+}
+
+impl PermissionFailure {
+    pub fn new(
+        reason: impl Into<String>,
+        expected: impl Into<String>,
+        actual: impl Into<String>,
+    ) -> Self {
+        Self {
+            reason: reason.into(),
+            expected: expected.into(),
+            actual: actual.into(),
+        }
+    }
+}
+
+/// One process's inherited mask and its parent link, for fork-consistency replay.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UmaskExpectation {
+    pub process: ProcessIdentity,
+    pub inherited: u32,
+    pub parent: Option<ProcessIdentity>,
+    pub fork_sequence: Option<u64>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UmaskChangeRecord {
+    pub process: ProcessIdentity,
+    pub sequence: u64,
+    pub previous: u32,
+    pub set: u32,
+}
+
+/// The mask a creation actually used, anchored to its ordinary effect occurrence.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UmaskCreation {
+    pub process: ProcessIdentity,
+    pub sequence: u64,
+    pub mask: u32,
+}
+
+fn self_status() -> Option<String> {
+    fs::read_to_string("/proc/self/status").ok()
+}
+
+fn self_umask() -> Option<u32> {
+    let status = self_status()?;
+    let line = status.lines().find(|line| line.starts_with("Umask:"))?;
+    u32::from_str_radix(line.split_whitespace().nth(1)?, 8)
+        .ok()
+        .map(|mask| mask & 0o777)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Credentials {
+    euid: u32,
+    egid: u32,
+    groups: [u32; 64],
+    group_count: usize,
+    cap_eff: u64,
+}
+
+impl Credentials {
+    fn in_group(&self, gid: u32) -> bool {
+        gid == self.egid || self.groups[..self.group_count].contains(&gid)
+    }
+}
+
+fn self_credentials() -> Option<Credentials> {
+    let status = self_status()?;
+    let uid_line = status.lines().find(|line| line.starts_with("Uid:"))?;
+    let euid = uid_line.split_whitespace().nth(2)?.parse().ok()?;
+    let gid_line = status.lines().find(|line| line.starts_with("Gid:"))?;
+    let egid = gid_line.split_whitespace().nth(2)?.parse().ok()?;
+    let mut groups = [0_u32; 64];
+    let mut group_count = 0;
+    if let Some(line) = status.lines().find(|line| line.starts_with("Groups:")) {
+        for value in line.split_whitespace().skip(1) {
+            if group_count == groups.len() {
+                break;
+            }
+            if let Ok(gid) = value.parse() {
+                groups[group_count] = gid;
+                group_count += 1;
+            }
+        }
+    }
+    let cap_eff = status
+        .lines()
+        .find(|line| line.starts_with("CapEff:"))
+        .and_then(|line| u64::from_str_radix(line.split_whitespace().nth(1)?, 16).ok())
+        .unwrap_or(0);
+    Some(Credentials {
+        euid,
+        egid,
+        groups,
+        group_count,
+        cap_eff,
+    })
+}
+
+/// The credential domain of the supervisor, computed exactly as capture does.
+pub fn credential_domain_self() -> Option<CredentialDomain> {
+    let digest = credential_identity(0)?;
+    let status = self_status()?;
+    let extra = ["CapBnd:", "NoNewPrivs:"]
+        .iter()
+        .filter_map(|key| status.lines().find(|line| line.starts_with(key)))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let user_ns = fs::metadata("/proc/self/ns/user").ok()?.ino();
+    let uid_map = fs::read_to_string("/proc/self/uid_map").ok()?;
+    let gid_map = fs::read_to_string("/proc/self/gid_map").ok()?;
+    let lsm_label = fs::read_to_string("/proc/self/attr/current")
+        .ok()?
+        .trim_end()
+        .to_owned();
+    Some(CredentialDomain {
+        digest,
+        extra,
+        user_ns,
+        uid_map,
+        gid_map,
+        lsm_label,
+    })
+}
+
+/// The live path state, using the same classification capture recorded.
+pub fn probe_path_state(path: &Path) -> PathState {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return PathState::Absent,
+        Err(_) => return PathState::Other,
+    };
+    if metadata.file_type().is_symlink() {
+        return PathState::Other;
+    }
+    let mode = metadata.mode() & 0o7777;
+    if metadata.file_type().is_file() {
+        PathState::Regular {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+            nlink: metadata.nlink(),
+        }
+    } else if metadata.is_dir() {
+        PathState::Directory {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+        }
+    } else {
+        PathState::Other
+    }
+}
+
+/// `Ok(true)` present, `Ok(false)` confirmed absent, `Err` unresolved.
+fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
+    let path = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| "path contains a NUL byte".to_owned())?;
+    let name = CString::new(name).map_err(|_| "attribute name contains a NUL byte".to_owned())?;
+    let result = unsafe { libc::getxattr(path.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0) };
+    if result >= 0 {
+        return Ok(true);
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENODATA) | Some(libc::ENOTSUP) => Ok(false),
+        Some(errno) => Err(format!("xattr probe failed with errno {errno}")),
+        None => Err("xattr probe failed without an errno".to_owned()),
+    }
+}
+
+fn inode_flags(path: &Path) -> Result<(bool, bool), String> {
+    let file = fs::File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let mut flags: libc::c_int = 0;
+    let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
+    if result == 0 {
+        return Ok((flags & FS_IMMUTABLE_FL != 0, flags & FS_APPEND_FL != 0));
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENOTTY) | Some(libc::ENOTSUP) => Ok((false, false)),
+        Some(errno) => Err(format!("inode-flag probe failed with errno {errno}")),
+        None => Err("inode-flag probe failed without an errno".to_owned()),
+    }
+}
+
+/// Re-derives the parent context. Any probe error is unresolved and therefore a refusal.
+pub fn probe_parent(path: &Path) -> Result<ParentContext, String> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .ok_or_else(|| format!("{} has no parent directory", path.display()))?;
+    let metadata =
+        fs::symlink_metadata(parent).map_err(|error| format!("parent unreadable: {error}"))?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(format!(
+            "parent {} is not a real directory",
+            parent.display()
+        ));
+    }
+    Ok(ParentContext {
+        dev: metadata.dev(),
+        ino: metadata.ino(),
+        uid: metadata.uid(),
+        gid: metadata.gid(),
+        mode: metadata.mode() & 0o7777,
+        setgid: metadata.mode() & 0o2000 != 0,
+        sticky: metadata.mode() & 0o1000 != 0,
+        default_acl: xattr_probe(parent, "system.posix_acl_default")?,
+        access_acl: xattr_probe(parent, "system.posix_acl_access")?,
+        immutable: inode_flags(parent)?.0,
+        append_only: inode_flags(parent)?.1,
+    })
+}
+
+/// Mode arithmetic for one access request. `CAP_DAC_OVERRIDE` and `CAP_DAC_READ_SEARCH` are
+/// modelled explicitly; root has no separate rule because its `CapEff` supplies the bypass.
+fn mode_permits(
+    state: &PathState,
+    credentials: &Credentials,
+    read: bool,
+    write: bool,
+    search: bool,
+) -> bool {
+    let (mode, uid, gid) = match state {
+        PathState::Regular { mode, uid, gid, .. } | PathState::Directory { mode, uid, gid, .. } => {
+            (*mode, *uid, *gid)
+        }
+        _ => return false,
+    };
+    if credentials.cap_eff & CAP_DAC_OVERRIDE != 0 {
+        return true;
+    }
+    if !write && credentials.cap_eff & CAP_DAC_READ_SEARCH != 0 {
+        return true;
+    }
+    let class = if credentials.euid == uid {
+        (mode >> 6) & 0o7
+    } else if credentials.in_group(gid) {
+        (mode >> 3) & 0o7
+    } else {
+        mode & 0o7
+    };
+    (!read || class & 0o4 != 0) && (!write || class & 0o2 != 0) && (!search || class & 0o1 != 0)
+}
+
+fn same_identity(recorded: &PathState, actual: &PathState) -> bool {
+    match (recorded, actual) {
+        (
+            PathState::Regular {
+                dev, ino, uid, gid, ..
+            },
+            PathState::Regular {
+                dev: actual_dev,
+                ino: actual_ino,
+                uid: actual_uid,
+                gid: actual_gid,
+                ..
+            },
+        )
+        | (
+            PathState::Directory {
+                dev, ino, uid, gid, ..
+            },
+            PathState::Directory {
+                dev: actual_dev,
+                ino: actual_ino,
+                uid: actual_uid,
+                gid: actual_gid,
+                ..
+            },
+        ) => dev == actual_dev && ino == actual_ino && uid == actual_uid && gid == actual_gid,
+        _ => recorded == actual,
+    }
+}
+
+fn check_credential(recorded: &Hash) -> Result<(), PermissionFailure> {
+    let Some(actual) = credential_identity(0) else {
+        return Err(PermissionFailure::new(
+            "credential identity is unreadable",
+            recorded.to_string(),
+            "unreadable",
+        ));
+    };
+    if &actual == recorded {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            "credential identity changed",
+            recorded.to_string(),
+            actual.to_string(),
+        ))
+    }
+}
+
+fn check_path_state(path: &Path, expected: &PathState) -> Result<(), PermissionFailure> {
+    let actual = probe_path_state(path);
+    if actual.same_permissions(expected) {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            "path state changed",
+            format!("{expected:?}"),
+            format!("{actual:?}"),
+        ))
+    }
+}
+
+fn check_parent(path: &Path, expected: &ParentContext) -> Result<(), PermissionFailure> {
+    let actual = probe_parent(path).map_err(|detail| {
+        PermissionFailure::new(
+            "parent context is unresolved",
+            format!("{expected:?}"),
+            detail,
+        )
+    })?;
+    if &actual == expected {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            "parent context changed",
+            format!("{expected:?}"),
+            format!("{actual:?}"),
+        ))
+    }
+}
+
+fn check_access(
+    state: &PathState,
+    access: AccessMode,
+    path_description: &str,
+) -> Result<(), PermissionFailure> {
+    let credentials = self_credentials().ok_or_else(|| {
+        PermissionFailure::new(
+            "supervisor credentials are unreadable",
+            "readable credential set",
+            "unreadable",
+        )
+    })?;
+    let (read, write) = access.requires();
+    if mode_permits(state, &credentials, read, write, false) {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            format!("recorded access mode cannot be replayed on {path_description}"),
+            format!("{access:?}"),
+            format!("{state:?}"),
+        ))
+    }
+}
+
+fn check_directory_access(parent: &ParentContext) -> Result<(), PermissionFailure> {
+    let credentials = self_credentials().ok_or_else(|| {
+        PermissionFailure::new(
+            "supervisor credentials are unreadable",
+            "readable credential set",
+            "unreadable",
+        )
+    })?;
+    let state = PathState::Directory {
+        dev: parent.dev,
+        ino: parent.ino,
+        mode: parent.mode,
+        uid: parent.uid,
+        gid: parent.gid,
+    };
+    if mode_permits(&state, &credentials, false, true, true) {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            "parent no longer grants write and search permission",
+            "write and search",
+            format!("mode {:03o}", parent.mode),
+        ))
+    }
+}
+
+fn check_sticky(parent: &ParentContext, entry_uid: u32) -> Result<(), PermissionFailure> {
+    if !parent.sticky {
+        return Ok(());
+    }
+    let credentials = self_credentials().ok_or_else(|| {
+        PermissionFailure::new(
+            "supervisor credentials are unreadable",
+            "credentials",
+            "unreadable",
+        )
+    })?;
+    if entry_uid == credentials.euid
+        || parent.uid == credentials.euid
+        || credentials.cap_eff & CAP_FOWNER != 0
+    {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            "sticky-directory replacement is not authorized",
+            format!("entry owned by {}", credentials.euid),
+            format!(
+                "entry owned by {entry_uid} in directory owned by {}",
+                parent.uid
+            ),
+        ))
+    }
+}
+
+/// Validate one occurrence. `path` is the diagnostic path the occurrence names.
+pub fn validate_permission(
+    id: &ObligationId,
+    expected: &PermissionExpectation,
+) -> Result<(), PermissionFailure> {
+    // A path this execution created is restored from its artifact before the program's effects
+    // are replayed. Its workspace state at guard time is whatever the previous run left, not the
+    // pre-state the obligation saw, so re-probing it would reject ordinary reuse (a create then
+    // chmod, or a create then rename). Creation mode, umask and parent are still checked, and the
+    // artifact restore establishes the final metadata.
+    let owned = matches!(id.lifetime, Some(LifetimeId::Created { .. }));
+    match expected {
+        PermissionExpectation::InitialUmask { inherited, .. } => {
+            let actual = self_umask().ok_or_else(|| {
+                PermissionFailure::new(
+                    "umask is unreadable",
+                    format!("{inherited:03o}"),
+                    "unreadable",
+                )
+            })?;
+            if actual == *inherited {
+                Ok(())
+            } else {
+                Err(PermissionFailure::new(
+                    "inherited umask changed",
+                    format!("{inherited:03o}"),
+                    format!("{actual:03o}"),
+                ))
+            }
+        }
+        PermissionExpectation::UmaskChange { .. }
+        | PermissionExpectation::CredentialDomain { .. }
+        | PermissionExpectation::FilesystemContext { .. } => Ok(()),
+        PermissionExpectation::Creation {
+            umask: _,
+            parent,
+            destination,
+            access,
+            credential,
+            flags,
+            ..
+        } => {
+            check_credential(credential)?;
+            // The creation mask is validated by the `ProcessUmask` guard, which replays the
+            // initial mask and every recorded `umask(2)` in order and checks each creation
+            // against the mask in force at that sequence. Comparing it to the supervisor's
+            // *initial* mask here rejected every program that calls `umask(2)` itself.
+            check_parent(&id.path, parent)?;
+            // A plain create replaces the destination, so at reuse the path may already hold the
+            // previous cached output. Only an exclusive create (or a directory create, recorded
+            // without write access) requires the path to be absent; otherwise a regular file is
+            // the expected pre-state and the cache's own output precondition refuses anything it
+            // cannot replace. Without this, every ordinary create missed after its first run.
+            let exclusive =
+                flags & (libc::O_EXCL as i32) != 0 || matches!(access, AccessMode::PathOnly);
+            match (exclusive, probe_path_state(&id.path)) {
+                (true, PathState::Absent) => {}
+                (false, PathState::Absent | PathState::Regular { .. }) => {}
+                (true, actual) => {
+                    return Err(PermissionFailure::new(
+                        "exclusive creation destination changed",
+                        "absent",
+                        format!("{actual:?}"),
+                    ))
+                }
+                (false, actual) => {
+                    return Err(PermissionFailure::new(
+                        "creation destination changed",
+                        format!("{destination:?}"),
+                        format!("{actual:?}"),
+                    ))
+                }
+            }
+            check_directory_access(parent)?;
+            if let AccessMode::PathOnly = access {
+                // A `mkdir`/`O_PATH` creation still needs the parent permission checked above.
+                return Ok(());
+            }
+            check_parent(&id.path, parent)
+        }
+        PermissionExpectation::ExistingWrite {
+            prestate,
+            parent,
+            access,
+            credential,
+        } => {
+            check_credential(credential)?;
+            if !owned {
+                check_path_state(&id.path, prestate)?;
+            }
+            check_parent(&id.path, parent)?;
+            // An access ACL or immutable/append-only flag independently changes the answer, and a
+            // changed one is a refusal rather than a mode approximation.
+            match xattr_probe(&id.path, "system.posix_acl_access") {
+                Ok(false) => {}
+                Ok(true) => {
+                    return Err(PermissionFailure::new(
+                        "destination carries an access ACL",
+                        "confirmed absent",
+                        "present",
+                    ))
+                }
+                Err(detail) => {
+                    return Err(PermissionFailure::new(
+                        "destination ACL probe is unresolved",
+                        "confirmed absent",
+                        detail,
+                    ))
+                }
+            }
+            match inode_flags(&id.path) {
+                Ok((false, false)) => {}
+                Ok((immutable, append_only)) => {
+                    return Err(PermissionFailure::new(
+                        "destination has an inode restriction",
+                        "no immutable/append-only flag",
+                        format!("immutable={immutable} append_only={append_only}"),
+                    ))
+                }
+                Err(detail) => {
+                    return Err(PermissionFailure::new(
+                        "destination inode-flag probe is unresolved",
+                        "no restriction",
+                        detail,
+                    ))
+                }
+            }
+            check_access(prestate, *access, "the destination")
+        }
+        PermissionExpectation::Delete {
+            target,
+            parent,
+            credential,
+        } => {
+            check_credential(credential)?;
+            if !owned {
+                check_path_state(&id.path, target)?;
+            }
+            check_parent(&id.path, parent)?;
+            check_directory_access(parent)?;
+            match target {
+                PathState::Regular { uid, .. } => check_sticky(parent, *uid),
+                _ => Ok(()),
+            }
+        }
+        PermissionExpectation::Rename {
+            source,
+            source_path,
+            source_parent,
+            destination,
+            destination_path,
+            destination_parent,
+            credential,
+        } => {
+            check_credential(credential)?;
+            // The source's *content* is guarded by the recorded file hash or metadata guard for
+            // the rename, which the classifier already emits. Re-probing its permission state here
+            // would compare an inode that legitimately changes when the source is recreated, and
+            // rename authorization depends on the parent directories, checked below.
+            // The relocated bytes and the replaced destination are guarded by the recorded
+            // file-content guard, and `rename(2)` needs write permission only on both parents.
+            // Comparing either path's mode or inode refused a legitimate reuse whose source or
+            // destination had been recreated with the same bytes.
+            let (_, _) = (source, destination);
+            for (path, parent, expected) in [
+                (source_path, source_parent, source),
+                (destination_path, destination_parent, destination),
+            ] {
+                check_parent(path, parent)?;
+                check_directory_access(parent)?;
+                if let PathState::Regular { uid, .. } = expected {
+                    check_sticky(parent, *uid)?;
+                }
+            }
+            Ok(())
+        }
+        PermissionExpectation::Metadata {
+            operation,
+            requested,
+            target,
+            credential,
+        } => {
+            check_credential(credential)?;
+            let actual = probe_path_state(&id.path);
+            if !same_identity(target, &actual) {
+                return Err(PermissionFailure::new(
+                    "metadata target changed",
+                    format!("{target:?}"),
+                    format!("{actual:?}"),
+                ));
+            }
+            let credentials = self_credentials().ok_or_else(|| {
+                PermissionFailure::new(
+                    "supervisor credentials are unreadable",
+                    "credential set",
+                    "unreadable",
+                )
+            })?;
+            let (PathState::Regular { uid, gid, .. } | PathState::Directory { uid, gid, .. }) =
+                target
+            else {
+                return Ok(());
+            };
+            if credentials.euid != *uid && credentials.cap_eff & CAP_FOWNER == 0 {
+                return Err(PermissionFailure::new(
+                    "metadata target is not owned by the caller",
+                    format!("owner {uid}"),
+                    format!("euid {}", credentials.euid),
+                ));
+            }
+            if *operation == MetadataOperation::ChownGid
+                && *requested != u32::MAX
+                && !credentials.in_group(*requested)
+            {
+                return Err(PermissionFailure::new(
+                    "chown target group is not a member group",
+                    format!("member of {requested}"),
+                    format!("euid {}", credentials.euid),
+                ));
+            }
+            if *operation == MetadataOperation::Chmod
+                && *requested & 0o2000 != 0
+                && !credentials.in_group(*gid)
+                && credentials.cap_eff & CAP_FSETID == 0
+            {
+                return Err(PermissionFailure::new(
+                    "set-group-ID chmod needs group membership or CAP_FSETID",
+                    "member of the file's group",
+                    format!("group {gid}"),
+                ));
+            }
+            Ok(())
+        }
+    }
+}
+
+/// Replay every process's mask from the guarded initial value and require every recorded change
+/// and creation to follow from it.
+pub fn validate_process_umask(
+    expectations: &[UmaskExpectation],
+    changes: &[UmaskChangeRecord],
+    creations: &[UmaskCreation],
+) -> Result<(), PermissionFailure> {
+    let Some(current) = self_umask() else {
+        return Err(PermissionFailure::new(
+            "supervisor umask is unreadable",
+            "a readable initial mask",
+            "unreadable",
+        ));
+    };
+    let Some(root) = expectations
+        .iter()
+        .find(|expectation| expectation.parent.is_none())
+    else {
+        return Err(PermissionFailure::new(
+            "no root umask expectation",
+            "one root process expectation",
+            "none",
+        ));
+    };
+    if current != root.inherited {
+        return Err(PermissionFailure::new(
+            "inherited umask changed",
+            format!("{:03o}", root.inherited),
+            format!("{current:03o}"),
+        ));
+    }
+    let key = |process: &ProcessIdentity| (process.pid, process.start_time);
+    let mut replayed = BTreeMap::new();
+    replayed.insert(key(&root.process), root.inherited);
+    // Children inherit the parent's mask as it stands at the forking event.
+    for expectation in expectations.iter().filter(|item| item.parent.is_some()) {
+        let parent = expectation
+            .parent
+            .as_ref()
+            .and_then(|parent| replayed.get(&key(parent)).copied());
+        let Some(parent_inherited) = parent else {
+            return Err(PermissionFailure::new(
+                "child umask has no replayed parent",
+                "a known parent expectation",
+                format!("pid {}", expectation.process.pid),
+            ));
+        };
+        let mut mask = parent_inherited;
+        for change in changes.iter().filter(|change| {
+            key(&change.process) == key(expectation.parent.as_ref().expect("parent checked above"))
+                && Some(change.sequence) <= expectation.fork_sequence
+        }) {
+            if change.previous != mask {
+                return Err(PermissionFailure::new(
+                    "umask change sequence disagrees with the replayed mask",
+                    format!("{:03o}", mask),
+                    format!("{:03o}", change.previous),
+                ));
+            }
+            mask = change.set;
+        }
+        if expectation.inherited != mask {
+            return Err(PermissionFailure::new(
+                "child inherited a different mask than the parent at the forking event",
+                format!("{:03o}", mask),
+                format!("{:03o}", expectation.inherited),
+            ));
+        }
+        replayed.insert(key(&expectation.process), expectation.inherited);
+    }
+    let mut masks: BTreeMap<(u32, u64), u32> = replayed.clone();
+    let mut ordered = changes.to_vec();
+    ordered.sort_by_key(|change| change.sequence);
+    for change in &ordered {
+        let Some(mask) = masks.get_mut(&key(&change.process)) else {
+            return Err(PermissionFailure::new(
+                "umask change belongs to an unknown process",
+                "a recorded process",
+                format!("pid {}", change.process.pid),
+            ));
+        };
+        if change.previous != *mask {
+            return Err(PermissionFailure::new(
+                "umask change previous value disagrees with the replay",
+                format!("{:03o}", mask),
+                format!("{:03o}", change.previous),
+            ));
+        }
+        *mask = change.set;
+    }
+    for creation in creations {
+        let Some(mask) = masks.get(&key(&creation.process)) else {
+            return Err(PermissionFailure::new(
+                "creation belongs to an unknown process",
+                "a recorded process",
+                format!("pid {}", creation.process.pid),
+            ));
+        };
+        if *mask != creation.mask {
+            return Err(PermissionFailure::new(
+                "creation mask disagrees with the replayed mask",
+                format!("{:03o}", creation.mask),
+                format!("{mask:03o}"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub fn validate_credential_domain(expected: &CredentialDomain) -> Result<(), PermissionFailure> {
+    let actual = credential_domain_self().ok_or_else(|| {
+        PermissionFailure::new(
+            "credential domain is unreadable",
+            format!("{expected:?}"),
+            "unreadable",
+        )
+    })?;
+    if &actual == expected {
+        Ok(())
+    } else {
+        Err(PermissionFailure::new(
+            "credential domain changed",
+            format!("{expected:?}"),
+            format!("{actual:?}"),
+        ))
+    }
+}
+
+/// Supported `statfs(2)` types for the first patch: ext-family, XFS, btrfs and tmpfs.
+const SUPPORTED_FS_TYPES: [i64; 4] = [
+    0xEF53,      // ext2/ext3/ext4
+    0x5846_5342, // XFS
+    0x9123_683E, // btrfs
+    0x0102_1994, // tmpfs
+];
+
+/// Filesystem identity for `path`. A destination that does not exist yet still belongs to its
+/// parent's filesystem, so the parent is probed when the path itself is absent; `statfs` is
+/// filesystem-wide, and `dev` is compared separately.
+pub fn filesystem_identity(path: &Path) -> Option<FilesystemIdentity> {
+    let mut identity =
+        filesystem_identity_of(path).or_else(|| path.parent().and_then(filesystem_identity_of))?;
+    // The identity is compared whole, and `path` is only the probe location: normalize it so a
+    // parent fallback does not look like a changed filesystem.
+    identity.path = path.to_path_buf();
+    Some(identity)
+}
+
+fn filesystem_identity_of(path: &Path) -> Option<FilesystemIdentity> {
+    let c_path = CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(c_path.as_ptr(), &mut stats) } != 0 {
+        return None;
+    }
+    let dev = fs::metadata(path).ok()?.dev();
+    // `fsid_t` is `[i32; 2]`; its fields are private, so read the two words as one value.
+    let fsid: u64 = unsafe { std::mem::transmute_copy(&stats.f_fsid) };
+    Some(FilesystemIdentity {
+        f_type: stats.f_type as i64,
+        fsid,
+        dev,
+        path: path.to_path_buf(),
+    })
+}
+
+pub fn supported_filesystem(identity: &FilesystemIdentity) -> bool {
+    SUPPORTED_FS_TYPES.contains(&identity.f_type)
+}
+
+pub fn validate_filesystem(expected: &[FilesystemIdentity]) -> Result<(), PermissionFailure> {
+    for recorded in expected {
+        if !supported_filesystem(recorded) {
+            return Err(PermissionFailure::new(
+                "filesystem type is outside the supported allowlist",
+                "ext/xfs/btrfs/tmpfs",
+                format!("f_type {:#x}", recorded.f_type),
+            ));
+        }
+        let Some(actual) = filesystem_identity(&recorded.path) else {
+            return Err(PermissionFailure::new(
+                "filesystem identity is unreadable",
+                format!("{recorded:?}"),
+                "unreadable",
+            ));
+        };
+        if &actual != recorded {
+            return Err(PermissionFailure::new(
+                "filesystem or mount identity changed",
+                format!("{recorded:?}"),
+                format!("{actual:?}"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Build the guard list for an admitted manifest, in the validation order of design §5.7.
+pub fn compile(manifest: &ObligationManifest) -> Vec<crate::Guard> {
+    use crate::Guard;
+    let mut guards = Vec::new();
+    if let Some(entry) = manifest
+        .entries
+        .iter()
+        .find(|entry| entry.id.operation == ObligationKind::CredentialDomain)
+    {
+        if let PermissionExpectation::CredentialDomain { domain } = &entry.expectation {
+            guards.push(Guard::CredentialDomain {
+                expected: domain.clone(),
+            });
+        }
+    }
+    let mut expectations = Vec::new();
+    let mut changes = Vec::new();
+    let mut creations = Vec::new();
+    for entry in &manifest.entries {
+        match &entry.expectation {
+            PermissionExpectation::InitialUmask {
+                inherited,
+                parent,
+                fork_sequence,
+            } => {
+                expectations.push(UmaskExpectation {
+                    process: entry.id.process,
+                    inherited: *inherited,
+                    parent: *parent,
+                    fork_sequence: *fork_sequence,
+                });
+            }
+            PermissionExpectation::UmaskChange { previous, set } => {
+                changes.push(UmaskChangeRecord {
+                    process: entry.id.process,
+                    sequence: entry.id.effect_sequence,
+                    previous: *previous,
+                    set: *set,
+                });
+            }
+            PermissionExpectation::Creation { umask, .. } => {
+                creations.push(UmaskCreation {
+                    process: entry.id.process,
+                    sequence: entry.id.effect_sequence,
+                    mask: *umask,
+                });
+            }
+            _ => {}
+        }
+    }
+    if !expectations.is_empty() || !changes.is_empty() || !creations.is_empty() {
+        guards.push(Guard::ProcessUmask {
+            expectations,
+            changes,
+            creations,
+        });
+    }
+    let filesystems: Vec<FilesystemIdentity> = manifest
+        .entries
+        .iter()
+        .filter_map(|entry| match &entry.expectation {
+            PermissionExpectation::FilesystemContext { identity } => Some(identity.clone()),
+            _ => None,
+        })
+        .collect();
+    if !filesystems.is_empty() {
+        guards.push(Guard::FilesystemContext {
+            expected: filesystems,
+        });
+    }
+    for entry in &manifest.entries {
+        if entry.id.operation.is_file_occurrence() {
+            guards.push(Guard::Permission {
+                id: entry.id.clone(),
+                expected: entry.expectation.clone(),
+            });
+        }
+    }
+    guards
+}
+
+/// Artifact anchors must name an occurrence that exists in the manifest.
+pub fn anchor_present(manifest: &ObligationManifest, origin: &ObligationId) -> bool {
+    manifest.entries.iter().any(|entry| &entry.id == origin)
+}
+
+/// Manifest identities must be unique.
+pub fn unique_ids(manifest: &ObligationManifest) -> bool {
+    let mut ids = manifest.ids();
+    let before = ids.len();
+    ids.sort();
+    ids.dedup();
+    ids.len() == before
+}
+
+/// A lifetime is anchored to either an external observation or a creation occurrence.
+pub fn lifetime_anchored(lifetime: &LifetimeId, manifest: &ObligationManifest) -> bool {
+    match lifetime {
+        LifetimeId::Created { sequence } => manifest.entries.iter().any(|entry| {
+            entry.id.effect_sequence == *sequence && entry.id.operation == ObligationKind::Create
+        }),
+        LifetimeId::External {
+            dev: _,
+            ino: _,
+            first_sequence,
+        } => manifest
+            .entries
+            .iter()
+            .any(|entry| entry.id.effect_sequence == *first_sequence),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mode_default_class_matches_ordinary_semantics() {
+        let credentials = Credentials {
+            euid: 1000,
+            egid: 1000,
+            groups: [0; 64],
+            group_count: 0,
+            cap_eff: 0,
+        };
+        let state = PathState::Regular {
+            dev: 1,
+            ino: 2,
+            mode: 0o640,
+            uid: 1000,
+            gid: 1000,
+            nlink: 1,
+        };
+        assert!(mode_permits(&state, &credentials, true, true, false));
+        let other = PathState::Regular {
+            dev: 1,
+            ino: 2,
+            mode: 0o222,
+            uid: 1000,
+            gid: 1000,
+            nlink: 1,
+        };
+        assert!(mode_permits(&other, &credentials, false, true, false));
+        assert!(!mode_permits(&other, &credentials, true, true, false));
+    }
+
+    fn create_id(path: &Path) -> ObligationId {
+        ObligationId {
+            effect_sequence: 1,
+            process: ProcessIdentity {
+                pid: 1,
+                start_time: 0,
+            },
+            lifetime: None,
+            operation: ObligationKind::Create,
+            path: path.to_path_buf(),
+        }
+    }
+
+    #[test]
+    fn a_changed_inherited_mask_is_rejected_by_the_umask_guard() {
+        let current = self_umask().unwrap();
+        let process = ProcessIdentity {
+            pid: 1,
+            start_time: 0,
+        };
+        let matching = UmaskExpectation {
+            process,
+            inherited: current,
+            parent: None,
+            fork_sequence: None,
+        };
+        assert!(validate_process_umask(&[matching], &[], &[]).is_ok());
+        let mismatched = UmaskExpectation {
+            process,
+            inherited: current ^ 0o077,
+            parent: None,
+            fork_sequence: None,
+        };
+        assert!(validate_process_umask(&[mismatched], &[], &[]).is_err());
+    }
+
+    #[test]
+    fn existing_write_rejects_a_changed_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("out.bin");
+        std::fs::write(&path, b"previous").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let prestate = probe_path_state(&path);
+        let parent = probe_parent(&path).unwrap();
+        let id = ObligationId {
+            effect_sequence: 2,
+            process: ProcessIdentity {
+                pid: 1,
+                start_time: 0,
+            },
+            lifetime: None,
+            operation: ObligationKind::ExistingWrite,
+            path: path.clone(),
+        };
+        let expectation = PermissionExpectation::ExistingWrite {
+            prestate,
+            parent,
+            access: AccessMode::Write,
+            credential: credential_identity(0).unwrap(),
+        };
+        assert!(validate_permission(&id, &expectation).is_ok());
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(validate_permission(&id, &expectation).is_err());
+    }
+
+    #[test]
+    fn full_mode_is_not_a_permission_mask() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("out.txt");
+        std::fs::write(&path, b"x").unwrap();
+        let state = probe_path_state(&path);
+        match state {
+            PathState::Regular { mode, .. } => assert_eq!(mode, 0o644),
+            other => panic!("unexpected state {other:?}"),
+        }
+    }
+
+    #[test]
+    fn replayed_umask_requires_every_step() {
+        let process = ProcessIdentity {
+            pid: 7,
+            start_time: 9,
+        };
+        let expectations = vec![UmaskExpectation {
+            process,
+            inherited: 0o022,
+            parent: None,
+            fork_sequence: None,
+        }];
+        let changes = vec![
+            UmaskChangeRecord {
+                process,
+                sequence: 3,
+                previous: 0o022,
+                set: 0o077,
+            },
+            UmaskChangeRecord {
+                process,
+                sequence: 5,
+                previous: 0o077,
+                set: 0o002,
+            },
+        ];
+        let creations = vec![UmaskCreation {
+            process,
+            sequence: 6,
+            mask: 0o002,
+        }];
+        // The supervisor's own umask is whatever the test runner inherited; only the replay
+        // structure is exercised when it matches.
+        if self_umask() == Some(0o022) {
+            assert!(validate_process_umask(&expectations, &changes, &creations).is_ok());
+            let mut wrong = creations.clone();
+            wrong[0].mask = 0o022;
+            assert!(validate_process_umask(&expectations, &changes, &wrong).is_err());
+        }
+    }
+}

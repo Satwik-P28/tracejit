@@ -60,6 +60,9 @@ struct ProcessState {
     /// Successful exec installs a private table/address space, but inherited open
     /// descriptions can still share flags and offsets. Keep that separate restriction.
     metadata_context_private: bool,
+    /// Permission credential domain captured for this process. Used to detect a set-user-ID or
+    /// file-capability transition at `PTRACE_EVENT_EXEC`, which has no credential syscall.
+    credential: Option<tracejit_effects::CredentialDomain>,
 }
 
 /// Records one directory's entry stream while the program reads it.
@@ -136,6 +139,8 @@ enum PendingSyscall {
     Open {
         path: PathBuf,
         flags: i32,
+        /// The `mode` argument, used only when `O_CREAT` requests a new inode.
+        mode: u32,
         before_hash: Option<tracejit_effects::Hash>,
         before_fingerprint: Option<tracejit_effects::FileFingerprint>,
     },
@@ -153,6 +158,9 @@ enum PendingSyscall {
     /// because a cached value would differ from a native rerun.
     MetadataWrite {
         path: PathBuf,
+        change: MetadataChange,
+        /// The target state captured at syscall entry, before the change.
+        target: tracejit_effects::PathState,
     },
     SymlinkMetadata {
         path: PathBuf,
@@ -177,6 +185,8 @@ enum PendingSyscall {
     },
     CreateDirectory {
         path: PathBuf,
+        /// The `mode` argument requested for the new directory.
+        mode: u32,
     },
     Dup {
         source: i32,
@@ -196,6 +206,11 @@ enum PendingSyscall {
     SetStatusFlags {
         fd: i32,
     },
+    /// A `umask(2)` call observed at entry. The exit return is cross-checked against `previous`.
+    Umask {
+        previous: u32,
+        set: u32,
+    },
     /// `epoll_create1`: the instance does not exist until the call succeeds.
     EpollCreate {
         close_on_exec: bool,
@@ -205,10 +220,18 @@ enum PendingSyscall {
         to: PathBuf,
         from_snapshot: PathSnapshot,
         to_snapshot: PathSnapshot,
+        source: tracejit_effects::PathState,
+        destination: tracejit_effects::PathState,
+        source_parent: Option<tracejit_effects::ParentContext>,
+        destination_parent: Option<tracejit_effects::ParentContext>,
+        credential: Option<tracejit_effects::Hash>,
     },
     Delete {
         path: PathBuf,
         snapshot: PathSnapshot,
+        target: tracejit_effects::PathState,
+        parent: Option<tracejit_effects::ParentContext>,
+        credential: Option<tracejit_effects::Hash>,
     },
     FsStats {
         path: PathBuf,
@@ -328,6 +351,11 @@ struct Collector {
     dependencies: Vec<DependencyEdge>,
     pipes: HashMap<u64, PipeRecord>,
     next_pipe: u64,
+    /// Logical inode lifetimes keyed by the current pathname (P0-F1).
+    path_lifetimes: HashMap<PathBuf, tracejit_effects::LifetimeId>,
+    /// Logical inode lifetimes keyed by raw identity, used to keep descriptor/rename operations
+    /// attached to the inode they actually name.
+    inode_lifetimes: HashMap<(u64, u64), tracejit_effects::LifetimeId>,
 }
 
 /// What the tracer observed crossing one internal pipe.
@@ -459,6 +487,10 @@ fn adopt_child(
             // From here on both processes reach the inherited descriptions.
             descriptor_sharing: true,
             metadata_context_private: false,
+            // A forked child shares its parent's credentials; capture the child's own domain at
+            // the (stopped) fork event so a later `exec` compares against the real pre-state
+            // instead of an unknown `None`.
+            credential: credential_domain(child.as_raw() as u32),
             ..inherited
         },
     );
@@ -485,6 +517,7 @@ fn adopt_child(
             child_pid: child.as_raw() as u32,
         })),
     );
+    record_process_start(child, Some(parent), collector);
     Ok(())
 }
 
@@ -758,6 +791,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             vdso_disarmed: true,
             descriptor_sharing: false,
             metadata_context_private: true,
+            credential: credential_domain(root_pid.as_raw() as u32),
         },
     )]);
     let mut processes = vec![ProcessNode {
@@ -772,7 +806,10 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
         dependencies: Vec::new(),
         pipes: HashMap::new(),
         next_pipe: 0,
+        path_lifetimes: HashMap::new(),
+        inode_lifetimes: HashMap::new(),
     };
+    record_process_start(root_pid, None, &mut collector);
     for fd in extra_inherited_fds {
         collector.push(
             root_pid,
@@ -920,9 +957,32 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
                 {
                     process.executable = Some(path);
                 }
+                // `execve` of a set-user-ID/set-group-ID binary or a file with
+                // `security.capability` changes the tracee's effective credentials without any
+                // credential syscall, and a single-credential supervisor cannot replay it. A
+                // transition is refused; a suppressed transition (ptrace) is not assumed away.
+                let current = credential_domain(pid.as_raw() as u32);
+                let changed = match (
+                    states.get(&pid).and_then(|state| state.credential.as_ref()),
+                    current.as_ref(),
+                ) {
+                    (Some(before), Some(after)) => before != after,
+                    _ => true,
+                };
+                if changed {
+                    collector.push(
+                        pid,
+                        Effect::Unknown(UnknownEffect {
+                            syscall: Some(libc::SYS_execve),
+                            detail: "credentials changed at exec; a single-credential supervisor cannot replay this execution"
+                                .into(),
+                        }),
+                    );
+                }
                 let state = states.get_mut(&pid).ok_or_else(|| {
                     TraceError::Ptrace(format!("missing process state for {pid}"))
                 })?;
+                state.credential = current;
                 let closed = state.close_on_exec.drain().collect::<Vec<_>>();
                 for fd in closed {
                     state.fds.remove(&fd);
@@ -1200,18 +1260,31 @@ fn decode_entry(
         registers.r9,
     ];
     let pending = match number {
-        libc::SYS_open => {
-            open_pending(pid, state, libc::AT_FDCWD, args[0], args[1] as i32, number)?
-        }
-        libc::SYS_openat => {
-            open_pending(pid, state, args[0] as i32, args[1], args[2] as i32, number)?
-        }
+        libc::SYS_open => open_pending(
+            pid,
+            state,
+            libc::AT_FDCWD,
+            args[0],
+            args[1] as i32,
+            args[2] as u32,
+            number,
+        )?,
+        libc::SYS_openat => open_pending(
+            pid,
+            state,
+            args[0] as i32,
+            args[1],
+            args[2] as i32,
+            args[3] as u32,
+            number,
+        )?,
         libc::SYS_openat2 => {
             // `struct open_how` is flags/mode/resolve (three u64 words). Non-zero resolve
             // constraints (RESOLVE_BENEATH, NO_SYMLINKS, …) are not replayed by path guards, so
             // admitting them would let Reuse succeed where a fresh openat2 fails or opens a
             // different object. Fail closed until resolve is modeled.
             let flags = read_word(pid, args[2])? as i32;
+            let mode = read_word(pid, args[2].saturating_add(8))? as u32;
             let resolve = read_word(pid, args[2].saturating_add(16))?;
             if resolve != 0 {
                 PendingSyscall::Unknown {
@@ -1219,7 +1292,7 @@ fn decode_entry(
                     detail: format!("openat2 resolve flags {resolve:#x} are not modeled"),
                 }
             } else {
-                open_pending(pid, state, args[0] as i32, args[1], flags, number)?
+                open_pending(pid, state, args[0] as i32, args[1], flags, mode, number)?
             }
         }
         // `creat(path, mode)` is `open(path, O_CREAT|O_WRONLY|O_TRUNC)`. Leaving it unmodelled
@@ -1231,28 +1304,45 @@ fn decode_entry(
             libc::AT_FDCWD,
             args[0],
             libc::O_CREAT | libc::O_WRONLY | libc::O_TRUNC,
+            args[1] as u32,
             number,
         )?,
-        libc::SYS_ftruncate => resolution_for_fd(state, args[0] as i32)
-            .map(|path| PendingSyscall::MetadataWrite { path })
-            .unwrap_or_else(|| PendingSyscall::Unknown {
+        libc::SYS_ftruncate => match resolution_for_fd(state, args[0] as i32) {
+            Some(path) => metadata_write(path, MetadataChange::Preserve),
+            None => PendingSyscall::Unknown {
                 number,
                 detail: format!("truncate on unclassified fd {}", args[0]),
-            }),
-        libc::SYS_truncate => PendingSyscall::MetadataWrite {
-            path: resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+            },
         },
-        libc::SYS_fchmod | libc::SYS_fchown => {
-            resolution_for_fd(state, args[0] as i32)
-                .map(|path| PendingSyscall::MetadataWrite { path })
-                .unwrap_or_else(|| PendingSyscall::Unknown {
-                    number,
-                    detail: format!("metadata change on unclassified fd {}", args[0]),
-                })
-        }
-        libc::SYS_chmod | libc::SYS_chown => PendingSyscall::MetadataWrite {
-            path: resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+        libc::SYS_truncate => metadata_write(
+            resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+            MetadataChange::Preserve,
+        ),
+        libc::SYS_fchmod => match resolution_for_fd(state, args[0] as i32) {
+            Some(path) => chmod_pending(pid, path, args[1] as u32),
+            None => PendingSyscall::Unknown {
+                number,
+                detail: format!("metadata change on unclassified fd {}", args[0]),
+            },
         },
+        libc::SYS_fchown => match resolution_for_fd(state, args[0] as i32) {
+            Some(path) => chown_pending(pid, path, args[1] as u32, args[2] as u32),
+            None => PendingSyscall::Unknown {
+                number,
+                detail: format!("metadata change on unclassified fd {}", args[0]),
+            },
+        },
+        libc::SYS_chmod => chmod_pending(
+            pid,
+            resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+            args[1] as u32,
+        ),
+        libc::SYS_chown => chown_pending(
+            pid,
+            resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+            args[1] as u32,
+            args[2] as u32,
+        ),
         libc::SYS_fchmodat => {
             let flags = args[3] as i32;
             if flags & libc::AT_SYMLINK_NOFOLLOW != 0 || flags & libc::AT_EMPTY_PATH != 0 {
@@ -1261,9 +1351,11 @@ fn decode_entry(
                     detail: format!("fchmodat flags {flags:#x} are not modeled"),
                 }
             } else {
-                PendingSyscall::MetadataWrite {
-                    path: resolve_path(pid, state, args[0] as i32, args[1])?,
-                }
+                chmod_pending(
+                    pid,
+                    resolve_path(pid, state, args[0] as i32, args[1])?,
+                    args[2] as u32,
+                )
             }
         }
         libc::SYS_fchownat => {
@@ -1274,9 +1366,12 @@ fn decode_entry(
                     detail: format!("fchownat flags {flags:#x} are not modeled"),
                 }
             } else {
-                PendingSyscall::MetadataWrite {
-                    path: resolve_path(pid, state, args[0] as i32, args[1])?,
-                }
+                chown_pending(
+                    pid,
+                    resolve_path(pid, state, args[0] as i32, args[1])?,
+                    args[2] as u32,
+                    args[3] as u32,
+                )
             }
         }
         libc::SYS_utimensat => {
@@ -1286,7 +1381,7 @@ fn decode_entry(
                 Some(resolve_path(pid, state, args[0] as i32, args[1])?)
             };
             match (path, utimensat_uses_wall_clock(pid, args[2])) {
-                (Some(path), false) => PendingSyscall::MetadataWrite { path },
+                (Some(path), false) => metadata_write(path, MetadataChange::Preserve),
                 (Some(_), true) => PendingSyscall::Unknown {
                     number,
                     detail: "utimensat timestamps come from the wall clock".into(),
@@ -1295,6 +1390,59 @@ fn decode_entry(
                     number,
                     detail: format!("utimensat on unclassified fd {}", args[0]),
                 },
+            }
+        }
+        // `umask(2)` is process state with an observable return value: the previous mask. It is
+        // decoded rather than ignored, normalized to `0777`, and cross-checked at exit.
+        libc::SYS_umask => {
+            let set = args[0] as u32 & 0o777;
+            match process_umask(pid.as_raw() as u32) {
+                Some(previous) => PendingSyscall::Umask { previous, set },
+                None => PendingSyscall::Unknown {
+                    number,
+                    detail: "the creating process umask could not be read".into(),
+                },
+            }
+        }
+        // `clone`/`clone3` are task-creating syscalls whose flags were previously never read.
+        // `CLONE_FS` shares the umask (and cwd/root) between tasks, which makes an entry-time
+        // mask read unsound. The ptrace event class is not the flag: `clone(CLONE_FS|SIGCHLD)`
+        // is reported as `PTRACE_EVENT_FORK`. Refuse from the parsed flags, always.
+        libc::SYS_clone => {
+            let flags = args[0];
+            if flags & libc::CLONE_FS as u64 != 0 {
+                PendingSyscall::Unknown {
+                    number,
+                    detail: "shared filesystem context: clone flags contain CLONE_FS".into(),
+                }
+            } else {
+                PendingSyscall::None
+            }
+        }
+        libc::SYS_clone3 => {
+            let size = args[1];
+            // `CLONE_ARGS_SIZE_VER0` is 64 bytes. A shorter struct cannot carry the flag word.
+            if size < 64 {
+                PendingSyscall::Unknown {
+                    number,
+                    detail: format!(
+                        "clone3 argument size {size} is below CLONE_ARGS_SIZE_VER0; task-creation flags were not parsed"
+                    ),
+                }
+            } else {
+                match read_word(pid, args[0]) {
+                    Ok(flags) if flags & libc::CLONE_FS as u64 == 0 => PendingSyscall::None,
+                    Ok(_) => PendingSyscall::Unknown {
+                        number,
+                        detail: "shared filesystem context: clone3 flags contain CLONE_FS"
+                            .into(),
+                    },
+                    Err(_) => PendingSyscall::Unknown {
+                        number,
+                        detail: "clone3 flags could not be read; task creation is not sharing-free by assumption"
+                            .into(),
+                    },
+                }
             }
         }
         libc::SYS_stat => PendingSyscall::Metadata {
@@ -1421,9 +1569,11 @@ fn decode_entry(
         },
         libc::SYS_mkdir => PendingSyscall::CreateDirectory {
             path: resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+            mode: args[1] as u32,
         },
         libc::SYS_mkdirat => PendingSyscall::CreateDirectory {
             path: resolve_path(pid, state, args[0] as i32, args[1])?,
+            mode: args[2] as u32,
         },
         libc::SYS_fchdir => state
             .fds
@@ -1546,10 +1696,12 @@ fn decode_entry(
             close_on_exec: number == libc::SYS_pipe2 && args[1] as i32 & libc::O_CLOEXEC != 0,
         },
         libc::SYS_rename => rename_pending(
+            pid,
             resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
             resolve_path(pid, state, libc::AT_FDCWD, args[1])?,
         ),
         libc::SYS_renameat => rename_pending(
+            pid,
             resolve_path(pid, state, args[0] as i32, args[1])?,
             resolve_path(pid, state, args[2] as i32, args[3])?,
         ),
@@ -1565,13 +1717,20 @@ fn decode_entry(
                 }
             } else {
                 rename_pending(
+                    pid,
                     resolve_path(pid, state, args[0] as i32, args[1])?,
                     resolve_path(pid, state, args[2] as i32, args[3])?,
                 )
             }
         }
-        libc::SYS_unlink => delete_pending(resolve_path(pid, state, libc::AT_FDCWD, args[0])?),
-        libc::SYS_unlinkat => delete_pending(resolve_path(pid, state, args[0] as i32, args[1])?),
+        libc::SYS_unlink => delete_pending(
+            pid,
+            resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
+        ),
+        libc::SYS_unlinkat => delete_pending(
+            pid,
+            resolve_path(pid, state, args[0] as i32, args[1])?,
+        ),
         libc::SYS_socket | libc::SYS_socketpair => PendingSyscall::Network {
             kind: NetworkOperation::Socket,
         },
@@ -1950,20 +2109,101 @@ fn process_identity(syscall: &str) -> PendingSyscall {
     }
 }
 
-fn rename_pending(from: PathBuf, to: PathBuf) -> PendingSyscall {
+fn rename_pending(pid: Pid, from: PathBuf, to: PathBuf) -> PendingSyscall {
+    let credential = tracejit_guards::credential_identity(pid.as_raw() as u32);
     PendingSyscall::Rename {
         from_snapshot: path_snapshot(&from),
         to_snapshot: path_snapshot(&to),
+        source: path_state(&from),
+        destination: path_state(&to),
+        source_parent: parent_context(&from).ok(),
+        destination_parent: parent_context(&to).ok(),
+        credential,
         from,
         to,
     }
 }
 
-fn delete_pending(path: PathBuf) -> PendingSyscall {
+fn delete_pending(pid: Pid, path: PathBuf) -> PendingSyscall {
     PendingSyscall::Delete {
         snapshot: path_snapshot(&path),
+        target: path_state(&path),
+        parent: parent_context(&path).ok(),
+        credential: tracejit_guards::credential_identity(pid.as_raw() as u32),
         path,
     }
+}
+
+/// What a metadata syscall asks the kernel to change.
+#[derive(Clone, Copy, Debug)]
+enum MetadataChange {
+    /// `truncate`/`ftruncate`/`utimensat`: the permission-relevant metadata is preserved.
+    Preserve,
+    Chmod {
+        mode: u32,
+    },
+    ChownGid {
+        gid: u32,
+    },
+}
+
+fn metadata_write(path: PathBuf, change: MetadataChange) -> PendingSyscall {
+    let target = path_state(&path);
+    PendingSyscall::MetadataWrite {
+        path,
+        change,
+        target,
+    }
+}
+
+/// `chmod` is supported only for the file's owner; the artifact is authoritative for the final
+/// mode. A target owned by another identity is refused rather than approximated.
+fn chmod_pending(pid: Pid, path: PathBuf, mode: u32) -> PendingSyscall {
+    if !owned_by_tracee(pid.as_raw() as u32, &path) {
+        return PendingSyscall::Unknown {
+            number: libc::SYS_chmod,
+            detail: format!(
+                "chmod on a target not owned by the caller is not modeled: {}",
+                path.display()
+            ),
+        };
+    }
+    metadata_write(
+        path,
+        MetadataChange::Chmod {
+            mode: mode & 0o7777,
+        },
+    )
+}
+
+/// A `chown` that changes the owner needs `CAP_CHOWN` and is refused. A group change is supported
+/// only when the caller owns the file and belongs to the target group; everything else refuses.
+fn chown_pending(pid: Pid, path: PathBuf, uid: u32, gid: u32) -> PendingSyscall {
+    let Some((euid, groups)) = tracee_credentials(pid.as_raw() as u32) else {
+        return PendingSyscall::Unknown {
+            number: libc::SYS_chown,
+            detail: "chown target authority could not be read".into(),
+        };
+    };
+    if uid != u32::MAX && uid != euid {
+        return PendingSyscall::Unknown {
+            number: libc::SYS_chown,
+            detail: format!(
+                "chown changes the owner to {uid}, which requires CAP_CHOWN and is not modeled"
+            ),
+        };
+    }
+    if gid != u32::MAX {
+        if !owned_by_tracee(pid.as_raw() as u32, &path) || !groups.contains(&gid) {
+            return PendingSyscall::Unknown {
+                number: libc::SYS_chown,
+                detail: format!(
+                    "chown changes the group to {gid} without owner and group-membership authority"
+                ),
+            };
+        }
+    }
+    metadata_write(path, MetadataChange::ChownGid { gid })
 }
 
 fn path_snapshot(path: &Path) -> PathSnapshot {
@@ -2235,6 +2475,7 @@ fn open_pending(
     dirfd: i32,
     address: u64,
     flags: i32,
+    mode: u32,
     number: i64,
 ) -> Result<PendingSyscall, TraceError> {
     // O_TMPFILE creates an unnamed inode in a directory; the pathname argument is only the
@@ -2258,6 +2499,7 @@ fn open_pending(
         before_fingerprint: fingerprint(&path).ok(),
         path,
         flags,
+        mode,
     })
 }
 
@@ -2332,6 +2574,7 @@ fn complete_syscall(
         PendingSyscall::Open {
             path,
             flags,
+            mode,
             before_hash,
             before_fingerprint,
         } => {
@@ -2421,13 +2664,24 @@ fn complete_syscall(
                         );
                     }
                 }
+                let anchor = collector.sequence;
+                let preexisting = before_fingerprint.clone();
                 collector.push(
                     pid,
                     Effect::Write(WriteEffect::File(FileWrite {
-                        path,
+                        path: path.clone(),
                         operation: FileWriteKind::CreateOrModify,
                         allows_create: Some(flags & libc::O_CREAT != 0),
                     })),
+                );
+                record_open_permission(
+                    pid,
+                    &path,
+                    flags,
+                    mode,
+                    preexisting.as_ref(),
+                    anchor,
+                    collector,
                 );
             } else if let Some(hash) = before_hash {
                 state.fds.insert(fd, FdState::File(path.clone()));
@@ -2581,22 +2835,66 @@ fn complete_syscall(
             collector.push(pid, Effect::Control(ControlEffect::Chdir(path)));
         }
         PendingSyscall::ExecAttempt { .. } => {}
-        PendingSyscall::CreateDirectory { path } => collector.push(
-            pid,
-            Effect::Write(WriteEffect::File(FileWrite {
-                path,
-                operation: FileWriteKind::CreateOrModify,
-                allows_create: Some(true),
-            })),
-        ),
-        PendingSyscall::MetadataWrite { path } => collector.push(
-            pid,
-            Effect::Write(WriteEffect::File(FileWrite {
-                path,
-                operation: FileWriteKind::CreateOrModify,
-                allows_create: Some(false),
-            })),
-        ),
+        PendingSyscall::CreateDirectory { path, mode } => {
+            let anchor = collector.sequence;
+            collector.push(
+                pid,
+                Effect::Write(WriteEffect::File(FileWrite {
+                    path: path.clone(),
+                    operation: FileWriteKind::CreateOrModify,
+                    allows_create: Some(true),
+                })),
+            );
+            record_directory_creation(pid, &path, mode, anchor, collector);
+        }
+        PendingSyscall::MetadataWrite {
+            path,
+            change,
+            target,
+        } => {
+            let anchor = collector.sequence;
+            collector.push(
+                pid,
+                Effect::Write(WriteEffect::File(FileWrite {
+                    path: path.clone(),
+                    operation: FileWriteKind::CreateOrModify,
+                    allows_create: Some(false),
+                })),
+            );
+            record_metadata_permission(pid, &path, change, target, anchor, collector);
+        }
+        PendingSyscall::Umask { previous, set } => {
+            let returned = result as u32 & 0o777;
+            if returned != previous {
+                collector.push(
+                    pid,
+                    Effect::Unknown(UnknownEffect {
+                        syscall: Some(libc::SYS_umask),
+                        detail: format!(
+                            "umask entry mask {previous:03o} disagrees with the exit return {returned:03o}"
+                        ),
+                    }),
+                );
+            } else {
+                let anchor = collector.sequence;
+                collector.push(
+                    pid,
+                    Effect::Control(ControlEffect::Umask(tracejit_effects::UmaskEffect {
+                        previous,
+                        set,
+                    })),
+                );
+                push_observation(
+                    collector,
+                    pid,
+                    anchor,
+                    tracee_identity(pid.as_raw() as u32),
+                    None,
+                    Path::new("/proc/self/status"),
+                    tracejit_effects::PermissionExpectation::UmaskChange { previous, set },
+                );
+            }
+        }
         PendingSyscall::Dup {
             source,
             destination,
@@ -2636,6 +2934,11 @@ fn complete_syscall(
             to,
             from_snapshot,
             to_snapshot,
+            source,
+            destination,
+            source_parent,
+            destination_parent,
+            credential,
         } => {
             // The source bytes are moved to the destination and restored from the cache on a
             // hit, so they are content this execution carries into its output, not a pre-state
@@ -2643,33 +2946,56 @@ fn complete_syscall(
             // by the rename and may be elided when nothing else depends on it.
             record_snapshot(pid, from.clone(), from_snapshot, false, collector);
             record_snapshot(pid, to.clone(), to_snapshot, true, collector);
+            let delete_anchor = collector.sequence;
             collector.push(
                 pid,
                 Effect::Write(WriteEffect::File(FileWrite {
-                    path: from,
+                    path: from.clone(),
                     operation: FileWriteKind::Delete,
                     allows_create: None,
                 })),
             );
+            let destination_anchor = collector.sequence;
             collector.push(
                 pid,
                 Effect::Write(WriteEffect::File(FileWrite {
-                    path: to,
+                    path: to.clone(),
                     operation: FileWriteKind::RenameDestination,
                     allows_create: Some(true),
                 })),
             );
+            record_rename_permission(
+                pid,
+                &from,
+                &to,
+                source,
+                destination,
+                source_parent,
+                destination_parent,
+                credential,
+                delete_anchor,
+                destination_anchor,
+                collector,
+            );
         }
-        PendingSyscall::Delete { path, snapshot } => {
+        PendingSyscall::Delete {
+            path,
+            snapshot,
+            target,
+            parent,
+            credential,
+        } => {
             record_snapshot(pid, path.clone(), snapshot, true, collector);
+            let anchor = collector.sequence;
             collector.push(
                 pid,
                 Effect::Write(WriteEffect::File(FileWrite {
-                    path,
+                    path: path.clone(),
                     operation: FileWriteKind::Delete,
                     allows_create: None,
                 })),
             );
+            record_delete_permission(pid, &path, target, parent, credential, anchor, collector);
         }
         PendingSyscall::FsStats {
             path,
@@ -3215,7 +3541,7 @@ fn complete_failed_syscall(
                 })),
             );
         }
-        PendingSyscall::CreateDirectory { path } if errno == libc::EEXIST as i64 => {
+        PendingSyscall::CreateDirectory { path, .. } if errno == libc::EEXIST as i64 => {
             if let Ok(value) = fingerprint(&path) {
                 collector.push(
                     pid,
@@ -3244,7 +3570,7 @@ fn complete_failed_syscall(
         | PendingSyscall::Chdir { path }
         | PendingSyscall::ExecAttempt { path }
         | PendingSyscall::Delete { path, .. }
-        | PendingSyscall::CreateDirectory { path } => collector.push(
+        | PendingSyscall::CreateDirectory { path, .. } => collector.push(
             pid,
             Effect::Unknown(UnknownEffect {
                 syscall: None,
@@ -4457,7 +4783,6 @@ fn is_known_internal_syscall(number: i64) -> bool {
         libc::SYS_lseek
             | libc::SYS_fadvise64
             | libc::SYS_brk
-            | libc::SYS_umask
             | libc::SYS_madvise
             | libc::SYS_futex
             | libc::SYS_arch_prctl
@@ -4475,8 +4800,6 @@ fn is_known_internal_syscall(number: i64) -> bool {
             | libc::SYS_getcwd
             | libc::SYS_sched_yield
             | libc::SYS_restart_syscall
-            | libc::SYS_clone
-            | libc::SYS_clone3
             | libc::SYS_fork
             | libc::SYS_vfork
     )
@@ -4493,13 +4816,14 @@ fn pending_description(pending: &PendingSyscall) -> String {
         | PendingSyscall::Access { path, .. }
         | PendingSyscall::Chdir { path }
         | PendingSyscall::ExecAttempt { path }
-        | PendingSyscall::CreateDirectory { path }
-        | PendingSyscall::MetadataWrite { path }
+        | PendingSyscall::CreateDirectory { path, .. }
+        | PendingSyscall::MetadataWrite { path, .. }
         | PendingSyscall::Delete { path, .. } => path.display().to_string(),
         PendingSyscall::Rename { from, to, .. } => {
             format!("rename {} to {}", from.display(), to.display())
         }
         PendingSyscall::Network { .. } => "network operation".into(),
+        PendingSyscall::Umask { .. } => "umask change".into(),
         PendingSyscall::Unknown { number, detail } => format!("syscall {number}: {detail}"),
         PendingSyscall::Read { fd, .. } => format!("read from fd {fd}"),
         PendingSyscall::Seek { fd } => format!("seek on fd {fd}"),
@@ -4597,6 +4921,8 @@ mod tests {
 
     fn collector() -> Collector {
         Collector {
+            path_lifetimes: HashMap::new(),
+            inode_lifetimes: HashMap::new(),
             sequence: 0,
             effects: Vec::new(),
             dependencies: Vec::new(),
@@ -4620,6 +4946,7 @@ mod tests {
             vdso_disarmed: false,
             descriptor_sharing: true,
             metadata_context_private: false,
+            credential: None,
         };
         assert!(matches!(
             descriptor_stat_pending(&state, 3, 1, libc::SYS_fstat),
@@ -4666,6 +4993,7 @@ mod tests {
             vdso_disarmed: false,
             descriptor_sharing: false,
             metadata_context_private: true,
+            credential: None,
         };
         let query = |state: &ProcessState, fd: i32| {
             let mut registers: libc::user_regs_struct = unsafe { std::mem::zeroed() };
@@ -4730,6 +5058,7 @@ mod tests {
             vdso_disarmed: false,
             descriptor_sharing: false,
             metadata_context_private: true,
+            credential: None,
         };
         state.fds.insert(7, FdState::File(PathBuf::from("/tmp")));
         state.close_on_exec.insert(7);
@@ -4767,6 +5096,7 @@ mod tests {
                 vdso_disarmed: false,
                 descriptor_sharing: false,
                 metadata_context_private: true,
+                credential: None,
             };
             state.fds.insert(7, FdState::File(PathBuf::from("/tmp")));
             state.enumerations.insert(
@@ -4800,6 +5130,7 @@ mod tests {
             PendingSyscall::Open {
                 path: PathBuf::from("/tmp/file"),
                 flags: libc::O_RDONLY,
+                mode: 0o666,
                 before_hash: None,
                 before_fingerprint: None,
             },
@@ -4851,6 +5182,7 @@ mod tests {
             vdso_disarmed: false,
             descriptor_sharing: false,
             metadata_context_private: true,
+            credential: None,
         };
         file.fds
             .insert(7, FdState::File(PathBuf::from("/tmp/file")));
@@ -4885,6 +5217,7 @@ mod tests {
             vdso_disarmed: false,
             descriptor_sharing: false,
             metadata_context_private: true,
+            credential: None,
         };
         directory
             .fds
@@ -4927,6 +5260,7 @@ mod tests {
             vdso_disarmed: false,
             descriptor_sharing: false,
             metadata_context_private: true,
+            credential: None,
         };
         pipe.fds.insert(
             7,
@@ -4979,6 +5313,7 @@ mod tests {
                 vdso_disarmed: false,
                 descriptor_sharing: false,
                 metadata_context_private: true,
+                credential: None,
             };
             state.fds.insert(7, FdState::File(PathBuf::from("/source")));
             let reused = destination.unwrap_or(result as i32);
@@ -5321,6 +5656,842 @@ mod phase3d_tests {
         assert!(
             !is_null_device_fd(Pid::this(), 1_000_000),
             "an uninspectable descriptor must fail closed"
+        );
+    }
+}
+// ---------------------------------------------------------------------------
+// P0-F1 output-permission capture
+// ---------------------------------------------------------------------------
+//
+// Every permission-relevant syscall records an ordered `PermissionObservation` next to the
+// ordinary effect it produced. The observation carries the expectation a guard will re-derive
+// from the live filesystem at reuse. Nothing here recomputes a mode: the artifact stays the
+// authority, and these observations only establish that a fresh execution would produce it.
+
+const FS_IOC_GETFLAGS: libc::c_ulong = 0x8008_6601;
+const FS_IMMUTABLE_FL: libc::c_int = 0x0000_0010;
+const FS_APPEND_FL: libc::c_int = 0x0000_0020;
+
+impl Collector {
+    fn lifetime_existing(
+        &mut self,
+        path: &Path,
+        dev: u64,
+        ino: u64,
+        sequence: u64,
+    ) -> tracejit_effects::LifetimeId {
+        if let Some(lifetime) = self.path_lifetimes.get(path) {
+            return *lifetime;
+        }
+        let lifetime = self.inode_lifetimes.get(&(dev, ino)).copied().unwrap_or(
+            tracejit_effects::LifetimeId::External {
+                dev,
+                ino,
+                first_sequence: sequence,
+            },
+        );
+        self.path_lifetimes.insert(path.to_path_buf(), lifetime);
+        self.inode_lifetimes.entry((dev, ino)).or_insert(lifetime);
+        lifetime
+    }
+
+    fn lifetime_created(&mut self, path: &Path, sequence: u64) -> tracejit_effects::LifetimeId {
+        let lifetime = tracejit_effects::LifetimeId::Created { sequence };
+        self.path_lifetimes.insert(path.to_path_buf(), lifetime);
+        lifetime
+    }
+
+    fn lifetime_close(&mut self, path: &Path) {
+        self.path_lifetimes.remove(path);
+    }
+
+    fn lifetime_rename(&mut self, from: &Path, to: &Path) {
+        if let Some(lifetime) = self.path_lifetimes.remove(from) {
+            self.path_lifetimes.insert(to.to_path_buf(), lifetime);
+        } else {
+            self.path_lifetimes.remove(to);
+        }
+    }
+}
+
+fn process_start_time(pid: u32) -> Option<u64> {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let close = stat.rfind(')')?;
+    let mut fields = stat[close + 1..].split_whitespace();
+    for _ in 0..19 {
+        fields.next()?;
+    }
+    fields.next()?.parse().ok()
+}
+
+fn tracee_identity(pid: u32) -> tracejit_effects::ProcessIdentity {
+    tracejit_effects::ProcessIdentity {
+        pid,
+        start_time: process_start_time(pid).unwrap_or(0),
+    }
+}
+
+/// The process's current file-mode creation mask, normalized to `0777`.
+fn process_umask(pid: u32) -> Option<u32> {
+    let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+    let line = status.lines().find(|line| line.starts_with("Umask:"))?;
+    u32::from_str_radix(line.split_whitespace().nth(1)?, 8)
+        .ok()
+        .map(|mask| mask & 0o777)
+}
+
+/// Effective uid and supplementary group set of the tracee.
+fn tracee_credentials(pid: u32) -> Option<(u32, Vec<u32>)> {
+    let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+    let uid_line = status.lines().find(|line| line.starts_with("Uid:"))?;
+    let euid = uid_line.split_whitespace().nth(2)?.parse().ok()?;
+    let groups = status
+        .lines()
+        .find(|line| line.starts_with("Groups:"))
+        .map(|line| {
+            line.split_whitespace()
+                .skip(1)
+                .filter_map(|value| value.parse().ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    Some((euid, groups))
+}
+
+fn owned_by_tracee(pid: u32, path: &Path) -> bool {
+    let Some((euid, _)) = tracee_credentials(pid) else {
+        return false;
+    };
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.uid() == euid)
+}
+
+/// The credential domain the supported contract admits: one inherited filesystem identity in the
+/// supervisor's user namespace and LSM label.
+fn credential_domain(pid: u32) -> Option<tracejit_effects::CredentialDomain> {
+    let digest = credential_identity(pid)?;
+    let directory = pid.to_string();
+    let status = fs::read_to_string(format!("/proc/{directory}/status")).ok()?;
+    let extra = ["CapBnd:", "NoNewPrivs:"]
+        .iter()
+        .filter_map(|key| status.lines().find(|line| line.starts_with(key)))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let user_ns = fs::metadata(format!("/proc/{directory}/ns/user"))
+        .ok()?
+        .ino();
+    let uid_map = fs::read_to_string(format!("/proc/{directory}/uid_map")).ok()?;
+    let gid_map = fs::read_to_string(format!("/proc/{directory}/gid_map")).ok()?;
+    let lsm_label = fs::read_to_string(format!("/proc/{directory}/attr/current"))
+        .ok()?
+        .trim_end()
+        .to_owned();
+    Some(tracejit_effects::CredentialDomain {
+        digest,
+        extra,
+        user_ns,
+        uid_map,
+        gid_map,
+        lsm_label,
+    })
+}
+
+fn access_mode(flags: i32) -> tracejit_effects::AccessMode {
+    use tracejit_effects::AccessMode;
+    if flags & libc::O_PATH != 0 {
+        return AccessMode::PathOnly;
+    }
+    match flags & libc::O_ACCMODE {
+        libc::O_WRONLY => AccessMode::Write,
+        libc::O_RDWR => AccessMode::ReadWrite,
+        _ => AccessMode::Read,
+    }
+}
+
+fn path_state(path: &Path) -> tracejit_effects::PathState {
+    use tracejit_effects::PathState;
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return PathState::Absent,
+        Err(_) => return PathState::Other,
+    };
+    if metadata.file_type().is_symlink() {
+        return PathState::Other;
+    }
+    let mode = metadata.mode() & 0o7777;
+    if metadata.file_type().is_file() {
+        PathState::Regular {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+            nlink: metadata.nlink(),
+        }
+    } else if metadata.is_dir() {
+        PathState::Directory {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+        }
+    } else {
+        PathState::Other
+    }
+}
+
+fn state_from_fingerprint(
+    fingerprint: Option<&tracejit_effects::FileFingerprint>,
+) -> tracejit_effects::PathState {
+    use tracejit_effects::PathState;
+    let Some(fingerprint) = fingerprint else {
+        return PathState::Absent;
+    };
+    if fingerprint.is_absent() {
+        return PathState::Absent;
+    }
+    let mode = fingerprint.mode & 0o7777;
+    if fingerprint.mode & 0o170000 == 0o100000 {
+        PathState::Regular {
+            dev: fingerprint.device,
+            ino: fingerprint.inode,
+            mode,
+            uid: fingerprint.uid,
+            gid: fingerprint.gid,
+            nlink: fingerprint.link_count,
+        }
+    } else if fingerprint.mode & 0o170000 == 0o040000 {
+        PathState::Directory {
+            dev: fingerprint.device,
+            ino: fingerprint.inode,
+            mode,
+            uid: fingerprint.uid,
+            gid: fingerprint.gid,
+        }
+    } else {
+        PathState::Other
+    }
+}
+
+/// `Ok(true)` means present, `Ok(false)` confirmed absent, `Err` unresolved.
+fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let path = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| "path contains a NUL byte".to_owned())?;
+    let name = CString::new(name).map_err(|_| "attribute name contains a NUL byte".to_owned())?;
+    let result = unsafe { libc::getxattr(path.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0) };
+    if result >= 0 {
+        return Ok(true);
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENODATA) | Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) => Ok(false),
+        Some(errno) => Err(format!("xattr probe failed with errno {errno}")),
+        None => Err("xattr probe failed without an errno".to_owned()),
+    }
+}
+
+/// `Ok((immutable, append_only))`; `ENOTTY`/`EOPNOTSUPP` is confirmed absence.
+fn inode_flags(path: &Path) -> Result<(bool, bool), String> {
+    use std::os::unix::io::AsRawFd;
+    let file = fs::File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let mut flags: libc::c_int = 0;
+    let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
+    if result == 0 {
+        return Ok((flags & FS_IMMUTABLE_FL != 0, flags & FS_APPEND_FL != 0));
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENOTTY) | Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) => Ok((false, false)),
+        Some(errno) => Err(format!("inode-flag probe failed with errno {errno}")),
+        None => Err("inode-flag probe failed without an errno".to_owned()),
+    }
+}
+
+fn parent_context(path: &Path) -> Result<tracejit_effects::ParentContext, String> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .ok_or_else(|| format!("{} has no parent directory", path.display()))?;
+    let metadata =
+        fs::symlink_metadata(parent).map_err(|error| format!("parent unreadable: {error}"))?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(format!(
+            "parent {} is not a real directory",
+            parent.display()
+        ));
+    }
+    let default_acl = xattr_probe(parent, "system.posix_acl_default")?;
+    let access_acl = xattr_probe(parent, "system.posix_acl_access")?;
+    let (immutable, append_only) = inode_flags(parent)?;
+    Ok(tracejit_effects::ParentContext {
+        dev: metadata.dev(),
+        ino: metadata.ino(),
+        uid: metadata.uid(),
+        gid: metadata.gid(),
+        mode: metadata.mode() & 0o7777,
+        setgid: metadata.mode() & 0o2000 != 0,
+        sticky: metadata.mode() & 0o1000 != 0,
+        default_acl,
+        access_acl,
+        immutable,
+        append_only,
+    })
+}
+
+fn push_observation(
+    collector: &mut Collector,
+    pid: Pid,
+    anchor: u64,
+    process: tracejit_effects::ProcessIdentity,
+    lifetime: Option<tracejit_effects::LifetimeId>,
+    path: &Path,
+    expectation: tracejit_effects::PermissionExpectation,
+) {
+    collector.push(
+        pid,
+        Effect::Read(ReadEffect::Permission(
+            tracejit_effects::PermissionObservation::new(
+                anchor,
+                process,
+                lifetime,
+                path.to_path_buf(),
+                expectation,
+            ),
+        )),
+    );
+}
+
+fn push_permission_refusal(
+    pid: Pid,
+    collector: &mut Collector,
+    number: Option<i64>,
+    detail: String,
+) {
+    collector.push(
+        pid,
+        Effect::Unknown(UnknownEffect {
+            syscall: number,
+            detail,
+        }),
+    );
+}
+
+fn supported_parent(parent: &tracejit_effects::ParentContext) -> Result<(), String> {
+    if parent.default_acl || parent.access_acl {
+        return Err("parent carries a POSIX ACL, which changes creation mode semantics".into());
+    }
+    if parent.immutable {
+        return Err("parent has FS_IMMUTABLE_FL".into());
+    }
+    if parent.append_only {
+        return Err("parent has FS_APPEND_FL".into());
+    }
+    Ok(())
+}
+
+fn record_open_permission(
+    pid: Pid,
+    path: &Path,
+    flags: i32,
+    mode: u32,
+    preexisting: Option<&tracejit_effects::FileFingerprint>,
+    anchor: u64,
+    collector: &mut Collector,
+) {
+    use tracejit_effects::{PathState, PermissionExpectation};
+    let raw = pid.as_raw() as u32;
+    let process = tracee_identity(raw);
+    let Some(domain) = credential_domain(raw) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "permission credential domain is unreadable".into(),
+        );
+        return;
+    };
+    let Some(umask) = process_umask(raw) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "the creating process umask is unreadable".into(),
+        );
+        return;
+    };
+    let parent = match parent_context(path) {
+        Ok(parent) => parent,
+        Err(detail) => {
+            push_permission_refusal(pid, collector, None, detail);
+            return;
+        }
+    };
+    if let Err(detail) = supported_parent(&parent) {
+        push_permission_refusal(pid, collector, None, detail);
+        return;
+    }
+    let destination = state_from_fingerprint(preexisting);
+    let access = access_mode(flags);
+    match destination {
+        PathState::Absent => {
+            if flags & libc::O_CREAT == 0 {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    "a successful write-capable open of an absent path without O_CREAT is not modeled"
+                        .into(),
+                );
+                return;
+            }
+            let lifetime = collector.lifetime_created(path, anchor);
+            push_observation(
+                collector,
+                pid,
+                anchor,
+                process,
+                Some(lifetime),
+                path,
+                PermissionExpectation::Creation {
+                    umask,
+                    requested_mode: mode & 0o7777,
+                    flags,
+                    parent,
+                    destination,
+                    access,
+                    credential: domain.digest,
+                },
+            );
+        }
+        PathState::Regular { dev, ino, .. } => {
+            let lifetime = collector.lifetime_existing(path, dev, ino, anchor);
+            push_observation(
+                collector,
+                pid,
+                anchor,
+                process,
+                Some(lifetime),
+                path,
+                PermissionExpectation::ExistingWrite {
+                    prestate: destination,
+                    parent,
+                    access,
+                    credential: domain.digest,
+                },
+            );
+        }
+        _ => push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "write-capable open targets a non-regular destination: {}",
+                path.display()
+            ),
+        ),
+    }
+}
+
+fn record_metadata_permission(
+    pid: Pid,
+    path: &Path,
+    change: MetadataChange,
+    target: tracejit_effects::PathState,
+    anchor: u64,
+    collector: &mut Collector,
+) {
+    use tracejit_effects::{MetadataOperation, PathState, PermissionExpectation};
+    let raw = pid.as_raw() as u32;
+    let process = tracee_identity(raw);
+    let Some(domain) = credential_domain(raw) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "permission credential domain is unreadable".into(),
+        );
+        return;
+    };
+    let lifetime = match target {
+        PathState::Regular { dev, ino, .. } | PathState::Directory { dev, ino, .. } => {
+            Some(collector.lifetime_existing(path, dev, ino, anchor))
+        }
+        _ => None,
+    };
+    let expectation = match change {
+        MetadataChange::Preserve => PermissionExpectation::ExistingWrite {
+            prestate: target,
+            parent: match parent_context(path) {
+                Ok(parent) => parent,
+                Err(detail) => {
+                    push_permission_refusal(pid, collector, None, detail);
+                    return;
+                }
+            },
+            access: tracejit_effects::AccessMode::Write,
+            credential: domain.digest,
+        },
+        MetadataChange::Chmod { mode } => PermissionExpectation::Metadata {
+            operation: MetadataOperation::Chmod,
+            requested: mode,
+            target,
+            credential: domain.digest,
+        },
+        MetadataChange::ChownGid { gid } => PermissionExpectation::Metadata {
+            operation: MetadataOperation::ChownGid,
+            requested: gid,
+            target,
+            credential: domain.digest,
+        },
+    };
+    push_observation(collector, pid, anchor, process, lifetime, path, expectation);
+}
+
+fn record_delete_permission(
+    pid: Pid,
+    path: &Path,
+    target: tracejit_effects::PathState,
+    parent: Option<tracejit_effects::ParentContext>,
+    credential: Option<tracejit_effects::Hash>,
+    anchor: u64,
+    collector: &mut Collector,
+) {
+    use tracejit_effects::{LifetimeId, PathState, PermissionExpectation};
+    let raw = pid.as_raw() as u32;
+    let process = tracee_identity(raw);
+    let (Some(parent), Some(credential)) = (parent, credential) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!("delete context for {} is unresolved", path.display()),
+        );
+        return;
+    };
+    if let Err(detail) = supported_parent(&parent) {
+        push_permission_refusal(pid, collector, None, detail);
+        return;
+    }
+    let PathState::Regular { dev, ino, uid, .. } = target else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!("delete target is not a regular file: {}", path.display()),
+        );
+        return;
+    };
+    if parent.sticky {
+        let Some((euid, _)) = tracee_credentials(raw) else {
+            push_permission_refusal(
+                pid,
+                collector,
+                None,
+                "delete authority is unreadable".into(),
+            );
+            return;
+        };
+        if uid != euid && parent.uid != euid {
+            push_permission_refusal(
+                pid,
+                collector,
+                None,
+                format!(
+                    "deletion in a sticky parent without target or directory ownership: {}",
+                    path.display()
+                ),
+            );
+            return;
+        }
+    }
+    let lifetime = collector
+        .inode_lifetimes
+        .get(&(dev, ino))
+        .copied()
+        .unwrap_or(LifetimeId::External {
+            dev,
+            ino,
+            first_sequence: anchor,
+        });
+    push_observation(
+        collector,
+        pid,
+        anchor,
+        process,
+        Some(lifetime),
+        path,
+        PermissionExpectation::Delete {
+            target,
+            parent,
+            credential,
+        },
+    );
+    collector.lifetime_close(path);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn record_rename_permission(
+    pid: Pid,
+    from: &Path,
+    to: &Path,
+    source: tracejit_effects::PathState,
+    destination: tracejit_effects::PathState,
+    source_parent: Option<tracejit_effects::ParentContext>,
+    destination_parent: Option<tracejit_effects::ParentContext>,
+    credential: Option<tracejit_effects::Hash>,
+    delete_anchor: u64,
+    destination_anchor: u64,
+    collector: &mut Collector,
+) {
+    use tracejit_effects::{PathState, PermissionExpectation};
+    let raw = pid.as_raw() as u32;
+    let process = tracee_identity(raw);
+    let (Some(source_parent), Some(destination_parent), Some(credential)) =
+        (source_parent, destination_parent, credential)
+    else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "rename context for {} -> {} is unresolved",
+                from.display(),
+                to.display()
+            ),
+        );
+        return;
+    };
+    if let Err(detail) = supported_parent(&source_parent) {
+        push_permission_refusal(pid, collector, None, detail);
+        return;
+    }
+    if let Err(detail) = supported_parent(&destination_parent) {
+        push_permission_refusal(pid, collector, None, detail);
+        return;
+    }
+    if !source.is_regular() {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!("rename source is not a regular file: {}", from.display()),
+        );
+        return;
+    }
+    if matches!(destination, PathState::Directory { .. }) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!("rename destination is a directory: {}", to.display()),
+        );
+        return;
+    }
+    if destination_parent.sticky {
+        if let PathState::Regular { uid, .. } = destination {
+            let Some((euid, _)) = tracee_credentials(raw) else {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    "rename authority is unreadable".into(),
+                );
+                return;
+            };
+            if uid != euid && destination_parent.uid != euid {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "rename replaces a foreign-owned entry in a sticky directory: {}",
+                        to.display()
+                    ),
+                );
+                return;
+            }
+        }
+    }
+    let PathState::Regular { dev, ino, .. } = source else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "rename source lifetime is unknown".into(),
+        );
+        return;
+    };
+    let lifetime = collector.lifetime_existing(from, dev, ino, delete_anchor);
+    let expectation = PermissionExpectation::Rename {
+        source,
+        source_path: from.to_path_buf(),
+        source_parent,
+        destination,
+        destination_path: to.to_path_buf(),
+        destination_parent,
+        credential,
+    };
+    // The source-side occurrence is anchored to the ordinary Delete effect, the destination-side
+    // one to the ordinary RenameDestination effect. Both carry the same expectation.
+    push_observation(
+        collector,
+        pid,
+        delete_anchor,
+        process,
+        Some(lifetime),
+        from,
+        expectation.clone(),
+    );
+    push_observation(
+        collector,
+        pid,
+        destination_anchor,
+        process,
+        Some(lifetime),
+        to,
+        expectation,
+    );
+    collector.lifetime_rename(from, to);
+}
+
+fn record_directory_creation(
+    pid: Pid,
+    path: &Path,
+    mode: u32,
+    anchor: u64,
+    collector: &mut Collector,
+) {
+    use tracejit_effects::{PathState, PermissionExpectation};
+    let raw = pid.as_raw() as u32;
+    let process = tracee_identity(raw);
+    let Some(domain) = credential_domain(raw) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "permission credential domain is unreadable".into(),
+        );
+        return;
+    };
+    let Some(umask) = process_umask(raw) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "the creating process umask is unreadable".into(),
+        );
+        return;
+    };
+    let parent = match parent_context(path) {
+        Ok(parent) => parent,
+        Err(detail) => {
+            push_permission_refusal(pid, collector, None, detail);
+            return;
+        }
+    };
+    if let Err(detail) = supported_parent(&parent) {
+        push_permission_refusal(pid, collector, None, detail);
+        return;
+    }
+    let lifetime = collector.lifetime_created(path, anchor);
+    push_observation(
+        collector,
+        pid,
+        anchor,
+        process,
+        Some(lifetime),
+        path,
+        PermissionExpectation::Creation {
+            umask,
+            requested_mode: mode & 0o7777,
+            flags: libc::O_CREAT | libc::O_DIRECTORY,
+            parent,
+            destination: PathState::Absent,
+            access: tracejit_effects::AccessMode::Write,
+            credential: domain.digest,
+        },
+    );
+}
+
+/// Records the initial inherited mask and, for the root, the credential-domain obligation.
+///
+/// A child's mask must equal its parent's mask at the forking event; a disagreement is a capture
+/// refusal rather than an inference.
+fn record_process_start(pid: Pid, parent: Option<Pid>, collector: &mut Collector) {
+    use tracejit_effects::PermissionExpectation;
+    let raw = pid.as_raw() as u32;
+    let process = tracee_identity(raw);
+    let Some(inherited) = process_umask(raw) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "the inherited umask is unreadable".into(),
+        );
+        return;
+    };
+    if let Some(parent) = parent {
+        match process_umask(parent.as_raw() as u32) {
+            Some(parent_mask) if parent_mask == inherited => {}
+            Some(parent_mask) => {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "child umask {inherited:03o} differs from the parent mask {parent_mask:03o} at the forking event"
+                    ),
+                );
+                return;
+            }
+            None => {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    "the parent umask could not be read at the forking event".into(),
+                );
+                return;
+            }
+        }
+    }
+    let anchor = collector.sequence;
+    let parent_identity = parent.map(|parent| tracee_identity(parent.as_raw() as u32));
+    push_observation(
+        collector,
+        pid,
+        anchor,
+        process,
+        None,
+        Path::new("/proc/self/status"),
+        PermissionExpectation::InitialUmask {
+            inherited,
+            parent: parent_identity,
+            fork_sequence: parent_identity.map(|_| anchor),
+        },
+    );
+    if parent.is_none() {
+        let domain = match credential_domain(raw) {
+            Some(domain) => domain,
+            None => {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    "the permission credential domain is unreadable".into(),
+                );
+                return;
+            }
+        };
+        let anchor = collector.sequence;
+        push_observation(
+            collector,
+            pid,
+            anchor,
+            process,
+            None,
+            Path::new("/proc/self/status"),
+            PermissionExpectation::CredentialDomain { domain },
         );
     }
 }

@@ -26,7 +26,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 /// Guard kinds in report order. The index is the slot used by the counters.
-pub const KIND_NAMES: [&str; 17] = [
+pub const KIND_NAMES: [&str; 21] = [
     "ExecutableHash",
     "FileHash",
     "FileMetadata",
@@ -44,6 +44,10 @@ pub const KIND_NAMES: [&str; 17] = [
     "WorkingDirectory",
     "RuntimeIdentity",
     "NoUnexpectedEffects",
+    "Permission",
+    "ProcessUmask",
+    "CredentialDomain",
+    "FilesystemContext",
 ];
 
 /// One full `validate_all` pass.
