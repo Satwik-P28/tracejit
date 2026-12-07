@@ -402,7 +402,8 @@ def run_case(case, out_dir, keep=False):
     runs = {"warm": evidence["runs"]["warm"], "decision": decision}
     verdict = harness.classify(case, runs, observation, equivalence,
                                case.get("equivalence_scope", "native"))
-    prediction = harness.evaluate_prediction(case, runs, observation)
+    prediction = harness.evaluate_prediction(case, runs, observation,
+                                             case.get("equivalence_scope", "native"))
 
     parse_error = bool(evidence["runs"]["warm"]["summary"]["parse_error"]
                        or decision["summary"]["parse_error"])
@@ -498,45 +499,9 @@ def summary_document(results, environment, matrix, duration):
         for stage, deviated in (entry["stages"] or {}).items():
             if deviated:
                 stage_deviations[stage] += 1
-    control_coverage = {}
-    for record in results:
-        family = control_coverage.setdefault(record["family"], {
-            "cases": 0, "warm_hits": 0, "decision_deoptimisations": 0,
-            "positive_hit_controls": 0, "verified_positive_hits": 0,
-            "positive_hits_unverified_observation": 0, "positive_hit_failures": 0,
-            "forced_invalidation_cases": 0, "demonstrated_invalidations": 0,
-            "non_reuse_without_warm_hit": 0,
-            "isolation_cases": 0, "demonstrated_isolation": 0,
-            "planted_controls": 0, "planted_controls_detected": 0,
-        })
-        family["cases"] += 1
-        status = record["prediction"].get("control_status")
-        if record["control"] == "positive_hit":
-            family["positive_hit_controls"] += 1
-            if status == "verified_positive_hit":
-                family["verified_positive_hits"] += 1
-            elif status == "positive_hit_unverified_observation":
-                family["positive_hits_unverified_observation"] += 1
-            elif status == "positive_hit_failed":
-                family["positive_hit_failures"] += 1
-        if record["control"] == "forced_invalidation":
-            family["forced_invalidation_cases"] += 1
-            if status == "demonstrated_invalidation":
-                family["demonstrated_invalidations"] += 1
-            elif status == "non_reuse_without_warm_hit":
-                family["non_reuse_without_warm_hit"] += 1
-        if record["control"] == "isolation":
-            family["isolation_cases"] += 1
-            if status == "identity_isolation_demonstrated":
-                family["demonstrated_isolation"] += 1
-        if record["control"] == "planted_mismatch":
-            family["planted_controls"] += 1
-            if status == "planted_detected":
-                family["planted_controls_detected"] += 1
-        if record["verdict"]["warm_control_satisfied"]:
-            family["warm_hits"] += 1
-        if record["verdict"]["decision_result"] == "deoptimized":
-            family["decision_deoptimisations"] += 1
+    # Control populations keep verified and partial reconstructions apart (review R3-1), and do
+    # not count a controlled-execution hit as a verified observational positive (review R3-2).
+    control_populations = harness.control_accounting(results)
 
     hits = [record for record in results
             if record["case_status"] == "valid"
@@ -555,7 +520,7 @@ def summary_document(results, environment, matrix, duration):
         record["id"] for record in hits
         if record["observation"]["unexplained_timestamp_differences"])
     return {
-        "campaign_version": 3,
+        "campaign_version": 4,
         "case_count": len(results),
         "distinct_specifications": matrix.get("distinct_specifications"),
         "duplicate_records": [record["id"] for record in results if record.get("duplicate_of")],
@@ -570,7 +535,7 @@ def summary_document(results, environment, matrix, duration):
         },
         "counts": counts,
         "families": families,
-        "control_coverage": control_coverage,
+        "control_populations": control_populations,
         "prediction_deviations": deviations,
         "prediction_deviations_by_stage": stage_deviations,
         "false_hits": [record["id"] for record in results

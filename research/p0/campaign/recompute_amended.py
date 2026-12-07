@@ -44,7 +44,8 @@ def recompute_record(record, case):
     )
     verdict = harness.classify(case, record["runs"], observation, stored["equivalence"],
                                record.get("equivalence_scope", "native"))
-    prediction = harness.evaluate_prediction(case, record["runs"], observation)
+    prediction = harness.evaluate_prediction(case, record["runs"], observation,
+                                             record.get("equivalence_scope", "native"))
     case_status = harness.reconstruction_status(stored["equivalence"])
     updated = dict(record)
     updated.update({

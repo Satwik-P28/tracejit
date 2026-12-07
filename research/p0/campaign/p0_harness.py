@@ -405,12 +405,14 @@ def classify(case, runs, observation, equivalence, scope="native"):
 
 
 # --------------------------------------------------------------------------------- prediction
-def evaluate_prediction(case, runs, observation):
+def evaluate_prediction(case, runs, observation, scope="native"):
     """Evaluate the declared prediction and, separately, control satisfaction.
 
     Control satisfaction distinguishes four things the previous version conflated: a successful
     warm hit, decision-stage reuse, demonstrated invalidation after a warm hit, and refusal or
-    non-reuse with no established warm hit.
+    non-reuse with no established warm hit. A controlled-execution hit under an unverified
+    equivalence scope is reported as such, never as a verified observational positive (review
+    R3-2).
     """
     warm = run_result(runs["warm"])
     decision = run_result(runs["decision"])
@@ -453,7 +455,9 @@ def evaluate_prediction(case, runs, observation):
     core_equal = status == "matches"
     unverified = status == "matches_unverified_content"
     if control == "positive_hit":
-        if warm == "hit" and decision == "hit" and core_equal:
+        if warm == "hit" and decision == "hit" and core_equal and scope == "controlled_unverified":
+            control_status = "positive_hit_unverified_equivalence"
+        elif warm == "hit" and decision == "hit" and core_equal:
             control_status = "verified_positive_hit"
         elif warm == "hit" and decision == "hit" and unverified:
             control_status = "positive_hit_unverified_observation"
@@ -554,9 +558,85 @@ def aggregate(records):
                 counts["positive_hit_verified"] += 1
             elif control_status == "positive_hit_unverified_observation":
                 counts["positive_hit_unverified_observation"] += 1
+            elif control_status == "positive_hit_unverified_equivalence":
+                counts["positive_hit_unverified_equivalence"] += 1
             elif control_status == "positive_hit_failed":
                 counts["positive_hit_failed"] += 1
     return dict(sorted(counts.items()))
+
+
+CONTROL_FIELDS = (
+    "positive_hit_controls", "native_core_matching_positive_hits",
+    "controlled_hits_unverified_equivalence", "positive_hits_unverified_observation",
+    "positive_hit_failures", "forced_invalidation_cases", "demonstrated_invalidations",
+    "non_reuse_without_warm_hit", "reuse_after_warm_hit", "isolation_cases",
+    "demonstrated_isolation", "planted_controls", "planted_controls_detected",
+)
+
+
+def _control_bucket():
+    bucket = {field: 0 for field in CONTROL_FIELDS}
+    bucket["cases"] = 0
+    return bucket
+
+
+def control_accounting(records):
+    """Control populations, split by reconstruction validity (reviews R3-1 and R3-2).
+
+    The verified population contains only records whose reconstruction is fully established; the
+    partial population contains the rest. A demonstrated invalidation in a partial case is still
+    an observed warm-hit-to-non-hit transition, but it is not a verified control and cannot enter
+    the verified aggregate. Controlled-execution positive hits are reported separately from native
+    core-matching positives because the native oracle cannot certify their observation.
+    """
+    populations = {"verified": _control_bucket(), "partial": _control_bucket()}
+    families = {}
+    for record in records:
+        population = "verified" if record.get("case_status") == "valid" else "partial"
+        status = (record.get("prediction") or {}).get("control_status")
+        family = families.setdefault(record["family"], {"verified": _control_bucket(),
+                                                         "partial": _control_bucket()})
+        for bucket in (populations[population], family[population]):
+            bucket["cases"] += 1
+            control = record.get("control")
+            if control == "positive_hit":
+                bucket["positive_hit_controls"] += 1
+                if status == "verified_positive_hit":
+                    bucket["native_core_matching_positive_hits"] += 1
+                elif status == "positive_hit_unverified_equivalence":
+                    bucket["controlled_hits_unverified_equivalence"] += 1
+                elif status == "positive_hit_unverified_observation":
+                    bucket["positive_hits_unverified_observation"] += 1
+                elif status == "positive_hit_failed":
+                    bucket["positive_hit_failures"] += 1
+            elif control == "forced_invalidation":
+                bucket["forced_invalidation_cases"] += 1
+                if status == "demonstrated_invalidation":
+                    bucket["demonstrated_invalidations"] += 1
+                elif status == "non_reuse_without_warm_hit":
+                    bucket["non_reuse_without_warm_hit"] += 1
+                elif status == "reuse_after_warm_hit":
+                    bucket["reuse_after_warm_hit"] += 1
+            elif control == "isolation":
+                bucket["isolation_cases"] += 1
+                if status == "identity_isolation_demonstrated":
+                    bucket["demonstrated_isolation"] += 1
+            elif control == "planted_mismatch":
+                bucket["planted_controls"] += 1
+                if status == "planted_detected":
+                    bucket["planted_controls_detected"] += 1
+    return {
+        "verified": populations["verified"],
+        "partial": populations["partial"],
+        "families": {name: buckets for name, buckets in sorted(families.items())},
+        "observed_invalidation_transitions": (
+            populations["verified"]["demonstrated_invalidations"]
+            + populations["partial"]["demonstrated_invalidations"]),
+        "observed_transition_definition": (
+            "warm hit followed by decision-stage non-reuse, counted regardless of "
+            "reconstruction validity; not the verified-control count"
+        ),
+    }
 
 
 def dump_json(path, document):

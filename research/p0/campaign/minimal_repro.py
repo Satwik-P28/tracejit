@@ -8,9 +8,10 @@ Two distinct branches (review R2-4):
   status and output content, and only the permission bits may differ, exactly as tabulated.
 * `--expect sound` is the acceptance test a production correction must pass. It accepts either a
   cache hit whose full observation matches the oracle, or a conservative re-execution (miss,
-  deoptimisation or refusal) whose observation matches the oracle. An error, a failed command or an
-  unverified observation is **not** sound. A fix that refuses reuse therefore passes, which the
-  previous acceptance mode rejected.
+  deoptimisation or refusal) whose observation matches the oracle, **including a fix that refuses
+  admission from the cold invocation onward**. An error, a failed command, a missing expected
+  output, a mismatched mode or an unverified observation is **not** sound. Recovery of useful hits
+  is measured by separate positive controls, not by demanding that an unsafe case stay eligible.
 
 Every trial asserts its execution preconditions and rebuilds the fixture from the reviewed source,
 recording source and binary hashes. `--out` writes the machine-readable results.
@@ -211,6 +212,7 @@ def decision_observation(report, work, output):
         "stdout": bytes(report.get("stdout_bytes") or []),
         "stderr": bytes(report.get("stderr_bytes") or []),
         "exit": report.get("exit_code"),
+        "present": path.exists(),
         "content_sha256": hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None,
         "mode": mode_of(path) if path.exists() else None,
     }
@@ -231,20 +233,50 @@ def divergence_accepts(decision_kind, matches, restored_mode, fresh_mode, expect
             and (restored_mode, fresh_mode) == expected)
 
 
-def sound_accepts(decision_kind, decision_exit, oracle_exit, matches, mode_equal, parse_error):
-    """Acceptance branch: a correct fix may reuse *or* conservatively re-execute.
+def expected_native_mode(recipe):
+    expected = recipe.get("expected")
+    return expected[1] if expected and len(expected) == 2 else None
+
+
+def sound_accepts(decision_kind, decision_exit, oracle_exit, matches, mode_equal, parse_error,
+                  output_present=True, oracle_mode=None, expected_mode=None):
+    """Acceptance predicate: a correct fix may reuse *or* conservatively re-execute.
 
     A correct fix that adds umask to the identity or strengthens the output-prestate guard will
     deoptimise or miss; that is sound and must pass. An error, a failed command, an observation
-    mismatch or a permission mismatch is not sound.
+    mismatch, a missing expected output or a permission mismatch (including a fresh-execution mode
+    that differs from the recipe) is not sound.
     """
-    if parse_error:
+    if parse_error or not output_present:
         return False
     if decision_kind not in ("Reused", "Executed"):
         return False
-    if oracle_exit != 0:
+    if oracle_exit != 0 or decision_exit != oracle_exit:
         return False
-    return bool(matches and mode_equal and decision_exit == oracle_exit)
+    if not (matches and mode_equal):
+        return False
+    if expected_mode is not None and oracle_mode != expected_mode:
+        return False
+    return True
+
+
+def sound_trial_accepts(cold, decision_kind, decision_obs, oracle_obs, recipe):
+    """Integrated acceptance path for one trial (review R3-3).
+
+    `cold` is intentionally unconstrained: a correct correction may refuse admission from the
+    cold invocation onward. What must hold is that the oracle executed successfully, the expected
+    output exists, and the observation actually delivered equals the oracle's on streams, exit
+    status, content, permissions and the recipe's expected native mode. Missing outputs can never
+    compare as two matching `None` values.
+    """
+    if not oracle_obs.get("present") or not decision_obs.get("present"):
+        return False
+    return sound_accepts(
+        decision_kind, decision_obs["exit"], oracle_obs["exit"],
+        observations_match(decision_obs, oracle_obs),
+        decision_obs["mode"] == oracle_obs["mode"], False, True,
+        oracle_obs["mode"], expected_native_mode(recipe),
+    )
 
 
 def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
@@ -255,14 +287,18 @@ def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
     build(work, recipe["files"])
 
     cold = tracejit(work, cache, recipe, driver, recipe["umask_a"])
-    check(cold.get("kind") == "Executed",
-          f"cold invocation was {cold.get('kind')!r}, not a recorded execution")
-    check(cold.get("classification") in ("Guarded", "Proven"),
-          f"cold classification {cold.get('classification')!r} is not reusable")
-    check(cold.get("eligible_for_reuse") is not False, "cold record was not eligible for reuse")
-
     warm = tracejit(work, cache, recipe, driver, recipe["umask_a"])
+
     if expect == "divergence":
+        # Strict defect-mode preconditions: only a real recorded, reusable execution followed by
+        # a real cache hit can demonstrate the defect. Acceptance mode deliberately does not
+        # impose these: refusing admission from the cold invocation onward is a valid correction.
+        check(cold.get("kind") == "Executed",
+              f"cold invocation was {cold.get('kind')!r}, not a recorded execution")
+        check(cold.get("classification") in ("Guarded", "Proven"),
+              f"cold classification {cold.get('classification')!r} is not reusable")
+        check(cold.get("eligible_for_reuse") is not False,
+              "cold record was not eligible for reuse")
         check(warm.get("cache_decision") == recipe["warm"],
               f"warm control was {warm.get('cache_decision')}, expected {recipe['warm']}")
     mutate(work, recipe["mutation"])
@@ -281,6 +317,7 @@ def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
         "stdout": oracle["stdout"],
         "stderr": oracle["stderr"],
         "exit": oracle["exit"],
+        "present": output.exists(),
         "content_sha256": hashlib.sha256(output.read_bytes()).hexdigest() if output.exists() else None,
         "mode": mode_of(output) if output.exists() else None,
     }
@@ -291,6 +328,8 @@ def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
         "trial": trial,
         "expectation": expect,
         "cold": {"kind": cold.get("kind"), "decision": cold.get("cache_decision"),
+                 "classification": cold.get("classification"),
+                 "eligible_for_reuse": cold.get("eligible_for_reuse"),
                  "execution_id": cold.get("execution_id")},
         "warm": {"kind": warm.get("kind"), "decision": warm.get("cache_decision"),
                  "execution_id": warm.get("execution_id")},
@@ -317,6 +356,8 @@ def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
         check(decision_kind == "Reused",
               f"decision invocation was {decision_kind!r} "
               f"({decision.get('cache_decision')!r}), not an incorrect hit")
+        check(oracle_obs["present"] and decision_obs["present"],
+              f"expected output {recipe['output']} is missing from the observation")
         check(matches, "observation differs beyond permissions; not a permissions-only divergence")
         check(decision["guards"]["passed"] == decision["guards"]["checked"],
               "decision reported a guard failure")
@@ -332,9 +373,9 @@ def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
                   f"decision reused the intervening warm execution {warm.get('execution_id')}")
         result["result"] = "reproduced"
     else:
-        check(sound_accepts(decision_kind, decision_obs["exit"], oracle_obs["exit"], matches,
-                            decision_obs["mode"] == oracle_obs["mode"], False),
+        check(sound_trial_accepts(cold, decision_kind, decision_obs, oracle_obs, recipe),
               f"not sound: kind={decision_kind}, matches={matches}, "
+              f"present {decision_obs['present']}/{oracle_obs['present']}, "
               f"modes {decision_obs['mode']}/{oracle_obs['mode']}, "
               f"exit {decision_obs['exit']}/{oracle_obs['exit']}")
         result["result"] = "sound"

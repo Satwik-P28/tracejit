@@ -389,14 +389,15 @@ class PredictionTests(unittest.TestCase):
 
 
 class ControlStatusTests(unittest.TestCase):
-    def evaluate(self, control, warm="Reused", decision="Reused", status="matches"):
+    def evaluate(self, control, warm="Reused", decision="Reused", status="matches",
+                 scope="native"):
         observation = {"status": status, "state": {"differences": {}},
                        "full_equality": "exact" if status == "matches" else "diverged",
                        "output_timestamp_differences": {},
                        "unexplained_timestamp_differences": {}}
         return harness.evaluate_prediction(
             {"control": control, "prediction": {}},
-            {"warm": run(warm), "decision": run(decision)}, observation)
+            {"warm": run(warm), "decision": run(decision)}, observation, scope)
 
     def test_demonstrated_invalidation_requires_a_warm_hit(self):
         satisfied = self.evaluate("forced_invalidation", warm="Reused", decision="Deoptimized")
@@ -424,6 +425,11 @@ class ControlStatusTests(unittest.TestCase):
         self.assertEqual(result["control_status"], "positive_hit_unverified_observation")
         self.assertFalse(result["control_satisfied"])
 
+    def test_controlled_positive_hit_is_not_verified_equivalence(self):
+        required = self.evaluate("positive_hit", scope="controlled_unverified")
+        self.assertEqual(required["control_status"], "positive_hit_unverified_equivalence")
+        self.assertFalse(required["control_satisfied"])
+
     def test_failed_positive_hit(self):
         result = self.evaluate("positive_hit", warm="Executed", decision="Executed")
         self.assertEqual(result["control_status"], "positive_hit_failed")
@@ -439,6 +445,54 @@ class ControlStatusTests(unittest.TestCase):
                                status="differs")
         self.assertEqual(result["control_status"], "planted_detected")
         self.assertTrue(result["control_satisfied"])
+
+
+def control_record(identifier, control, status, case_status="valid", family="f"):
+    return {"id": identifier, "family": family, "control": control, "case_status": case_status,
+            "prediction": {"control_status": status, "control_satisfied": None}}
+
+
+class ControlAccountingTests(unittest.TestCase):
+    """Verified and partial reconstruction populations must never be merged (review R3-1),
+    and a controlled-execution positive is not a native verified positive (review R3-2)."""
+
+    def test_partial_reconstruction_cannot_enter_the_verified_aggregate(self):
+        records = [
+            control_record("A", "forced_invalidation", "demonstrated_invalidation"),
+            control_record("B", "forced_invalidation", "demonstrated_invalidation",
+                           case_status="reconstruction_partial_unverified_content"),
+            control_record("C", "forced_invalidation", "non_reuse_without_warm_hit"),
+        ]
+        accounting = harness.control_accounting(records)
+        self.assertEqual(accounting["verified"]["demonstrated_invalidations"], 1)
+        self.assertEqual(accounting["partial"]["demonstrated_invalidations"], 1)
+        self.assertEqual(accounting["verified"]["non_reuse_without_warm_hit"], 1)
+        self.assertEqual(accounting["observed_invalidation_transitions"], 2)
+        self.assertEqual(accounting["verified"]["cases"], 2)
+        self.assertEqual(accounting["partial"]["cases"], 1)
+
+    def test_controlled_positive_is_counted_separately_from_native(self):
+        records = [
+            control_record("A", "positive_hit", "verified_positive_hit"),
+            control_record("B", "positive_hit", "positive_hit_unverified_equivalence"),
+            control_record("C", "positive_hit", "positive_hit_failed"),
+        ]
+        verified = harness.control_accounting(records)["verified"]
+        self.assertEqual(verified["native_core_matching_positive_hits"], 1)
+        self.assertEqual(verified["controlled_hits_unverified_equivalence"], 1)
+        self.assertEqual(verified["positive_hit_failures"], 1)
+        self.assertEqual(verified["positive_hit_controls"], 3)
+
+    def test_committed_corrected_population(self):
+        document = json.loads((HERE / "raw" / "recomputed-r3" / "run-c.json").read_text())
+        populations = document["control_populations"]
+        self.assertEqual(populations["verified"]["demonstrated_invalidations"], 43)
+        self.assertEqual(populations["partial"]["demonstrated_invalidations"], 3)
+        self.assertEqual(populations["verified"]["non_reuse_without_warm_hit"], 11)
+        self.assertEqual(populations["observed_invalidation_transitions"], 46)
+        self.assertEqual(populations["verified"]["native_core_matching_positive_hits"], 27)
+        self.assertEqual(populations["verified"]["controlled_hits_unverified_equivalence"], 1)
+        self.assertEqual(populations["verified"]["positive_hit_failures"], 13)
 
 
 class AcceptanceTests(unittest.TestCase):
@@ -470,6 +524,46 @@ class AcceptanceTests(unittest.TestCase):
         self.assertFalse(minimal_repro.sound_accepts("Executed", 0, 1, True, True, False))
         self.assertFalse(minimal_repro.sound_accepts("Executed", 0, 0, False, True, False))
         self.assertFalse(minimal_repro.sound_accepts("Unknown", 0, 0, True, True, False))
+
+    def test_sound_rejects_missing_output_and_wrong_fresh_mode(self):
+        self.assertFalse(minimal_repro.sound_accepts("Executed", 0, 0, True, True, False,
+                                                     output_present=False))
+        self.assertFalse(minimal_repro.sound_accepts("Executed", 0, 0, True, True, False,
+                                                     True, "0600", "0644"))
+        self.assertTrue(minimal_repro.sound_accepts("Executed", 0, 0, True, True, False,
+                                                    True, "0644", "0644"))
+
+
+class IntegratedAcceptanceTests(unittest.TestCase):
+    """The acceptance path as a whole must pass a correction that refuses admission from the cold
+    invocation onward, and still reject incorrect reuse, missing outputs and wrong modes."""
+
+    RECIPE = {"output": "out.txt", "expected": ("0600", "0644")}
+
+    @staticmethod
+    def obs(mode="0644", present=True, exit_code=0):
+        return {"stdout": b"payload\n", "stderr": b"", "exit": exit_code,
+                "present": present, "content_sha256": "a" * 64, "mode": mode}
+
+    def test_conservative_cold_refusal_then_correct_execution_is_accepted(self):
+        cold = {"kind": "Executed", "cache_decision": "Refused",
+                "classification": "Ineligible", "eligible_for_reuse": False}
+        self.assertTrue(minimal_repro.sound_trial_accepts(
+            cold, "Executed", self.obs(), self.obs(), self.RECIPE))
+
+    def test_incorrect_reuse_is_rejected(self):
+        self.assertFalse(minimal_repro.sound_trial_accepts(
+            {"kind": "Executed"}, "Reused", self.obs("0644"), self.obs("0600"), self.RECIPE))
+
+    def test_missing_expected_output_is_rejected(self):
+        self.assertFalse(minimal_repro.sound_trial_accepts(
+            {"kind": "Executed"}, "Executed", self.obs(present=False), self.obs(present=False),
+            self.RECIPE))
+
+    def test_fresh_mode_must_match_the_recipe(self):
+        recipe = {"output": "out.txt", "expected": ("0600", "0644")}
+        self.assertFalse(minimal_repro.sound_trial_accepts(
+            {"kind": "Executed"}, "Executed", self.obs("0600"), self.obs("0600"), recipe))
 
 
 class MatrixTests(unittest.TestCase):
