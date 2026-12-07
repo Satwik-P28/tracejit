@@ -14,6 +14,7 @@ investigation PR; no production change made.**
 | Recomputed original campaign | `research/p0/campaign/raw/recomputed-original/recomputed.json` |
 | Amended campaign, version 2 (preserved) | `research/p0/campaign/raw/run-a/`, `raw/run-b/`; reclassified in `raw/recomputed-amended/` |
 | Corrected campaign, version 3 | `research/p0/campaign/raw/run-c/`, `raw/run-d/` |
+| R3 control-population recomputation | `research/p0/campaign/raw/recomputed-r3/` |
 | Reproductions | `research/p0/campaign/raw/minimal-repro-v2/results.json`, `trials.txt`, `acceptance-mode.txt` |
 | Matrix reports | `research/p0/campaign/raw/matrix-report.json` |
 | Production code changed | none |
@@ -32,6 +33,9 @@ in new directories and the earlier amended runs are reclassified, not rewritten.
 | **R2-2b** timestamp classification too broad | Timestamps are compared at ns and classified by whether the path was written by the decision or the fresh execution: `output_timestamp_differences` (documented restored-output boundary), `measurement_induced_atime_differences` (two independent runs read the same input), `unexplained_timestamp_differences` (reported, never claimed as equality). Core-dimension equality and full observational equality are separate fields (`decision_correctness` vs `observational_equality`). Tests cover output mtime-only, output combined, input atime-only, input mtime-only and input combined. | `p0_harness.py::modified_paths`, `compare_observations`; `TimestampAccountingTests`, `ModifiedPathTests` |
 | **R2-3** inflated control satisfaction | A forced-invalidation control is `demonstrated_invalidation` only when a warm hit preceded non-reuse; otherwise it is `non_reuse_without_warm_hit` and does **not** count as satisfied. Positive hits are `verified_positive_hit` only when the observation is verified on every dimension; unverified ones are reported separately. Tests cover all statuses. Recomputed A/B show 11 forced-invalidation cases that the previous rule counted but that never had a warm hit — exactly the review's finding. | `p0_harness.py::evaluate_prediction`, `ControlStatusTests`, `raw/recomputed-amended/` |
 | **R2-4** acceptance mode rejected a correct fix | `--expect divergence` and `--expect sound` are separate predicates. Divergence requires an actual incorrect hit (`Reused`), a permissions-only difference and the tabulated modes; `PROC-08` must reuse the cold record and not the intervening warm record. Sound accepts a matching hit **or** a matching conservative re-execution/deopt/refusal, and rejects errors, failed commands, observation mismatches and permission mismatches. The fixture is rebuilt from source on every invocation; results are machine-readable with execution IDs and provenance. Unit tests reject an incorrect hit and accept correct re-execution. | `minimal_repro.py::divergence_accepts/sound_accepts`, `AcceptanceTests`, `raw/minimal-repro-v2/` |
+| **R3-1** verified and partial control populations merged | `control_accounting()` aggregates control statuses separately for fully verified and partially reconstructed cases, and reports the 46 observed warm-hit-to-non-hit transitions as a labelled total, not as a verified-control count. Family buckets carry both populations. Regression test: a partial demonstrated invalidation cannot enter the verified aggregate. | `p0_harness.py::control_accounting`, `ControlAccountingTests`, `raw/recomputed-r3/` |
+| **R3-2** controlled hit credited as a verified positive | `evaluate_prediction` now takes the equivalence scope; a positive-hit control with matching core dimensions under `controlled_unverified` is `positive_hit_unverified_equivalence`, not `verified_positive_hit`, and is reported apart from native positives. Regression test covers exactly that combination. | `p0_harness.py::evaluate_prediction`, `ControlStatusTests`, `ControlAccountingTests` |
+| **R3-3** acceptance still required cold eligibility | Cold-admission assertions (`Executed`, reusable classification, eligible) moved inside the defect branch. Acceptance uses an integrated per-trial path that permits a correction to refuse admission from the cold invocation onward, requires a successful oracle, an actually present expected output, matching streams/exit/content/permissions, and the recipe's expected fresh mode. Missing outputs cannot compare as two `None`s. Integrated tests simulate a conservative cold refusal followed by correct execution, and reject incorrect reuse, missing output and wrong mode. | `minimal_repro.py::sound_trial_accepts`, `IntegratedAcceptanceTests` |
 | Provenance qualification | Runs record `repo_head`, `worktree_clean` and the changed tracked files. `run-c`/`run-d` were produced from the clean `ea5683f` tree; `run-a`/`run-b` were produced from `576d784` **plus** four modified harness files, and are described that way everywhere in this report — never as clean exact-head runs. | `raw/run-c/environment.json`, `raw/run-a/environment.json` |
 
 ## 2. Recomputed original campaign (unchanged, no re-execution)
@@ -71,6 +75,7 @@ The 109 committed v1 records re-classified from the JSONL alone; nothing re-run,
 | Partially reconstructed (content unverified), excluded from counts | **3**: `META-01`, `META-10`, `NEG-05` |
 | Reconstruction differences / timestamp differences / hardlink-topology differences | 0 / 0 / 0 |
 | Tested source tree | `ea5683fda998aab1849aa811af3bb65dfd9b503f`, tracked worktree clean |
+| Control accounting | recomputed without re-execution under the R3 rules: `raw/recomputed-r3/run-c.json`, `run-d.json` (and `run-a.json`, `run-b.json`) |
 
 ### 3.1 Outcomes on the 108 fully reconstructed cases
 
@@ -108,46 +113,59 @@ boundary rather than left unaccounted. `CANDIDATE-06` differs only by input atim
 
 ### 3.3 Control accounting
 
-| Control | Recorded | Total | Definition used |
-| --- | --- | --- | --- |
-| Positive hit, verified observation | **28** | 41 | warm hit + decision hit + core equality + no unverified content |
-| Positive hit, failed | **13** | 41 | did not hit, or hit with a divergent observation |
-| Forced invalidation, demonstrated | **46** | 57 | warm hit followed by decision-stage non-reuse |
-| Forced invalidation, no warm hit | **11** | 57 | non-reuse without a demonstrated hit — **not** counted as invalidation |
-| Contract isolation | **2** | 2 | native↔controlled never matched |
-| Planted mismatch detected | **4** | 4 | hit with the expected divergence |
+Control populations are reported separately for fully verified and partially reconstructed cases
+(review R3-1), and a controlled-execution hit is not counted as a verified native positive
+(review R3-2). These counts come from `raw/recomputed-r3/` and require no re-execution.
 
-On the 108 fully reconstructed cases the demonstrated invalidations are 43; the other three
-(`META-01`, `META-10`, `NEG-05`) are demonstrated invalidations themselves but are excluded with
-their cases. The previous report's "57/57 forced-invalidation controls satisfied" is **withdrawn**:
-it counted non-reuse without a warm hit. It is 46 demonstrated, 11 non-reuse without a warm hit.
+**Verified reconstruction population (108 cases)**
 
-Per family (`P` = verified positive hits / positive-hit controls; `I` = demonstrated invalidations /
-forced-invalidation cases):
+| Control | Recorded | Total |
+| --- | --- | --- |
+| Positive hit, native core match verified on every dimension | **27** | 41 |
+| Positive hit, controlled execution, observational equivalence **unverified** (`CONTRACT-01`) | **1** | 41 |
+| Positive hit, failed (preregistered prediction that did not hit) | **13** | 41 |
+| Forced invalidation, demonstrated (warm hit then decision-stage non-reuse) | **43** | 54 |
+| Forced invalidation, non-reuse without a warm hit (not an invalidation) | **11** | 54 |
+| Contract isolation | **2** | 2 |
+| Planted mismatch detected | **4** | 4 |
 
-| Family | Cases | Matching | False | Planted | No hit | Conservative | Partial | P | I |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `path_aliases` | 14 | 4 | 0 | 0 | 0 | 10 | 0 | 4/4 | 10/10 |
-| `rename_unlink_recreate` | 12 | 2 | 0 | 0 | 1 | 9 | 0 | 2/3 | 5/9 |
-| `descriptor_identity` | 8 | 2 | 1 | 0 | 0 | 5 | 0 | 2/3 | 3/4 |
-| `read_write_ordering` | 10 | 3 | 0 | 0 | 1 | 6 | 0 | 3/4 | 4/6 |
-| `metadata_control_flow` | 12 | 1 | 0 | 0 | 0 | 9 | 2 | 1/4 | 8/8 |
-| `negative_lookups` | 10 | 1 | 0 | 0 | 1 | 7 | 1 | 1/1 | 7/9 |
-| `runtime_contract` | 8 | 2 | 0 | 0 | 4 | 2 | 0 | 2/3 | 3/3 |
-| `hidden_userspace` | 10 | 2 | 0 | 4 | 4 | 0 | 0 | 2/2 | 4/4 |
-| `multiple_candidates` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 7/7 | — |
-| `restoration_state` | 12 | 3 | 2 | 0 | 4 | 3 | 0 | 3/7 | 2/4 |
-| `process_attributes` | 8 | 1 | 4 | 0 | 2 | 1 | 0 | 1/3 | — |
-| **Total** | **111** | **28** | **7** | **4** | **17** | **52** | **3** | **28/41** | **46/57** |
+**Partial reconstruction population (3 cases: `META-01`, `META-10`, `NEG-05`)**
 
-The 13 unsatisfied positive-hit controls are preregistered predictions that did not hit
-(`RENAME-07`, `FD-03`, `ORDER-09`, `META-03`, `META-05`, `META-12`, `CONTRACT-05`, `RESTORE-02`,
-`RESTORE-04`, `RESTORE-05`, `RESTORE-07`, `PROC-06`, `PROC-07`). `RESTORE-02` is both a failed
-positive-hit control and a supported false hit; both facts are reported.
+| Control | Recorded | Total |
+| --- | --- | --- |
+| Forced invalidation, observed warm-hit-to-non-hit transition | **3** | 3 |
 
-Prediction accounting: **30** rows with a deviation — 20 decision-stage (18 from the original 109
-plus `RESTORE-11`/`RESTORE-12`, which predicted `DEOPT` and were refused), 19 warm-stage and 1
-observation-stage. Deviations are prediction errors, reported per case, not product defects.
+The **46** observed invalidation transitions are 43 verified + 3 partial. They are the cases where
+a warm hit was followed by decision-stage non-reuse; they are not 46 verified controls, and the
+3 partial cases are excluded from every verified aggregate. `CONTRACT-01` is genuine evidence that
+reuse occurred, but the native oracle cannot certify a controlled execution's observation, so it is
+not evidence of controlled observational equivalence.
+Per family (verified `+partial` cases; `P` = native verified + controlled-unverified / positive-hit
+controls, with failures; `I` = demonstrated invalidations / forced-invalidation cases in the
+verified population):
+
+| Family | Cases | Matching | False | Planted | No hit | Conservative | P | I |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `path_aliases` | 14 | 4 | 0 | 0 | 0 | 10 | 4/4 | 10/10 |
+| `rename_unlink_recreate` | 12 | 2 | 0 | 0 | 1 | 9 | 2/3 (1 failed) | 5/9 |
+| `descriptor_identity` | 8 | 2 | 1 | 0 | 0 | 5 | 2/3 (1 failed) | 3/4 |
+| `read_write_ordering` | 10 | 3 | 0 | 0 | 1 | 6 | 3/4 (1 failed) | 4/6 |
+| `metadata_control_flow` | 10+2 | 1 | 0 | 0 | 0 | 9 | 1/4 (3 failed) | 6/6 (+2/2 partial) |
+| `negative_lookups` | 9+1 | 1 | 0 | 0 | 1 | 7 | 1/1 | 6/8 (+1/1 partial) |
+| `runtime_contract` | 8 | 2 | 0 | 0 | 4 | 2 | 1+1u/3 (1 failed) | 3/3 |
+| `hidden_userspace` | 10 | 2 | 0 | 4 | 4 | 0 | 2/2 | 4/4 |
+| `multiple_candidates` | 7 | 7 | 0 | 0 | 0 | 0 | 7/7 | — |
+| `restoration_state` | 12 | 3 | 2 | 0 | 4 | 3 | 3/7 (4 failed) | 2/4 |
+| `process_attributes` | 8 | 1 | 4 | 0 | 2 | 1 | 1/3 (2 failed) | — |
+| **Total** | **111** | **28** | **7** | **4** | **17** | **52** | **27+1u/41 (13 failed)** | **43/54** |
+
+The 13 unsatisfied positive controls are `RENAME-07`, `FD-03`, `ORDER-09`, `META-03`, `META-05`,
+`META-12`, `CONTRACT-05`, `RESTORE-02`, `RESTORE-04`, `RESTORE-05`, `RESTORE-07`, `PROC-06`,
+`PROC-07`. `RESTORE-02` is both a failed positive-hit control and a supported false hit; both facts
+are reported.
+
+Prediction accounting is unchanged: **30** rows with a deviation — 20 decision-stage, 19 warm-stage
+and 1 observation-stage. Deviations are prediction errors, reported per case, not product defects.
 
 ### 3.4 Claims from the previous revision that are withdrawn
 
@@ -158,6 +176,8 @@ observation-stage. Deviations are prediction errors, reported per case, not prod
 | "20 hits match every compared field exactly" | 0 hits are timestamp-identical; 15 differ only in measurement-induced input atime, 13 only in documented output timestamps |
 | "57/57 forced-invalidation controls satisfied" | 46 demonstrated; 11 are non-reuse without a warm hit and are not invalidation |
 | "`CANDIDATE-06` matches exactly" | core dimensions match; input atime differs because both runs read the file (measurement-induced) |
+| "46 forced-invalidation controls demonstrated" | 43 verified + 3 partial; the 46 is an observed-transition total, not a verified control count |
+| "28/41 verified positive-hit controls" | 27 native verified + 1 controlled hit with unverified equivalence; 13 failed |
 | hardlink topology compared by count | topology compared as canonical inode groups; the `{a,b},{c,d}→{a,c},{b,d}` permutation is detected by test |
 
 ## 4. Findings
@@ -252,12 +272,13 @@ and the measured pre-state.
 | Every planted mismatch detected | Met: 4/4 end-to-end, plus comparator self-tests. |
 | Reconstruction validity never reported as verified when content is unknown | Met: 3 partial cases, explicitly excluded and listed. |
 | Metadata comparator covers content, size, type, permissions, ownership, ns timestamps and hardlink topology | Met, with tests for the alias-permutation case and for output/input/combined timestamp differences. |
-| Controls separated by what they demonstrate | Met: 46 demonstrated invalidations of 57; 11 non-reuse without a warm hit reported separately; 28/41 verified positive hits, 13 failures. |
-| Acceptance test accepts a correct conservative fix | Met in unit tests; the defect branch fails on this base as designed. |
+| Controls separated by what they demonstrate, and by reconstruction validity | Met: 43 demonstrated invalidations of 54 in the verified population, 3 observed transitions in the partial population, 11 non-reuse without a warm hit; 27 native verified positive hits, 1 controlled hit with unverified equivalence, 13 failures. |
+| Controlled hits never counted as verified native positives | Met: `CONTRACT-01` is `positive_hit_unverified_equivalence` and is reported apart. |
+| Acceptance test accepts a correct conservative fix, including cold refusal | Met in integrated tests, including a simulated conservative cold refusal followed by correct execution; the defect branch fails on this base as designed. |
 | No unsupported observation presented as verified equality | Met: 0 exact, 13 output-boundary, 15 measurement-induced atime, 0 unexplained. |
 | No production code or test changed | Met: no file under `crates/`, `tests/`, `.github/`, `scripts/` changed. |
 | Full regression suite | Met: `cargo fmt --all -- --check` clean, `cargo clippy --workspace --all-targets --all-features -- -D warnings` clean, `cargo test --workspace` 332 passed / 0 failed across 28 binaries (with inherited ignored signal dispositions reset). |
-| Harness self-tests | Met: 54 tests, 0 failures. |
+| Harness self-tests | Met: 63 tests, 0 failures (including the committed R3 population fixture). |
 
 ## 7. Environment and provenance
 
@@ -267,11 +288,13 @@ and the measured pre-state.
 | Fixture driver | binary `c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7`, source `f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1` |
 | Original matrix | `5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c` (unchanged) |
 | Amended matrix | `bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a` |
-| Harness | `run_campaign.py` `58729d4b461ec007adaf9ba5f9b633884def8fba56174d9f16384d4b114ead71`; `p0_harness.py` `030b5abc5fa955c014398fa3b78062a418a641a8f391c13907faae74d3c50195` |
+| Harness | `run_campaign.py` `58729d4b461ec007adaf9ba5f9b633884def8fba56174d9f16384d4b114ead71`; `p0_harness.py` `030b5abc5fa955c014398fa3b78062a418a641a8f391c13907faae74d3c50195` (v3 run-time hashes; the current harness adds R3 accounting only) |
 | Run C | `results.jsonl` `689d6240ae7df2e208726eb19e1da32e2b80a213b0784ba4b33a1b8314fb38d4` |
 | Run D | `results.jsonl` `1412fe71f6342e9a673abd7e221e0a00486cdfad3fb1986880bcf30d5bec42a0` |
 | Reclassified A | `recomputed-amended/run-a.json` `43ee779347402d1de75b6bedfcea79a87773f0718675a2b0c9703a2dee65356b` |
 | Reproduction results | `minimal-repro-v2/results.json` `ec7ed8d02eccf93ff60299cb6d03196844003810ad27365b57467a154505760a` |
+| R3 recomputation script | `recompute_r3.py` `7f6888f1ce27b56e7097c81ed7c3ab0e80d2fd3b84c9274abcba170a6437580a` |
+| R3 population documents | `run-c.json` `035e4e75f62901b4bc0dae7acea4a9a6840debc008ccb19e3e0bcab3f1beb5a4`; `run-d.json` `f22edf7d22dcad1e6abbc867d415ed5e7ec40b99b8d49e47b456646e7cffd06b`; `run-a.json` `9b37c8a129ac54fc84dbee0f81e4a6639f9c673f08e78d7ce94e9d575be18f42`; `run-b.json` `48f6bcbeec6522512e8ee91f31be25fc695b604201b2551c19c6b7b51befc6bc` |
 | Kernel | `7.0.0-38-generic`, `x86_64`, `yama.ptrace_scope=1` |
 | libc | `755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a` |
 | Compiler / Python | `cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0`; Python 3.12.3, 2 CPUs |
@@ -291,9 +314,10 @@ are used only as historical evidence and as the object of the reclassification i
 git checkout research/p0-observation-completeness-audit
 cargo build --release -p tracejit-cli
 python3 research/p0/campaign/amend_matrix.py                      # matrix_v2.json + schema report
-python3 research/p0/campaign/run_campaign.py --selftest           # 54 harness tests
+python3 research/p0/campaign/run_campaign.py --selftest           # 63 harness tests
 python3 research/p0/campaign/recompute_original.py                # v1 records, no re-execution
 python3 research/p0/campaign/recompute_amended.py                 # A/B under the corrected rules
+python3 research/p0/campaign/recompute_r3.py                      # R3 control populations, no re-execution
 python3 research/p0/campaign/run_campaign.py --out-dir raw/run-c  # 111 records
 python3 research/p0/campaign/run_campaign.py --out-dir raw/run-d
 python3 research/p0/campaign/minimal_repro.py --trials 2 --out raw/minimal-repro-v2/results.json

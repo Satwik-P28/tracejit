@@ -336,3 +336,32 @@ dirty tree is described as such. `run-c`/`run-d` are the clean-tree runs
 (`ea5683fda998aab1849aa811af3bb65dfd9b503f`); `run-a`/`run-b` are historical evidence produced from
 `576d784` plus four modified harness files, and their records are reclassified in
 `raw/recomputed-amended/` rather than rewritten.
+
+## 14. Amendment 4 (control populations and acceptance integration)
+
+Closes review R3 without re-running the campaign. It changes accounting and the acceptance test,
+not the protocol's measurement definitions.
+
+**Control populations.** `control_accounting()` reports control results separately for cases whose
+reconstruction is fully verified and cases whose reconstruction is partial. A demonstrated
+invalidation requires a warm hit followed by decision-stage non-reuse and counts as a verified
+control only in the verified population. Partial cases are reported in their own population and
+never enter the verified aggregate. The observed warm-hit-to-non-hit transition total is reported
+separately and labelled as such (43 verified + 3 partial = 46), never as 46 verified controls.
+
+**Controlled positive observations.** A positive-hit control whose core dimensions match under
+`equivalence_scope: controlled_unverified` is `positive_hit_unverified_equivalence`. It is evidence
+that reuse occurred, not evidence of controlled observational equivalence, and is reported apart
+from native `verified_positive_hit` controls.
+
+**Acceptance integration.** The reproducer's cold-admission assertions (recorded execution, reusable
+classification, eligibility) apply only to the defect branch. Acceptance mode permits a correction
+to refuse admission from the cold invocation onward; acceptance requires a successful oracle, an
+actually present expected output, equal stdout, stderr, exit status, content and permissions, and
+the recipe's expected fresh-execution mode. A missing output can never satisfy acceptance as two
+matching absent values. Integrated regression tests cover a simulated conservative cold refusal
+followed by correct execution, an incorrect reuse, a missing output and a wrong fresh mode.
+
+**Evidence.** `recompute_r3.py` recomputes both populations for all four committed campaigns from
+the stored records without executing anything, writing `raw/recomputed-r3/`. Campaigns C and D and
+every earlier raw file are unchanged.

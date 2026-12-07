@@ -353,17 +353,23 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Precision corrections: unreadable pre-state content now makes a reconstruction partial rather
   than valid; hardlink topology is compared as canonical inode groups; timestamp differences are
   classified as documented output boundary (13 hits), measurement-induced input atime (15 hits) or
-  unexplained (0) — no hit is timestamp-identical; forced-invalidation controls are 46 demonstrated
-  of 57 (11 are non-reuse without a warm hit) and positive-hit controls 28/41 verified.
-- The reproducer separates defect reproduction from the corrective-acceptance branch, which accepts
-  a matching hit or a matching conservative re-execution; the fixture is rebuilt from source each
-  run. 14/14 trials reproduced; acceptance mode correctly rejects the current behaviour.
+  unexplained (0) — no hit is timestamp-identical.
+- Control accounting (review R3, recomputed from stored records in `raw/recomputed-r3/`):
+  verified-reconstruction population 43 demonstrated invalidations of 54, 11 non-reuse without a
+  warm hit, 27 native verified positive hits, 1 controlled hit with unverified equivalence
+  (`CONTRACT-01`), 13 failed positives; partial population 3 observed transitions. 46 is the
+  observed warm-hit-to-non-hit total, not a verified-control count.
+- The reproducer separates defect reproduction from the corrective-acceptance branch. Acceptance
+  permits a correction to refuse admission from the cold invocation onward and requires a present
+  expected output with the recipe's fresh mode; the fixture is rebuilt from source each run.
+  14/14 trials reproduced; acceptance mode correctly rejects the current behaviour.
 - Contract §1 includes output metadata and §11 does not list output mode, so either umask plus
   destination-mode guarding or mode recomputation at restoration is required; narrowing the
   contract is rejected. No production change was made; corrective implementation awaits review.
 - Non-blocking: atime guards deoptimise read+stat commands (removal suggestion withdrawn);
   directory outputs are never restorable; `append`/self-overwrite correctly never re-hit.
 - Validation: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace` 332 passed
-  / 0 failed (28 binaries); 54 harness tests pass.
-- Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md` §13,
-  `research/p0/README.md`; evidence in `research/p0/campaign/raw/`.
+  / 0 failed (28 binaries); 63 harness tests pass.
+- Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md` §14,
+  `research/p0/README.md`; evidence in `research/p0/campaign/raw/` (R3 populations in
+  `raw/recomputed-r3/`).
