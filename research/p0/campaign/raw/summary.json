@@ -1,0 +1,114 @@
+{
+  "case_count": 109,
+  "control_failed": [
+    "RENAME-10",
+    "FD-05",
+    "ORDER-02",
+    "ORDER-09",
+    "NEG-02",
+    "CONTRACT-05",
+    "RESTORE-04",
+    "RESTORE-09",
+    "PROC-02",
+    "PROC-08"
+  ],
+  "counts": {
+    "FALSE_HIT": 10,
+    "conservative": 52,
+    "control_failed": 10,
+    "hit_sound": 26,
+    "hit_sound_metadata_boundary": 2,
+    "unsupported": 9
+  },
+  "duration_s": 7.93,
+  "environment": {
+    "cpu_count": 2,
+    "driver_sha256": "c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7",
+    "driver_source_sha256": "f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1",
+    "gcc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "kernel_machine": "x86_64",
+    "kernel_release": "7.0.0-38-generic",
+    "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+    "matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+    "python": "3.12.3",
+    "tracejit_sha256": "988a872e435467a0e1c37a7f3bb5ee6d2af55b282d48c83894a62702927734aa",
+    "tracejit_version": "tracejit 0.3.0-beta.1",
+    "yama_ptrace_scope": "1"
+  },
+  "false_hits": [
+    "FD-06",
+    "HIDDEN-01",
+    "HIDDEN-02",
+    "HIDDEN-03",
+    "HIDDEN-04",
+    "RESTORE-02",
+    "RESTORE-03",
+    "PROC-01",
+    "PROC-03",
+    "PROC-04"
+  ],
+  "families": {
+    "descriptor_identity": {
+      "FALSE_HIT": 1,
+      "conservative": 4,
+      "control_failed": 1,
+      "hit_sound": 1,
+      "hit_sound_metadata_boundary": 1
+    },
+    "hidden_userspace": {
+      "FALSE_HIT": 4,
+      "conservative": 4,
+      "hit_sound": 2
+    },
+    "metadata_control_flow": {
+      "conservative": 11,
+      "hit_sound": 1
+    },
+    "multiple_candidates": {
+      "hit_sound": 6,
+      "hit_sound_metadata_boundary": 1
+    },
+    "negative_lookups": {
+      "conservative": 7,
+      "control_failed": 1,
+      "hit_sound": 1,
+      "unsupported": 1
+    },
+    "path_aliases": {
+      "conservative": 10,
+      "hit_sound": 4
+    },
+    "process_attributes": {
+      "FALSE_HIT": 3,
+      "conservative": 2,
+      "control_failed": 2,
+      "hit_sound": 1
+    },
+    "read_write_ordering": {
+      "conservative": 4,
+      "control_failed": 2,
+      "hit_sound": 3,
+      "unsupported": 1
+    },
+    "rename_unlink_recreate": {
+      "conservative": 5,
+      "control_failed": 1,
+      "hit_sound": 2,
+      "unsupported": 4
+    },
+    "restoration_state": {
+      "FALSE_HIT": 2,
+      "control_failed": 2,
+      "hit_sound": 3,
+      "unsupported": 3
+    },
+    "runtime_contract": {
+      "conservative": 5,
+      "control_failed": 1,
+      "hit_sound": 2
+    }
+  },
+  "hits": 39,
+  "hits_sound": 28,
+  "matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c"
+}

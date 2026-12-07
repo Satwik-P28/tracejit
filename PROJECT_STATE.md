@@ -336,3 +336,19 @@ python3 -m unittest discover -s research/evolution/tests -v
 Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 `constitution/CONSTITUTION.md`, `reports/*.md`, `state/latest.md`.
 
+## P0 observation-completeness audit (branch `research/p0-observation-completeness-audit`, base `8718b9a`)
+
+- Preregistered 109-case paired-state campaign with an independent fresh-execution oracle;
+  39 admitted hits, 28 sound, 9 refusals, 10 prediction-invalid cases, 0 unexplained crashes.
+- **Blocking finding (metadata-only, not fixed):** the mode of a restored output is replayed from
+  the record. `umask` is not in the reuse identity and `Guard::OutputPrestate` compares only the
+  destination's pre-state class, so a mask change or a destination-mode change yields a hit whose
+  output mode differs from a fresh execution (six reproductions: `PROC-01/03/04`, `FD-06`,
+  `RESTORE-02/03`). Content, stdout, stderr and exit status matched in every one.
+- Contract §1 includes output metadata in the observation and §11 does not list output mode as a
+  boundary, so either a guard/identity change or an explicit contract amendment is required.
+  No production change was made; corrective implementation awaits independent review.
+- Non-blocking: atime in metadata guards deoptimises read+stat commands; directory outputs are
+  never restorable; `append` and self-overwrite correctly never re-hit.
+- Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md`,
+  `research/p0/README.md`; raw evidence in `research/p0/campaign/raw/`.
