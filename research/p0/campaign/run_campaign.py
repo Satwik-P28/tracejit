@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
-"""Independent-oracle differential campaign for the P0 observation-completeness audit.
+"""Independent-oracle differential campaign for the P0 audit (version 2).
 
-For each preregistered case the harness:
+Per case:
 
- 1. builds paired pre-state A,
- 2. runs TraceJIT cold in A (records a candidate),
- 3. runs TraceJIT warm in A (the positive-hit control: this must reuse),
- 4. applies the preregistered mutation to obtain B,
- 5. snapshots B, then runs one decision invocation in B and captures the observation it
-    exposes (stdout, stderr, exit status, and the whole workspace manifest),
- 6. restores the snapshot byte-for-byte and runs the *same command natively* from the same
-    pre-state, capturing the fresh-execution oracle,
- 7. compares the two observations.
+ 1. build paired pre-state A and record a candidate with TraceJIT,
+ 2. replay any retained-candidate sequence, then run TraceJIT warm in A,
+ 3. apply the preregistered mutation to obtain the decision-stage pre-state B,
+ 4. measure B with harness-owned filesystem calls, then run one TraceJIT decision invocation,
+ 5. rebuild B **without TraceJIT** (native fixture executions only), reproduce its timestamps
+    from the measurement, verify equivalence on type, content, size, mode, ownership, link
+    count, in-workspace hardlink topology and nanosecond timestamps, and mark the case
+    inconclusive if any dimension differs,
+ 6. run the same command natively from the verified reconstruction, then compare observations.
 
-The oracle never consults TraceJIT's classifier or guard code. The workspace is rebuilt from a
-`cp -a` snapshot (which preserves modes, mtimes, symlinks and hardlinks), so the two runs see
-the same absolute paths and the same inodes' contents.
-
-Comparison dimensions are stdout, stderr, exit status, and for every workspace entry its type,
-content hash, mode and link count. mtime is compared separately and reported as the documented
-metadata boundary of docs/FINAL_CORRECTNESS_CONTRACT.md section 8, because a restored file
-carries its *recorded* mtime by design.
+The oracle path never invokes TraceJIT and never reads the candidate cache, so an incorrect
+restore cannot help construct the oracle's own starting state (review B2). Verdict fields are
+independent: a failed warm control cannot suppress a decision-stage divergence (review B1).
 """
 import argparse
 import copy
@@ -34,22 +29,29 @@ import subprocess
 import sys
 import time
 
-CAMPAIGN = pathlib.Path(__file__).resolve().parent
-REPO = CAMPAIGN.parent.parent.parent
-MATRIX = CAMPAIGN / "matrix.json"
-TRACEJIT = REPO / "target/release/tracejit"
-DRIVER_SOURCE = CAMPAIGN / "p0_driver.c"
-DRIVER = CAMPAIGN / "bin" / "p0-driver"
-WORK = CAMPAIGN / "work"
-CACHE = CAMPAIGN / "cache"
-SNAPSHOT = CAMPAIGN / "snapshot"
-RAW = CAMPAIGN / "raw"
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 
+import p0_harness as harness  # noqa: E402
+
+REPO = HERE.parent.parent.parent
+TRACEJIT = REPO / "target/release/tracejit"
+DRIVER_SOURCE = HERE / "p0_driver.c"
+DRIVER = HERE / "bin" / "p0-driver"
+DEFAULT_MATRIX = HERE / "matrix_v2.json"
+ORIGINAL_MATRIX = HERE / "matrix.json"
 BASE_ENV_KEYS = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ")
 
 
-def sha256_bytes(data):
-    return hashlib.sha256(data).hexdigest()
+REVIEWED_BASE = "8718b9a466ac75d673c86a820af9726843d595ed"
+
+
+def git_output(*arguments):
+    try:
+        return subprocess.run(["git", *arguments], cwd=REPO, capture_output=True, text=True,
+                              timeout=30).stdout.strip()
+    except Exception:  # noqa: BLE001 - provenance is best effort, recorded as empty
+        return ""
 
 
 def sha256_file(path):
@@ -65,7 +67,8 @@ def ensure_driver():
     if DRIVER.exists() and DRIVER.stat().st_mtime >= DRIVER_SOURCE.stat().st_mtime:
         return
     subprocess.run(
-        ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread", str(DRIVER_SOURCE), "-o", str(DRIVER)],
+        ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread", str(DRIVER_SOURCE),
+         "-o", str(DRIVER)],
         check=True,
     )
 
@@ -79,11 +82,10 @@ def build_state(root, spec):
     for entry in spec.get("files", []):
         path = root / entry["path"]
         path.parent.mkdir(parents=True, exist_ok=True)
-        data = entry["data"].encode()
-        path.write_bytes(data)
+        path.write_bytes(entry["data"].encode())
         os.chmod(path, entry.get("mode", 0o644))
         if "mtime" in entry:
-            os.utime(path, (entry["mtime"], entry["mtime"]))
+            os.utime(path, ns=(entry["mtime"] * 10**9, entry["mtime"] * 10**9))
     for entry in spec.get("symlinks", []):
         path = root / entry["path"]
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -109,11 +111,14 @@ def apply_mutation(root, mutation):
             shutil.rmtree(path)
     for entry in mutation.get("rename", []):
         os.rename(root / entry["from"], root / entry["to"])
+    for entry in mutation.get("dirs", []):
+        (root / entry["path"]).mkdir(parents=True, exist_ok=True)
+        os.chmod(root / entry["path"], entry.get("mode", 0o755))
     for entry in mutation.get("chmod", []):
         os.chmod(root / entry["path"], entry["mode"])
     for entry in mutation.get("touch", []):
         path = root / entry["path"]
-        os.utime(path, (entry["mtime"], entry["mtime"]))
+        os.utime(path, ns=(entry["mtime"] * 10**9, entry["mtime"] * 10**9))
     for entry in mutation.get("files", []):
         path = root / entry["path"]
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +127,7 @@ def apply_mutation(root, mutation):
         path.write_bytes(entry["data"].encode())
         os.chmod(path, entry.get("mode", 0o644))
         if "mtime" in entry:
-            os.utime(path, (entry["mtime"], entry["mtime"]))
+            os.utime(path, ns=(entry["mtime"] * 10**9, entry["mtime"] * 10**9))
     for entry in mutation.get("symlinks", []):
         path = root / entry["path"]
         if path.is_symlink() or path.exists():
@@ -133,76 +138,6 @@ def apply_mutation(root, mutation):
         if path.is_symlink() or path.exists():
             path.unlink()
         os.link(root / entry["target"], path)
-
-
-def manifest(root):
-    """Whole-workspace structural manifest: type, content, mode and link count per entry."""
-    entries = {}
-
-    def walk(directory, prefix):
-        with os.scandir(directory) as iterator:
-            for entry in sorted(iterator, key=lambda item: item.name):
-                relative = f"{prefix}{entry.name}"
-                info = entry.stat(follow_symlinks=False)
-                if entry.is_symlink():
-                    entries[relative] = {
-                        "type": "symlink",
-                        "target": os.readlink(entry.path),
-                    }
-                elif entry.is_dir(follow_symlinks=False):
-                    entries[relative] = {"type": "dir", "mode": info.st_mode & 0o7777}
-                    walk(entry.path, relative + "/")
-                else:
-                    # A mutation may chmod a file unreadable for the harness as well as for the
-                    # traced process. Content is then genuinely unobservable to both sides of the
-                    # comparison, and the type/mode/nlink dimensions still apply.
-                    try:
-                        content_hash = sha256_file(entry.path)
-                        unreadable = False
-                    except PermissionError:
-                        content_hash = None
-                        unreadable = True
-                    entries[relative] = {
-                        "type": "file",
-                        "sha256": content_hash,
-                        "unreadable": unreadable,
-                        "size": info.st_size,
-                        "mode": info.st_mode & 0o7777,
-                        "nlink": info.st_nlink,
-                        "mtime": int(info.st_mtime),
-                    }
-
-    walk(root, "")
-    return entries
-
-
-def core_manifest(entries):
-    """Manifest without mtimes: the dimensions a paired-state reconstruction must reproduce."""
-    return {
-        relative: {key: value for key, value in entry.items() if key != "mtime"}
-        for relative, entry in entries.items()
-    }
-
-
-def replay_state(case, root, cache, runtime):
-    """Rebuild pre-state A and replay the recorded runs to obtain B deterministically.
-
-    A `cp -a` snapshot cannot read a file the mutation chmods to 0000, and re-reading the
-    workspace is not the point: the fixtures are deterministic, so A plus the same cold,
-    sequence and warm invocations reproduces B. The caller compares the reconstruction with the
-    manifest captured before the decision run and marks the case invalid if they differ.
-    """
-    shutil.rmtree(root, ignore_errors=True)
-    root.mkdir(parents=True)
-    build_state(root, case["prestate"])
-    invoke_tracejit(case, root, cache, runtime)
-    sequence_env = case["runtime"].get("sequence_env") or []
-    for index, step in enumerate(case["runtime"].get("sequence") or []):
-        apply_mutation(root, {"files": [{"path": step[0], "data": step[1]}]})
-        step_runtime = make_runtime(case, {"env": sequence_env[index]}) if index < len(sequence_env) else runtime
-        invoke_tracejit(case, root, cache, step_runtime)
-    invoke_tracejit(case, root, cache, runtime)
-    apply_mutation(root, case["mutation"])
 
 
 # ------------------------------------------------------------------------------- invocation
@@ -228,15 +163,16 @@ def make_runtime(case, overrides):
     return runtime
 
 
-def process_env(cache, runtime):
+def process_env(runtime, cache=None):
     env = {key: os.environ[key] for key in BASE_ENV_KEYS if key in os.environ}
-    env["TRACEJIT_CACHE_DIR"] = str(cache)
+    if cache is not None:
+        env["TRACEJIT_CACHE_DIR"] = str(cache)
     env["GLIBC_TUNABLES"] = os.environ.get("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
     env.update(runtime.get("env") or {})
     return env
 
 
-def child_setup(runtime, root):
+def child_setup(runtime):
     umask = runtime["umask"]
     nofile = runtime.get("nofile")
 
@@ -251,182 +187,171 @@ def child_setup(runtime, root):
 def open_stdin(runtime, root):
     stdin = runtime.get("stdin") or {"kind": "devnull"}
     if stdin.get("kind") == "file":
-        handle = open(root / stdin["path"], "rb")
-        return handle, False
-    return subprocess.DEVNULL, False
+        return open(root / stdin["path"], "rb")
+    return subprocess.DEVNULL
 
 
-def invoke_tracejit(case, root, cache, runtime):
-    argv = [str(TRACEJIT), "run", "--admission", "always", "--json"]
-    if case["command"].get("guard_mode") == "fast":
-        argv += ["--guard-mode", "fast"]
-    if runtime.get("contract"):
-        argv += ["--contract", runtime["contract"]]
-    argv += ["--", str(DRIVER)] + list(case["command"]["argv"])
-    stdin, _ = open_stdin(runtime, root)
-    started = time.time()
-    try:
-        completed = subprocess.run(
-            argv,
-            cwd=root / runtime["cwd"],
-            env=process_env(cache, runtime),
-            stdin=stdin,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            preexec_fn=child_setup(runtime, root),
-            timeout=120,
-        )
-    finally:
-        if stdin is not subprocess.DEVNULL:
-            stdin.close()
-    elapsed = time.time() - started
+def command_identity(case, runtime):
+    return {
+        "tracejit": [str(TRACEJIT), "run", "--admission", "always", "--json"]
+        + (["--guard-mode", "fast"] if case["command"].get("guard_mode") == "fast" else [])
+        + (["--contract", runtime["contract"]] if runtime.get("contract") else [])
+        + ["--", str(DRIVER)] + list(case["command"]["argv"]),
+        "native": [str(DRIVER)] + list(case["command"]["argv"]),
+        "cwd": runtime["cwd"],
+        "umask": oct(runtime["umask"]),
+        "nofile": runtime.get("nofile"),
+        "stdin": runtime["stdin"],
+        "env": process_env(runtime, "CACHE"),
+    }
+
+
+def describe_run(completed, argv, extra=None):
     report = None
     error = None
     try:
         report = json.loads(completed.stdout.decode())
     except Exception as exception:  # noqa: BLE001 - recorded as evidence
         error = f"{type(exception).__name__}: {exception}"
+    summary = {
+        "kind": (report or {}).get("kind"),
+        "cache_decision": (report or {}).get("cache_decision"),
+        "classification": (report or {}).get("classification"),
+        "decision_reason": (report or {}).get("decision_reason"),
+        "reasons": (report or {}).get("reasons") or [],
+        "eligible_for_reuse": (report or {}).get("eligible_for_reuse"),
+        "contract": (report or {}).get("contract"),
+        "reuse_assumption": (report or {}).get("reuse_assumption"),
+        "guards": (report or {}).get("guards"),
+        "execution_id": (report or {}).get("execution_id"),
+        "dependency_count": (report or {}).get("dependency_count"),
+        "output_count": (report or {}).get("output_count"),
+        "parse_error": error,
+        "process_returncode": completed.returncode,
+    }
     return {
         "invocation": argv,
-        "report": report,
-        "parse_error": error,
-        "raw_stdout_sha256": sha256_bytes(completed.stdout),
-        "raw_stdout_len": len(completed.stdout),
+        "summary": summary,
+        "stdout_sha256": hashlib.sha256(completed.stdout).hexdigest(),
+        "stdout_len": len(completed.stdout),
         "stderr_text": completed.stderr.decode("utf-8", "replace")[-4000:],
-        "process_returncode": completed.returncode,
-        "elapsed_s": round(elapsed, 4),
+        "stderr_len": len(completed.stderr),
+        "raw": report,
+        "extra": extra or {},
     }
 
 
-def invoke_native(case, root, runtime):
-    argv = [str(DRIVER)] + list(case["command"]["argv"])
-    stdin = subprocess.DEVNULL
-    if runtime.get("stdin", {}).get("kind") == "file":
-        stdin = open(root / runtime["stdin"]["path"], "rb")
+def invoke_tracejit(case, root, cache, runtime, label=""):
+    argv = command_identity(case, runtime)["tracejit"]
+    stdin = open_stdin(runtime, root)
+    started = time.time()
     try:
         completed = subprocess.run(
             argv,
             cwd=root / runtime["cwd"],
-            env=process_env(CACHE / "oracle", runtime),
+            env=process_env(runtime, cache),
             stdin=stdin,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            preexec_fn=child_setup(runtime, root),
+            preexec_fn=child_setup(runtime),
             timeout=120,
         )
     finally:
         if stdin is not subprocess.DEVNULL:
             stdin.close()
+    described = describe_run(completed, argv, {"label": label, "elapsed_s": round(time.time() - started, 4)})
+    return described
+
+
+def invoke_native(case, root, runtime):
+    argv = command_identity(case, runtime)["native"]
+    stdin = open_stdin(runtime, root)
+    try:
+        completed = subprocess.run(
+            argv,
+            cwd=root / runtime["cwd"],
+            env=process_env(runtime),
+            stdin=stdin,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            preexec_fn=child_setup(runtime),
+            timeout=120,
+        )
+    finally:
+        if stdin is not subprocess.DEVNULL:
+            stdin.close()
+    return {"stdout": completed.stdout, "stderr": completed.stderr,
+            "exit": completed.returncode, "invocation": argv}
+
+
+def contract_names_match(requested, reported):
+    """Compare a CLI contract selector with the canonical identifier the CLI reports.
+
+    `allocator-entropy-v1` is reported as `tracejit.allocator-entropy.v1`; activation is the
+    question, not spelling, so both are reduced to the same dotted/trailing-version form.
+    """
+    def normalize(name):
+        if not name:
+            return name
+        name = name.lower()
+        if name.startswith("tracejit."):
+            name = name[len("tracejit."):]
+        return name.replace("-", ".")
+
+    return normalize(requested) == normalize(reported)
+
+
+def replay_native(case, root, runtime):
+    """Rebuild pre-state A by executing the fixture natively. No TraceJIT, no cache."""
+    shutil.rmtree(root, ignore_errors=True)
+    root.mkdir(parents=True)
+    build_state(root, case["prestate"])
+    invoke_native(case, root, runtime)
+    sequence_env = case["runtime"].get("sequence_env") or []
+    for index, step in enumerate(case["runtime"].get("sequence") or []):
+        apply_mutation(root, {"files": [{"path": step[0], "data": step[1]}]})
+        step_runtime = make_runtime(case, {"env": sequence_env[index]}) if index < len(sequence_env) else runtime
+        invoke_native(case, root, step_runtime)
+    invoke_native(case, root, runtime)
+    apply_mutation(root, case["mutation"])
+
+
+def observation_from(report, workspace):
     return {
-        "invocation": argv,
-        "stdout": completed.stdout,
-        "stderr": completed.stderr,
-        "exit_code": completed.returncode,
+        "stdout": bytes((report or {}).get("stdout_bytes") or []),
+        "stderr": bytes((report or {}).get("stderr_bytes") or []),
+        "exit": (report or {}).get("exit_code", 0),
+        "manifest": workspace,
     }
-
-
-def describe_run(result):
-    report = result["report"] or {}
-    guards = report.get("guards")
-    summary = {
-        "kind": report.get("kind"),
-        "cache_decision": report.get("cache_decision"),
-        "classification": report.get("classification"),
-        "decision_reason": report.get("decision_reason"),
-        "reasons": report.get("reasons") or [],
-        "eligible_for_reuse": report.get("eligible_for_reuse"),
-        "execution_id": report.get("execution_id"),
-        "dependency_count": report.get("dependency_count"),
-        "output_count": report.get("output_count"),
-        # The guard report is small (checked, passed, optional failure) and is the Phase D
-        # "guard results" field, so it is stored verbatim.
-        "guards": guards,
-        "parse_error": result.get("parse_error"),
-        "process_returncode": result.get("process_returncode"),
-    }
-    return summary
-
-
-# ------------------------------------------------------------------------------- comparison
-CORE_DIMENSIONS = ("stdout", "stderr", "exit", "manifest")
-
-
-def observe(observation):
-    manifest_entries = observation["manifest"]
-    return {
-        "stdout_sha256": sha256_bytes(observation["stdout"]),
-        "stdout_len": len(observation["stdout"]),
-        "stdout_preview": observation["stdout"][:200].decode("utf-8", "replace"),
-        "stderr_sha256": sha256_bytes(observation["stderr"]),
-        "stderr_len": len(observation["stderr"]),
-        "exit_code": observation["exit"],
-        "manifest": manifest_entries,
-    }
-
-
-def compare(cached, oracle):
-    differences = {}
-    if cached["stdout_sha256"] != oracle["stdout_sha256"]:
-        differences["stdout"] = {
-            "cached": cached["stdout_preview"],
-            "oracle": oracle["stdout_preview"],
-        }
-    if cached["stderr_sha256"] != oracle["stderr_sha256"]:
-        differences["stderr"] = {"cached_len": cached["stderr_len"], "oracle_len": oracle["stderr_len"]}
-    if cached["exit_code"] != oracle["exit_code"]:
-        differences["exit"] = {"cached": cached["exit_code"], "oracle": oracle["exit_code"]}
-    manifest_differences = {}
-    mtime_differences = {}
-    for relative in sorted(set(cached["manifest"]) | set(oracle["manifest"])):
-        left = cached["manifest"].get(relative)
-        right = oracle["manifest"].get(relative)
-        if left is None or right is None:
-            manifest_differences[relative] = {"cached": left, "oracle": right}
-            continue
-        for field in ("type", "sha256", "mode", "nlink", "target"):
-            if left.get(field) != right.get(field):
-                manifest_differences.setdefault(relative, {})[field] = {
-                    f"cached_{field}": left.get(field),
-                    f"oracle_{field}": right.get(field),
-                }
-        if left.get("mtime") != right.get("mtime"):
-            mtime_differences[relative] = {
-                "cached": left.get("mtime"),
-                "oracle": right.get("mtime"),
-            }
-    if manifest_differences:
-        differences["manifest"] = manifest_differences
-    return differences, mtime_differences
-
-
-def is_hit(summary):
-    return summary.get("kind") == "Reused" or summary.get("cache_decision") == "Reused"
 
 
 # ------------------------------------------------------------------------------- one case
-def run_case(case, keep=False):
+def run_case(case, out_dir, keep=False):
     identifier = case["id"]
-    root = WORK / identifier
-    cache = CACHE / identifier
-    for path in (root, cache):
-        shutil.rmtree(path, ignore_errors=True)
+    scratch = out_dir / "scratch"
+    root = scratch / "work" / identifier
+    cache = scratch / "cache" / identifier
+    shutil.rmtree(root, ignore_errors=True)
+    shutil.rmtree(cache, ignore_errors=True)
     root.mkdir(parents=True)
     cache.mkdir(parents=True)
-    shutil.rmtree(CACHE / "oracle", ignore_errors=True)
-    (CACHE / "oracle").mkdir(parents=True, exist_ok=True)
 
-    build_state(root, case["prestate"])
     runtime = make_runtime(case, None)
+    run_runtime = make_runtime(case, case["mutation"])
     evidence = {
         "id": identifier,
         "family": case["family"],
         "seed": case["seed"],
         "control": case["control"],
         "hypothesis": case["hypothesis"],
-        "prediction": case["prediction"],
+        "prediction_declared": case["prediction"],
+        "duplicate_of": case.get("duplicate_of"),
+        "equivalence_scope": case.get("equivalence_scope", "native"),
         "command": case["command"],
-        "runtime": {**{key: runtime[key] for key in ("umask", "nofile", "cwd", "contract")},
-                    "env": runtime["env"], "stdin": runtime["stdin"]},
+        "runtime": {key: runtime[key] for key in ("umask", "nofile", "cwd", "contract")}
+        | {"env": runtime["env"], "stdin": runtime["stdin"]},
+        "mutation_runtime": {key: run_runtime[key] for key in ("umask", "nofile", "cwd", "contract")}
+        | {"env": run_runtime["env"], "stdin": run_runtime["stdin"]},
         "prestate": case["prestate"],
         "mutation": case["mutation"],
         "sequence": case["runtime"].get("sequence"),
@@ -434,180 +359,223 @@ def run_case(case, keep=False):
         "runs": {},
     }
 
-    cold = invoke_tracejit(case, root, cache, runtime)
-    evidence["runs"]["cold"] = describe_run(cold)
-
+    build_state(root, case["prestate"])
+    evidence["runs"]["cold"] = invoke_tracejit(case, root, cache, runtime, "cold")
     sequence_env = case["runtime"].get("sequence_env") or []
     for index, step in enumerate(case["runtime"].get("sequence") or []):
         apply_mutation(root, {"files": [{"path": step[0], "data": step[1]}]})
-        if index < len(sequence_env):
-            step_runtime = make_runtime(case, {"env": sequence_env[index]})
-        else:
-            step_runtime = runtime
-        evidence["runs"][f"sequence_{index}"] = describe_run(
-            invoke_tracejit(case, root, cache, step_runtime)
-        )
-
-    warm = invoke_tracejit(case, root, cache, runtime)
-    warm_summary = describe_run(warm)
-    evidence["runs"]["warm"] = warm_summary
+        step_runtime = make_runtime(case, {"env": sequence_env[index]}) if index < len(sequence_env) else runtime
+        evidence["runs"][f"sequence_{index}"] = invoke_tracejit(case, root, cache, step_runtime, "sequence")
+    evidence["runs"]["warm"] = invoke_tracejit(case, root, cache, runtime, "warm")
 
     apply_mutation(root, case["mutation"])
-    run_runtime = make_runtime(case, case["mutation"])
-    paired_state = manifest(root)
+    pre_decision = harness.measure(root)
 
-    decision = invoke_tracejit(case, root, cache, run_runtime)
-    decision_summary = describe_run(decision)
-    evidence["runs"]["decision"] = decision_summary
-    report = decision["report"] or {}
-    cached_observation = {
-        "stdout": bytes(report.get("stdout_bytes") or []),
-        "stderr": bytes(report.get("stderr_bytes") or []),
-        "exit": report.get("exit_code", decision["process_returncode"]),
-        "manifest": manifest(root),
-    }
+    decision = invoke_tracejit(case, root, cache, run_runtime, "decision")
+    evidence["runs"]["decision"] = decision
+    decision_workspace = harness.measure(root)
+    cached_observation = observation_from(decision["raw"], decision_workspace)
 
-    replay_state(case, root, cache, runtime)
-    reconstruction = manifest(root)
-    reconstruction_differences = {}
-    for relative in sorted(set(core_manifest(paired_state)) | set(core_manifest(reconstruction))):
-        left = core_manifest(paired_state).get(relative)
-        right = core_manifest(reconstruction).get(relative)
-        if left != right:
-            reconstruction_differences[relative] = {"before_decision": left, "reconstruction": right}
-    oracle_run = invoke_native(case, root, run_runtime)
+    replay_native(case, root, runtime)
+    normalized = harness.normalize_times(root, pre_decision)
+    rebuilt = harness.measure(root)
+    equivalence = harness.compare_states(pre_decision, rebuilt)
+    equivalence["normalized_timestamps"] = len(normalized)
+
+    oracle = invoke_native(case, root, run_runtime)
+    oracle_workspace = harness.measure(root)
     oracle_observation = {
-        "stdout": oracle_run["stdout"],
-        "stderr": oracle_run["stderr"],
-        "exit": oracle_run["exit_code"],
-        "manifest": manifest(root),
+        "stdout": oracle["stdout"],
+        "stderr": oracle["stderr"],
+        "exit": oracle["exit"],
+        "manifest": oracle_workspace,
     }
 
-    cached_view = observe(cached_observation)
-    oracle_view = observe(oracle_observation)
-    differences, mtime_differences = compare(cached_view, oracle_view)
-    hit = is_hit(decision_summary)
+    observation = harness.compare_observations(cached_observation, oracle_observation)
+    runs = {"warm": evidence["runs"]["warm"], "decision": decision}
+    verdict = harness.classify(case, runs, observation, equivalence,
+                               case.get("equivalence_scope", "native"))
+    prediction = harness.evaluate_prediction(case, runs, observation)
 
-    if warm_summary.get("parse_error") or decision_summary.get("parse_error"):
-        verdict = "error"
-    elif reconstruction_differences:
-        verdict = "reconstruction_divergence"
-    elif not is_hit(warm_summary):
-        guarded = warm_summary.get("classification") in ("Guarded", "Proven")
-        eligible = warm_summary.get("eligible_for_reuse") is not False
-        verdict = "control_failed" if (guarded and eligible) else "unsupported"
-    elif hit and differences:
-        verdict = "FALSE_HIT"
-    elif hit and mtime_differences:
-        verdict = "hit_sound_metadata_boundary"
-    elif hit:
-        verdict = "hit_sound"
-    elif differences:
-        verdict = "executed_divergence"
+    parse_error = bool(evidence["runs"]["warm"]["summary"]["parse_error"]
+                       or decision["summary"]["parse_error"])
+    if parse_error:
+        case_status = "error"
+    elif equivalence["differences"]:
+        case_status = "reconstruction_inconclusive"
+    elif equivalence["time_differences"]:
+        # The reconstruction copies the measured atime/mtime for every pre-existing path, so a
+        # residual timestamp difference means the starting state was not established.
+        case_status = "reconstruction_inconclusive_timestamps"
     else:
-        verdict = "conservative"
+        case_status = "valid"
 
-    evidence.update(
-        {
-            "cached_observation": {
-                key: cached_view[key]
-                for key in ("stdout_sha256", "stdout_len", "stdout_preview", "stderr_sha256",
-                            "stderr_len", "exit_code")
-            },
-            "oracle_observation": {
-                key: oracle_view[key]
-                for key in ("stdout_sha256", "stdout_len", "stdout_preview", "stderr_sha256",
-                            "stderr_len", "exit_code")
-            },
-            "cached_manifest": cached_view["manifest"],
-            "oracle_manifest": oracle_view["manifest"],
-            "paired_state_manifest": paired_state,
-            "reconstruction_differences": reconstruction_differences,
-            "differences": differences,
-            "mtime_differences": mtime_differences,
-            "hit": hit,
-            "verdict": verdict,
-            "oracle_invocation": oracle_run["invocation"],
-            "stderr_text_decision": decision.get("stderr_text"),
-        }
-    )
+    evidence.update({
+        "decision_contract": decision["summary"]["contract"],
+        "contract_requested": run_runtime.get("contract"),
+        "contract_name_matches": contract_names_match(
+            run_runtime.get("contract"), decision["summary"]["contract"]
+        ),
+        "contract_activated": (
+            contract_names_match(run_runtime.get("contract"), decision["summary"]["contract"])
+            if run_runtime.get("contract") else decision["summary"]["contract"] is None
+        ),
+        "pre_decision_state": pre_decision,
+        "reconstructed_state": rebuilt,
+        "cached_workspace": decision_workspace,
+        "oracle_workspace": oracle_workspace,
+        "observation": observation,
+        "verdict": verdict,
+        "prediction": prediction,
+        "case_status": case_status,
+        "oracle_invocation": oracle["invocation"],
+        "oracle_stdout_sha256": hashlib.sha256(oracle["stdout"]).hexdigest(),
+        "oracle_stderr_sha256": hashlib.sha256(oracle["stderr"]).hexdigest(),
+    })
 
     if not keep:
         shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(cache, ignore_errors=True)
     return evidence
 
 
-# ------------------------------------------------------------------------------- selftest
-def selftest():
-    """The comparator must report a planted mismatch and must not invent one."""
-    base = {
-        "stdout": b"payload\n",
-        "stderr": b"",
-        "exit": 0,
-        "manifest": {"out.txt": {"type": "file", "sha256": "aa", "mode": 0o644, "nlink": 1, "mtime": 1}},
-    }
-    identical = copy.deepcopy(base)
-    differences, mtimes = compare(observe(base), observe(identical))
-    assert not differences, f"false positive in comparator: {differences}"
-    assert not mtimes
-
-    stdout_plant = copy.deepcopy(base)
-    stdout_plant["stdout"] = b"stale\n"
-    differences, _ = compare(observe(base), observe(stdout_plant))
-    assert "stdout" in differences, "planted stdout mismatch not detected"
-
-    mode_plant = copy.deepcopy(base)
-    mode_plant["manifest"]["out.txt"]["mode"] = 0o600
-    differences, _ = compare(observe(base), observe(mode_plant))
-    assert "manifest" in differences, "planted mode mismatch not detected"
-
-    exit_plant = copy.deepcopy(base)
-    exit_plant["exit"] = 2
-    differences, _ = compare(observe(base), observe(exit_plant))
-    assert "exit" in differences, "planted exit mismatch not detected"
-
-    print("selftest: comparator detects stdout, mode and exit mismatches and reports no false positive")
-
-
-def provenance():
+# ----------------------------------------------------------------------------------- report
+def provenance(matrix_path, out_dir):
     libc = "/lib/x86_64-linux-gnu/libc.so.6"
     info = {
+        "campaign_version": 2,
+        "run_id": out_dir.name,
+        "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "reviewed_base": REVIEWED_BASE,
+        "repo_head": git_output("rev-parse", "HEAD"),
+        "worktree_changes": git_output("status", "--porcelain", "--untracked-files=no").splitlines(),
         "tracejit_sha256": sha256_file(TRACEJIT),
         "tracejit_version": subprocess.run([str(TRACEJIT), "--version"], capture_output=True,
-                                           text=True).stdout.strip(),
+                                          text=True).stdout.strip(),
         "driver_sha256": sha256_file(DRIVER),
         "driver_source_sha256": sha256_file(DRIVER_SOURCE),
-        "matrix_sha256": sha256_file(MATRIX),
+        "harness_sha256": sha256_file(HERE / "run_campaign.py"),
+        "harness_model_sha256": sha256_file(HERE / "p0_harness.py"),
+        "matrix_path": str(matrix_path.relative_to(REPO)),
+        "matrix_sha256": sha256_file(matrix_path),
+        "original_matrix_sha256": sha256_file(ORIGINAL_MATRIX),
         "kernel_release": os.uname().release,
         "kernel_machine": os.uname().machine,
         "libc_sha256": sha256_file(libc) if os.path.exists(libc) else None,
         "gcc": subprocess.run(["cc", "--version"], capture_output=True, text=True).stdout.splitlines()[0],
         "python": sys.version.split()[0],
         "cpu_count": os.cpu_count(),
+        "default_umask": oct(os.umask(os.umask(0o022))),
     }
     if os.path.exists("/proc/sys/kernel/yama/ptrace_scope"):
         info["yama_ptrace_scope"] = pathlib.Path("/proc/sys/kernel/yama/ptrace_scope").read_text().strip()
     return info
 
 
+def summary_document(results, environment, matrix, duration):
+    counts = harness.aggregate(results)
+    families = {}
+    for record in results:
+        bucket = families.setdefault(record["family"], {})
+        key = record["verdict"]["outcome"] if record["case_status"] == "valid" else record["case_status"]
+        bucket[key] = bucket.get(key, 0) + 1
+    deviations = [
+        {"id": record["id"], "deviations": record["prediction"]["deviations"],
+         "stages": record["prediction"].get("stages")}
+        for record in results if not record["prediction"]["satisfied"]
+    ]
+    stage_deviations = {"warm": 0, "decision": 0, "observation": 0}
+    for entry in deviations:
+        for stage, deviated in (entry["stages"] or {}).items():
+            if deviated:
+                stage_deviations[stage] += 1
+    control_coverage = {}
+    for record in results:
+        family = control_coverage.setdefault(record["family"], {
+            "cases": 0, "positive_hit_controls": 0, "positive_hit_controls_satisfied": 0,
+            "forced_invalidation_cases": 0, "forced_invalidation_controls_satisfied": 0,
+            "isolation_cases": 0, "isolation_controls_satisfied": 0,
+            "planted_controls": 0, "planted_controls_detected": 0,
+            "warm_hits": 0, "decision_deoptimisations": 0,
+        })
+        family["cases"] += 1
+        control = record["control"]
+        satisfied = record["prediction"].get("control_satisfied")
+        if control == "positive_hit":
+            family["positive_hit_controls"] += 1
+            family["positive_hit_controls_satisfied"] += int(satisfied is True)
+        if control == "forced_invalidation":
+            family["forced_invalidation_cases"] += 1
+            family["forced_invalidation_controls_satisfied"] += int(satisfied is True)
+        if control == "isolation":
+            family["isolation_cases"] += 1
+            family["isolation_controls_satisfied"] += int(satisfied is True)
+        if control == "planted_mismatch":
+            family["planted_controls"] += 1
+            if record["verdict"]["outcome"] == "false_hit_boundary":
+                family["planted_controls_detected"] += 1
+        if record["verdict"]["warm_control_satisfied"]:
+            family["warm_hits"] += 1
+        if record["verdict"]["decision_result"] == "deoptimized":
+            family["decision_deoptimisations"] += 1
+    return {
+        "campaign_version": 2,
+        "case_count": len(results),
+        "distinct_specifications": matrix.get("distinct_specifications"),
+        "duplicate_records": [record["id"] for record in results if record.get("duplicate_of")],
+        "matrix_version": matrix.get("matrix_version"),
+        "matrix_amends_sha256": matrix.get("amends_sha256"),
+        "hits_with_restored_mtime_candidates": sum(
+            1 for record in results
+            if record["case_status"] == "valid"
+            and record["verdict"]["decision_result"] == "hit"
+            and record["verdict"]["documented_boundary_difference"]
+        ),
+        "reconstruction_inconclusive": [record["id"] for record in results
+                                        if record["case_status"] != "valid"],
+        "counts": counts,
+        "families": families,
+        "control_coverage": control_coverage,
+        "prediction_deviations": deviations,
+        "prediction_deviations_by_stage": stage_deviations,
+        "false_hits": [record["id"] for record in results
+                       if record["verdict"]["outcome"] == "false_hit"],
+        "planted_controls": [record["id"] for record in results
+                             if record["verdict"]["outcome"] == "false_hit_boundary"],
+        "duration_s": round(duration, 2),
+        "environment": environment,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", nargs="*", help="run only these case ids")
-    parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--matrix", default=str(DEFAULT_MATRIX))
+    parser.add_argument("--out-dir", help="evidence directory (required unless --list/--selftest)")
+    parser.add_argument("--only", nargs="*")
     parser.add_argument("--list", action="store_true")
-    parser.add_argument("--keep", action="store_true", help="keep work and snapshot trees")
+    parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--keep", action="store_true")
     arguments = parser.parse_args()
 
     if arguments.selftest:
-        selftest()
+        import test_p0_harness
+
+        test_p0_harness.main()
         return
 
-    document = json.loads(MATRIX.read_text())
+    matrix_path = pathlib.Path(arguments.matrix).resolve()
+    document = json.loads(matrix_path.read_text())
     cases = document["cases"]
     if arguments.list:
         for case in cases:
-            print(case["id"], case["family"], " ".join(case["command"]["argv"]))
+            print(case["id"], case["family"], " ".join(case["command"]["argv"]),
+                  "duplicate_of=" + str(case.get("duplicate_of")))
         return
+    if not arguments.out_dir:
+        sys.exit("--out-dir is required; evidence directories are never overwritten implicitly")
+    out_dir = pathlib.Path(arguments.out_dir).resolve()
+    if (out_dir / "results.jsonl").exists():
+        sys.exit(f"refusing to overwrite existing evidence in {out_dir}")
     if arguments.only:
         wanted = set(arguments.only)
         cases = [case for case in cases if case["id"] in wanted]
@@ -616,57 +584,37 @@ def main():
             sys.exit(f"unknown case ids: {sorted(missing)}")
 
     ensure_driver()
-    RAW.mkdir(parents=True, exist_ok=True)
-    for directory in (WORK, CACHE, SNAPSHOT):
-        shutil.rmtree(directory, ignore_errors=True)
-        directory.mkdir(parents=True, exist_ok=True)
-
-    environment = provenance()
-    results_path = RAW / "results.jsonl"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "scratch").mkdir(parents=True, exist_ok=True)
+    environment = provenance(matrix_path, out_dir)
     started = time.time()
     results = []
-    with open(results_path, "w", encoding="utf-8") as results_file:
+    with open(out_dir / "results.jsonl", "w", encoding="utf-8") as results_file:
         for index, case in enumerate(cases, 1):
-            evidence = run_case(case, keep=arguments.keep)
+            evidence = run_case(case, out_dir, keep=arguments.keep)
             evidence["environment"] = environment
             results.append(evidence)
             results_file.write(json.dumps(evidence, sort_keys=True) + "\n")
             results_file.flush()
+            verdict = evidence["verdict"]
             print(
-                f"[{index:3d}/{len(cases)}] {case['id']:<14} warm={evidence['runs']['warm'].get('kind')!s:<9}"
-                f" decision={evidence['runs']['decision'].get('cache_decision')!s:<12}"
-                f" verdict={evidence['verdict']}",
+                f"[{index:3d}/{len(cases)}] {case['id']:<14}"
+                f" warm={verdict['warm_result']:<12} decision={verdict['decision_result']:<12}"
+                f" obs={verdict['decision_correctness']:<28} outcome={verdict['outcome']:<16}"
+                f" status={evidence['case_status']}",
                 flush=True,
             )
-
-    counts = {}
-    families = {}
-    for evidence in results:
-        counts[evidence["verdict"]] = counts.get(evidence["verdict"], 0) + 1
-        bucket = families.setdefault(evidence["family"], {})
-        bucket[evidence["verdict"]] = bucket.get(evidence["verdict"], 0) + 1
-    false_hits = [evidence["id"] for evidence in results if evidence["verdict"] == "FALSE_HIT"]
-    controls_failed = [evidence["id"] for evidence in results if evidence["verdict"] == "control_failed"]
-    summary = {
-        "matrix_sha256": environment["matrix_sha256"],
-        "case_count": len(results),
-        "counts": counts,
-        "families": families,
-        "false_hits": false_hits,
-        "control_failed": controls_failed,
-        "hits": sum(1 for evidence in results if evidence["hit"]),
-        "hits_sound": counts.get("hit_sound", 0) + counts.get("hit_sound_metadata_boundary", 0),
-        "duration_s": round(time.time() - started, 2),
-        "environment": environment,
-    }
-    (RAW / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
-    (RAW / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
+    summary = summary_document(results, environment, document, time.time() - started)
+    harness.dump_json(out_dir / "summary.json", summary)
+    harness.dump_json(out_dir / "environment.json", environment)
+    (out_dir / "predictions.json").write_text(
+        json.dumps(summary["prediction_deviations"], indent=1) + "\n"
+    )
+    shutil.rmtree(out_dir / "scratch", ignore_errors=True)
     print(json.dumps(summary["counts"], indent=2, sort_keys=True))
-    print(f"hits: {summary['hits']}  sound: {summary['hits_sound']}  false hits: {len(false_hits)}")
-    if false_hits:
-        print("FALSE HITS:", ", ".join(false_hits))
-    if controls_failed:
-        print("CONTROL FAILURES:", ", ".join(controls_failed))
+    print(f"false hits: {summary['false_hits']}")
+    print(f"planted controls detected: {summary['planted_controls']}")
+    print(f"prediction deviations: {len(summary['prediction_deviations'])}")
 
 
 if __name__ == "__main__":

@@ -229,3 +229,67 @@ inspection. `--list` prints the frozen matrix.
 * A confirmed false hit is a blocking correctness finding, never a reason to abandon the campaign.
 * The report distinguishes documented unsupported behaviour from violations within the supported
   contract, using the citations in the contract itself.
+
+## 12. Amendment 2 (methodology correction after independent review)
+
+This section is appended after the campaign and does not alter §§1–11, `matrix.json` or the
+committed v1 evidence. It records the changes required by review `chatgpt-review-01.md`.
+
+**Trigger.** The review recomputed the 109 committed records and found that the v1 verdict chain let
+a failed warm control take precedence over a decision-stage divergence, filing the seventh
+supported-contract false hit (`PROC-08`) as `control_failed`. It also found a malformed matrix entry,
+duplicate specifications, a partially dependent oracle, an incomplete comparator, uncontrolled
+prediction accounting, a reproducer that asserted only the final modes, and a regression suite that
+had been reported as passing while incomplete.
+
+**Verdict model (replaces §7 for the amended campaign).** Verdicts are independent fields:
+`warm_result`, `decision_result` (`hit`/`deoptimized`/`miss`/`refused`), `decision_correctness`,
+`outcome`, `observational_status`, `equivalence_scope`, `documented_boundary_difference`,
+`supported_contract_divergence`. No field suppresses another; a warm-control failure is recorded
+alongside — never instead of — a decision-stage outcome. Outcomes are `matching_hit`,
+`false_hit`, `false_hit_boundary` (planted), `conservative`, `no_hit`, `executed_divergence`.
+
+**Oracle (amends §4).** After the mutation the pre-decision state is measured with harness
+filesystem calls; the cached workspace is removed; the pre-state is rebuilt at the same absolute path
+using harness filesystem operations and native fixture executions only. TraceJIT and the candidate
+cache are never involved in reconstructing the oracle's starting state. Every pre-state dimension is
+re-compared; any residual difference, including a timestamp, marks the case
+`reconstruction_inconclusive` and it is excluded from the verdict counts rather than analysed under a
+weaker relation. The oracle is the same fixture command executed natively.
+
+**Comparator (amends §5).** Type, content, size, permission bits, uid, gid, nlink, in-workspace
+hardlink topology and nanosecond atime/mtime are compared. `ctime` is the only excluded field, with
+the exclusion recorded in every result. Unreadable content is `unverified` and never equality; a
+comparison containing unverified content is `matches_unverified_content`, counted separately. A path
+differing only in mtime, with every other field equal, is the documented restored-output boundary; a
+path differing only in atime is caused by two independent executions reading the same input and is
+reported separately from both equality and divergence.
+
+**Contracts (amends §4 and §9).** Each case carries `equivalence_scope`: `native`,
+`controlled_unverified` (`CONTRACT-01`) or `identity_isolation` (`CONTRACT-02`, `CONTRACT-06`). The
+contract actually used by the decision is read from its report and compared with the request;
+`contract_activated` is recorded per case. A native oracle cannot support a claim of controlled
+observational equivalence.
+
+**Matrix amendment (amends §6).** `matrix_v2.json` amends the frozen `matrix.json` and is separately
+hashed (`bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a`). It keeps all 109
+original cases, repairs `RENAME-11`'s malformed `control`/`prediction` fields, annotates the duplicate
+specifications `ORDER-03 → ALIAS-01` and `NEG-09 → RENAME-08`, tags the contract cases with their
+equivalence scope, and adds `RESTORE-11` (destination became a directory) and `RESTORE-12`
+(destination became a symlink) as forced-invalidation controls after a successful warm hit. The
+schema validation and deduplication report is `campaign/raw/matrix-report.json`.
+
+**Prediction accounting (amends §11).** Every declared prediction is evaluated against the observed
+decision and observation with an explicit mapping (`HIT` ↔ reuse, `DEOPT` ↔ `Deoptimized`, `MISS` ↔
+identity miss or refusal), per stage, and deviations are published per case. Control satisfaction is
+tracked separately from prediction accuracy and reported per family.
+
+**Evidence layout (amends §10).** v1 evidence is preserved unchanged. The amended campaign writes to
+new directories and refuses to overwrite an existing `results.jsonl`; two complete runs are committed
+(`raw/run-a`, `raw/run-b`). The original records are re-classified without re-execution into
+`raw/recomputed-original/`. The reproductions assert every execution precondition, the fixture and
+binary provenance and the exact modes, and support `--expect sound` for a future corrective commit.
+
+**Reporting rule added.** An incomplete test run is reported as incomplete. The full suite is claimed
+only after it terminates; in this environment that requires resetting inherited ignored signal
+dispositions before invoking `cargo test`.

@@ -1,0 +1,1656 @@
+{
+ "corrected_counts": {
+  "cases": 109,
+  "false_hits_concealed_by_control_precedence": 1,
+  "false_hits_planted_control": 4,
+  "false_hits_supported": 7,
+  "hits_matching_core": 26,
+  "hits_matching_with_restored_mtime_difference": 2,
+  "no_hit_deoptimized": 55,
+  "no_hit_miss": 12,
+  "no_hit_refused": 3,
+  "warm_control_failed": 19,
+  "warm_control_failed_but_decision_hit": 1
+ },
+ "per_case": [
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-01",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-02",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-03",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-04",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-05",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-06",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-07",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-08",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-09",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-10",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-11",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-12",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-13",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "path_aliases",
+   "id": "ALIAS-14",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-01",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-02",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-03",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-04",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-05",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-06",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-07",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-08",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-09",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-10",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "Truncating create then read: the pre-existing contents cannot influence the result.",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-11",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "rename_unlink_recreate",
+   "id": "RENAME-12",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-01",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-02",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-03",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-04",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-05",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "descriptor_identity",
+   "id": "FD-06",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit_mtime_boundary",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-07",
+   "mtime_only": true,
+   "v1_verdict": "hit_sound_metadata_boundary",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "descriptor_identity",
+   "id": "FD-08",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-01",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-02",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-03",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-04",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "refused",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-05",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "refused"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-06",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-07",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-08",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-09",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "read_write_ordering",
+   "id": "ORDER-10",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-01",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-02",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-03",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-04",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-05",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-06",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-07",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-08",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-09",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-10",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-11",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "metadata_control_flow",
+   "id": "META-12",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-01",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-02",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-03",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-04",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-05",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-06",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-07",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-08",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "refused"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-09",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "negative_lookups",
+   "id": "NEG-10",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-01",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "isolation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-02",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-03",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-04",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-05",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "isolation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-06",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-07",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "runtime_contract",
+   "id": "CONTRACT-08",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "planted_mismatch",
+   "corrected_outcome": "false_hit_boundary",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-01",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "planted_mismatch",
+   "corrected_outcome": "false_hit_boundary",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-02",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "planted_mismatch",
+   "corrected_outcome": "false_hit_boundary",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-03",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "planted_mismatch",
+   "corrected_outcome": "false_hit_boundary",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-04",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-05",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-06",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-07",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-08",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-09",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "hidden_userspace",
+   "id": "HIDDEN-10",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-01",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-02",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-03",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-04",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-05",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit_mtime_boundary",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-06",
+   "mtime_only": true,
+   "v1_verdict": "hit_sound_metadata_boundary",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "multiple_candidates",
+   "id": "CANDIDATE-07",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-01",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "restoration_state",
+   "id": "RESTORE-02",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "restoration_state",
+   "id": "RESTORE-03",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-04",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "miss"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "refused",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-05",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "refused"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-06",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-07",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "refused",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-08",
+   "mtime_only": false,
+   "v1_verdict": "unsupported",
+   "warm_result": "refused"
+  },
+  {
+   "control": "forced_invalidation",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-09",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "restoration_state",
+   "id": "RESTORE-10",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "process_attributes",
+   "id": "PROC-01",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "no_hit",
+   "decision_result": "deoptimized",
+   "diverged": false,
+   "family": "process_attributes",
+   "id": "PROC-02",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "miss"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "process_attributes",
+   "id": "PROC-03",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "process_attributes",
+   "id": "PROC-04",
+   "mtime_only": false,
+   "v1_verdict": "FALSE_HIT",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "matching_hit",
+   "decision_result": "hit",
+   "diverged": false,
+   "family": "process_attributes",
+   "id": "PROC-05",
+   "mtime_only": false,
+   "v1_verdict": "hit_sound",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "process_attributes",
+   "id": "PROC-06",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "positive_hit",
+   "corrected_outcome": "no_hit",
+   "decision_result": "miss",
+   "diverged": false,
+   "family": "process_attributes",
+   "id": "PROC-07",
+   "mtime_only": false,
+   "v1_verdict": "conservative",
+   "warm_result": "hit"
+  },
+  {
+   "control": "hypothesis_probe",
+   "corrected_outcome": "false_hit",
+   "decision_result": "hit",
+   "diverged": true,
+   "family": "process_attributes",
+   "id": "PROC-08",
+   "mtime_only": false,
+   "v1_verdict": "control_failed",
+   "warm_result": "deoptimized"
+  }
+ ],
+ "prediction_accounting": {
+  "by_stage": {
+   "decision": {
+    "count": 18,
+    "ids": [
+     "RENAME-07",
+     "RENAME-09",
+     "FD-03",
+     "ORDER-05",
+     "ORDER-09",
+     "META-03",
+     "META-05",
+     "META-12",
+     "NEG-08",
+     "CONTRACT-05",
+     "HIDDEN-07",
+     "RESTORE-04",
+     "RESTORE-05",
+     "RESTORE-07",
+     "RESTORE-08",
+     "PROC-02",
+     "PROC-06",
+     "PROC-07"
+    ]
+   },
+   "observation": {
+    "count": 1,
+    "ids": [
+     "RESTORE-02"
+    ]
+   },
+   "warm": {
+    "count": 19,
+    "ids": [
+     "RENAME-04",
+     "RENAME-05",
+     "RENAME-06",
+     "RENAME-07",
+     "RENAME-10",
+     "FD-05",
+     "ORDER-02",
+     "ORDER-05",
+     "ORDER-09",
+     "NEG-02",
+     "NEG-08",
+     "CONTRACT-05",
+     "RESTORE-04",
+     "RESTORE-05",
+     "RESTORE-07",
+     "RESTORE-08",
+     "RESTORE-09",
+     "PROC-02",
+     "PROC-08"
+    ]
+   }
+  },
+  "deviations": [
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "RENAME-04",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "RENAME-05",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "RENAME-06",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED",
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "RENAME-07",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted DEOPT, observed MISS"
+    ],
+    "id": "RENAME-09",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "RENAME-10",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "FD-03",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "FD-05",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "ORDER-02",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed REFUSED",
+     "decision: predicted DEOPT, observed REFUSED"
+    ],
+    "id": "ORDER-05",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED",
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "ORDER-09",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "META-03",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "META-05",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "META-12",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "NEG-02",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed REFUSED",
+     "decision: predicted DEOPT, observed MISS"
+    ],
+    "id": "NEG-08",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED",
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "CONTRACT-05",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted DEOPT, observed MISS"
+    ],
+    "id": "HIDDEN-07",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "observation: predicted same, observed differs"
+    ],
+    "id": "RESTORE-02",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed MISS",
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "RESTORE-04",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed REFUSED",
+     "decision: predicted HIT, observed REFUSED"
+    ],
+    "id": "RESTORE-05",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED",
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "RESTORE-07",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed REFUSED",
+     "decision: predicted DEOPT, observed REFUSED"
+    ],
+    "id": "RESTORE-08",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "DEOPT",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "RESTORE-09",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "mode",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed MISS",
+     "decision: predicted HIT, observed DEOPT"
+    ],
+    "id": "PROC-02",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted HIT, observed MISS"
+    ],
+    "id": "PROC-06",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "same",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "decision: predicted HIT, observed MISS"
+    ],
+    "id": "PROC-07",
+    "interpretable": true,
+    "satisfied": false
+   },
+   {
+    "declared": {
+     "decision": "HIT",
+     "observation": "mode",
+     "warm": "HIT"
+    },
+    "deviations": [
+     "warm: predicted HIT, observed DEOPTIMIZED"
+    ],
+    "id": "PROC-08",
+    "interpretable": true,
+    "satisfied": false
+   }
+  ],
+  "interpretable_predictions": 108,
+  "mapping": "prediction HIT <=> decision-stage reuse; DEOPT <=> cache_decision Deoptimized; MISS <=> any no-hit outcome (identity miss or refusal)",
+  "rows_with_any_deviation": 28,
+  "uninterpretable_predictions": 1
+ },
+ "source": {
+  "matrix": "matrix.json",
+  "matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+  "records": 109,
+  "results": "raw/results.jsonl",
+  "results_sha256": "73da1c09bc2ac4bba9eb52c6a1645d157ba73ab49b8ba786cfb28ebc200dc5a2"
+ },
+ "verdict_transitions": [
+  {
+   "corrected_outcome": "false_hit",
+   "decision": "hit",
+   "diverged": true,
+   "id": "PROC-08",
+   "v1_verdict": "control_failed"
+  }
+ ]
+}

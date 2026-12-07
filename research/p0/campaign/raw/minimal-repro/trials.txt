@@ -1,0 +1,15 @@
+FD-06 trial 1: restored=0644 fresh=0600 guards=17/17 reused=a4d4f1b4331664cb -> reproduced
+FD-06 trial 2: restored=0644 fresh=0600 guards=17/17 reused=cdec3322305b8599 -> reproduced
+PROC-01 trial 1: restored=0644 fresh=0600 guards=17/17 reused=d0a0bce0166e836d -> reproduced
+PROC-01 trial 2: restored=0644 fresh=0600 guards=17/17 reused=0e6df72fc21298f7 -> reproduced
+PROC-03 trial 1: restored=0644 fresh=0664 guards=17/17 reused=22154a80f2cd076c -> reproduced
+PROC-03 trial 2: restored=0644 fresh=0664 guards=17/17 reused=445e97cabf9c89fe -> reproduced
+PROC-04 trial 1: restored=0600 fresh=0644 guards=17/17 reused=d7e57b8db4ef67c7 -> reproduced
+PROC-04 trial 2: restored=0600 fresh=0644 guards=17/17 reused=a4188f173cfc1267 -> reproduced
+PROC-08 trial 1: restored=0644 fresh=0600 guards=18/18 reused=10f7f90e7009b9a0 -> reproduced
+PROC-08 trial 2: restored=0644 fresh=0600 guards=18/18 reused=16d49829ffc35d19 -> reproduced
+RESTORE-02 trial 1: restored=0600 fresh=0644 guards=17/17 reused=214181ac73e5effd -> reproduced
+RESTORE-02 trial 2: restored=0600 fresh=0644 guards=17/17 reused=ac3235e3d4d7ccc5 -> reproduced
+RESTORE-03 trial 1: restored=0644 fresh=0755 guards=17/17 reused=1681d913991f88f9 -> reproduced
+RESTORE-03 trial 2: restored=0644 fresh=0755 guards=17/17 reused=cf41ff85c9e0e27c -> reproduced
+14 trials passed with expectation=divergence

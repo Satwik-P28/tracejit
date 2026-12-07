@@ -1,0 +1,3 @@
+PROC-01 trial 1: FAILED - modes disagree (0644 vs 0600); correction absent
+1 trial(s) failed
+sound exit=1

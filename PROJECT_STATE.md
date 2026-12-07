@@ -338,17 +338,29 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 
 ## P0 observation-completeness audit (branch `research/p0-observation-completeness-audit`, base `8718b9a`)
 
-- Preregistered 109-case paired-state campaign with an independent fresh-execution oracle;
-  39 admitted hits, 28 sound, 9 refusals, 10 prediction-invalid cases, 0 unexplained crashes.
+- Preregistered 109-case paired-state campaign, re-run as an amended 111-record / 109-distinct
+  campaign with a native-only reconstructed oracle: 39 admitted hits, of which 27 match every
+  measured core dimension (7 also carry the documented restored-output-mtime difference), 1 is a
+  controlled case with unverified contract semantics, 7 are supported-contract false hits and 4 are
+  planted controls; 55 deoptimised, 12 identity misses, 5 refusals.
 - **Blocking finding (metadata-only, not fixed):** the mode of a restored output is replayed from
   the record. `umask` is not in the reuse identity and `Guard::OutputPrestate` compares only the
   destination's pre-state class, so a mask change or a destination-mode change yields a hit whose
-  output mode differs from a fresh execution (six reproductions: `PROC-01/03/04`, `FD-06`,
-  `RESTORE-02/03`). Content, stdout, stderr and exit status matched in every one.
+  output mode differs from a fresh execution. **Seven** reproductions, each verified twice with the
+  recorded execution, warm control, decision hit and oracle asserted: `PROC-01/03/04/08`, `FD-06`,
+  `RESTORE-02/03`. Content, stdout, stderr and exit status matched in every one. `PROC-08` is the
+  case the earlier verdict precedence had concealed: warm `Deoptimized`, decision `Reused`,
+  20/20 guards, restored 0644 against a fresh 0600.
 - Contract §1 includes output metadata in the observation and §11 does not list output mode as a
-  boundary, so either a guard/identity change or an explicit contract amendment is required.
-  No production change was made; corrective implementation awaits independent review.
-- Non-blocking: atime in metadata guards deoptimises read+stat commands; directory outputs are
-  never restorable; `append` and self-overwrite correctly never re-hit.
-- Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md`,
-  `research/p0/README.md`; raw evidence in `research/p0/campaign/raw/`.
+  boundary, so either a guard/identity change (umask plus destination mode) or a restoration that
+  recomputes mode under the current `umask` is required; narrowing the contract is rejected. No
+  production change was made; corrective implementation awaits independent review.
+- Non-blocking: atime in metadata guards deoptimises read+stat commands (the earlier suggestion to
+  remove atime is withdrawn); directory outputs are never restorable; `append` and self-overwrite
+  correctly never re-hit; 13 of 41 positive-hit controls were preregistered predictions that did not
+  hit.
+- Full regression suite complete: `cargo test --workspace` → 332 passed, 0 failed (28 binaries),
+  after resetting inherited ignored signal dispositions.
+- Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md` §12,
+  `research/p0/README.md`; evidence in `research/p0/campaign/raw/` (`results.jsonl` v1 preserved;
+  `recomputed-original/`, `run-a/`, `run-b/`, `matrix-report.json`, `minimal-repro/`).

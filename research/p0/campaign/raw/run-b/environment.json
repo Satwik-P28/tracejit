@@ -1,0 +1,29 @@
+{
+ "campaign_version": 2,
+ "cpu_count": 2,
+ "default_umask": "0o22",
+ "driver_sha256": "c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7",
+ "driver_source_sha256": "f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1",
+ "gcc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+ "harness_model_sha256": "40ef6447e7c092da3ae7bccbae51b0cc8d9ea2d656be6ea4cbae9958aa77f1be",
+ "harness_sha256": "47f349903ddf1e29adb2f45e3d86d792ea291d7cbde4721dbce57b14cffb7f8d",
+ "kernel_machine": "x86_64",
+ "kernel_release": "7.0.0-38-generic",
+ "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+ "matrix_path": "research/p0/campaign/matrix_v2.json",
+ "matrix_sha256": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+ "original_matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+ "python": "3.12.3",
+ "repo_head": "bc1d1418d9be96e1cce66b7fbac3c72000c4804a",
+ "reviewed_base": "8718b9a466ac75d673c86a820af9726843d595ed",
+ "run_id": "run-b",
+ "started_utc": "2026-12-07T19:43:43Z",
+ "tracejit_sha256": "988a872e435467a0e1c37a7f3bb5ee6d2af55b282d48c83894a62702927734aa",
+ "tracejit_version": "tracejit 0.3.0-beta.1",
+ "worktree_changes": [
+  "M research/p0/campaign/.gitignore",
+  " M research/p0/campaign/minimal_repro.py",
+  " M research/p0/campaign/run_campaign.py"
+ ],
+ "yama_ptrace_scope": "1"
+}
