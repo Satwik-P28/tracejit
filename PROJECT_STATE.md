@@ -397,5 +397,19 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   typed `SYS_umask` model with entry/exit checks, enforced per-obligation credential digests,
   per-operation parent/authorization obligations, staged-metadata verification before publication,
   an obligation manifest with a construction/admission bijection, and the amended regression
-  matrix. Architecture retained; no production change; implementation still awaits independent
-  approval of this revision.
+  matrix. Architecture retained; no production change.
+- **Design review 02: CHANGES REQUIRED at `38009aa`.** The six review-01 findings remain closed at
+  design level; review 02 asks for six bounded corrections and nine regression specifications, all
+  incorporated in the same document (P0-F1-D3). C1: decide shared `fs_struct` state from parsed
+  `clone`/`clone3` flags (not the ptrace event class, which follows the child's exit signal) and
+  normalize umask arguments and returns to `0777`. C2: separate `chmod` from `chown`
+  (`CAP_FOWNER` vs `CAP_CHOWN`) and define an enforceable credential domain over user namespace and
+  LSM label. C3: occurrence-specific obligation identities and logical inode lifetimes. C4: parent
+  access ACLs, parent inode flags, rename-destination ownership, recorded access mode,
+  filesystem/mount context and a confirmed-absence vs unresolved probe taxonomy; the default-ACL
+  precedence description is corrected. C5: compare normalized `07777` modes with a separate file
+  type, because the recorded `st_mode` includes `S_IFREG`. C6: reconcile ordinary effects,
+  observations and guards independently so a jointly omitted observation and guard still fails.
+  Nine new regression rows are indexed in §7.10. No production change; implementation still awaits
+  independent approval. Phase D requires reproducing all seven counterexamples on a freshly built
+  original-base binary and 14/14 sound acceptance trials on a freshly built corrected binary.
