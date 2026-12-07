@@ -1,0 +1,11 @@
+provenance tracejit_sha256=988a872e435467a0e1c37a7f3bb5ee6d2af55b282d48c83894a62702927734aa driver_sha256=c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7 driver_source_sha256=f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1 compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 kernel_release=7.0.0-38-generic python=3.12.3
+FD-06 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0644/0600, exit 0/0
+PROC-01 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0644/0600, exit 0/0
+PROC-03 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0644/0664, exit 0/0
+PROC-04 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0600/0644, exit 0/0
+PROC-08 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0644/0600, exit 0/0
+RESTORE-02 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0600/0644, exit 0/0
+RESTORE-03 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0644/0755, exit 0/0
+7 trial(s) failed
+python3 minimal_repro.py --expect sound --trials 1 -> exit 1 (correct: reuse is unsound here)
+python3 minimal_repro.py --expect sound --trials 1 -> exit 1 (correct: reuse is unsound here)
