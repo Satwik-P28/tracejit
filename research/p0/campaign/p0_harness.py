@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Observation model, comparator and verdict accounting for the P0 campaign (version 2).
+"""Observation model, comparator and verdict accounting for the P0 campaign (version 3).
 
 Design rules, each traceable to a review correction:
 
 * verdict accounting is a set of independent fields, never an if/elif chain: a failed warm
   control cannot suppress a decision-stage divergence (review B1);
-* the state comparator covers type, content, size, mode, ownership, link count, in-workspace
-  hardlink topology and nanosecond timestamps, and never reports unreadable content as equal
-  (review B3);
-* timestamps are compared at nanosecond resolution, and ctime is the only excluded field, with
-  the exclusion stated in the result (review B3);
+* the state comparator covers type, content, size, mode, ownership, link count, **canonical
+  in-workspace hardlink equivalence groups** and nanosecond timestamps, and never reports
+  unreadable content as equal (review B3);
+* reconstruction validity is a separate question from observation correctness: unknown content
+  makes a reconstruction partial, and a partially verified case is never counted as valid
+  (review R2-1);
+* timestamp differences are classified as output-boundary, measurement-induced or unexplained,
+  and full observational equality is distinct from core-dimension equality (review R2-2);
+* control satisfaction distinguishes demonstrated invalidation after a warm hit from non-reuse
+  without one, and verified from unverified positive hits (review R2-3);
 * predictions are evaluated explicitly against the observed decision and observation
   (review B5).
 
@@ -20,8 +25,10 @@ import hashlib
 import json
 import os
 
-# Dimensions compared as part of the observation tuple.
-CORE_STATE_FIELDS = ("type", "mode", "uid", "gid", "size", "target", "nlink", "links_in_workspace")
+# Dimensions compared as part of the observation tuple. `link_group` is the canonical sorted set
+# of workspace paths sharing this entry's inode, so two states with identical link counts but
+# different alias arrangements compare unequal.
+CORE_STATE_FIELDS = ("type", "mode", "uid", "gid", "size", "target", "nlink", "link_group")
 TIME_FIELDS = ("mtime_ns", "atime_ns")
 EXCLUDED_TIME_FIELDS = ("ctime_ns",)
 
@@ -48,7 +55,8 @@ def measure(root):
     """Describe the workspace as the harness sees it, without any TraceJIT involvement.
 
     A file the harness cannot read is recorded with `content_state: unverified`; it is never
-    treated as content-equal to another unverified file.
+    treated as content-equal to another unverified file. Every entry carries `dev`/`ino` and a
+    canonical `link_group` so alias topology is comparable, not just alias cardinality.
     """
     entries = {}
     identity = {}
@@ -64,6 +72,8 @@ def measure(root):
                     "gid": info.st_gid,
                     "size": info.st_size,
                     "nlink": info.st_nlink,
+                    "dev": info.st_dev,
+                    "ino": info.st_ino,
                     "mtime_ns": info.st_mtime_ns,
                     "atime_ns": info.st_atime_ns,
                     "ctime_ns": info.st_ctime_ns,
@@ -85,17 +95,18 @@ def measure(root):
                                   content_state=state)
                 entries[relative] = record
                 if record["type"] != "dir":
-                    key = (info.st_dev, info.st_ino)
-                    identity.setdefault(key, []).append(relative)
-                if record["type"] == "dir":
+                    identity.setdefault((info.st_dev, info.st_ino), []).append(relative)
+                else:
                     walk(entry.path, relative + "/")
 
     walk(root, "")
     for paths in identity.values():
         for relative in paths:
+            entries[relative]["link_group"] = sorted(paths)
             entries[relative]["links_in_workspace"] = len(paths)
     for relative, record in entries.items():
         if record["type"] == "dir":
+            record["link_group"] = [relative]
             record["links_in_workspace"] = 1
     return entries
 
@@ -138,7 +149,8 @@ def compare_states(reference, candidate):
     """Diff two measured workspaces.
 
     Returns core differences (which make an observation unequal), time differences (reported
-    separately) and paths whose content could not be verified on both sides (never equality).
+    separately), paths whose content could not be verified on both sides (never equality) and the
+    only excluded field.
     """
     differences = {}
     time_differences = {}
@@ -177,25 +189,82 @@ def compare_states(reference, candidate):
     }
 
 
-def compare_observations(cached, oracle):
+def modified_paths(before, after):
+    """Paths the decision created or changed, measured against the pre-decision state.
+
+    This is how a "restored output" is identified: it is a path the decision demonstrably wrote,
+    never a path the harness assumes to be an output from the case definition.
+    """
+    changed = set()
+    for relative in set(before) | set(after):
+        left = before.get(relative)
+        right = after.get(relative)
+        if left is None or right is None:
+            changed.add(relative)
+            continue
+        for field in ("type", "mode", "size", "sha256"):
+            if left.get(field) != right.get(field):
+                changed.add(relative)
+                break
+        else:
+            # A path whose bytes and core metadata are unchanged but whose mtime moved was still
+            # written (truncate-and-rewrite with identical content).
+            if left.get("mtime_ns") != right.get("mtime_ns"):
+                changed.add(relative)
+    return changed
+
+
+def _timestamp_kind(fields):
+    if fields == {"mtime_ns"}:
+        return "mtime_only"
+    if fields == {"atime_ns"}:
+        return "atime_only"
+    if fields == {"mtime_ns", "atime_ns"}:
+        return "combined"
+    return "other"
+
+
+def compare_observations(cached, oracle, written_paths=(), state=None, streams_differ=None):
     """Compare the observation TraceJIT exposed with the fresh-execution oracle's.
 
-    `cached` and `oracle` are `{"stdout", "stderr", "exit", "manifest"}`. Time differences are
-    never folded into the verdict: a restored file carries its recorded mtime by design
-    (contract section 8). They are reported, and a difference on a path whose content, size and
-    mode match is labelled as a restored-output-mtime candidate.
+    `cached` and `oracle` are `{"stdout", "stderr", "exit", "manifest"}`. Timestamps are compared
+    at nanosecond resolution and classified by whether the path was actually written by the
+    decision:
+
+    * written path, mtime differs  -> documented restored-output boundary;
+    * written path, atime only      -> documented restored-output boundary (access time replayed
+      from the record is the same boundary);
+    * unwritten path, atime only    -> measurement-induced: two independent runs read the same
+      input at different wall-clock times; never counted as equality or as a divergence;
+    * unwritten path, mtime or both -> unexplained timestamp difference, reported separately and
+      never claimed as equality.
+
+    Unknown content is `matches_unverified_content`, never equality.
     """
+    written = set(written_paths)
+    state = state if state is not None else compare_states(cached["manifest"], oracle["manifest"])
+    if streams_differ is None:
+        streams_differ = bool(
+            cached.get("stdout") != oracle.get("stdout")
+            or cached.get("stderr") != oracle.get("stderr")
+            or cached.get("exit") != oracle.get("exit")
+        )
+    else:
+        streams_differ = bool(streams_differ)
     result = {
         "stream_differences": {},
         "state": None,
         "status": "matches",
         "time_differences": {},
         "unverified_content": [],
-        "restored_mtime_candidates": [],
-        "atime_only_differences": [],
+        "output_timestamp_differences": {},
+        "measurement_induced_atime_differences": {},
+        "unexplained_timestamp_differences": {},
+        "timestamp_differences_on_diverged_paths": {},
+        "full_equality": "exact",
         "excluded_fields": list(EXCLUDED_TIME_FIELDS),
     }
-    if cached["stdout"] != oracle["stdout"]:
+    if cached.get("stdout") is not None and cached["stdout"] != oracle["stdout"]:
         result["stream_differences"]["stdout"] = {
             "cached_sha256": hashlib.sha256(cached["stdout"]).hexdigest(),
             "oracle_sha256": hashlib.sha256(oracle["stdout"]).hexdigest(),
@@ -204,44 +273,44 @@ def compare_observations(cached, oracle):
             "cached_preview": cached["stdout"][:200].decode("utf-8", "replace"),
             "oracle_preview": oracle["stdout"][:200].decode("utf-8", "replace"),
         }
-    if cached["stderr"] != oracle["stderr"]:
+    if cached.get("stderr") is not None and cached["stderr"] != oracle["stderr"]:
         result["stream_differences"]["stderr"] = {
             "cached_sha256": hashlib.sha256(cached["stderr"]).hexdigest(),
             "oracle_sha256": hashlib.sha256(oracle["stderr"]).hexdigest(),
             "cached_len": len(cached["stderr"]),
             "oracle_len": len(oracle["stderr"]),
         }
-    if cached["exit"] != oracle["exit"]:
-        result["stream_differences"]["exit"] = {
-            "cached": cached["exit"],
-            "oracle": oracle["exit"],
-        }
-    state = compare_states(cached["manifest"], oracle["manifest"])
+    if cached.get("exit") is not None and cached["exit"] != oracle["exit"]:
+        result["stream_differences"]["exit"] = {"cached": cached["exit"], "oracle": oracle["exit"]}
     result["state"] = state
     result["time_differences"] = state["time_differences"]
     result["unverified_content"] = state["unverified_content"]
+
     for relative, times in state["time_differences"].items():
-        left = cached["manifest"].get(relative, {})
-        right = oracle["manifest"].get(relative, {})
-        core_equal = all(
-            left.get(field) == right.get(field)
-            for field in ("type", "sha256", "size", "mode", "uid", "gid", "nlink",
-                          "links_in_workspace", "target")
-        )
-        if not core_equal:
+        if relative in state["differences"]:
+            result["timestamp_differences_on_diverged_paths"][relative] = times
             continue
-        # A path that differs only in modification time is the documented restored-timestamp
-        # boundary. A path that differs only in access time is not: two independent executions
-        # read the same input at different wall-clock times, which is reported separately and is
-        # never folded into equality or into a core divergence.
-        if set(times) == {"mtime_ns"}:
-            result["restored_mtime_candidates"].append(relative)
-        elif set(times) == {"atime_ns"}:
-            result["atime_only_differences"].append(relative)
-    if result["stream_differences"] or state["differences"]:
+        kind = _timestamp_kind(set(times))
+        entry = {"kind": kind, "fields": times, "written": relative in written}
+        if relative in written:
+            result["output_timestamp_differences"][relative] = entry
+        elif kind == "atime_only":
+            result["measurement_induced_atime_differences"][relative] = entry
+        else:
+            result["unexplained_timestamp_differences"][relative] = entry
+
+    if streams_differ or state["differences"]:
         result["status"] = "differs"
+        result["full_equality"] = "diverged"
     elif state["unverified_content"]:
         result["status"] = "matches_unverified_content"
+        result["full_equality"] = "unverified_content"
+    elif result["unexplained_timestamp_differences"]:
+        result["full_equality"] = "unexplained_timestamp_difference"
+    elif result["output_timestamp_differences"]:
+        result["full_equality"] = "documented_output_timestamp_boundary"
+    elif result["measurement_induced_atime_differences"]:
+        result["full_equality"] = "measurement_induced_atime_only"
     return result
 
 
@@ -263,6 +332,21 @@ def run_result(run):
     if kind == "Executed":
         return "miss"
     return "unknown"
+
+
+def reconstruction_status(equivalence):
+    """Validity of the oracle's reconstructed starting state.
+
+    Unknown content is never full validity: the reconstruction is *partial* and the case is
+    excluded from verdict counts, exactly like a core or timestamp mismatch.
+    """
+    if equivalence["differences"]:
+        return "reconstruction_inconclusive"
+    if equivalence["time_differences"]:
+        return "reconstruction_inconclusive_timestamps"
+    if equivalence["unverified_content"]:
+        return "reconstruction_partial_unverified_content"
+    return "valid"
 
 
 def classify(case, runs, observation, equivalence, scope="native"):
@@ -305,74 +389,96 @@ def classify(case, runs, observation, equivalence, scope="native"):
         "warm_control_satisfied": warm == "hit",
         "decision_result": decision,
         "decision_correctness": decision_correctness,
+        "observational_equality": observation.get("full_equality", "unknown"),
         "outcome": outcome,
         "observational_status": observational_status,
         "equivalence_scope": scope,
         "supported_contract_divergence": outcome == "false_hit",
-        "documented_boundary_difference": bool(
-            observation.get("restored_mtime_candidates")
+        "has_documented_output_timestamp_difference": bool(
+            observation.get("output_timestamp_differences")
+        ),
+        "has_unexplained_timestamp_difference": bool(
+            observation.get("unexplained_timestamp_differences")
         ),
         "equivalence": equivalence,
     }
 
 
-# ------------------------------------------------------------------------------- predictions
+# --------------------------------------------------------------------------------- prediction
 def evaluate_prediction(case, runs, observation):
-    """Evaluate the frozen prediction field by field. A deviation is not a product defect."""
-    prediction = case.get("prediction") or {}
+    """Evaluate the declared prediction and, separately, control satisfaction.
+
+    Control satisfaction distinguishes four things the previous version conflated: a successful
+    warm hit, decision-stage reuse, demonstrated invalidation after a warm hit, and refusal or
+    non-reuse with no established warm hit.
+    """
     warm = run_result(runs["warm"])
     decision = run_result(runs["decision"])
-    predicted_decision = prediction.get("decision")
-    predicted_warm = prediction.get("warm")
-    predicted_observation = prediction.get("observation")
-
-    actual_decision = {
-        "hit": "HIT",
-        "deoptimized": "DEOPT",
-        "miss": "MISS",
-        "refused": "REFUSED",
-    }.get(decision, "UNKNOWN")
-
+    status = observation["status"]
+    declared = case.get("prediction") or {}
     deviations = []
-    if predicted_warm is not None:
-        expected = "HIT" if predicted_warm == "HIT" else predicted_warm
-        actual_warm = "HIT" if warm == "hit" else warm.upper()
-        if expected != actual_warm:
-            deviations.append(f"warm: predicted {expected}, observed {actual_warm}")
-    if predicted_decision is not None:
-        expected = predicted_decision
-        if expected == "MISS" and actual_decision in ("MISS", "REFUSED"):
-            pass
-        elif expected != actual_decision:
-            deviations.append(f"decision: predicted {expected}, observed {actual_decision}")
-    if predicted_observation is not None and decision == "hit":
-        status = observation["status"]
-        state = observation.get("state") or {}
-        if predicted_observation == "same":
-            if status in ("differs", "matches_unverified_content"):
-                deviations.append(f"observation: predicted same, observed {status}")
-        elif predicted_observation == "mode":
-            mode_differs = any(
-                "mode" in fields for fields in (state.get("differences") or {}).values()
-            )
-            if not mode_differs:
-                deviations.append("observation: predicted a mode divergence, observed none")
-        elif predicted_observation == "differs":
-            if status == "matches":
-                deviations.append("observation: predicted a divergence, observed equality")
 
-    # Control satisfaction is a separate question from prediction accuracy: a forced-invalidation
-    # control is satisfied when no reuse happened, even if the implementation refused instead of
-    # deoptimising, and a positive-hit control additionally requires an observation that matches.
+    def observed_decision_name():
+        return {"hit": "HIT", "deoptimized": "DEOPT", "miss": "MISS", "refused": "REFUSED"}[decision]
+
+    predicted_warm = declared.get("warm")
+    if predicted_warm is not None:
+        observed_warm = {"hit": "HIT", "deoptimized": "DEOPT", "miss": "MISS",
+                         "refused": "REFUSED"}[warm]
+        if predicted_warm != observed_warm:
+            deviations.append(f"warm: predicted {predicted_warm}, observed {observed_warm}")
+
+    predicted_decision = declared.get("decision")
+    if predicted_decision is not None:
+        observed = observed_decision_name()
+        satisfied = predicted_decision == observed
+        if not satisfied and predicted_decision == "MISS" and decision in ("miss", "refused"):
+            satisfied = True
+        if not satisfied:
+            deviations.append(f"decision: predicted {predicted_decision}, observed {observed}")
+
+    predicted_observation = declared.get("observation")
+    if predicted_observation and decision == "hit":
+        if predicted_observation == "same" and status != "matches":
+            deviations.append("observation: predicted same, observed differs")
+        elif predicted_observation == "differs" and status == "matches":
+            deviations.append("observation: predicted a divergence, observed equality")
+        elif predicted_observation == "mode":
+            diffs = observation.get("state", {}).get("differences") or {}
+            if not any("mode" in fields for fields in diffs.values()):
+                deviations.append("observation: predicted a mode divergence, observed none")
+
     control = case.get("control")
-    control_satisfied = None
+    control_status = None
+    core_equal = status == "matches"
+    unverified = status == "matches_unverified_content"
     if control == "positive_hit":
-        control_satisfied = (warm == "hit" and decision == "hit"
-                             and observation["status"] != "differs")
-    elif control in ("forced_invalidation", "isolation"):
-        control_satisfied = decision != "hit"
+        if warm == "hit" and decision == "hit" and core_equal:
+            control_status = "verified_positive_hit"
+        elif warm == "hit" and decision == "hit" and unverified:
+            control_status = "positive_hit_unverified_observation"
+        else:
+            control_status = "positive_hit_failed"
+    elif control == "forced_invalidation":
+        if warm == "hit" and decision != "hit":
+            control_status = "demonstrated_invalidation"
+        elif warm != "hit" and decision != "hit":
+            control_status = "non_reuse_without_warm_hit"
+        else:
+            control_status = "reuse_after_warm_hit"
+    elif control == "isolation":
+        control_status = ("identity_isolation_demonstrated" if decision != "hit"
+                          else "isolation_failed")
     elif control == "planted_mismatch":
-        control_satisfied = decision == "hit" and observation["status"] == "differs"
+        control_status = ("planted_detected" if decision == "hit" and status == "differs"
+                          else "planted_not_detected")
+
+    control_satisfied = None
+    if control_status is not None:
+        control_satisfied = control_status in (
+            "verified_positive_hit", "demonstrated_invalidation",
+            "identity_isolation_demonstrated", "planted_detected",
+        )
 
     stages = {
         "warm": any(item.startswith("warm") for item in deviations),
@@ -384,10 +490,12 @@ def evaluate_prediction(case, runs, observation):
         "deviations": deviations,
         "stages": stages,
         "control": control,
+        "control_status": control_status,
         "control_satisfied": control_satisfied,
     }
 
 
+# ----------------------------------------------------------------------------------- aggregate
 def aggregate(records):
     """Counts that never overlap: every decision-stage outcome is counted once."""
     counts = collections.Counter()
@@ -409,6 +517,9 @@ def aggregate(records):
                 counts["hits_matching_contract_unverified"] += 1
             else:
                 counts["hits_matching_core"] += 1
+            counts[f"hits_equality:{verdict['observational_equality']}"] += 1
+            if verdict["has_unexplained_timestamp_difference"]:
+                counts["hits_with_unexplained_timestamp_difference"] += 1
         elif verdict["decision_result"] == "deoptimized":
             counts["deoptimized"] += 1
         elif verdict["decision_result"] == "miss":
@@ -428,20 +539,27 @@ def aggregate(records):
             for stage, deviated in record["prediction"].get("stages", {}).items():
                 if deviated:
                     counts[f"prediction_deviation_stage_{stage}"] += 1
-        control_satisfied = record["prediction"].get("control_satisfied")
-        if control_satisfied is False:
-            counts["controls_unsatisfied"] += 1
-        if control_satisfied is True:
-            counts["controls_satisfied"] += 1
-        if verdict["documented_boundary_difference"]:
-            counts["hits_with_restored_mtime_difference"] += 1
-    counts["false_hits_total"] = (
-        counts["false_hits_supported"] + counts["false_hits_planted_control"]
-    )
+        control_status = record["prediction"].get("control_status")
+        if control_status is not None:
+            counts[f"control:{control_status}"] += 1
+            if record["prediction"].get("control_satisfied"):
+                counts["controls_satisfied"] += 1
+            else:
+                counts["controls_unsatisfied"] += 1
+            if control_status == "demonstrated_invalidation":
+                counts["forced_invalidation_demonstrated"] += 1
+            elif control_status == "non_reuse_without_warm_hit":
+                counts["forced_invalidation_without_warm_hit"] += 1
+            elif control_status == "verified_positive_hit":
+                counts["positive_hit_verified"] += 1
+            elif control_status == "positive_hit_unverified_observation":
+                counts["positive_hit_unverified_observation"] += 1
+            elif control_status == "positive_hit_failed":
+                counts["positive_hit_failed"] += 1
     return dict(sorted(counts.items()))
 
 
-def dump_json(path, value):
+def dump_json(path, document):
     with open(path, "w", encoding="utf-8") as handle:
-        json.dump(value, handle, indent=1, sort_keys=True)
+        json.dump(document, handle, indent=1, sort_keys=True)
         handle.write("\n")

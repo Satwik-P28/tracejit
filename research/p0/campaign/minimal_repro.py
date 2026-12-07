@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Minimal, harness-independent reproductions of the seven output-permission false hits.
+"""Minimal reproductions of the output-permission false hits, with a corrective-acceptance mode.
 
-Each recipe runs the full lifecycle and asserts every precondition rather than only the final
-mode difference:
+Two distinct branches (review R2-4):
 
-  * the cold invocation actually recorded a candidate (`Executed`, `Guarded`, `eligible`);
-  * the warm control behaved as the recipe says (`Reused`, or `Deoptimized` for PROC-08, whose
-    point is that a later decision reuses the *earlier retained* record);
-  * the decision invocation was a cache hit;
-  * the native oracle exited successfully and produced the expected content;
-  * the decision exposed a record whose execution id matches the one the recipe expects;
-  * content is identical in both outcomes, so the divergence is permissions only.
+* `--expect divergence` demonstrates the defect. It requires an **actual incorrect cache hit**: the
+  decision must be `Reused`, its observation must match the native oracle on stdout, stderr, exit
+  status and output content, and only the permission bits may differ, exactly as tabulated.
+* `--expect sound` is the acceptance test a production correction must pass. It accepts either a
+  cache hit whose full observation matches the oracle, or a conservative re-execution (miss,
+  deoptimisation or refusal) whose observation matches the oracle. An error, a failed command or an
+  unverified observation is **not** sound. A fix that refuses reuse therefore passes, which the
+  previous acceptance mode rejected.
 
-`--expect divergence` is the defect (original base). `--expect sound` is the same script used as
-the acceptance test for a future corrective commit: it requires the modes to agree.
-
-Exit status is 0 only when every assertion of every trial holds.
+Every trial asserts its execution preconditions and rebuilds the fixture from the reviewed source,
+recording source and binary hashes. `--out` writes the machine-readable results.
 """
 import argparse
 import hashlib
@@ -26,14 +24,12 @@ import resource
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent.parent
 TRACEJIT = REPO / "target/release/tracejit"
-DRIVER = HERE / "bin" / "p0-driver"
 DRIVER_SOURCE = HERE / "p0_driver.c"
-SCRATCH = HERE / "repro"
-
 MTIME = 1577836800
 
 
@@ -76,7 +72,7 @@ RECIPES = {
         "expected": ("0600", "0644"),
     },
     "PROC-08": {
-        "why": "warm deoptimises, then the mutation reuses an earlier retained record",
+        "why": "warm deoptimises, then the mutation reuses the earlier cold record",
         "files": [],
         "argv": ["append_out", "log.txt", "marker\n"],
         "umask_a": 0o022,
@@ -126,11 +122,14 @@ class Failure(AssertionError):
     pass
 
 
-def setup(umask, nofile=0):
+def check(condition, message):
+    if not condition:
+        raise Failure(message)
+
+
+def setup(umask):
     def apply():
         os.umask(umask)
-        if nofile:
-            resource.setrlimit(resource.RLIMIT_NOFILE, (nofile, nofile))
 
     return apply
 
@@ -154,139 +153,217 @@ def mutate(work, mutation):
             shutil.rmtree(path)
     for spec in mutation.get("chmod", []):
         os.chmod(work / spec["path"], spec["mode"])
-    for spec in mutation.get("files", []):
-        path = work / spec["path"]
-        path.write_bytes(spec["data"].encode())
-        os.chmod(path, spec["mode"])
 
 
-def env_for(work, cache):
-    return {
+def env_for(cache=None):
+    env = {
         "PATH": os.environ["PATH"],
-        "TRACEJIT_CACHE_DIR": str(cache),
         "GLIBC_TUNABLES": "glibc.malloc.tcache_count=0",
     }
+    if cache is not None:
+        env["TRACEJIT_CACHE_DIR"] = str(cache)
+    return env
 
 
-def tracejit(work, cache, recipe, umask):
+def tracejit(work, cache, recipe, driver, umask):
     completed = subprocess.run(
-        [str(TRACEJIT), "run", "--admission", "always", "--json", "--", str(DRIVER)]
+        [str(TRACEJIT), "run", "--admission", "always", "--json", "--", str(driver)]
         + list(recipe["argv"]),
         cwd=work,
-        env=env_for(work, cache),
+        env=env_for(cache),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         preexec_fn=setup(umask),
     )
-    if completed.returncode != 0 and not completed.stdout:
-        raise Failure(f"tracejit invocation failed: {completed.stderr.decode()[-800:]}")
+    if not completed.stdout:
+        raise Failure(f"tracejit produced no report: exit {completed.returncode}: "
+                      f"{completed.stderr.decode()[-600:]}")
     try:
         report = json.loads(completed.stdout)
     except Exception as exception:  # noqa: BLE001
         raise Failure(f"unparseable report: {exception}: {completed.stdout[:300]!r}")
+    report["_process"] = {"exit": completed.returncode,
+                          "stderr": completed.stderr.decode("utf-8", "replace")[-1000:]}
     return report
 
 
-def native(work, recipe, umask):
+def native(work, recipe, driver, umask):
     completed = subprocess.run(
-        [str(DRIVER)] + list(recipe["argv"]),
+        [str(driver)] + list(recipe["argv"]),
         cwd=work,
-        env={"PATH": os.environ["PATH"], "GLIBC_TUNABLES": "glibc.malloc.tcache_count=0"},
+        env=env_for(),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         preexec_fn=setup(umask),
     )
-    if completed.returncode != 0:
-        raise Failure(f"native oracle failed: exit {completed.returncode}: "
-                      f"{completed.stdout!r} {completed.stderr!r}")
-    return completed
+    return {"stdout": completed.stdout, "stderr": completed.stderr, "exit": completed.returncode}
 
 
 def mode_of(path):
     return f"{path.stat().st_mode & 0o777:04o}"
 
 
-def check(condition, message):
-    if not condition:
-        raise Failure(message)
+def decision_observation(report, work, output):
+    path = work / output
+    return {
+        "stdout": bytes(report.get("stdout_bytes") or []),
+        "stderr": bytes(report.get("stderr_bytes") or []),
+        "exit": report.get("exit_code"),
+        "content_sha256": hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None,
+        "mode": mode_of(path) if path.exists() else None,
+    }
 
 
-def run_once(identifier, recipe, trial, expect):
-    work = SCRATCH / identifier / f"trial-{trial}" / "work"
-    cache = SCRATCH / identifier / f"trial-{trial}" / "cache"
-    shutil.rmtree(work.parent, ignore_errors=True)
-    work.parent.mkdir(parents=True)
-    cache.mkdir(parents=True)
+def observations_match(decision, oracle):
+    return (decision["stdout"] == oracle["stdout"]
+            and decision["stderr"] == oracle["stderr"]
+            and decision["exit"] == oracle["exit"]
+            and decision["content_sha256"] == oracle["content_sha256"])
+
+
+def divergence_accepts(decision_kind, matches, restored_mode, fresh_mode, expected):
+    """Defect branch: only an actual incorrect hit with the tabulated divergence qualifies."""
+    return (decision_kind == "Reused" and matches
+            and restored_mode is not None and fresh_mode is not None
+            and restored_mode != fresh_mode
+            and (restored_mode, fresh_mode) == expected)
+
+
+def sound_accepts(decision_kind, decision_exit, oracle_exit, matches, mode_equal, parse_error):
+    """Acceptance branch: a correct fix may reuse *or* conservatively re-execute.
+
+    A correct fix that adds umask to the identity or strengthens the output-prestate guard will
+    deoptimise or miss; that is sound and must pass. An error, a failed command, an observation
+    mismatch or a permission mismatch is not sound.
+    """
+    if parse_error:
+        return False
+    if decision_kind not in ("Reused", "Executed"):
+        return False
+    if oracle_exit != 0:
+        return False
+    return bool(matches and mode_equal and decision_exit == oracle_exit)
+
+
+def run_trial(identifier, recipe, driver, driver_provenance, expect, trial):
+    root = pathlib.Path(tempfile.mkdtemp(prefix=f"p0-{identifier}-{trial}-"))
+    work = root / "work"
+    cache = root / "cache"
+    cache.mkdir()
     build(work, recipe["files"])
 
-    cold = tracejit(work, cache, recipe, recipe["umask_a"])
-    check(cold["kind"] == "Executed", f"cold invocation was {cold['kind']}, not a recorded execution")
-    check(cold["classification"] in ("Guarded", "Proven"),
-          f"cold classification {cold['classification']} is not reusable")
+    cold = tracejit(work, cache, recipe, driver, recipe["umask_a"])
+    check(cold.get("kind") == "Executed",
+          f"cold invocation was {cold.get('kind')!r}, not a recorded execution")
+    check(cold.get("classification") in ("Guarded", "Proven"),
+          f"cold classification {cold.get('classification')!r} is not reusable")
     check(cold.get("eligible_for_reuse") is not False, "cold record was not eligible for reuse")
 
-    warm = tracejit(work, cache, recipe, recipe["umask_a"])
-    check(warm["cache_decision"] == recipe["warm"],
-          f"warm control was {warm['cache_decision']}, expected {recipe['warm']}")
-
+    warm = tracejit(work, cache, recipe, driver, recipe["umask_a"])
+    if expect == "divergence":
+        check(warm.get("cache_decision") == recipe["warm"],
+              f"warm control was {warm.get('cache_decision')}, expected {recipe['warm']}")
     mutate(work, recipe["mutation"])
-    output = work / recipe["output"]
-    decision = tracejit(work, cache, recipe, recipe["umask_b"])
-    check(decision["kind"] == "Reused",
-          f"decision invocation was {decision['kind']} ({decision['cache_decision']}), not a hit")
-    check(decision["guards"]["passed"] == decision["guards"]["checked"],
-          "decision reported a guard failure")
-    check(decision["guards"]["failure"] is None, "decision reported a guard failure object")
-    retained = {cold["execution_id"], warm.get("execution_id")} - {None}
-    check(decision["execution_id"] in retained,
-          f"reused record {decision['execution_id']} is neither the cold record "
-          f"{cold['execution_id']} nor the warm record {warm.get('execution_id')}")
+    decision = tracejit(work, cache, recipe, driver, recipe["umask_b"])
+    decision_obs = decision_observation(decision, work, recipe["output"])
+    decision_id = decision.get("execution_id")
+    decision_kind = decision.get("kind")
 
-    check(output.exists(), f"decision did not expose {recipe['output']}")
-    restored_mode = mode_of(output)
-    restored_content = output.read_bytes()
-    # Rebuild the mutated pre-state from scratch for the oracle: the cached restore may have
-    # replaced the output inode entirely, so the workspace as it stands is not the pre-state.
+    # Rebuild the mutated pre-state from scratch: a restore may have replaced the output inode, so
+    # the workspace as it stands is not the pre-state the oracle must start from.
     build(work, recipe["files"])
     mutate(work, recipe["mutation"])
+    oracle = native(work, recipe, driver, recipe["umask_b"])
+    output = work / recipe["output"]
+    oracle_obs = {
+        "stdout": oracle["stdout"],
+        "stderr": oracle["stderr"],
+        "exit": oracle["exit"],
+        "content_sha256": hashlib.sha256(output.read_bytes()).hexdigest() if output.exists() else None,
+        "mode": mode_of(output) if output.exists() else None,
+    }
 
-    native(work, recipe, recipe["umask_b"])
-    fresh_mode = mode_of(output)
-    fresh_content = output.read_bytes()
-
-    check(restored_content == fresh_content,
-          f"content differs ({restored_content!r} vs {fresh_content!r}); "
-          "this would be a content divergence, not a permissions divergence")
-
-    expected_restored, expected_fresh = recipe["expected"]
-    if expect == "divergence":
-        check(restored_mode == expected_restored,
-              f"restored mode {restored_mode}, expected {expected_restored}")
-        check(fresh_mode == expected_fresh,
-              f"fresh mode {fresh_mode}, expected {expected_fresh}")
-        check(restored_mode != fresh_mode, "modes agree; defect not reproduced")
-    else:
-        check(restored_mode == fresh_mode,
-              f"modes disagree ({restored_mode} vs {fresh_mode}); correction absent")
-
-    return {
+    matches = observations_match(decision_obs, oracle_obs)
+    result = {
         "id": identifier,
         "trial": trial,
-        "cold_decision": cold["cache_decision"],
-        "warm_decision": warm["cache_decision"],
-        "warm_execution_id": warm.get("execution_id"),
-        "decision": decision["cache_decision"],
-        "guards": f"{decision['guards']['passed']}/{decision['guards']['checked']}",
-        "reused_execution_id": decision["execution_id"],
-        "cold_execution_id": cold["execution_id"],
-        "restored_mode": restored_mode,
-        "fresh_mode": fresh_mode,
-        "content_sha256": hashlib.sha256(restored_content).hexdigest(),
         "expectation": expect,
-        "result": "reproduced" if expect == "divergence" else "sound",
+        "cold": {"kind": cold.get("kind"), "decision": cold.get("cache_decision"),
+                 "execution_id": cold.get("execution_id")},
+        "warm": {"kind": warm.get("kind"), "decision": warm.get("cache_decision"),
+                 "execution_id": warm.get("execution_id")},
+        "decision": {"kind": decision_kind, "decision": decision.get("cache_decision"),
+                     "execution_id": decision_id, "guards": decision.get("guards"),
+                     "process_exit": decision["_process"]["exit"]},
+        "decision_observation": {key: value if key != "stdout" and key != "stderr"
+                                 else hashlib.sha256(value).hexdigest()
+                                 for key, value in decision_obs.items()},
+        "oracle_observation": {key: value if key != "stdout" and key != "stderr"
+                               else hashlib.sha256(value).hexdigest()
+                               for key, value in oracle_obs.items()},
+        "stdout_equal": decision_obs["stdout"] == oracle_obs["stdout"],
+        "stderr_equal": decision_obs["stderr"] == oracle_obs["stderr"],
+        "exit_equal": decision_obs["exit"] == oracle_obs["exit"],
+        "content_equal": decision_obs["content_sha256"] == oracle_obs["content_sha256"],
+        "mode_equal": decision_obs["mode"] == oracle_obs["mode"],
+        "restored_mode": decision_obs["mode"],
+        "fresh_mode": oracle_obs["mode"],
+        "provenance": driver_provenance,
     }
+
+    if expect == "divergence":
+        check(decision_kind == "Reused",
+              f"decision invocation was {decision_kind!r} "
+              f"({decision.get('cache_decision')!r}), not an incorrect hit")
+        check(matches, "observation differs beyond permissions; not a permissions-only divergence")
+        check(decision["guards"]["passed"] == decision["guards"]["checked"],
+              "decision reported a guard failure")
+        check(divergence_accepts(decision_kind, matches, decision_obs["mode"],
+                                 oracle_obs["mode"], recipe["expected"]),
+              f"modes {decision_obs['mode']} / {oracle_obs['mode']} do not match the expected "
+              f"{recipe['expected']}")
+        if identifier == "PROC-08":
+            check(decision_id == cold.get("execution_id"),
+                  f"decision reused {decision_id}, not the earlier cold record "
+                  f"{cold.get('execution_id')}")
+            check(decision_id != warm.get("execution_id"),
+                  f"decision reused the intervening warm execution {warm.get('execution_id')}")
+        result["result"] = "reproduced"
+    else:
+        check(sound_accepts(decision_kind, decision_obs["exit"], oracle_obs["exit"], matches,
+                            decision_obs["mode"] == oracle_obs["mode"], False),
+              f"not sound: kind={decision_kind}, matches={matches}, "
+              f"modes {decision_obs['mode']}/{oracle_obs['mode']}, "
+              f"exit {decision_obs['exit']}/{oracle_obs['exit']}")
+        result["result"] = "sound"
+    result["accepted"] = True
+    result["workdir"] = str(root)
+    return result
+
+
+def build_driver():
+    """Always compile the fixture from the reviewed source; never reuse a stale binary."""
+    directory = pathlib.Path(tempfile.mkdtemp(prefix="p0-driver-"))
+    binary = directory / "p0-driver"
+    completed = subprocess.run(
+        ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread", str(DRIVER_SOURCE),
+         "-o", str(binary)],
+        capture_output=True, text=True,
+    )
+    if completed.returncode != 0:
+        raise SystemExit(f"fixture build failed: {completed.stderr[-800:]}")
+    provenance = {
+        "tracejit_sha256": hashlib.sha256(TRACEJIT.read_bytes()).hexdigest(),
+        "driver_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+        "driver_source_sha256": hashlib.sha256(DRIVER_SOURCE.read_bytes()).hexdigest(),
+        "compiler": subprocess.run(["cc", "--version"], capture_output=True, text=True)
+                            .stdout.splitlines()[0],
+        "kernel_release": os.uname().release,
+        "python": sys.version.split()[0],
+    }
+    return binary, provenance
 
 
 def main():
@@ -294,6 +371,7 @@ def main():
     parser.add_argument("--case", nargs="*", default=sorted(RECIPES))
     parser.add_argument("--trials", type=int, default=2)
     parser.add_argument("--expect", choices=("divergence", "sound"), default="divergence")
+    parser.add_argument("--out", help="write machine-readable results to this path")
     parser.add_argument("--json", action="store_true")
     arguments = parser.parse_args()
 
@@ -302,20 +380,11 @@ def main():
         sys.exit(f"unknown cases: {sorted(unknown)}")
     if not TRACEJIT.exists():
         sys.exit(f"build the CLI first: {TRACEJIT} is missing")
-    if not DRIVER.exists():
-        DRIVER.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
-                        str(DRIVER_SOURCE), "-o", str(DRIVER)], check=True)
     if not DRIVER_SOURCE.exists():
         sys.exit(f"driver source missing: {DRIVER_SOURCE}")
 
-    provenance = {
-        "tracejit_sha256": hashlib.sha256(TRACEJIT.read_bytes()).hexdigest(),
-        "driver_sha256": hashlib.sha256(DRIVER.read_bytes()).hexdigest(),
-        "driver_source_sha256": hashlib.sha256(DRIVER_SOURCE.read_bytes()).hexdigest(),
-        "kernel_release": os.uname().release,
-        "libc": "glibc",
-    }
+    driver, provenance = build_driver()
+    print("provenance " + " ".join(f"{key}={value}" for key, value in provenance.items()))
 
     failures = []
     results = []
@@ -323,23 +392,29 @@ def main():
         recipe = RECIPES[identifier]
         for trial in range(1, arguments.trials + 1):
             try:
-                result = run_once(identifier, recipe, trial, arguments.expect)
+                result = run_trial(identifier, recipe, driver, provenance,
+                                   arguments.expect, trial)
                 results.append(result)
-                print(f"{identifier} trial {trial}: restored={result['restored_mode']} "
-                      f"fresh={result['fresh_mode']} guards={result['guards']} "
-                      f"reused={result['reused_execution_id']} -> {result['result']}")
+                print(f"{identifier} trial {trial}: kind={result['decision']['kind']} "
+                      f"restored={result['restored_mode']} fresh={result['fresh_mode']} "
+                      f"content_equal={result['content_equal']} "
+                      f"execution_id={result['decision']['execution_id']} -> {result['result']}")
             except Failure as failure:
                 failures.append({"id": identifier, "trial": trial, "error": str(failure)})
                 print(f"{identifier} trial {trial}: FAILED - {failure}")
 
+    document = {"provenance": provenance, "expectation": arguments.expect,
+                "results": results, "failures": failures}
+    if arguments.out:
+        path = pathlib.Path(arguments.out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n")
     if arguments.json:
-        print(json.dumps({"provenance": provenance, "results": results,
-                          "failures": failures}, indent=1))
+        print(json.dumps(document, indent=1, sort_keys=True))
     if failures:
         print(f"{len(failures)} trial(s) failed")
         raise SystemExit(1)
     print(f"{len(results)} trials passed with expectation={arguments.expect}")
-    shutil.rmtree(SCRATCH, ignore_errors=True)
 
 
 if __name__ == "__main__":

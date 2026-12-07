@@ -374,6 +374,9 @@ def run_case(case, out_dir, keep=False):
     decision = invoke_tracejit(case, root, cache, run_runtime, "decision")
     evidence["runs"]["decision"] = decision
     decision_workspace = harness.measure(root)
+    # A restored output is a path the decision demonstrably wrote, never a path assumed from the
+    # case definition; timestamp classification depends on this set.
+    written_paths = harness.modified_paths(pre_decision, decision_workspace)
     cached_observation = observation_from(decision["raw"], decision_workspace)
 
     replay_native(case, root, runtime)
@@ -384,6 +387,9 @@ def run_case(case, out_dir, keep=False):
 
     oracle = invoke_native(case, root, run_runtime)
     oracle_workspace = harness.measure(root)
+    # A second, independent determination of the command's outputs: the paths the fresh execution
+    # itself created or changed. The restored-output classification uses the union of both sides.
+    oracle_written = harness.modified_paths(rebuilt, oracle_workspace)
     oracle_observation = {
         "stdout": oracle["stdout"],
         "stderr": oracle["stderr"],
@@ -391,7 +397,8 @@ def run_case(case, out_dir, keep=False):
         "manifest": oracle_workspace,
     }
 
-    observation = harness.compare_observations(cached_observation, oracle_observation)
+    observation = harness.compare_observations(
+        cached_observation, oracle_observation, written_paths | oracle_written)
     runs = {"warm": evidence["runs"]["warm"], "decision": decision}
     verdict = harness.classify(case, runs, observation, equivalence,
                                case.get("equivalence_scope", "native"))
@@ -401,14 +408,9 @@ def run_case(case, out_dir, keep=False):
                        or decision["summary"]["parse_error"])
     if parse_error:
         case_status = "error"
-    elif equivalence["differences"]:
-        case_status = "reconstruction_inconclusive"
-    elif equivalence["time_differences"]:
-        # The reconstruction copies the measured atime/mtime for every pre-existing path, so a
-        # residual timestamp difference means the starting state was not established.
-        case_status = "reconstruction_inconclusive_timestamps"
     else:
-        case_status = "valid"
+        # Unverified content is never full validity (review R2-1).
+        case_status = harness.reconstruction_status(equivalence)
 
     evidence.update({
         "decision_contract": decision["summary"]["contract"],
@@ -421,6 +423,8 @@ def run_case(case, out_dir, keep=False):
             if run_runtime.get("contract") else decision["summary"]["contract"] is None
         ),
         "pre_decision_state": pre_decision,
+        "written_paths": sorted(written_paths),
+        "oracle_written_paths": sorted(oracle_written),
         "reconstructed_state": rebuilt,
         "cached_workspace": decision_workspace,
         "oracle_workspace": oracle_workspace,
@@ -448,6 +452,7 @@ def provenance(matrix_path, out_dir):
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "reviewed_base": REVIEWED_BASE,
         "repo_head": git_output("rev-parse", "HEAD"),
+        "worktree_clean": git_output("status", "--porcelain", "--untracked-files=no") == "",
         "worktree_changes": git_output("status", "--porcelain", "--untracked-files=no").splitlines(),
         "tracejit_sha256": sha256_file(TRACEJIT),
         "tracejit_version": subprocess.run([str(TRACEJIT), "--version"], capture_output=True,
@@ -465,6 +470,10 @@ def provenance(matrix_path, out_dir):
         "gcc": subprocess.run(["cc", "--version"], capture_output=True, text=True).stdout.splitlines()[0],
         "python": sys.version.split()[0],
         "cpu_count": os.cpu_count(),
+        "tested_sources": {
+            name: sha256_file(HERE / name)
+            for name in ("run_campaign.py", "p0_harness.py", "p0_driver.c")
+        } | {"matrix_v2.json": sha256_file(matrix_path)},
         "default_umask": oct(os.umask(os.umask(0o022))),
     }
     if os.path.exists("/proc/sys/kernel/yama/ptrace_scope"):
@@ -492,47 +501,73 @@ def summary_document(results, environment, matrix, duration):
     control_coverage = {}
     for record in results:
         family = control_coverage.setdefault(record["family"], {
-            "cases": 0, "positive_hit_controls": 0, "positive_hit_controls_satisfied": 0,
-            "forced_invalidation_cases": 0, "forced_invalidation_controls_satisfied": 0,
-            "isolation_cases": 0, "isolation_controls_satisfied": 0,
+            "cases": 0, "warm_hits": 0, "decision_deoptimisations": 0,
+            "positive_hit_controls": 0, "verified_positive_hits": 0,
+            "positive_hits_unverified_observation": 0, "positive_hit_failures": 0,
+            "forced_invalidation_cases": 0, "demonstrated_invalidations": 0,
+            "non_reuse_without_warm_hit": 0,
+            "isolation_cases": 0, "demonstrated_isolation": 0,
             "planted_controls": 0, "planted_controls_detected": 0,
-            "warm_hits": 0, "decision_deoptimisations": 0,
         })
         family["cases"] += 1
-        control = record["control"]
-        satisfied = record["prediction"].get("control_satisfied")
-        if control == "positive_hit":
+        status = record["prediction"].get("control_status")
+        if record["control"] == "positive_hit":
             family["positive_hit_controls"] += 1
-            family["positive_hit_controls_satisfied"] += int(satisfied is True)
-        if control == "forced_invalidation":
+            if status == "verified_positive_hit":
+                family["verified_positive_hits"] += 1
+            elif status == "positive_hit_unverified_observation":
+                family["positive_hits_unverified_observation"] += 1
+            elif status == "positive_hit_failed":
+                family["positive_hit_failures"] += 1
+        if record["control"] == "forced_invalidation":
             family["forced_invalidation_cases"] += 1
-            family["forced_invalidation_controls_satisfied"] += int(satisfied is True)
-        if control == "isolation":
+            if status == "demonstrated_invalidation":
+                family["demonstrated_invalidations"] += 1
+            elif status == "non_reuse_without_warm_hit":
+                family["non_reuse_without_warm_hit"] += 1
+        if record["control"] == "isolation":
             family["isolation_cases"] += 1
-            family["isolation_controls_satisfied"] += int(satisfied is True)
-        if control == "planted_mismatch":
+            if status == "identity_isolation_demonstrated":
+                family["demonstrated_isolation"] += 1
+        if record["control"] == "planted_mismatch":
             family["planted_controls"] += 1
-            if record["verdict"]["outcome"] == "false_hit_boundary":
+            if status == "planted_detected":
                 family["planted_controls_detected"] += 1
         if record["verdict"]["warm_control_satisfied"]:
             family["warm_hits"] += 1
         if record["verdict"]["decision_result"] == "deoptimized":
             family["decision_deoptimisations"] += 1
+
+    hits = [record for record in results
+            if record["case_status"] == "valid"
+            and record["verdict"]["decision_result"] == "hit"]
+    timestamp_accounting = {"full_equality": {}}
+    for bucket in ("exact", "measurement_induced_atime_only",
+                   "documented_output_timestamp_boundary",
+                   "unexplained_timestamp_difference", "unverified_content", "diverged"):
+        timestamp_accounting["full_equality"][bucket] = sorted(
+            record["id"] for record in hits
+            if record["verdict"]["observational_equality"] == bucket)
+    timestamp_accounting["hits_with_output_timestamp_differences"] = sorted(
+        record["id"] for record in hits
+        if record["observation"]["output_timestamp_differences"])
+    timestamp_accounting["hits_with_unexplained_timestamp_differences"] = sorted(
+        record["id"] for record in hits
+        if record["observation"]["unexplained_timestamp_differences"])
     return {
-        "campaign_version": 2,
+        "campaign_version": 3,
         "case_count": len(results),
         "distinct_specifications": matrix.get("distinct_specifications"),
         "duplicate_records": [record["id"] for record in results if record.get("duplicate_of")],
         "matrix_version": matrix.get("matrix_version"),
         "matrix_amends_sha256": matrix.get("amends_sha256"),
-        "hits_with_restored_mtime_candidates": sum(
-            1 for record in results
-            if record["case_status"] == "valid"
-            and record["verdict"]["decision_result"] == "hit"
-            and record["verdict"]["documented_boundary_difference"]
-        ),
-        "reconstruction_inconclusive": [record["id"] for record in results
-                                        if record["case_status"] != "valid"],
+        "timestamp_accounting": timestamp_accounting,
+        "reconstruction_not_valid": [record["id"] for record in results
+                                     if record["case_status"] != "valid"],
+        "reconstruction_status": {
+            status: sum(1 for record in results if record["case_status"] == status)
+            for status in sorted({record["case_status"] for record in results})
+        },
         "counts": counts,
         "families": families,
         "control_coverage": control_coverage,
