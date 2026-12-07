@@ -389,3 +389,13 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Chosen over umask-in-identity (total key change and no existing-destination coverage),
   mode-only guards (misses all umask cases), and mode recomputation at restore (racy umask, no ACL
   model, violates recorded-metadata contract).
+- **Design review 01: CHANGES REQUIRED at `f8c858b`.** The six blocking findings (B1 observable
+  umask; B2 complete credential context; B3 ordered permission effects; B4 operation-specific
+  authorization; B5 special-bit and restoration postconditions; B6 structural completeness) are
+  closed in the revised `docs/P0_F1_OUTPUT_PERMISSION_DESIGN.md` (P0-F1-D2). The revision adds the
+  supported/refused/limitation contract, an ordered `PermissionTimeline` with inode lifetimes, a
+  typed `SYS_umask` model with entry/exit checks, enforced per-obligation credential digests,
+  per-operation parent/authorization obligations, staged-metadata verification before publication,
+  an obligation manifest with a construction/admission bijection, and the amended regression
+  matrix. Architecture retained; no production change; implementation still awaits independent
+  approval of this revision.
