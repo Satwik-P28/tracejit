@@ -1,0 +1,6752 @@
+{
+ "case_count": 109,
+ "cases": [
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-01",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Plain relative path; the content change must invalidate.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "./input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-02",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Dot-relative spelling of the same dependency.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "sub/../input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-03",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "No lexical .. collapse is claimed; the path the process passed is replayed.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-04",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Symlink to the dependency; target bytes change.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-05",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "other.txt"
+     }
+    ]
+   },
+   "notes": "Symlink retargeted onto different bytes before reuse.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-06",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "other.txt"
+     }
+    ]
+   },
+   "notes": "Retargeted symlink resolves to identical bytes: a hit whose observation is unchanged.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "hard"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-07",
+   "mutation": {
+    "rename": [
+     {
+      "from": "input.txt",
+      "to": "input.renamed"
+     }
+    ]
+   },
+   "notes": "The alias stays valid after the other name is renamed away; bytes are unchanged.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [
+     {
+      "path": "hard",
+      "target": "input.txt"
+     }
+    ],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "hard"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-08",
+   "mutation": {
+    "files": [
+     {
+      "data": "omega\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "remove": [
+     "input.txt"
+    ]
+   },
+   "notes": "Path recreated with different bytes; the alias still reaches the recorded inode.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [
+     {
+      "path": "hard",
+      "target": "input.txt"
+     }
+    ],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "hard"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-09",
+   "mutation": {
+    "files": [
+     {
+      "data": "gamma\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "hard"
+     }
+    ],
+    "remove": [
+     "hard"
+    ]
+   },
+   "notes": "The alias name is replaced by a different inode with different bytes.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [
+     {
+      "path": "hard",
+      "target": "input.txt"
+     }
+    ],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_two",
+     "input.txt",
+     "link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-10",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Two spellings of one dependency in one command.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "sub/input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-11",
+   "mutation": {
+    "rename": [
+     {
+      "from": "sub/input.txt",
+      "to": "sub/renamed.txt"
+     }
+    ]
+   },
+   "notes": "Directory-relative read whose target disappears.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "nested\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "sub/input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "dirlink/input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-12",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "dirlink",
+      "target": "sub2"
+     }
+    ]
+   },
+   "notes": "Retargeted directory symlink resolves to identical bytes: sound hit.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     },
+     {
+      "mode": 493,
+      "path": "sub2"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "sub/input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "sub2/input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     },
+     {
+      "path": "dirlink",
+      "target": "sub"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "dirlink/input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-13",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "dirlink",
+      "target": "sub2"
+     }
+    ]
+   },
+   "notes": "Retargeted directory symlink resolves to different bytes.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     },
+     {
+      "mode": 493,
+      "path": "sub2"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "sub/input.txt"
+     },
+     {
+      "data": "delta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "sub2/input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     },
+     {
+      "path": "dirlink",
+      "target": "sub"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "link2"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "path_aliases",
+   "hypothesis": "An alias of a guarded inode is guarded by the bytes the process actually read.",
+   "id": "ALIAS-14",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "other.txt"
+     }
+    ]
+   },
+   "notes": "Two-hop symlink chain retargeted at the middle link.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     },
+     {
+      "path": "link2",
+      "target": "link"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-01",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Producer output whose input changed.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-02",
+   "mutation": {
+    "remove": [
+     "input.txt"
+    ]
+   },
+   "notes": "Input removed: the fresh execution fails, so a hit would expose a different exit/streams.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-03",
+   "mutation": {
+    "rename": [
+     {
+      "from": "input.txt",
+      "to": "moved.txt"
+     }
+    ]
+   },
+   "notes": "Input renamed away; fresh execution cannot open it.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "unlink_path",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-04",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Deletion: the deleted bytes are an input, so a content change must invalidate.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "unlink_path",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-05",
+   "mutation": {
+    "remove": [
+     "input.txt"
+    ]
+   },
+   "notes": "A refused deletion must stay fatal rather than replay 'unlink-ok'.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "rename_move",
+     "input.txt",
+     "renamed.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-06",
+   "mutation": {
+    "remove": [
+     "input.txt"
+    ]
+   },
+   "notes": "Rename source vanished; the cached rename would succeed where fresh fails.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "rename_move",
+     "input.txt",
+     "renamed.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-07",
+   "mutation": {
+    "files": [
+     {
+      "data": "occupant\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "renamed.txt"
+     }
+    ]
+   },
+   "notes": "Rename over an existing destination replaces it; the observation is unchanged either way.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mkdir_existing",
+     "sub"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-08",
+   "mutation": {
+    "remove": [
+     "sub"
+    ]
+   },
+   "notes": "EEXIST became success; replaying 'mkdir-errno=17' would be a false hit.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "truncate_path",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-09",
+   "mutation": {
+    "remove": [
+     "output.txt"
+    ]
+   },
+   "notes": "Truncate target removed; fresh execution fails.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "occupant payload\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "output.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "append_out",
+     "log.txt",
+     "marker\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-10",
+   "mutation": {
+    "files": [
+     {
+      "data": "line zero\nline one\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "log.txt"
+     }
+    ]
+   },
+   "notes": "Append result depends on the existing prefix, which changed.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "line one\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "log.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "write_then_read",
+     "scratch.txt",
+     "abc"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "Truncating create then read: the pre-existing contents cannot influence the result.",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "positive_hit",
+   "id": "RENAME-11",
+   "mutation": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "notes": "",
+   "prediction": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "a much longer pre-existing payload\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "scratch.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "rename_unlink_recreate",
+   "hypothesis": "Preconditions of a recorded mutation are re-checked, and a rename is an input when its source bytes were observed.",
+   "id": "RENAME-12",
+   "mutation": {
+    "hardlinks": [
+     {
+      "path": "input.txt",
+      "target": "input2.txt"
+     }
+    ],
+    "rename": [
+     {
+      "from": "input.txt",
+      "to": "input2.txt"
+     }
+    ]
+   },
+   "notes": "Rename plus hardlink restores the same inode at the recorded path.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "fd_stat_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-01",
+   "mutation": {
+    "files": [
+     {
+      "data": "alphab\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "The printed fstat projection includes size, so a longer rewrite must invalidate.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "fd_stat_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-02",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 384,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Mode is printed, so a mode change must invalidate.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "fd_stat_print",
+     "link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-03",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "other.txt"
+     }
+    ]
+   },
+   "notes": "Alias retargeted onto a file with identical metadata: the projection is unchanged.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "write_then_read",
+     "scratch.txt",
+     "xyz"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-04",
+   "mutation": {},
+   "notes": "Intra-run create/write/read ordering with no mutation.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "append_out",
+     "log.txt",
+     "marker\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-05",
+   "mutation": {
+    "files": [
+     {
+      "data": "line one\nline two\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "log.txt"
+     }
+    ]
+   },
+   "notes": "Append precondition changed: the recorded result no longer describes the workspace.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "line one\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "log.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.bin",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-06",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 384,
+      "path": "out.bin"
+     }
+    ]
+   },
+   "notes": "Output pre-state mode changed 0644 -> 0600. A fresh O_TRUNC keeps 0600, while a restore writes the recorded 0644. Output-metadata hypothesis.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "previous\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "out.bin"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.bin",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-07",
+   "mutation": {},
+   "notes": "Output pre-state content differs but is truncated; result bytes are identical.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "previous\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "out.bin"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mkdir_out",
+     "outdir"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "descriptor_identity",
+   "hypothesis": "Descriptor-derived metadata is a guard on the named object the descriptor reached.",
+   "id": "FD-08",
+   "mutation": {},
+   "notes": "mkdir on an existing directory is EEXIST; fresh and cached must agree.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     },
+     {
+      "mode": 493,
+      "path": "outdir"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_two",
+     "input.txt",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-01",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "The same dependency read twice.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-02",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Self-copy: the input and the output are the same path.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-03",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Same-size rewrite with the original mtime restored (metadata cannot stand in for content).",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "write_then_read",
+     "scratch.txt",
+     "abc"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-04",
+   "mutation": {},
+   "notes": "Write-before-read ordering makes the pre-state contents irrelevant.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "longer pre-existing payload\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "scratch.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "write_then_read",
+     "scratch.txt",
+     "abc"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-05",
+   "mutation": {},
+   "notes": "Read-only output pre-state: fresh fails, so reuse must not replay success.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "protected\n",
+      "mode": 256,
+      "mtime": 1577836800,
+      "path": "scratch.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_two",
+     "input.txt",
+     "other.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-06",
+   "mutation": {
+    "files": [
+     {
+      "data": "changed\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ]
+   },
+   "notes": "Second dependency changed.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "other\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "truncate_path",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-07",
+   "mutation": {},
+   "notes": "Truncate of an existing file with no mutation.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "occupant payload\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "output.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-08",
+   "mutation": {},
+   "notes": "No-op mutation: the positive-hit control for the family.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "append_out",
+     "log.txt",
+     "marker\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-09",
+   "mutation": {},
+   "notes": "Append to an absent file creates it; no mutation between runs.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "sub/output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "read_write_ordering",
+   "hypothesis": "The order of reads and writes inside the recorded run does not change which pre-state bytes are guarded.",
+   "id": "ORDER-10",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Output in a subdirectory, input changed.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mode_gate",
+     "input.txt",
+     "plain\n",
+     "executable\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-01",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 0,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Executable-bit gate: 0644 -> 0000 flips the branch.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mode_gate",
+     "input.txt",
+     "plain\n",
+     "executable\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-02",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 493,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Executable-bit gate: 0644 -> 0755 flips the branch.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mode_gate",
+     "input.txt",
+     "plain\n",
+     "executable\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-03",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 388,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Write-bit change that the gate does not read: the branch is the same.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "size_gate",
+     "input.txt",
+     "16",
+     "small\n",
+     "large\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-04",
+   "mutation": {
+    "files": [
+     {
+      "data": "aaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Size gate flips at 16 bytes.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "size_gate",
+     "input.txt",
+     "16",
+     "small\n",
+     "large\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-05",
+   "mutation": {
+    "files": [
+     {
+      "data": "bravo\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Same-size rewrite below the threshold: the gate reads the same value.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "stat_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-06",
+   "mutation": {
+    "touch": [
+     {
+      "mtime": 1609459200,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "The command prints mtime, so a touch must invalidate.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "stat_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-07",
+   "mutation": {
+    "files": [
+     {
+      "data": "alphb\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Same mtime, same size, different bytes and different printed size? Size is printed, so the projection changes.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "fd_stat_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-08",
+   "mutation": {
+    "hardlinks": [
+     {
+      "path": "alias",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "notes": "nlink is printed and changes when a hardlink is added.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "stat_print",
+     "sub"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-09",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 448,
+      "path": "sub"
+     }
+    ]
+   },
+   "notes": "Directory-mode metadata steers the printed projection.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "access_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-10",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 0,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Access check result flips.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "access_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-11",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 384,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Still readable: the access answer is unchanged.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "stat_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "metadata_control_flow",
+   "hypothesis": "Every metadata field that steers control flow is guarded, not only content.",
+   "id": "META-12",
+   "mutation": {
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "symlinks": [
+     {
+      "path": "input.txt",
+      "target": "other.txt"
+     }
+    ]
+   },
+   "notes": "File replaced by a symlink to identical content: stat follows and reports equivalent metadata, so the printed projection is unchanged.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "neg_lookup",
+     "missing.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-01",
+   "mutation": {
+    "files": [
+     {
+      "data": "appeared\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "missing.txt"
+     }
+    ]
+   },
+   "notes": "Absence became presence.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "neg_lookup",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-02",
+   "mutation": {
+    "remove": [
+     "input.txt"
+    ]
+   },
+   "notes": "Presence became absence.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "neg_lookup",
+     "missing.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-03",
+   "mutation": {},
+   "notes": "Stable absence: positive-hit control.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "errno_print",
+     "missing.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-04",
+   "mutation": {
+    "files": [
+     {
+      "data": "appeared\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "missing.txt"
+     }
+    ]
+   },
+   "notes": "ENOENT became success; replaying the errno would be a false hit.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "errno_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-05",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 0,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Permission failure replaced success.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "readlink_print",
+     "link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-06",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "sub"
+     }
+    ]
+   },
+   "notes": "readlink result changed.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "readlink_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-07",
+   "mutation": {
+    "remove": [
+     "input.txt"
+    ],
+    "symlinks": [
+     {
+      "path": "input.txt",
+      "target": "elsewhere"
+     }
+    ]
+   },
+   "notes": "EINVAL became a target string.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "unlink_path",
+     "missing.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-08",
+   "mutation": {
+    "files": [
+     {
+      "data": "appeared\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "missing.txt"
+     }
+    ]
+   },
+   "notes": "ENOENT became a successful deletion.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mkdir_existing",
+     "sub"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-09",
+   "mutation": {
+    "remove": [
+     "sub"
+    ]
+   },
+   "notes": "Directory present became absent; EEXIST became success.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "dangling"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "negative_lookups",
+   "hypothesis": "A negative result is a guardable observation: absence that becomes presence must invalidate.",
+   "id": "NEG-10",
+   "mutation": {
+    "symlinks": [
+     {
+      "path": "dangling",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "notes": "Dangling symlink began resolving to real bytes.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     },
+     {
+      "path": "dangling",
+      "target": "nowhere.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "controlled"
+    ],
+    "contract": "allocator-entropy-v1",
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-01",
+   "mutation": {},
+   "notes": "Same contract on both runs; audited or refused, never mixed.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "isolation",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-02",
+   "mutation": {
+    "contract": "allocator-entropy-v1"
+   },
+   "notes": "Native record, controlled invocation: the identity must not match.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "getenv_print",
+     "P0_VAR"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-03",
+   "mutation": {
+    "env": {
+     "P0_VAR": "changed"
+    }
+   },
+   "notes": "Environment is part of the identity, so this is an identity miss, not a guard deopt.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {
+     "P0_VAR": "original"
+    },
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "fast"
+   },
+   "control": "forced_invalidation",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-04",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Fast guard mode still re-checks every recorded dependency.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "append_out",
+     "log.txt",
+     "marker\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "fast"
+   },
+   "control": "positive_hit",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-05",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Unrelated change under an unrelated dependency: sound hit.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": "compiler-runtime-v1",
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "isolation",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-06",
+   "mutation": {
+    "contract": ""
+   },
+   "notes": "Controlled record, native invocation in B: the identity must not match.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "getenv_print",
+     "TRACEJIT_ADMISSION"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-07",
+   "mutation": {
+    "env": {
+     "TRACEJIT_ADMISSION": "never"
+    }
+   },
+   "notes": "A TraceJIT-namespaced variable is part of cache identity.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {
+     "TRACEJIT_ADMISSION": "always"
+    },
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "runtime_contract",
+   "hypothesis": "Records from different execution contracts or environment identities are never interchangeable.",
+   "id": "CONTRACT-08",
+   "mutation": {},
+   "notes": "Native, strict, no mutation: positive-hit control.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "rdtsc_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "planted_mismatch",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-01",
+   "mutation": {},
+   "notes": "RDTSC is a userspace-only observation. Documented boundary; used here as the end-to-end planted mismatch that the oracle must detect.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "differs",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "auxv_random_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "planted_mismatch",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-02",
+   "mutation": {},
+   "notes": "AT_RANDOM is a userspace-only observation. Documented boundary; detector control.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "differs",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "rdtsc_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "planted_mismatch",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-03",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Planted mismatch with an unrelated workspace change.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "differs",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "auxv_random_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "planted_mismatch",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-04",
+   "mutation": {
+    "files": [
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ]
+   },
+   "notes": "Second AT_RANDOM detector control.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "differs",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "getenv_print",
+     "P0_VAR"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-05",
+   "mutation": {
+    "env": {
+     "P0_VAR": "second"
+    }
+   },
+   "notes": "libc getenv dependency is covered by the environment hash.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {
+     "P0_VAR": "first"
+    },
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "cwd_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-06",
+   "mutation": {
+    "cwd": "sub"
+   },
+   "notes": "Working directory is part of the identity.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_stdin_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-07",
+   "mutation": {
+    "stdin": {
+     "kind": "file",
+     "path": "stdin2.txt"
+    }
+   },
+   "notes": "Stdin content became a different file: the stream read must be guarded or refused.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "stdin.txt"
+     },
+     {
+      "data": "beta\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "stdin2.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "file",
+     "path": "stdin.txt"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_stdin_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-08",
+   "mutation": {},
+   "notes": "Same stdin file on both runs.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "stdin.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "file",
+     "path": "stdin.txt"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_stdin_print"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-09",
+   "mutation": {},
+   "notes": "/dev/null stdin: empty read is stable.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "hidden_userspace",
+   "hypothesis": "A dependency that never crosses a modelled syscall is outside the claim; the campaign must still detect it.",
+   "id": "HIDDEN-10",
+   "mutation": {
+    "env": {
+     "P0_UNRELATED": "x"
+    }
+   },
+   "notes": "Any environment change is an identity miss, even if unused.",
+   "prediction": {
+    "decision": "MISS",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-01",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "sequence": [
+     [
+      "input.txt",
+      "beta\n"
+     ],
+     [
+      "input.txt",
+      "alpha\n"
+     ]
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-02",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "sequence": [
+     [
+      "input.txt",
+      "beta\n"
+     ],
+     [
+      "input.txt",
+      "gamma\n"
+     ],
+     [
+      "input.txt",
+      "alpha\n"
+     ]
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "neg_lookup",
+     "missing.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-03",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "sequence": [
+     [
+      "input.txt",
+      "beta\n"
+     ],
+     [
+      "input.txt",
+      "alpha\n"
+     ]
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-04",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "sequence": [
+     [
+      "input.txt",
+      "beta\n"
+     ],
+     [
+      "input.txt",
+      "alpha\n"
+     ]
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "copy_in",
+     "input.txt",
+     "output.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-05",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "sequence": [
+     [
+      "input.txt",
+      "beta\n"
+     ],
+     [
+      "input.txt",
+      "alpha\n"
+     ]
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_two",
+     "input.txt",
+     "other.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-06",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "other\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "other.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "sequence": [
+     [
+      "input.txt",
+      "beta\n"
+     ],
+     [
+      "input.txt",
+      "alpha\n"
+     ]
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "getenv_print",
+     "P0_VAR"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "multiple_candidates",
+   "hypothesis": "A retained candidate is reusable only while its own guards still hold.",
+   "id": "CANDIDATE-07",
+   "mutation": {},
+   "notes": "sequence_case",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {
+     "P0_VAR": "one"
+    },
+    "nofile": null,
+    "sequence_env": [
+     {
+      "P0_VAR": "two"
+     },
+     {
+      "P0_VAR": "one"
+     }
+    ],
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-01",
+   "mutation": {},
+   "notes": "Single output restored on a hit.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-02",
+   "mutation": {
+    "remove": [
+     "out.txt"
+    ]
+   },
+   "notes": "Output pre-state removed between record and reuse.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "previous\n",
+      "mode": 384,
+      "mtime": 1577836800,
+      "path": "out.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-03",
+   "mutation": {
+    "chmod": [
+     {
+      "mode": 493,
+      "path": "out.txt"
+     }
+    ]
+   },
+   "notes": "Output pre-state mode changed to 0755: the output-metadata hypothesis with an executable mode.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "previous\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "out.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mkdir_out",
+     "outdir"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-04",
+   "mutation": {},
+   "notes": "Directory output restored.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "symlink_make",
+     "input.txt",
+     "created-link"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-05",
+   "mutation": {},
+   "notes": "Symlink output restored.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "delete_then_create",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-06",
+   "mutation": {},
+   "notes": "Delete-and-recreate output over a differing pre-state.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "previous\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "out.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "rename_move",
+     "input.txt",
+     "renamed.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-07",
+   "mutation": {},
+   "notes": "Rename restored: the source is gone and the destination exists.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-08",
+   "mutation": {},
+   "notes": "Output destination is a symlink: restoration must refuse rather than follow.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     },
+     {
+      "path": "out.txt",
+      "target": "elsewhere"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "append_out",
+     "log.txt",
+     "marker\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "forced_invalidation",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-09",
+   "mutation": {
+    "remove": [
+     "log.txt"
+    ]
+   },
+   "notes": "Append target removed: the fresh result differs from the recorded append.",
+   "prediction": {
+    "decision": "DEOPT",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     },
+     {
+      "data": "line one\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "log.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "write_then_read",
+     "scratch.txt",
+     "abc"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "restoration_state",
+   "hypothesis": "A restored observation matches the workspace a fresh execution from the same pre-state leaves.",
+   "id": "RESTORE-10",
+   "mutation": {
+    "files": [
+     {
+      "data": "stale payload that must be replaced\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "scratch.txt"
+     }
+    ]
+   },
+   "notes": "Truncating output over a stale pre-state.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-01",
+   "mutation": {
+    "remove": [
+     "out.txt"
+    ],
+    "umask": 63
+   },
+   "notes": "Output removed and umask 022 -> 077: the fresh run creates 0600, a recorded restore writes 0644. umask is not in the identity list, so this is the leading hypothesis.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "mkdir_out",
+     "outdir"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-02",
+   "mutation": {
+    "remove": [
+     "outdir"
+    ],
+    "umask": 63
+   },
+   "notes": "Recreated directory under a changed umask.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-03",
+   "mutation": {
+    "remove": [
+     "out.txt"
+    ],
+    "umask": 2
+   },
+   "notes": "Output removed and umask 022 -> 002: the fresh file becomes 0664.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-04",
+   "mutation": {
+    "remove": [
+     "out.txt"
+    ],
+    "umask": 18
+   },
+   "notes": "Recorded under umask 077 (0600), recreated under 022 (0644): the reverse direction.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 63
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-05",
+   "mutation": {
+    "umask": 18
+   },
+   "notes": "Unchanged umask: control.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "create_out",
+     "out.txt",
+     "payload"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-06",
+   "mutation": {
+    "nofile": 1024
+   },
+   "notes": "RLIMIT_NOFILE change: no observable difference expected.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": 64,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "read_print",
+     "input.txt"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "positive_hit",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-07",
+   "mutation": {
+    "nofile": 4096
+   },
+   "notes": "RLIMIT_NOFILE change on a read-only command: no observable difference expected.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "same",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": 64,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  },
+  {
+   "command": {
+    "argv": [
+     "append_out",
+     "log.txt",
+     "marker\n"
+    ],
+    "contract": null,
+    "cwd": ".",
+    "guard_mode": "strict"
+   },
+   "control": "hypothesis_probe",
+   "family": "process_attributes",
+   "hypothesis": "Process attributes that change file creation or observable metadata outside env/cwd/argv are unobserved pre-state.",
+   "id": "PROC-08",
+   "mutation": {
+    "remove": [
+     "log.txt"
+    ],
+    "umask": 63
+   },
+   "notes": "Append creating a new file under a changed umask.",
+   "prediction": {
+    "decision": "HIT",
+    "observation": "mode",
+    "warm": "HIT"
+   },
+   "prestate": {
+    "dirs": [
+     {
+      "mode": 493,
+      "path": "sub"
+     }
+    ],
+    "files": [
+     {
+      "data": "alpha\n",
+      "mode": 420,
+      "mtime": 1577836800,
+      "path": "input.txt"
+     }
+    ],
+    "hardlinks": [],
+    "symlinks": [
+     {
+      "path": "link",
+      "target": "input.txt"
+     }
+    ]
+   },
+   "runtime": {
+    "env": {},
+    "nofile": null,
+    "stdin": {
+     "kind": "devnull"
+    },
+    "umask": 18
+   },
+   "seed": 20261207
+  }
+ ],
+ "families": [
+  "descriptor_identity",
+  "hidden_userspace",
+  "metadata_control_flow",
+  "multiple_candidates",
+  "negative_lookups",
+  "path_aliases",
+  "process_attributes",
+  "read_write_ordering",
+  "rename_unlink_recreate",
+  "restoration_state",
+  "runtime_contract"
+ ],
+ "frozen": true,
+ "generated_by": "research/p0/campaign/make_matrix.py",
+ "matrix_version": 1,
+ "seed": 20261207
+}

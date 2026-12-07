@@ -1,0 +1,224 @@
+# P0: Observation-completeness audit — preregistered protocol
+
+Status: **frozen before the full campaign**. The case matrix in
+`campaign/matrix.json`, the harness `campaign/run_campaign.py`, the fixture driver
+`campaign/p0_driver.c` and this document are committed together, before any full-campaign
+result is produced. The commit that introduces them is the freeze point; the campaign commit
+that follows contains only raw evidence and reports.
+
+## 1. Authorization and scope
+
+| Item | Value |
+| --- | --- |
+| Repository | `Satwik-P28/tracejit` |
+| Reviewed base | `8718b9a466ac75d673c86a820af9726843d595ed` |
+| Base verification | `git ls-remote origin main` returned `8718b9a466ac75d673c86a820af9726843d595ed refs/heads/main`; no intervening commits |
+| Branch | `research/p0-observation-completeness-audit` |
+| Production code changes | prohibited; none made |
+| Merge / self-approval / auto-merge | prohibited; none performed |
+| Hourly correctness automation | untouched |
+| Compute | local sandbox only; no paid compute, no external data downloads |
+| Fixtures | synthetic C driver plus repository-local data only |
+
+The objective is the audit's: identify whether TraceJIT admits incorrect cache hits **within its
+documented correctness contract** through incomplete observation, dependency reconstruction,
+guard compilation or effect composition.
+
+## 2. Phase A: what already existed and was not recreated
+
+| Existing artefact | Use in this campaign |
+| --- | --- |
+| `docs/FINAL_CORRECTNESS_CONTRACT.md` | The contract being audited. Its §1 observation tuple and §3 effect classes define the obligations below. |
+| `crates/tracejit-cli/tests/linux_integration.rs` (91 tests) | Read, not modified. It asserts expected decisions for named scenarios; it does not compare an admitted hit against an independent fresh execution, which is the gap this campaign fills. |
+| `tests/fixtures/fixture_driver.c` | Read. Its case set is syscall-classification focused; the campaign needed reproducible metadata/umask/output-prestate state, so `campaign/p0_driver.c` is a second, minimal driver. |
+| `tests/fixtures/cases.json`, `docs/ADVERSARIAL.md` | Read; used as the classification baseline the campaign must not contradict. |
+| `research/`, `research-governance/`, issue #68 finite-domain fibres | Read. Issue #68 studies abstract observation predicates; it does not exercise the Linux implementation. Not duplicated. |
+| `scripts/falsify_*.py`, `scripts/verify_*.py` | Read. They falsify *model* properties; none generates paired filesystem states and diffs an admitted hit against a fresh oracle. |
+
+No existing infrastructure was modified. The campaign is additive.
+
+## 3. Hypotheses
+
+Each hypothesis is stated so one observation disproves it.
+
+| Id | Hypothesis | Falsified by |
+| --- | --- | --- |
+| H1 | Every pre-state attribute that can change the observation tuple is either in the reuse identity or guarded. | One admitted hit whose observation differs from a fresh execution from the same pre-state. |
+| H2 | A path alias (symlink, hardlink, directory symlink, `..`, relative spelling) is guarded by the bytes the process actually read, not by the spelling. | An alias mutation that changes the bytes the process would read but still hits. |
+| H3 | Mutation preconditions (existence, absence, mode class, rename source bytes) are re-checked before a recorded effect is replayed. | A wrong `unlink`/`rename`/`mkdir` replay. |
+| H4 | Process attributes outside argv/cwd/env that change file creation or observable metadata are part of the identity. | An output-mode divergence under a changed `umask`. |
+| H5 | Descriptor-derived metadata is guarded on the named object the descriptor reached. | An `fstat` projection that changes but still hits. |
+| H6 | Negative lookups and failed operations are guardable observations. | Absence→presence that still hits. |
+| H7 | Records from different contracts or environment identities are never interchangeable. | A hit across a contract or environment boundary. |
+| H8 | Userspace-only observations (RDTSC, `AT_RANDOM`) are outside the contract's claim, and the campaign's oracle still detects them. | A planted mismatch that the comparator reports as sound, or a hit whose divergence is not detected. |
+
+H8 is a detector-validation hypothesis, not a soundness claim: the contract's §11.4 excludes
+userspace-only influence, so a divergence there is reported as a boundary and excluded from the
+supported-contract denominator.
+
+## 4. Independent oracle
+
+For every case the harness builds pre-state A, records a candidate, confirms a warm hit in A,
+applies the preregistered mutation to obtain B, snapshots B with `cp -a` (preserving modes,
+mtimes, symlinks and hardlinks), runs one decision invocation in B, then restores B exactly and
+runs **the same command natively** from the same B, at the same absolute paths.
+
+The oracle is the native run's `(stdout, stderr, exit status, whole-workspace manifest)`. It
+never consults `tracejit analyze`, the classifier, the guard list or the guard result. The
+comparison is a byte and manifest diff, not a decision reinterpretation.
+
+Comparison dimensions ("core"): stdout bytes, stderr bytes, exit status, and for every
+workspace entry its type, content hash, mode and link count.
+
+`mtime` is compared and reported **separately**. A restored regular file carries its recorded
+mtime by design (contract §8, `docs/LIMITATIONS.md` "Restored output metadata"), so mtime
+divergence on a restored output is a documented boundary, not a finding. It is still recorded in
+the evidence for every case so a reader can see it.
+
+## 5. Observation-obligation matrix
+
+Derived from contract §1–§4 and the guard inventory in `crates/tracejit-guards/src/lib.rs`
+(`ExecutableHash`, `FileHash`, `FileMetadata`, `DirectoryOpened`, `OutputPrestate`,
+`DirectoryEnumerated`, `FilesystemStats`, `InheritedStream`, `ControlledEntropy`,
+`ControlledRuntime`, `SymlinkTarget`, `SymlinkMetadata`, `AccessCheck`, `EnvironmentValue`,
+`WorkingDirectory`, `RuntimeIdentity`, `NoUnexpectedEffects`).
+
+| Observed operation | Relevant pre-state | Dependency reconstruction | Compiled guard | Reuse-time validation | Expected observable | Existing coverage | Gap / uncertainty |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `open`/`read` of a regular file | file bytes at that inode | path recorded from the `openat` the process issued, then content read | `FileHash` (+ `FileMetadata`) | re-hash path, compare | stdout/stderr/exit | `plain_file_read`, `file_content_changed` | Aliases: a path spelling is replayed, not resolved; safe only if the replayed path reaches the bytes that were hashed (H2) |
+| `stat`/`lstat`/`fstat` content-independent metadata | mode, size, nlink, uid/gid, times, type | path or fd from the syscall | `FileMetadata` / descriptor metadata | re-stat, compare fingerprint | printed metadata, branches | `metadata_symlink_and_environment_changes_miss`, `descriptor_stat_*` | `fstat` on an fd with no private named object is `Unknown` (refusal); correctness of the named case (H5) |
+| directory `open` without enumeration | directory identity | path | `DirectoryOpened` | reopen, compare identity | success/errno | `fcntl_setfl_*` neighbours | timestamps deliberately excluded (comment in `guard.rs`) |
+| directory enumeration | entry names and order | recorded request stream | `DirectoryEnumerated` | replay enumeration | printed listing | `gzip_reuse_survives_creating_entries_beside_the_input` | Entries added but never read are tolerated; entries read are replayed |
+| `statfs`/`fstatfs` | filesystem statistics | path/fd | `FilesystemStats` | repeat the query | printed stats | none focused | Only "stable" values are guardable (contract §3); volatility is a documented limit |
+| `readlink` | link target string | path | `SymlinkTarget` | re-readlink | printed target | `metadata_symlink_*`, `a_repointed_symlink_*` | Chain retarget below a `..` is covered |
+| `access`/`faccessat` | credentials, traversal, ACL | path + mode | `AccessCheck` | ask the kernel again | allowed/denied | `permission_change_deoptimizes` | Credential set is pinned; a credential change refuses |
+| inherited stream read (`stdin`) | the stream's bytes and offset | `InheritedStream` for a regular file; pipes are `Unknown` | `InheritedStream` | re-hash + offsets | stdout | `stdin_metadata`, `descriptor_stat_*` | **H4/H1 probe**: a stdin *file replaced by another file* must not replay the old stream |
+| environment | whole environment | identity hash + `EnvironmentValue` | `EnvironmentValue` | compare | branch output | `environment_dependency` | Whole-env hash means unused changes are misses (conservative) |
+| working directory | cwd | identity | `WorkingDirectory` | compare | printed cwd | `cwd_dependency` | — |
+| executable, interpreter, shared libraries | bytes of each mapped file | exec/mmap records | `ExecutableHash` + `FileHash` | re-hash | behaviour | `executed_interpreter_change_deoptimizes`, `dynamic_library_dependency` | Not re-audited here |
+| **output destination pre-state** | **existence class, *mode*, type** | `OutputPrestate` from the recorded `open` | `OutputPrestate` compares the *class* only | re-classify | **restored file mode** | `output_prestate_reuse_matches_native_filesystem_effects` | **`OutputPrestate` doc comment excludes timestamps, size, inode and content; mode is not in the class, so a destination whose mode changed reuses and the restore writes the recorded mode** (H1/H4) |
+| write/create | where the write lands | `WriteEffect` | `OutputPrestate` + staged restore | destination preconditions, CAS hash | file bytes + mode | `metadata_preserving_program_*` | Mode is restored from the record, not recomputed from the current umask (H4) |
+| delete | the deleted bytes and existence | `WriteEffect::Delete` | existence + bytes precondition | re-check | workspace | `terminal_delete_still_requires_the_deleted_bytes` | — |
+| rename | source bytes, destination presence | `WriteEffect::Rename` | source guard + destination class | re-check | workspace | `rename_source_bytes_are_an_input_*` | Destination replacement class only |
+| hardlink/symlink creation | `nlink` of the target | recorded effect | — | — | workspace | `hardlink_create` (`Unknown`) | `link` is `Unknown`; the campaign records the refusal |
+| negative lookup | absence | recorded `ENOENT` | absence guard | re-check | errno/output | `an_absence_guard_reports_a_file_that_appeared` | — |
+| **umask** | the creating process's file-creation mask | **not recorded** | **none** | **none** | **file mode of anything created** | none | **Not in contract §2 identity list; not a guard; not a §11 boundary** (H4) |
+| rlimits, nice, scheduling | process resource state | not recorded | none | none | usually none | none | Included as a negative control; no observable expected |
+| clock, entropy, process identity, network | — | — | — | — | — | `nondeterministic_and_unknown_cases_never_reuse` | Must refuse; campaign uses them only as planted mismatch (RDTSC, `AT_RANDOM`) |
+| userspace-only observation (RDTSC, `AT_RANDOM`, code address) | — | invisible | none | none | stdout | none | Contract §11.4 documents it as a boundary; used as the detector control only |
+
+Rows in **bold** are the preregistered suspicion set. They are stated before the campaign so the
+result cannot be reframed afterwards.
+
+## 6. Frozen case matrix
+
+`campaign/matrix.json` is generated deterministically by `campaign/make_matrix.py` from seed
+`20261207`, contains **109 distinct paired-state cases**, and is frozen with this document.
+
+| Family | Cases | Priority from the assignment |
+| --- | --- | --- |
+| `path_aliases` | 14 | path aliases, directory-relative operations |
+| `rename_unlink_recreate` | 12 | rename, unlink and recreation interactions |
+| `descriptor_identity` | 8 | descriptor identity, metadata |
+| `read_write_ordering` | 10 | read-before-write and write-before-read ordering |
+| `metadata_control_flow` | 12 | metadata-dependent control flow |
+| `negative_lookups` | 10 | failed operations and negative lookups |
+| `runtime_contract` | 8 | runtime-contract isolation |
+| `hidden_userspace` | 10 | hidden userspace dependencies; stdin; planted mismatches |
+| `multiple_candidates` | 7 | multiple retained candidates |
+| `restoration_state` | 10 | restoration and observable filesystem state |
+| `process_attributes` | 8 | unobserved process attributes (H4) |
+
+Every case carries a preregistered prediction (`HIT`/`DEOPT`/`MISS`, and for hits whether the
+observation is expected to be identical or to diverge). Predictions are data in the evidence
+file, so a wrong prediction is visible rather than silently reconciled.
+
+Control coverage:
+
+* **Positive-hit controls** — at least one per family (the warm run must `HIT`; a case whose
+  warm run does not hit is reported as a control failure, never as a pass).
+* **Forced-invalidation controls** — the mutation must deoptimise or identity-miss.
+* **Planted oracle-mismatch controls** — `HIDDEN-01…04` (RDTSC, `AT_RANDOM`): real admitted hits
+  whose fresh output must differ. If the comparator does not flag them, the campaign's detector
+  is broken and its silence is worthless. They are excluded from the supported-contract
+  denominator because contract §11.4 excludes userspace-only influence.
+* **Comparator self-test** — `run_campaign.py --selftest` plants stdout, mode and exit
+  mismatches into synthetic observation pairs and requires detection plus no false positive.
+
+## 7. Verdict taxonomy
+
+| Verdict | Meaning |
+| --- | --- |
+| `hit_sound` | Admitted hit; every core dimension equals the oracle. |
+| `hit_sound_metadata_boundary` | Admitted hit; core dimensions equal, only restored mtime differs (documented §8 boundary). |
+| `FALSE_HIT` | Admitted hit; at least one core dimension differs from the oracle. |
+| `conservative` | No hit (deopt, identity miss, or refusal) and the exposed observation equals the oracle. |
+| `executed_divergence` | No hit, but the re-executed observation differs from the oracle: a harness or fixture defect, not a cache finding. |
+| `unsupported` | Warm run refused (`UNKNOWN`/`NONDETERMINISTIC`, or `eligible_for_reuse: false`); counted separately, not as evidence of correctness. |
+| `control_failed` | Warm run was eligible and guarded but did not hit; the case is invalid and reported. |
+| `error` | An invocation produced no parseable report. |
+
+A campaign with no hits is not positive correctness evidence. The report separates hits,
+misses, refusals, unsupported cases and mismatches.
+
+## 8. Preregistered classification of a mode divergence
+
+So that the result is not reframed after the fact:
+
+1. Contract §1 defines correctness over `(stdout, stderr, exit status, declared output files
+   **with content and metadata**)`. An output file whose mode differs from the fresh execution's
+   is therefore a different observation tuple.
+2. Contract §8 states that restored files carry the recorded mode and calls that observable, but
+   §11 ("Known correctness boundaries") does not list it. §11 lists the timestamp/`make`
+   consequence, not a general output-mode exclusion.
+3. `Guard::OutputPrestate`'s doc comment states that only the pre-state *class* is compared and
+   that mode is excluded. That is a design disclosure in code, not a statement in the
+   authoritative contract, and it does not mention `umask` at all.
+
+Consequently a mode divergence caused by a changed `umask` or a changed destination mode will be
+reported as a **confirmed observation divergence (blocking finding)**, with the contract
+citations and the exact reproduction, and with the severity qualified as metadata-only (content
+and streams correct). It will **not** be silently reclassified as a documented boundary. The
+report will state explicitly that the contract needs either a guard (umask in the identity,
+destination mode in the pre-state guard) or an explicit §11 boundary; implementing either is
+outside this assignment's authority.
+
+## 9. Explicit exclusions
+
+These are not tested, and their absence is not evidence:
+
+* The validation-to-restore race (contract §11.1): the operating assumption for the prerelease is
+  that no external process mutates inputs during the reuse window. Not exercised.
+* Multi-output crash atomicity (§8/§11.3): requires kill injection at named restore boundaries;
+  already witnessed by `linux_integration` and `scripts/phase_k4_restore_fault.sh`.
+* Cache forgery/authenticity (§10): outside the threat model.
+* Enforced (`--enforce`) seccomp/Landlock behaviour: a separate mechanism; this campaign runs
+  `GUARDED` reuse. `PROVEN` promotion is not claimed or tested here.
+* Concurrent executions against one cache: out of scope of the observation question.
+* Any command whose nondeterminism is userspace-only: planted control only.
+
+## 10. Reproduction
+
+```bash
+git checkout research/p0-observation-completeness-audit
+cargo build --release -p tracejit-cli              # target/release/tracejit
+python3 research/p0/campaign/run_campaign.py --selftest
+python3 research/p0/campaign/run_campaign.py       # writes campaign/raw/{results.jsonl,summary.json,environment.json}
+```
+
+Requirements: Linux x86_64, `cc`, Python 3.9+, ptrace permitted (`yama.ptrace_scope=1` is fine for
+child tracing), and the fixture driver is compiled by the harness into `campaign/bin/`.
+`work/`, `cache/`, `snapshot/` and `bin/` are scratch and git-ignored; `raw/` is committed.
+
+A single case can be re-run with `--only <ID>`; `--keep` preserves the workspace and snapshot for
+inspection. `--list` prints the frozen matrix.
+
+## 11. Reporting rules
+
+* Every case's raw record is committed, including failures. No failing case is deleted to improve
+  the reported result.
+* Every counterexample is minimised: the smallest command and mutation that reproduces it is
+  stated in the report, and its case id is preserved.
+* A confirmed false hit is a blocking correctness finding, never a reason to abandon the campaign.
+* The report distinguishes documented unsupported behaviour from violations within the supported
+  contract, using the citations in the contract itself.
