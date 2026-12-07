@@ -1,149 +1,168 @@
 # P0: Independent observation-completeness audit (v0.3.0-beta.1)
 
-Status: **blocking correctness finding raised; audit methodology corrected after review; investigation
-PR; no production change made.**
+Status: **blocking correctness finding raised; audit precision corrected after two reviews;
+investigation PR; no production change made.**
 
 | | |
 | --- | --- |
 | Reviewed base | `8718b9a466ac75d673c86a820af9726843d595ed` (verified equal to GitHub `main` with `git ls-remote`) |
 | Branch | `research/p0-observation-completeness-audit` |
-| Previous reviewed head | `bc1d1418d9be96e1cce66b7fbac3c72000c4804a` (this revision replaces it on the same branch) |
-| Protocol (frozen before the campaign) | [`research/p0/PROTOCOL.md`](../research/p0/PROTOCOL.md), amendment in §12 |
+| Prior reviewed heads | `bc1d1418d9be96e1cce66b7fbac3c72000c4804a`, `576d784d98d237331497bead9b8487cac5a450bc` (this revision replaces the second on the same branch) |
+| Tested source tree for the corrected runs | `ea5683fda998aab1849aa811af3bb65dfd9b503f`, tracked worktree clean at run time |
+| Protocol | [`research/p0/PROTOCOL.md`](../research/p0/PROTOCOL.md), amendments in §12 and §13 |
 | Original evidence (unchanged) | `research/p0/campaign/raw/results.jsonl`, `raw/summary.json`, `raw/environment.json`, `raw/minimal_repro.txt` |
-| Recomputed original evidence | `research/p0/campaign/raw/recomputed-original/recomputed.json` |
-| Amended campaign evidence | `research/p0/campaign/raw/run-a/`, `raw/run-b/` (complete records, both runs) |
-| Matrix reports | `research/p0/campaign/raw/matrix-report.json` (schema, duplicates, amendments) |
-| Reproductions | `research/p0/campaign/raw/minimal-repro/trials.txt`, `acceptance-mode.txt` |
+| Recomputed original campaign | `research/p0/campaign/raw/recomputed-original/recomputed.json` |
+| Amended campaign, version 2 (preserved) | `research/p0/campaign/raw/run-a/`, `raw/run-b/`; reclassified in `raw/recomputed-amended/` |
+| Corrected campaign, version 3 | `research/p0/campaign/raw/run-c/`, `raw/run-d/` |
+| Reproductions | `research/p0/campaign/raw/minimal-repro-v2/results.json`, `trials.txt`, `acceptance-mode.txt` |
+| Matrix reports | `research/p0/campaign/raw/matrix-report.json` |
 | Production code changed | none |
 | Existing tests changed | none |
 
-This revision answers review `chatgpt-review-01.md` (CHANGES REQUIRED). The original raw evidence,
-matrix and protocol are preserved byte-for-byte; corrected and additional cases live in a separately
-hashed matrix amendment; the corrected campaign is in new evidence directories, never written over
-the original.
+This revision answers review `chatgpt-review-02.md` (CHANGES REQUIRED) without repeating the
+investigation. All historical evidence is preserved byte-for-byte; the corrected campaign is stored
+in new directories and the earlier amended runs are reclassified, not rewritten.
 
-## 1. Corrections applied
+## 1. Corrections applied in this revision
 
-| Review finding | Change | Where the evidence is |
+| Review item | Change | Evidence |
 | --- | --- | --- |
-| **B1** verdict precedence concealed a false hit | Verdicts are independent fields (`warm_result`, `decision_result`, `decision_correctness`, `outcome`, `observational_status`, `equivalence_scope`, `prediction`). A failed warm control never suppresses a decision-stage divergence. The five-row warm×decision×observation matrix is a unit test. | `campaign/p0_harness.py::classify`, `campaign/test_p0_harness.py::VerdictTests`, `raw/recomputed-original/recomputed.json` |
-| **B2** oracle reconstruction used TraceJIT | The oracle pre-state is measured after the mutation, the cached workspace is removed, and B is rebuilt at the **same absolute path** with harness filesystem operations and **native fixture executions only** — no TraceJIT, no candidate cache. Every pre-state dimension is re-compared; a residual difference (including any timestamp) marks the case `reconstruction_inconclusive` instead of weakening the relation. | `campaign/run_campaign.py::replay_native`, `raw/run-a/results.jsonl` (`pre_decision_state`, `reconstructed_state`, `verdict.equivalence`) |
-| **B3** comparator incomplete / unreadable files equal | Compares type, content, size, mode, uid, gid, nlink, in-workspace hardlink topology and nanosecond atime/mtime; `ctime` is the only excluded field, stated in every result. Unreadable content is `unverified` and never equality (`matches_unverified_content`, counted separately). Restored-output-mtime differences are distinguished from atime differences caused by two independent runs. | `campaign/p0_harness.py::measure`, `compare_states`, `compare_observations`; comparator self-tests |
-| **B4** native oracle cannot certify controlled semantics | `equivalence_scope` per case: `native`, `controlled_unverified` (`CONTRACT-01`), `identity_isolation` (`CONTRACT-02`, `CONTRACT-06`). Actual activation of the requested contract is read from the decision report. | `matrix_v2.json`, `raw/run-a/results.jsonl` (`contract_requested`, `decision_contract`, `contract_activated`) |
-| **B5** predictions, matrix schema, controls | Schema validation and deduplication report; malformed `RENAME-11` repaired in the amendment, duplicates annotated; every prediction evaluated per stage and per case; control satisfaction tracked separately from prediction accuracy; per-family control coverage published; restoration-state family gained two forced-invalidation controls after a successful warm hit. | `campaign/amend_matrix.py`, `raw/matrix-report.json`, `raw/run-a/summary.json`, `raw/recomputed-original/recomputed.json` |
-| **B6** reproducer only compared modes | Every recipe asserts the recorded cold execution, the warm control, the decision-stage hit, guard success, reuse of a retained record, oracle success, identical content, and the exact modes; fixture/binary hashes printed. `--expect sound` is the acceptance mode for a future fix; `--trials 2` runs two independent trials. | `campaign/minimal_repro.py`, `raw/minimal-repro/trials.txt`, `acceptance-mode.txt` |
-| Report L227 | Binary digest is SHA-256, not BLAKE3. | §7 |
-| Report L158–160 | The suggestion to remove atime from metadata guards is **withdrawn** (see §4, F2). | §4 |
-| Report L260–263 | "28 exact matches" corrected to the recomputed breakdown. | §2, §3 |
-| Harness L628–634 | Evidence directories are immutable: `--out-dir` is required and an existing `results.jsonl` is refused. | `campaign/run_campaign.py::main` |
-| Both campaign runs | `raw/run-a/` and `raw/run-b/` each contain all 111 complete records plus summary, environment and predictions. | §3 |
-| Regression suite | Reported here as **complete**, not interrupted: 332 tests passed, 0 failed across 28 test binaries. | §7 |
+| **R2-1** unverified reconstruction accepted as valid | `reconstruction_status()` now returns `reconstruction_partial_unverified_content` when content equality is unknown. A partial case is excluded from verdict counts, never presented as verified. Regression test: an otherwise matching reconstruction with unreadable content must not be `valid`. The three affected cases are accounted for explicitly (§3). | `p0_harness.py::reconstruction_status`, `test_p0_harness.py::ReconstructionTests`, `raw/run-c/results.jsonl` |
+| **R2-2a** hardlink cardinality is not topology | Every manifest entry records `dev`, `ino` and a canonical sorted `link_group`; the comparator compares the group, so `{a,b},{c,d} → {a,c},{b,d}` is detected even though every count is 2. Regression test plants exactly that permutation. | `p0_harness.py::measure`, `HardlinkTopologyTests` |
+| **R2-2b** timestamp classification too broad | Timestamps are compared at ns and classified by whether the path was written by the decision or the fresh execution: `output_timestamp_differences` (documented restored-output boundary), `measurement_induced_atime_differences` (two independent runs read the same input), `unexplained_timestamp_differences` (reported, never claimed as equality). Core-dimension equality and full observational equality are separate fields (`decision_correctness` vs `observational_equality`). Tests cover output mtime-only, output combined, input atime-only, input mtime-only and input combined. | `p0_harness.py::modified_paths`, `compare_observations`; `TimestampAccountingTests`, `ModifiedPathTests` |
+| **R2-3** inflated control satisfaction | A forced-invalidation control is `demonstrated_invalidation` only when a warm hit preceded non-reuse; otherwise it is `non_reuse_without_warm_hit` and does **not** count as satisfied. Positive hits are `verified_positive_hit` only when the observation is verified on every dimension; unverified ones are reported separately. Tests cover all statuses. Recomputed A/B show 11 forced-invalidation cases that the previous rule counted but that never had a warm hit — exactly the review's finding. | `p0_harness.py::evaluate_prediction`, `ControlStatusTests`, `raw/recomputed-amended/` |
+| **R2-4** acceptance mode rejected a correct fix | `--expect divergence` and `--expect sound` are separate predicates. Divergence requires an actual incorrect hit (`Reused`), a permissions-only difference and the tabulated modes; `PROC-08` must reuse the cold record and not the intervening warm record. Sound accepts a matching hit **or** a matching conservative re-execution/deopt/refusal, and rejects errors, failed commands, observation mismatches and permission mismatches. The fixture is rebuilt from source on every invocation; results are machine-readable with execution IDs and provenance. Unit tests reject an incorrect hit and accept correct re-execution. | `minimal_repro.py::divergence_accepts/sound_accepts`, `AcceptanceTests`, `raw/minimal-repro-v2/` |
+| Provenance qualification | Runs record `repo_head`, `worktree_clean` and the changed tracked files. `run-c`/`run-d` were produced from the clean `ea5683f` tree; `run-a`/`run-b` were produced from `576d784` **plus** four modified harness files, and are described that way everywhere in this report — never as clean exact-head runs. | `raw/run-c/environment.json`, `raw/run-a/environment.json` |
 
-## 2. Recomputed original campaign (no re-execution)
+## 2. Recomputed original campaign (unchanged, no re-execution)
 
-The 109 committed records were re-classified from the committed JSONL alone. Nothing was re-run and
-nothing was rewritten. The recomputation reproduces the reviewer's counts exactly, including the
-seventh counterexample the old verdict logic had filed as `control_failed`.
+The 109 committed v1 records re-classified from the JSONL alone; nothing re-run, nothing rewritten:
 
 | Decision-stage outcome | Cases |
 | --- | --- |
 | Hits matching every measured core dimension | **26** |
-| Hits whose only difference is the documented restored-mtime boundary | **2** |
+| Hits whose only difference is the then-recorded mtime boundary (second-truncated comparator) | **2** |
 | Supported-contract false hits | **7** |
-| Planted userspace-only controls (detected; excluded from the soundness denominator) | **4** |
+| Planted userspace-only controls (detected) | **4** |
 | Deoptimized | 55 |
 | Executed (identity miss) | 12 |
 | Ineligible / refused | 3 |
 | **Total** | **109** |
 
-- 39 admitted hits; 35 excluding planted controls. **Seven of those 35** show an output-mode
-  divergence: 20% of the targeted non-planted hits, not a general TraceJIT error rate.
-- 19 warm controls failed; **one** of those cases still reached a decision-stage hit. That case is
-  `PROC-08`, the only verdict transition in the recomputation:
-  `control_failed → false_hit`.
-- `PROC-08`: cold `Executed`, warm `Deoptimized`, mutation deletes `log.txt` and changes the umask to
-  `077`, decision **`Reused`** with **20/20 guards**, restored mode **0644**, fresh native mode
-  **0600**. The decision reused the original cold record after the intervening warm execution had
-  deoptimized — the interaction of an unobserved process attribute with multiple retained
-  candidates.
-- Prediction accounting for the original matrix: `RENAME-11` is uninterpretable in v1 (its
-  `prediction` field holds prose), leaving 108 predictions. **18 decision-stage deviations** (the
-  reviewer's count), 9 warm-only deviations and 1 observation-only deviation, 28 rows with any
-  deviation. All are listed per case in `raw/recomputed-original/recomputed.json`.
-- Two duplicate specifications were confirmed: `ALIAS-01`/`ORDER-03`, `RENAME-08`/`NEG-09`
-  (107 distinct specifications).
+- 39 admitted hits; 35 excluding planted. **Seven of 35** show an output-mode divergence: 20% of the
+  targeted non-planted hits, not a general TraceJIT error rate.
+- 19 warm controls failed; one of those still reached a decision-stage hit — `PROC-08`, the only
+  verdict transition: `control_failed → false_hit` (cold `Executed`, warm `Deoptimized`, mutation
+  deletes `log.txt` and sets umask `077`, decision `Reused` with **20/20 guards**, restored `0644`
+  against a fresh `0600`).
+- Prediction accounting: `RENAME-11` is uninterpretable in v1 (prose in `prediction`), leaving 108
+  predictions; **18 decision-stage deviations** (the reviewer's count), 9 warm-only, 1
+  observation-only, 28 rows with any deviation.
+- Duplicate specifications confirmed: `ALIAS-01`/`ORDER-03`, `RENAME-08`/`NEG-09` (107 distinct).
 
-## 3. Amended campaign
-
-The amendment adds two restoration-state forced-invalidation controls after a successful warm hit
-and tags the contract cases with the scope their conclusion may have. It keeps all 109 original
-cases; the duplicates are annotated, not deleted.
+## 3. Corrected campaign (version 3)
 
 | | |
 | --- | --- |
-| Records | **111** |
-| Distinct specifications | **109** |
-| Matrix | `matrix_v2.json`, amends `matrix.json` (`5a6b…e681c`), schema problems: **0** |
-| Runs | `raw/run-a`, `raw/run-b`; verdicts, observations and prediction outcomes identical |
-| Cases with an inconclusive reconstruction | **0** |
-| `RESTORE-11` / `RESTORE-12` | warm `Reused`, decision `Ineligible` (refused): no reuse of a record whose destination became a directory / a symlink; control satisfied 2/2 |
+| Records | **111** (109 distinct specifications) |
+| Matrix | `matrix_v2.json` (amends `matrix.json`, `5a6b…e681c`), hash `bcf3ef6e…83206a`, 0 schema problems |
+| Runs | `run-c`, `run-d`; identical counts, equality buckets and verdicts on all 111 records |
+| Fully reconstructed and counted | **108** |
+| Partially reconstructed (content unverified), excluded from counts | **3**: `META-01`, `META-10`, `NEG-05` |
+| Reconstruction differences / timestamp differences / hardlink-topology differences | 0 / 0 / 0 |
+| Tested source tree | `ea5683fda998aab1849aa811af3bb65dfd9b503f`, tracked worktree clean |
 
-Outcome counts (both runs):
+### 3.1 Outcomes on the 108 fully reconstructed cases
 
 | Outcome | Cases |
 | --- | --- |
 | Hits matching every measured core dimension | **27** |
-| — of which also differing only in the documented restored output mtime | 7 |
-| Controlled-execution hits: observation matches natively, **contract semantics unverified** | **1** |
+| Controlled-execution hit: observation matches natively, **contract semantics unverified** | **1** (`CONTRACT-01`) |
 | Supported-contract false hits | **7** |
 | Planted userspace-only controls detected | **4** |
-| Deoptimized | 55 |
+| Deoptimized | 52 |
 | Executed (identity miss) | 12 |
 | Refused (`Ineligible`/`UNKNOWN`/`NONDETERMINISTIC`) | 5 |
-| **Total** | **111** |
+| **Total** | **108** |
 
-Of the 39 hits, 20 match every compared field exactly, 7 match on core dimensions with only the
-documented restored output-mtime difference, 1 is the controlled case whose observational
-correctness a native oracle cannot certify, 7 are supported false hits and 4 are planted controls.
-The 8 hits with a restored-output-mtime difference are `RENAME-12`, `FD-07`, `ORDER-07`,
-`CONTRACT-01`, `CANDIDATE-04`, `CANDIDATE-05`, `RESTORE-01`, `PROC-05`. The two mtime-boundary cases
-of the original run (`FD-07`, `CANDIDATE-06`) do not reproduce as differences under nanosecond
-comparison and a faithful oracle: `FD-07` now shows the restored-output-mtime boundary on `out.bin`,
-`CANDIDATE-06` matches exactly. The original second-truncated comparison had hidden seven further
-restored-mtime differences, which this run now reports.
+The three excluded cases were all conservative (warm hit, decision `Deoptimized`) and are in the
+raw evidence with `reconstruction_partial_unverified_content`; excluding them cannot hide a hit.
 
-Prediction accounting across all three prediction fields: **30** rows with any deviation — 20 at the
-decision stage (the 18 from the original 109 plus `RESTORE-11`/`RESTORE-12`, which predicted `DEOPT`
-and were refused), 19 at the warm stage and 1 at the observation stage. Deviations are prediction
-errors, reported per case; they are not product defects.
+### 3.2 Timestamp accounting for the 39 hits
 
-Per-family outcomes and control coverage:
+| Category | Cases |
+| --- | --- |
+| Diverged (7 supported false hits + 4 planted controls) | 11 |
+| Differ only in documented restored-output timestamps (mtime and/or atime on a written path) | **13** |
+| Differ only in measurement-induced input atime (both runs read the same file) | **15** |
+| Bit-equal on every compared field, including timestamps | **0** |
+| Unexplained timestamp difference | **0** |
+| Unverified content | 0 |
 
-| Family | Cases | Matching | False | Planted | No hit | Conservative | Positive hit | Forced invalidation | Isolation | Planted |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `path_aliases` | 14 | 4 | 0 | 0 | 0 | 10 | 4/4 | 10/10 | — | — |
-| `rename_unlink_recreate` | 12 | 2 | 0 | 0 | 1 | 9 | 2/3 | 9/9 | — | — |
-| `descriptor_identity` | 8 | 2 | 1 | 0 | 0 | 5 | 2/3 | 4/4 | — | — |
-| `read_write_ordering` | 10 | 3 | 0 | 0 | 1 | 6 | 3/4 | 6/6 | — | — |
-| `metadata_control_flow` | 12 | 1 | 0 | 0 | 0 | 11 | 1/4 | 8/8 | — | — |
-| `negative_lookups` | 10 | 1 | 0 | 0 | 1 | 8 | 1/1 | 9/9 | — | — |
-| `runtime_contract` | 8 | 2 | 0 | 0 | 4 | 2 | 2/3 | 3/3 | 2/2 | — |
-| `hidden_userspace` | 10 | 2 | 0 | 4 | 4 | 0 | 2/2 | 4/4 | — | 4/4 |
-| `multiple_candidates` | 7 | 7 | 0 | 0 | 0 | 0 | 7/7 | — | — | — |
-| `restoration_state` | 12 | 3 | 2 | 0 | 4 | 3 | 3/7 | 4/4 | — | — |
-| `process_attributes` | 8 | 1 | 4 | 0 | 2 | 1 | 1/3 | — | — | — |
-| **Total** | **111** | **28** | **7** | **4** | **17** | **55** | **28/41** | **57/57** | **2/2** | **4/4** |
+The 13 output-boundary hits: `CANDIDATE-04`, `CANDIDATE-05`, `CONTRACT-01`, `FD-04`, `FD-07`,
+`ORDER-04`, `ORDER-07`, `PROC-05`, `RENAME-11`, `RENAME-12`, `RESTORE-01`, `RESTORE-06`,
+`RESTORE-10`. The review named five of these (`RENAME-11`, `FD-04`, `ORDER-04`, `RESTORE-06`,
+`RESTORE-10`); each is a written-path mtime+atime difference, now classified as a documented
+boundary rather than left unaccounted. `CANDIDATE-06` differs only by input atime and is
+`measurement_induced_atime_only`; the earlier statement that it "matches exactly" is withdrawn.
 
-Control satisfaction is **not** universal: 13 positive-hit controls were not satisfied, because the
-preregistered prediction said the warm run would hit and it did not (`RENAME-07`, `FD-03`,
-`ORDER-09`, `META-03`, `META-05`, `META-12`, `CONTRACT-05`, `RESTORE-02`, `RESTORE-04`, `RESTORE-05`,
-`RESTORE-07`, `PROC-06`, `PROC-07`). All 57 forced-invalidation controls, both isolation controls and
-all four planted controls were satisfied. `RESTORE-02` is a positive-hit control that failed *and* is
-a supported false hit; both facts are reported.
+### 3.3 Control accounting
+
+| Control | Recorded | Total | Definition used |
+| --- | --- | --- | --- |
+| Positive hit, verified observation | **28** | 41 | warm hit + decision hit + core equality + no unverified content |
+| Positive hit, failed | **13** | 41 | did not hit, or hit with a divergent observation |
+| Forced invalidation, demonstrated | **46** | 57 | warm hit followed by decision-stage non-reuse |
+| Forced invalidation, no warm hit | **11** | 57 | non-reuse without a demonstrated hit — **not** counted as invalidation |
+| Contract isolation | **2** | 2 | native↔controlled never matched |
+| Planted mismatch detected | **4** | 4 | hit with the expected divergence |
+
+On the 108 fully reconstructed cases the demonstrated invalidations are 43; the other three
+(`META-01`, `META-10`, `NEG-05`) are demonstrated invalidations themselves but are excluded with
+their cases. The previous report's "57/57 forced-invalidation controls satisfied" is **withdrawn**:
+it counted non-reuse without a warm hit. It is 46 demonstrated, 11 non-reuse without a warm hit.
+
+Per family (`P` = verified positive hits / positive-hit controls; `I` = demonstrated invalidations /
+forced-invalidation cases):
+
+| Family | Cases | Matching | False | Planted | No hit | Conservative | Partial | P | I |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `path_aliases` | 14 | 4 | 0 | 0 | 0 | 10 | 0 | 4/4 | 10/10 |
+| `rename_unlink_recreate` | 12 | 2 | 0 | 0 | 1 | 9 | 0 | 2/3 | 5/9 |
+| `descriptor_identity` | 8 | 2 | 1 | 0 | 0 | 5 | 0 | 2/3 | 3/4 |
+| `read_write_ordering` | 10 | 3 | 0 | 0 | 1 | 6 | 0 | 3/4 | 4/6 |
+| `metadata_control_flow` | 12 | 1 | 0 | 0 | 0 | 9 | 2 | 1/4 | 8/8 |
+| `negative_lookups` | 10 | 1 | 0 | 0 | 1 | 7 | 1 | 1/1 | 7/9 |
+| `runtime_contract` | 8 | 2 | 0 | 0 | 4 | 2 | 0 | 2/3 | 3/3 |
+| `hidden_userspace` | 10 | 2 | 0 | 4 | 4 | 0 | 0 | 2/2 | 4/4 |
+| `multiple_candidates` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 7/7 | — |
+| `restoration_state` | 12 | 3 | 2 | 0 | 4 | 3 | 0 | 3/7 | 2/4 |
+| `process_attributes` | 8 | 1 | 4 | 0 | 2 | 1 | 0 | 1/3 | — |
+| **Total** | **111** | **28** | **7** | **4** | **17** | **52** | **3** | **28/41** | **46/57** |
+
+The 13 unsatisfied positive-hit controls are preregistered predictions that did not hit
+(`RENAME-07`, `FD-03`, `ORDER-09`, `META-03`, `META-05`, `META-12`, `CONTRACT-05`, `RESTORE-02`,
+`RESTORE-04`, `RESTORE-05`, `RESTORE-07`, `PROC-06`, `PROC-07`). `RESTORE-02` is both a failed
+positive-hit control and a supported false hit; both facts are reported.
+
+Prediction accounting: **30** rows with a deviation — 20 decision-stage (18 from the original 109
+plus `RESTORE-11`/`RESTORE-12`, which predicted `DEOPT` and were refused), 19 warm-stage and 1
+observation-stage. Deviations are prediction errors, reported per case, not product defects.
+
+### 3.4 Claims from the previous revision that are withdrawn
+
+| Previous claim | Corrected statement |
+| --- | --- |
+| "all 111 reconstructions established" | 108 fully reconstructed; 3 partial because input content was unreadable, excluded from counts and listed |
+| "8 mtime-boundary hits" | 13 hits differ only in documented restored-output timestamps under output-aware classification; 8 was a narrower detector that missed combined atime+mtime and misattributed unwritten paths |
+| "20 hits match every compared field exactly" | 0 hits are timestamp-identical; 15 differ only in measurement-induced input atime, 13 only in documented output timestamps |
+| "57/57 forced-invalidation controls satisfied" | 46 demonstrated; 11 are non-reuse without a warm hit and are not invalidation |
+| "`CANDIDATE-06` matches exactly" | core dimensions match; input atime differs because both runs read the file (measurement-induced) |
+| hardlink topology compared by count | topology compared as canonical inode groups; the `{a,b},{c,d}→{a,c},{b,d}` permutation is detected by test |
 
 ## 4. Findings
 
-### P0-F1 (blocking): the restored mode of an output is replayed from the record, not derived from the reuse-time pre-state
+### P0-F1 (blocking): the restored mode of an output is replayed from the record
 
 **Exact location.** `crates/tracejit-guards/src/lib.rs`, `Guard::OutputPrestate` (doc comment:
 "timestamps, size, inode and content are not compared … an absent path and a writable regular file
@@ -151,22 +170,15 @@ are one class"); `crates/tracejit-cache/src/lib.rs` restoration applies the reco
 `OutputArtifact` metadata; execution identity in `crates/tracejit-core/src/lib.rs` lists executable,
 argv, cwd, environment, runtime identity and contract, and has no `umask`.
 
-**Failure mechanism.** Two inputs decide the mode a fresh execution leaves on a newly created
-output: the creating process's `umask`, and — when the destination already exists — the
-destination's own mode (`O_TRUNC` keeps it). Neither is observed:
+**Failure mechanism.** The mode a fresh execution leaves on a newly created output is decided by the
+creating process's `umask` and, when the destination exists, the destination's own mode (`O_TRUNC`
+keeps it). Neither is observed: `umask` is not in the identity and has no guard; `OutputPrestate`
+compares only the pre-state class; restoration writes the recorded mode.
 
-* `umask` is not part of the recorded identity and has no guard, so a record made under one mask is
-  reused under another;
-* `OutputPrestate` compares only the pre-state *class* (absent/writable-regular vs other), so a
-  destination whose mode changed still reuses;
-* restoration then writes the **recorded** mode, which need not be the mode a fresh execution would
-  produce.
+**Seven independent reproductions**, each verified twice with every precondition asserted
+(`raw/minimal-repro-v2/trials.txt`, `results.json`):
 
-**Seven independent reproductions** (identical stdout, stderr, exit status and output *content*;
-the divergence is the output file's mode), each run twice with every precondition asserted
-(`raw/minimal-repro/trials.txt`):
-
-| Case | Paired pre-state | Restored mode | Fresh mode | Guards |
+| Case | Paired pre-state | Restored | Fresh | Guards |
 | --- | --- | --- | --- | --- |
 | `PROC-01` | output deleted; `umask 022 → 077` | `0644` | `0600` | 17/17 |
 | `PROC-03` | output deleted; `umask 022 → 002` | `0644` | `0664` | 17/17 |
@@ -176,199 +188,132 @@ the divergence is the output file's mode), each run twice with every preconditio
 | `RESTORE-02` | destination `0600` deleted before reuse | `0600` | `0644` | 19/19 |
 | `RESTORE-03` | destination mode `0644 → 0755` | `0644` | `0755` | 19/19 |
 
-`PROC-08` also verifies the intervening deoptimisation and that the decision reused a retained
-earlier record rather than the warm invocation's execution.
-
-Reproducer, harness-independent:
+`PROC-08` also asserts that the decision reused the cold execution ID and not the intervening warm
+one. All seven have identical stdout, stderr, exit status and output content; only permissions
+differ.
 
 ```
 $ python3 research/p0/campaign/minimal_repro.py --trials 2
-FD-06 trial 1: restored=0644 fresh=0600 guards=17/17 reused=913bc8e9926feef7 -> reproduced
-PROC-08 trial 1: restored=0644 fresh=0600 guards=18/18 reused=92ea1df198dd9fc7 -> reproduced
-RESTORE-03 trial 1: restored=0644 fresh=0755 guards=17/17 reused=eec37e2a1c1b7fa8 -> reproduced
+provenance tracejit_sha256=988a…34aa driver_sha256=c2b3…07a7 …
+PROC-01 trial 1: kind=Reused restored=0644 fresh=0600 content_equal=True execution_id=362e…7888 -> reproduced
+PROC-08 trial 1: kind=Reused restored=0644 fresh=0600 content_equal=True execution_id=328c…84df -> reproduced
 …
 14 trials passed with expectation=divergence
-$ python3 research/p0/campaign/minimal_repro.py --expect sound --case PROC-01
-PROC-01 trial 1: FAILED - modes disagree (0644 vs 0600); correction absent
+$ python3 research/p0/campaign/minimal_repro.py --expect sound --trials 1   # acceptance check
+FD-06 trial 1: FAILED - not sound: kind=Reused, matches=True, modes 0644/0600, exit 0/0
+…
+7 trial(s) failed    # expected on this base; a fix that refuses reuse would pass
 ```
 
-The second command is the acceptance test a corrective commit must make pass; on this base it fails
-by construction, which is what makes it a regression oracle rather than a printout.
+The acceptance predicate itself is unit-tested both ways: it rejects a hit whose mode differs and a
+failed or unverified observation, and accepts a matching hit or a matching conservative
+re-execution (`AcceptanceTests`).
 
-**Why this is within the supported contract, not a documented exclusion.** Contract §1 defines a
-correct reuse as exposing the observation a fresh execution "from the same pre-state" would have
-produced, and defines the observation as `(stdout, stderr, exit status, declared output files with
-content and metadata)`. §8 says a restored file carries its recorded mode and calls that
-"observable", but the enumerated "Known correctness boundaries" in §11 do not include output mode;
-§11.2 is about timestamps and build systems. `Guard::OutputPrestate`'s doc comment excludes mode as
-a design decision in code, not in the authoritative contract, and says nothing about `umask`. The
-contract is therefore internally inconsistent about this dimension, and the observed behaviour is an
-incorrect hit under the definition in §1.
-
-**Impact.** Metadata-only: content, stdout, stderr and exit status match the oracle in all seven
-cases. The direction is not benign in either direction:
-
-* **widening** — a file recorded under a permissive mask (or recorded from a pre-existing
-  world-readable destination) is restored world-readable under a restrictive mask, so a producer of
-  secret material can publish a wider mode than the caller's `umask` allows;
-* **narrowing** — recorded `0600` restored where the caller expects `0644` breaks downstream
-  readers; recorded `0644` restored where the caller had `0755` clears an executable bit
-  (`RESTORE-03` is the inverse experiment, and `RESTORE-02` shows the record imposing a mode taken
-  from a destination that no longer exists);
-* build systems that consult mode are affected the same way as the documented mtime boundary.
-
-**Required correction (not implemented; outside this assignment's authority).** Either:
-
-1. add the file-creation mask to the execution identity (contract §2) **and** guard the
-   destination's mode, so a divergent pre-state deoptimises; or
-2. stop restoring mode: create/truncate with the recorded *request* mode under the current `umask`,
-   which reproduces what the fresh execution would do.
-
-Narrowing the correctness contract to exclude output permissions is **not** an acceptable
-correction. A corrective change must also account for destination existence, ownership, directory
-inheritance, applicable ACL behaviour and records retained from before the correction; adding
-`umask` to the lookup key alone does not resolve the existing-destination counterexamples. Either
-option needs a regression test with exactly the paired states above; `PROC-01`, `PROC-03`,
-`PROC-04`, `PROC-08`, `FD-06`, `RESTORE-02`, `RESTORE-03` are ready to be adapted, and
-`minimal_repro.py --expect sound` is the acceptance check.
+**Contract reading.** §1 defines correctness over output files *with content and metadata*; §8 says
+restored files carry the recorded mode and calls it observable; §11 does not list output mode as a
+boundary. Either `umask` must enter the identity and the destination mode be guarded, or restoration
+must recompute the mode under the current `umask`. Narrowing the contract is not proposed. A
+correction must also account for destination existence, ownership, directory inheritance, ACLs and
+records retained before the correction.
 
 ### P0-F2 (non-blocking, withdrawn suggestion): atime in a metadata guard deoptimises after the command reads the file
 
-`NEG-02` (`lstat` + `read` of an existing file) never reaches a warm hit:
-
-```
-guard    SymlinkMetadata
-expected accessed_ns 1577836800000000000
-actual   accessed_ns 1796670380849574129   (the cold run's own read updated atime)
-reason   "file metadata changed"
-```
-
-Conservative, so not a correctness defect. **The earlier suggestion to remove atime from metadata
-fingerprints is withdrawn**: a program can legitimately observe atime (`stat`), so excluding it
-would be an unproven optimization. The behaviour is recorded as a conservatism, not as a defect and
-not as a proposed change.
+`NEG-02` (`lstat` + `read`) never reaches a warm hit because the cold run's own read updates atime.
+Conservative, not a correctness defect. **The earlier suggestion to remove atime from metadata
+fingerprints is withdrawn**: a program can legitimately observe atime.
 
 ### P0-F3 (non-blocking): directory outputs are never reusable, and the contract does not say so
 
-`RESTORE-04` and `PROC-02` (`mkdir` as the only effect) never produce a hit:
+`RESTORE-04` and `PROC-02` (`mkdir` as the only effect) never hit (`non-file output cannot be
+restored`). Fail-closed and correct, but a supported effect class (§3 "write / create") whose
+observable consequence cannot be replayed should be a stated boundary. `RESTORE-11` covers a
+recorded file destination that became a directory: the decision refuses.
 
-```
-reason  "non-file output cannot be restored: …/outdir"
-```
-
-Fail-closed and correct, but this is a supported effect class in §3 ("write / create") whose
-observable consequence cannot be replayed. It should be a stated boundary, not discovered by a user
-or an audit. `RESTORE-11` now covers the adjacent case where a recorded file destination has become
-a directory: the decision refuses (forced-invalidation control satisfied).
-
-### P0-F4 (non-blocking, invalidated preregistered prediction): `append` and self-overwrite are read-modify-write
+### P0-F4 (non-blocking): `append` and self-overwrite are read-modify-write
 
 Five cases (`RENAME-10`, `FD-05`, `ORDER-09`, `CONTRACT-05`, `RESTORE-09`) predicted a warm hit for
-`O_APPEND` and did not get one: the recorded output's bytes are also the next run's input, so the
-second append correctly deoptimises. `ORDER-02` (`copy_in input.txt input.txt`) truncates its own
-input and deoptimises on the `FileHash` guard. Together with the other warm-control failures and
-`RESTORE-11`/`RESTORE-12` these are the campaign's prediction errors, not product defects, and they
-are reported as such.
+`O_APPEND` and did not get one; `ORDER-02` truncates its own input. These are the campaign's
+prediction errors, reported as such.
 
 ## 5. What the campaign did not falsify
 
-No supported-contract false hit arose from any of the following, and each has at least one positive
-hit and one forced-invalidation case in the evidence:
-
-* **Path aliases** — symlink retarget onto identical bytes hits, onto different bytes deopts;
-  hardlink surviving a rename or a path recreation hits (`ALIAS-07`, `ALIAS-08`) while a replaced
-  alias deopts; `..` and directory-symlink spellings behave consistently.
-* **Rename / unlink / recreate** — source bytes and preconditions are re-checked; a vanished source
-  or a refused deletion deoptimises (`RENAME-01…09`).
-* **Descriptor identity** — `fstat` projections of mode, size and `nlink` deoptimise when they change
-  (`FD-01`, `FD-02`, `META-08`) and hit when they do not (`FD-03`, `FD-04`).
-* **Read/write ordering** — write-before-read makes the pre-state irrelevant (`ORDER-04`), and a
-  read-only destination makes the record non-reusable (`ORDER-05`, refused).
-* **Metadata-dependent control flow** — executable-bit and size gates, directory mode, access checks
-  and mtime printing all deoptimise on change (11 of 12 cases conservative, by design).
-* **Negative lookups** — absence→presence deoptimises (`NEG-01`, `NEG-04`, `NEG-08`), stable absence
-  hits (`NEG-03`).
-* **Runtime-contract isolation** — native↔controlled records never match (`CONTRACT-02`,
-  `CONTRACT-06`, both recorded as identity-isolation conclusions only), environment and
-  TraceJIT-namespaced variables are identity (`CONTRACT-03`, `CONTRACT-07`, `HIDDEN-05`,
-  `HIDDEN-10`), `--guard-mode fast` still re-checks content (`CONTRACT-04`). `CONTRACT-01`'s
-  observation matches the native oracle but is reported as `unverified_contract_semantics`: a native
-  oracle cannot certify controlled execution.
-* **Hidden userspace** — `read` of an inherited stdin *file* is guarded/refused (`HIDDEN-07`); the
-  only divergences are the planted RDTSC/`AT_RANDOM` controls, which §11.4 documents.
-* **Multiple retained candidates** — 7 of 7 return-to-A sequences hit with the correct bytes,
-  including environment and multi-dependency variants (`CANDIDATE-01…07`).
+No supported-contract false hit arose from path aliases, rename/unlink/recreate preconditions,
+descriptor metadata, read/write ordering, metadata-dependent control flow, negative lookups,
+runtime-contract or environment isolation, or multiple retained candidates. Each family has
+verified positive hits and demonstrated invalidations in the evidence. The hardlink topology
+comparison is now structural, and no case produced a topology difference between the reconstruction
+and the measured pre-state.
 
 ## 6. Acceptance criteria
 
 | Criterion | Result |
 | --- | --- |
-| Zero unexplained incorrect hits within the supported contract | **Not met.** Seven incorrect hits, all explained by one mechanism and each reproduced twice; P0-F1 is blocking. |
-| Every planted mismatch detected | Met: 4/4 end-to-end plants detected, plus the comparator self-tests. |
-| Every required positive and invalidation control exercised | **Partially met, reported explicitly.** 57/57 forced-invalidation, 2/2 isolation and 4/4 planted controls satisfied; 28/41 positive-hit controls satisfied, the 13 failures listed in §3. |
-| Oracle reconstruction independent of the system under test | Met: native-only reconstruction at the measured pre-state's absolute path; 0 inconclusive cases. |
-| Contract-specific conclusions justified | Met: one controlled case carries `unverified_contract_semantics`; two are identity-isolation only. |
-| No unsupported observation presented as verified equality | Met: unreadable content is `unverified`, atime and restored-mtime differences are reported separately from core equality. |
-| No correctness mechanism weakened | Met: no production behaviour changed. |
-| No production code changes | Met: the diff touches only `research/p0/`, this report and `PROJECT_STATE.md`. |
-| Reproducible raw evidence committed | Met: both complete campaign runs, the recomputation, the amended matrix, the schema report and the reproduction logs. |
-| Existing regression tests preserved and run to completion | Met: no test file modified; `cargo test --workspace` → 332 passed, 0 failed, 28 test binaries. |
+| Zero unexplained incorrect hits within the supported contract | **Not met.** Seven incorrect hits, one mechanism, each reproduced twice; P0-F1 is blocking. |
+| Every planted mismatch detected | Met: 4/4 end-to-end, plus comparator self-tests. |
+| Reconstruction validity never reported as verified when content is unknown | Met: 3 partial cases, explicitly excluded and listed. |
+| Metadata comparator covers content, size, type, permissions, ownership, ns timestamps and hardlink topology | Met, with tests for the alias-permutation case and for output/input/combined timestamp differences. |
+| Controls separated by what they demonstrate | Met: 46 demonstrated invalidations of 57; 11 non-reuse without a warm hit reported separately; 28/41 verified positive hits, 13 failures. |
+| Acceptance test accepts a correct conservative fix | Met in unit tests; the defect branch fails on this base as designed. |
+| No unsupported observation presented as verified equality | Met: 0 exact, 13 output-boundary, 15 measurement-induced atime, 0 unexplained. |
+| No production code or test changed | Met: no file under `crates/`, `tests/`, `.github/`, `scripts/` changed. |
+| Full regression suite | Met: `cargo fmt --all -- --check` clean, `cargo clippy --workspace --all-targets --all-features -- -D warnings` clean, `cargo test --workspace` 332 passed / 0 failed across 28 binaries (with inherited ignored signal dispositions reset). |
+| Harness self-tests | Met: 54 tests, 0 failures. |
 
 ## 7. Environment and provenance
-
-Recorded with every case and once per run in `raw/run-a/environment.json` and
-`raw/run-b/environment.json`:
 
 | | |
 | --- | --- |
 | TraceJIT | `tracejit 0.3.0-beta.1`, release build, binary SHA-256 `988a872e435467a0e1c37a7f3bb5ee6d2af55b282d48c83894a62702927734aa` |
-| Fixture driver | binary SHA-256 `c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7`, from `p0_driver.c` SHA-256 `f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1` |
-| Original case matrix | `5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c` (unchanged) |
-| Amended case matrix | `bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a` |
-| Harness | `run_campaign.py` `47f349903ddf1e29adb2f45e3d86d792ea291d7cbde4721dbce57b14cffb7f8d`; `p0_harness.py` `40ef6447e7c092da3ae7bccbae51b0cc8d9ea2d656be6ea4cbae9958aa77f1be` |
-| Recomputed original evidence | `recomputed.json` `3d9738214be993ef48c0bd7444478dc4acc9bda15d6a522c22209cda95db8a44` |
-| Run A records | `results.jsonl` `3d1830279de06d0e2ab60b9954cddab0c488d9eef30b8613074656f4819bf418` |
+| Fixture driver | binary `c2b338a2c75c9af19a796cc8cf24774cc3623abc4b19505539e5eda9321507a7`, source `f3f32802f77a035133f876a8a87865255684403dd89852ff241b9a39bdfaccb1` |
+| Original matrix | `5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c` (unchanged) |
+| Amended matrix | `bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a` |
+| Harness | `run_campaign.py` `58729d4b461ec007adaf9ba5f9b633884def8fba56174d9f16384d4b114ead71`; `p0_harness.py` `030b5abc5fa955c014398fa3b78062a418a641a8f391c13907faae74d3c50195` |
+| Run C | `results.jsonl` `689d6240ae7df2e208726eb19e1da32e2b80a213b0784ba4b33a1b8314fb38d4` |
+| Run D | `results.jsonl` `1412fe71f6342e9a673abd7e221e0a00486cdfad3fb1986880bcf30d5bec42a0` |
+| Reclassified A | `recomputed-amended/run-a.json` `43ee779347402d1de75b6bedfcea79a87773f0718675a2b0c9703a2dee65356b` |
+| Reproduction results | `minimal-repro-v2/results.json` `ec7ed8d02eccf93ff60299cb6d03196844003810ad27365b57467a154505760a` |
 | Kernel | `7.0.0-38-generic`, `x86_64`, `yama.ptrace_scope=1` |
 | libc | `755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a` |
-| Compiler | `cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0` |
-| Python | 3.12.3, 2 CPUs, local sandbox only |
-| Regression suite | `cargo test --workspace` → 332 passed, 0 failed, 28 binaries, including `phase13_signal_semantics`. The suite inherits ignored signal dispositions in this environment; it was run with `SIGHUP/SIGINT/SIGQUIT/SIGTERM/SIGPIPE` reset to `SIG_DFL`. Without that reset it does not terminate; the earlier partial report of 158 passing tests was **incomplete**, not a pass. |
+| Compiler / Python | `cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0`; Python 3.12.3, 2 CPUs |
 
-`--admission always` was used for every invocation; reuse is otherwise opt-in and no case would have
-produced a hit. `GUARDED` reuse only: `--enforce`/`PROVEN` behaviour is out of scope.
+`--admission always` was used for every invocation; reuse is otherwise opt-in. `GUARDED` reuse only:
+`--enforce`/`PROVEN` behaviour is out of scope.
+
+**Provenance qualification.** `run-c` and `run-d` were produced from `ea5683f` with a clean tracked
+worktree (`worktree_clean: true`). `run-a` and `run-b` were produced from `576d784` **plus four
+modified harness files**; their `environment.json` records the head and the changed files, and they
+are used only as historical evidence and as the object of the reclassification in
+`raw/recomputed-amended/`. They are not described as clean exact-head runs.
 
 ## 8. Reproduction
 
 ```bash
 git checkout research/p0-observation-completeness-audit
 cargo build --release -p tracejit-cli
-python3 research/p0/campaign/amend_matrix.py                     # matrix_v2.json + raw/matrix-report.json
-python3 research/p0/campaign/run_campaign.py --selftest          # 26 harness tests
-python3 research/p0/campaign/recompute_original.py               # recounts the 109 v1 records
-python3 research/p0/campaign/run_campaign.py --out-dir raw/run-a # 111 records, ~7 s
-python3 research/p0/campaign/run_campaign.py --out-dir raw/run-b # second complete run
-python3 research/p0/campaign/minimal_repro.py --trials 2         # 7 counterexamples × 2 trials
-python3 research/p0/campaign/minimal_repro.py --expect sound --case PROC-01  # acceptance mode
-python3 /tmp/reset_signals.py cargo test --workspace              # full suite, 332 passed
+python3 research/p0/campaign/amend_matrix.py                      # matrix_v2.json + schema report
+python3 research/p0/campaign/run_campaign.py --selftest           # 54 harness tests
+python3 research/p0/campaign/recompute_original.py                # v1 records, no re-execution
+python3 research/p0/campaign/recompute_amended.py                 # A/B under the corrected rules
+python3 research/p0/campaign/run_campaign.py --out-dir raw/run-c  # 111 records
+python3 research/p0/campaign/run_campaign.py --out-dir raw/run-d
+python3 research/p0/campaign/minimal_repro.py --trials 2 --out raw/minimal-repro-v2/results.json
+python3 research/p0/campaign/minimal_repro.py --expect sound --trials 1   # must fail on this base
+python3 /tmp/reset_signals.py cargo test --workspace               # full suite, 332 passed
 ```
 
-`raw/results.jsonl` (v1) holds, per case: fixture id and seed, both pre-states, exact invocation,
-classification, decision and reason, guard report with any failure, fresh oracle and cached
-observation with hashes, every difference, and the environment block. `raw/run-a` and `raw/run-b`
-hold the same for the amended campaign, plus the measured pre-decision state, the reconstructed
-state, the equivalence result and the prediction evaluation. Evidence directories are never
-overwritten: `run_campaign.py` refuses an existing `results.jsonl`.
+Evidence directories are never overwritten: `run_campaign.py` refuses an existing `results.jsonl`.
 
 ## 9. What this does not establish
 
 * It does not establish general execution equivalence, and it does not test the
-  validation-to-restore race (contract §11.1), multi-output crash atomicity (§11.3), cache
-  authenticity (§10) or `--enforce`/`PROVEN` promotion.
-* The 55 conservative outcomes and 5 refusals are evidence of fail-closed behaviour *for these
-  fixtures*, not a proof that no other missing obligation exists.
-* The seven false hits are metadata-only; the campaign found no divergence in stream bytes, exit
-  status or output content. Positive soundness evidence is limited to the 39 admitted hits described
-  in §3 (20 exact, 7 with only the documented restored-mtime difference, 1 controlled but
-  unverified, 4 planted detectors, 7 false).
-* No fix is proposed as implemented. Corrective implementation requires the reviewer's authorisation
-  after this PR.
+  validation-to-restore race (§11.1), multi-output crash atomicity (§11.3), cache authenticity (§10)
+  or `--enforce`/`PROVEN` promotion.
+* The 52 conservative outcomes and 5 refusals are fail-closed evidence *for these fixtures*, not a
+  proof that no other missing obligation exists.
+* The seven false hits are metadata-only: no divergence in stream bytes, exit status or output
+  content was found. Positive soundness evidence is limited to the 39 hits described in §3.2
+  (27 native core matches and 1 controlled case whose contract semantics remain unverified, none
+  timestamp-identical; 11 are divergences, 7 of them supported false hits).
+* Three cases are only partially reconstructed; they cannot support a claim either way and are
+  excluded rather than reinterpreted.
+* No fix is proposed as implemented. Corrective implementation requires review after this PR.

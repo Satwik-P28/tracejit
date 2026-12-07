@@ -293,3 +293,46 @@ binary provenance and the exact modes, and support `--expect sound` for a future
 **Reporting rule added.** An incomplete test run is reported as incomplete. The full suite is claimed
 only after it terminates; in this environment that requires resetting inherited ignored signal
 dispositions before invoking `cargo test`.
+
+## 13. Amendment 3 (audit precision after the second review)
+
+Appended after the corrected campaign. It does not alter §§1–12, `matrix.json`, `matrix_v2.json` or
+any committed evidence.
+
+**Reconstruction validity.** A reconstruction is `valid` only when core dimensions and timestamps
+match and every file content is readable. Unknown content makes it
+`reconstruction_partial_unverified_content`; a case with any non-valid status is excluded from
+outcome and control counts and listed in the summary. Unknown equality is never treated as
+equivalence to the oracle either (`matches_unverified_content`).
+
+**Hardlink topology.** Manifests record `dev`, `ino` and a canonical sorted `link_group` per entry;
+the comparator compares groups, so an alias permutation with unchanged link counts is a core
+difference. The regression test plants exactly `{a,b},{c,d} → {a,c},{b,d}`.
+
+**Timestamp accounting.** Every timestamp difference is classified by whether the path was written
+by the decision (measured against the pre-decision state) or by the fresh execution (measured
+against the reconstruction): written-path differences are the documented restored-output boundary,
+including combined atime/mtime and mtime-only; unwritten atime-only differences are measurement
+induced (two runs read the same input); unwritten mtime or combined differences are unexplained and
+reported. `decision_correctness` states core-dimension equality; `observational_equality` states
+full equality (`exact`, `measurement_induced_atime_only`,
+`documented_output_timestamp_boundary`, `unexplained_timestamp_difference`, `unverified_content`,
+`diverged`).
+
+**Control satisfaction.** `demonstrated_invalidation` requires a warm hit followed by decision-stage
+non-reuse; non-reuse without a warm hit is `non_reuse_without_warm_hit` and is not counted as
+satisfied. Positive-hit controls are `verified_positive_hit` only when the observation is verified
+on every dimension. Isolation and planted-mismatch statuses are recorded separately. Prediction
+accuracy and control satisfaction are separate fields.
+
+**Acceptance mode.** The reproducer's defect branch requires an actual incorrect hit and the
+tabulated permission divergence; `PROC-08` must reuse the cold execution and not the intervening
+warm one. The acceptance branch accepts a matching hit **or** a matching conservative
+re-execution/deopt/refusal and rejects errors, failed commands, observation mismatches and
+permission mismatches. The fixture is rebuilt from source on every invocation.
+
+**Provenance.** Runs record `repo_head`, `worktree_clean` and the changed tracked files. A run from a
+dirty tree is described as such. `run-c`/`run-d` are the clean-tree runs
+(`ea5683fda998aab1849aa811af3bb65dfd9b503f`); `run-a`/`run-b` are historical evidence produced from
+`576d784` plus four modified harness files, and their records are reclassified in
+`raw/recomputed-amended/` rather than rewritten.
