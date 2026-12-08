@@ -146,6 +146,10 @@ enum PendingSyscall {
         mode: u32,
         before_hash: Option<tracejit_effects::Hash>,
         before_fingerprint: Option<tracejit_effects::FileFingerprint>,
+        /// The target's state at syscall entry. A successful write-capable open of an absent name
+        /// created the inode; one of an existing name modified it. The ordinary effect records
+        /// that difference so the operation class does not have to be inferred from the shape.
+        entry_state: tracejit_effects::PathState,
         /// Entry-time mask, parent and credential context for a write-capable open.
         entry: Option<OpenEntryContext>,
     },
@@ -374,6 +378,13 @@ impl LifetimeTable {
         ino: u64,
         sequence: u64,
     ) -> Option<tracejit_effects::LifetimeId> {
+        // A number this execution already retired never becomes an identity again, whether or not
+        // the name still carries the association it was first bound to. Checking the association
+        // first let an already-associated name hand back the retired lifetime.
+        if self.retired.contains(&(dev, ino)) {
+            self.paths.remove(path);
+            return None;
+        }
         if let Some((lifetime, identity)) = self.paths.get(path).copied() {
             if identity == (dev, ino) {
                 return Some(lifetime);
@@ -381,9 +392,6 @@ impl LifetimeTable {
             // The name now refers to a different object; keeping the association would attach
             // this inode to another inode's lifetime.
             self.paths.remove(path);
-        }
-        if self.retired.contains(&(dev, ino)) {
-            return None;
         }
         let lifetime = self.inodes.get(&(dev, ino)).copied().unwrap_or(
             tracejit_effects::LifetimeId::External {
@@ -399,20 +407,26 @@ impl LifetimeTable {
     }
 
     /// Bind a created lifetime to the descriptor's device and inode pair, not only to its name.
+    ///
+    /// A creation whose inode number was already retired by this execution is the same recycling
+    /// hazard as an existing path: the number cannot be adopted a second time, so no new lifetime
+    /// is bound to it and the caller refuses.
     fn created(
         &mut self,
         path: &Path,
         dev: u64,
         ino: u64,
         sequence: u64,
-    ) -> tracejit_effects::LifetimeId {
+    ) -> Option<tracejit_effects::LifetimeId> {
+        if self.retired.contains(&(dev, ino)) {
+            self.paths.remove(path);
+            return None;
+        }
         let lifetime = tracejit_effects::LifetimeId::Created { sequence };
         self.paths
             .insert(path.to_path_buf(), (lifetime, (dev, ino)));
-        if !self.retired.contains(&(dev, ino)) {
-            self.inodes.insert((dev, ino), lifetime);
-        }
-        lifetime
+        self.inodes.insert((dev, ino), lifetime);
+        Some(lifetime)
     }
 
     fn close(&mut self, path: &Path) {
@@ -427,8 +441,16 @@ impl LifetimeTable {
         }
     }
 
+    /// Retire an inode number and drop every association that named it.
+    ///
+    /// Retiring is not only a note for later lookups: the name → lifetime association and the
+    /// inode → lifetime association for that number are removed, so no lookup path can still
+    /// return the retired lifetime and a later file that reports the number cannot inherit it.
     fn retire(&mut self, dev: u64, ino: u64) {
         self.retired.insert((dev, ino));
+        self.inodes.remove(&(dev, ino));
+        self.paths
+            .retain(|_, (_, identity)| *identity != (dev, ino));
     }
 
     fn is_retired(&self, dev: u64, ino: u64) -> bool {
@@ -436,6 +458,9 @@ impl LifetimeTable {
     }
 
     fn inode_lifetime(&self, dev: u64, ino: u64) -> Option<tracejit_effects::LifetimeId> {
+        if self.retired.contains(&(dev, ino)) {
+            return None;
+        }
         self.inodes.get(&(dev, ino)).copied()
     }
 }
@@ -2595,6 +2620,7 @@ fn open_pending(
     Ok(PendingSyscall::Open {
         before_hash: path.is_file().then(|| hash_file(&path).ok()).flatten(),
         before_fingerprint: fingerprint(&path).ok(),
+        entry_state: probe_path_state(&path),
         path,
         flags,
         mode,
@@ -2676,6 +2702,7 @@ fn complete_syscall(
             mode,
             before_hash,
             before_fingerprint,
+            entry_state,
             entry,
         } => {
             let fd = result as i32;
@@ -2766,12 +2793,22 @@ fn complete_syscall(
                 }
                 let anchor = collector.sequence;
                 let preexisting = before_fingerprint.clone();
+                let semantic = if flags & libc::O_CREAT != 0
+                    && matches!(entry_state, tracejit_effects::PathState::Absent)
+                {
+                    tracejit_effects::FileWriteSemantic::Create
+                } else if matches!(entry_state, tracejit_effects::PathState::Other) {
+                    tracejit_effects::FileWriteSemantic::Unrecorded
+                } else {
+                    tracejit_effects::FileWriteSemantic::ExistingWrite
+                };
                 collector.push(
                     pid,
                     Effect::Write(WriteEffect::File(FileWrite {
                         path: path.clone(),
                         operation: FileWriteKind::CreateOrModify,
                         allows_create: Some(flags & libc::O_CREAT != 0),
+                        semantic,
                     })),
                 );
                 record_open_permission(
@@ -2945,6 +2982,7 @@ fn complete_syscall(
                     path: path.clone(),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: Some(true),
+                    semantic: tracejit_effects::FileWriteSemantic::Create,
                 })),
             );
             record_directory_creation(pid, &path, mode, entry, anchor, collector);
@@ -2961,6 +2999,18 @@ fn complete_syscall(
                     path: path.clone(),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: Some(false),
+                    // A metadata-preserving change (`utimensat`, `ftruncate`, descriptor flags) is
+                    // modelled as an existing-file write in the permission obligations; only a
+                    // `chmod`/`chown` is a `Metadata` occurrence. The ordinary stream records the
+                    // same semantic the observation will name, from the syscall it already holds.
+                    semantic: match change {
+                        MetadataChange::Preserve => {
+                            tracejit_effects::FileWriteSemantic::ExistingWrite
+                        }
+                        MetadataChange::Chmod { .. } | MetadataChange::ChownGid { .. } => {
+                            tracejit_effects::FileWriteSemantic::Metadata
+                        }
+                    },
                 })),
             );
             // The syscall's own exit status is the outcome that establishes the requested
@@ -3065,6 +3115,7 @@ fn complete_syscall(
                     path: from.clone(),
                     operation: FileWriteKind::Delete,
                     allows_create: None,
+                    semantic: tracejit_effects::FileWriteSemantic::RenameSource,
                 })),
             );
             let destination_anchor = collector.sequence;
@@ -3074,6 +3125,7 @@ fn complete_syscall(
                     path: to.clone(),
                     operation: FileWriteKind::RenameDestination,
                     allows_create: Some(true),
+                    semantic: tracejit_effects::FileWriteSemantic::RenameDestination,
                 })),
             );
             record_rename_permission(
@@ -3105,6 +3157,7 @@ fn complete_syscall(
                     path: path.clone(),
                     operation: FileWriteKind::Delete,
                     allows_create: None,
+                    semantic: tracejit_effects::FileWriteSemantic::Delete,
                 })),
             );
             record_delete_permission(pid, &path, target, parent, credential, anchor, collector);
@@ -3372,6 +3425,7 @@ fn complete_syscall(
                     path: path.clone(),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: None,
+                    semantic: tracejit_effects::FileWriteSemantic::ExistingWrite,
                 })),
             ),
             Some(FdState::Network) => collector.push(
@@ -5244,6 +5298,7 @@ mod tests {
                 mode: 0o666,
                 before_hash: None,
                 before_fingerprint: None,
+                entry_state: tracejit_effects::PathState::Absent,
                 entry: None,
             },
             7,
@@ -5817,13 +5872,15 @@ impl Collector {
         self.lifetimes.existing(path, dev, ino, sequence)
     }
 
+    /// `None` means the creation reported an inode number this execution already retired, so the
+    /// new object cannot be adopted under a fresh lifetime either.
     fn lifetime_created(
         &mut self,
         path: &Path,
         dev: u64,
         ino: u64,
         sequence: u64,
-    ) -> tracejit_effects::LifetimeId {
+    ) -> Option<tracejit_effects::LifetimeId> {
         self.lifetimes.created(path, dev, ino, sequence)
     }
 
@@ -6432,7 +6489,22 @@ fn record_open_permission(
                 );
                 return;
             }
-            let lifetime = collector.lifetime_created(path, descriptor.0, descriptor.1, anchor);
+            let Some(lifetime) =
+                collector.lifetime_created(path, descriptor.0, descriptor.1, anchor)
+            else {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "inode {}:{} was recycled after this execution removed it: {}",
+                        descriptor.0,
+                        descriptor.1,
+                        path.display()
+                    ),
+                );
+                return;
+            };
             push_observation(
                 collector,
                 pid,
@@ -6527,11 +6599,15 @@ fn record_metadata_permission(
         );
         return;
     };
+    // The permission state read back after the syscall. It is what the operation actually
+    // produced, which a success status cannot establish on its own: the kernel can clear requested
+    // bits (set-group-ID for a caller outside the file's group, set-user-ID on `chown`).
+    let observed = probe_path_state(path);
     let lifetime = match target {
         PathState::Regular { dev, ino, .. } | PathState::Directory { dev, ino, .. } => {
             // Exit-time consistency: `chmod`/`chown` never replace the inode, so the path must
             // still name the target the entry stop observed.
-            if state_identity(&probe_path_state(path)) != Some((dev, ino)) {
+            if state_identity(&observed) != Some((dev, ino)) {
                 push_permission_refusal(
                     pid,
                     collector,
@@ -6580,6 +6656,7 @@ fn record_metadata_permission(
             target,
             credential: domain.digest,
             outcome,
+            observed,
         },
         MetadataChange::ChownGid { gid } => PermissionExpectation::Metadata {
             operation: MetadataOperation::ChownGid,
@@ -6587,6 +6664,7 @@ fn record_metadata_permission(
             target,
             credential: domain.digest,
             outcome,
+            observed,
         },
     };
     push_observation(collector, pid, anchor, process, lifetime, path, expectation);
@@ -6966,7 +7044,18 @@ fn record_directory_creation(
         );
         return;
     }
-    let lifetime = collector.lifetime_created(path, dev, ino, anchor);
+    let Some(lifetime) = collector.lifetime_created(path, dev, ino, anchor) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "inode {dev}:{ino} was recycled after this execution removed it: {}",
+                path.display()
+            ),
+        );
+        return;
+    };
     push_observation(
         collector,
         pid,
@@ -7118,10 +7207,29 @@ mod lifetime_table_tests {
         assert!(table.existing(Path::new("work/c"), 8, 101, 9).is_some());
     }
 
+    /// The retired number is refused on every path through the table, not only on a fresh lookup:
+    /// an association created before the retirement, a creation that reports the number, and the
+    /// inode-keyed lookup all have to answer "no".
+    #[test]
+    fn a_retired_inode_is_refused_on_already_associated_and_created_paths() {
+        let mut table = LifetimeTable::default();
+        let path = Path::new("work/out");
+        let associated = table.existing(path, 8, 500, 4).unwrap();
+        assert_eq!(table.inode_lifetime(8, 500), Some(associated));
+        table.retire(8, 500);
+        // The name still carries the association it was given, and the inode key still exists in
+        // neither map: every lookup refuses the retired number.
+        assert_eq!(table.existing(path, 8, 500, 6), None);
+        assert_eq!(table.inode_lifetime(8, 500), None);
+        assert_eq!(table.created(path, 8, 500, 7), None);
+        // A different number is unaffected.
+        assert!(table.existing(Path::new("work/other"), 8, 501, 8).is_some());
+    }
+
     #[test]
     fn a_created_lifetime_is_bound_to_the_descriptor_identity() {
         let mut table = LifetimeTable::default();
-        let lifetime = table.created(Path::new("work/out"), 8, 300, 5);
+        let lifetime = table.created(Path::new("work/out"), 8, 300, 5).unwrap();
         assert_eq!(lifetime, LifetimeId::Created { sequence: 5 });
         assert_eq!(table.inode_lifetime(8, 300), Some(lifetime));
         // A different inode at the same name is a different lifetime, not the created one.
@@ -7138,7 +7246,7 @@ mod lifetime_table_tests {
     #[test]
     fn a_rename_moves_the_association_and_closing_forgets_it() {
         let mut table = LifetimeTable::default();
-        let lifetime = table.created(Path::new("work/a"), 8, 400, 5);
+        let lifetime = table.created(Path::new("work/a"), 8, 400, 5).unwrap();
         table.rename(Path::new("work/a"), Path::new("work/b"));
         assert_eq!(
             table.existing(Path::new("work/b"), 8, 400, 6),

@@ -217,6 +217,30 @@ impl OperationClasses {
     pub const fn contains(self, class: OperationClass) -> bool {
         self.0 & class.bit() != 0
     }
+
+    /// The one class in this set, or `None` when it names several (or none).
+    pub const fn single(self) -> Option<OperationClass> {
+        let classes = [
+            OperationClass::Create,
+            OperationClass::ExistingWrite,
+            OperationClass::Delete,
+            OperationClass::RenameSource,
+            OperationClass::RenameDestination,
+            OperationClass::Metadata,
+        ];
+        let mut found = None;
+        let mut index = 0;
+        while index < classes.len() {
+            if self.contains(classes[index]) {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some(classes[index]);
+            }
+            index += 1;
+        }
+        found
+    }
 }
 
 impl PathState {
@@ -287,11 +311,30 @@ pub struct ParentContext {
     pub append_only: bool,
 }
 
+/// Whether the mount carrying a path translates ids, i.e. was created with `MOUNT_ATTR_IDMAP`.
+///
+/// `/proc/self/mountinfo` cannot answer this: an id-mapped mount is a separate mount of the same
+/// superblock and its entry carries no id-mapping field, so it is indistinguishable there from a
+/// plain bind mount. `statmount(2)` is the interface that reports the mount's uid and gid mappings,
+/// and its `STATMOUNT_MNT_UIDMAP`/`STATMOUNT_MNT_GIDMAP` result bits are raised exactly when the
+/// mount has an id-mapping. `Unverified` is the default so a record that predates or cannot obtain
+/// that probe is refused: not having asked is not the same answer as "not mapped".
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MountIdMapping {
+    /// No probe was recorded, or the probe could not be completed.
+    #[default]
+    Unverified,
+    /// `statmount(2)` reported neither a uid nor a gid mapping on the mount.
+    Absent,
+    /// `statmount(2)` reported a uid or gid mapping on the mount.
+    Present,
+}
+
 /// Filesystem and mount identity for an output filesystem.
 ///
 /// `fsid` and `dev` identify the *filesystem*; they are equal for a same-device bind mount, so
 /// `mount_id` (the kernel's mount identifier from `statx`/fdinfo) is what distinguishes two mount
-/// instances of one superblock. `read_only` and `id_mapped` record the permission configuration of
+/// instances of one superblock. `read_only` and `idmap` record the permission configuration of
 /// that mount, because neither is expressible in the file mode. A pre-Revision-2 record decodes
 /// `mount_id` as `0`, which is never a live mount id and is refused at admission.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -307,9 +350,9 @@ pub struct FilesystemIdentity {
     /// The mount was read-only when recorded.
     #[serde(default)]
     pub read_only: bool,
-    /// The mount carried an id-mapping (`idmapped` in mountinfo).
+    /// Whether the mount translates ids, as reported by `statmount(2)`.
     #[serde(default)]
-    pub id_mapped: bool,
+    pub idmap: MountIdMapping,
     /// A path on the recorded filesystem, used only to re-probe its identity at reuse.
     pub path: PathBuf,
 }
@@ -410,6 +453,13 @@ pub enum PermissionExpectation {
         /// the field decodes as `Unrecorded` and is refused.
         #[serde(default)]
         outcome: MetadataOutcome,
+        /// The permission state read back from the target after the syscall, which is what the
+        /// operation actually produced. A successful `chmod` request does not establish the
+        /// requested bits: the kernel clears `S_ISGID` for a caller outside the file's group and
+        /// clears set-user-ID/set-group-ID on `chown`, so a success marker cannot stand in for the
+        /// resulting metadata. A record that predates the field decodes as `Other` and is refused.
+        #[serde(default)]
+        observed: PathState,
     },
 }
 
@@ -589,11 +639,38 @@ pub struct ManifestDerivation {
     pub lifetime_classes: BTreeMap<u64, LifetimeClasses>,
 }
 
+/// The operation class a captured semantic names.
+fn semantic_operation(semantic: crate::FileWriteSemantic) -> Option<OperationClass> {
+    match semantic {
+        crate::FileWriteSemantic::Create => Some(OperationClass::Create),
+        crate::FileWriteSemantic::ExistingWrite => Some(OperationClass::ExistingWrite),
+        crate::FileWriteSemantic::Metadata => Some(OperationClass::Metadata),
+        crate::FileWriteSemantic::Delete => Some(OperationClass::Delete),
+        crate::FileWriteSemantic::RenameSource => Some(OperationClass::RenameSource),
+        crate::FileWriteSemantic::RenameDestination => Some(OperationClass::RenameDestination),
+        crate::FileWriteSemantic::Unrecorded => None,
+    }
+}
+
 /// The operation classes an ordinary effect makes admissible.
+///
+/// The captured semantic decides the class exactly. Only a record that predates the field, or one
+/// whose entry probe did not resolve, falls back to the shape-derived set; the completeness check
+/// refuses any anchor that is still admissible as more than one class, so the fallback can never be
+/// admitted and the two admitted derivations are exact.
 fn required_operation(
     operation: crate::FileWriteKind,
     allows_create: Option<bool>,
+    semantic: crate::FileWriteSemantic,
 ) -> Option<OperationClasses> {
+    // A repeated `write(2)` on an already-open descriptor performs no permission decision of its
+    // own: it is recorded for dependency tracking and continues the anchor of the open.
+    if operation == crate::FileWriteKind::CreateOrModify && allows_create.is_none() {
+        return None;
+    }
+    if let Some(class) = semantic_operation(semantic) {
+        return Some(OperationClasses::one(class));
+    }
     match operation {
         // `open(O_CREAT|O_TRUNC)` on an existing file is an `ExistingWrite`; the same effect on an
         // absent name is a `Create`. The effect stream carries the create permission but not the
@@ -645,7 +722,9 @@ pub fn derive_required(effects: &[EffectRecord]) -> ManifestDerivation {
             }
             continue;
         };
-        let Some(operations) = required_operation(write.operation, write.allows_create) else {
+        let Some(operations) =
+            required_operation(write.operation, write.allows_create, write.semantic)
+        else {
             continue;
         };
         let known = classes.get(&write.path).copied();
@@ -654,8 +733,15 @@ pub fn derive_required(effects: &[EffectRecord]) -> ManifestDerivation {
             crate::FileWriteKind::RenameDestination => renamed_source
                 .take()
                 .unwrap_or_else(|| LifetimeClasses::one(LifetimeClass::External)),
-            // A path this execution already touched keeps its admissible classes. A first
-            // occurrence may create a new inode or modify an existing one.
+            // A captured creation establishes a new inode: the lifetime cannot be an inherited
+            // one, whatever the path held before.
+            crate::FileWriteKind::CreateOrModify
+                if write.semantic == crate::FileWriteSemantic::Create =>
+            {
+                LifetimeClasses::one(LifetimeClass::Created)
+            }
+            // A write-capable open that did not create may have truncated an existing file or
+            // modified one this execution created earlier, so the path's known classes decide.
             crate::FileWriteKind::CreateOrModify if write.allows_create == Some(true) => {
                 known.unwrap_or_else(LifetimeClasses::both)
             }
@@ -889,6 +975,44 @@ mod tests {
                 path: PathBuf::from(path),
                 operation: FileWriteKind::CreateOrModify,
                 allows_create: Some(true),
+                semantic: crate::FileWriteSemantic::Create,
+            })),
+        }
+    }
+
+    fn write_with(
+        sequence: u64,
+        pid: u32,
+        path: &str,
+        allows_create: Option<bool>,
+        semantic: crate::FileWriteSemantic,
+    ) -> EffectRecord {
+        write_kind(
+            sequence,
+            pid,
+            path,
+            FileWriteKind::CreateOrModify,
+            allows_create,
+            semantic,
+        )
+    }
+
+    fn write_kind(
+        sequence: u64,
+        pid: u32,
+        path: &str,
+        operation: FileWriteKind,
+        allows_create: Option<bool>,
+        semantic: crate::FileWriteSemantic,
+    ) -> EffectRecord {
+        EffectRecord {
+            sequence,
+            pid,
+            effect: Effect::Write(WriteEffect::File(FileWrite {
+                path: PathBuf::from(path),
+                operation,
+                allows_create,
+                semantic,
             })),
         }
     }
@@ -1015,10 +1139,11 @@ mod tests {
                 first_sequence: 6,
             });
         }
+        let existing = crate::FileWriteSemantic::ExistingWrite;
         let effects = vec![
-            write(4, 11, "out"),
+            write_with(4, 11, "out", Some(false), existing),
             first.clone(),
-            write(6, 11, "out"),
+            write_with(6, 11, "out", Some(false), existing),
             second.clone(),
         ];
         let reason = lifetime_consistency(&effects).unwrap_err();
@@ -1030,7 +1155,12 @@ mod tests {
                 first_sequence: 4,
             });
         }
-        let effects = vec![write(4, 11, "out"), first, write(6, 11, "out"), second];
+        let effects = vec![
+            write_with(4, 11, "out", Some(false), existing),
+            first,
+            write_with(6, 11, "out", Some(false), existing),
+            second,
+        ];
         assert!(lifetime_consistency(&effects).is_ok());
     }
 
@@ -1044,6 +1174,7 @@ mod tests {
                 path: PathBuf::from("a"),
                 operation: crate::FileWriteKind::Delete,
                 allows_create: None,
+                semantic: crate::FileWriteSemantic::RenameSource,
             })),
         });
         effects.push(EffectRecord {
@@ -1053,6 +1184,7 @@ mod tests {
                 path: PathBuf::from("b"),
                 operation: crate::FileWriteKind::RenameDestination,
                 allows_create: Some(true),
+                semantic: crate::FileWriteSemantic::RenameDestination,
             })),
         });
         let required = derive_required(&effects);
@@ -1068,22 +1200,103 @@ mod tests {
 
     #[test]
     fn a_metadata_change_is_its_own_operation_class() {
-        let mut effects = vec![write(4, 11, "out")];
-        effects.push(EffectRecord {
-            sequence: 5,
-            pid: 11,
-            effect: Effect::Write(WriteEffect::File(FileWrite {
-                path: PathBuf::from("out"),
-                operation: crate::FileWriteKind::CreateOrModify,
-                allows_create: Some(false),
-            })),
-        });
+        let effects = vec![
+            write(4, 11, "out"),
+            write_with(
+                5,
+                11,
+                "out",
+                Some(false),
+                crate::FileWriteSemantic::Metadata,
+            ),
+        ];
         let required = derive_required(&effects);
-        // A non-creating write is a metadata change or an existing-file write; it can never be a
-        // creation, and the observation must name one of the two.
-        assert!(required.operations[&5].contains(OperationClass::Metadata));
-        assert!(required.operations[&5].contains(OperationClass::ExistingWrite));
-        assert!(!required.operations[&5].contains(OperationClass::Create));
+        // The captured semantic decides the class: a metadata write is exactly `Metadata`, and an
+        // existing-file write is exactly `ExistingWrite`, even though both have the same ordinary
+        // effect shape.
+        assert_eq!(
+            required.operations[&5].single(),
+            Some(OperationClass::Metadata)
+        );
+        let existing = vec![
+            write(4, 11, "out"),
+            write_with(
+                5,
+                11,
+                "out",
+                Some(false),
+                crate::FileWriteSemantic::ExistingWrite,
+            ),
+        ];
+        assert_eq!(
+            derive_required(&existing).operations[&5].single(),
+            Some(OperationClass::ExistingWrite)
+        );
+    }
+
+    /// The two classes the ordinary shape alone could not separate are separated by the captured
+    /// semantic, so set A names exactly one class per anchor.
+    #[test]
+    fn a_captured_semantic_narrows_every_anchor_to_one_class() {
+        let effects = vec![
+            write(4, 11, "out"),
+            write_with(
+                5,
+                11,
+                "other",
+                Some(false),
+                crate::FileWriteSemantic::ExistingWrite,
+            ),
+            write_kind(
+                6,
+                11,
+                "out",
+                crate::FileWriteKind::Delete,
+                None,
+                crate::FileWriteSemantic::Delete,
+            ),
+        ];
+        let required = derive_required(&effects);
+        for (anchor, classes) in &required.operations {
+            assert!(
+                classes.single().is_some(),
+                "anchor {anchor} still admits {classes:?}"
+            );
+        }
+        assert_eq!(
+            required.operations[&6].single(),
+            Some(OperationClass::Delete)
+        );
+    }
+
+    /// A record whose ordinary stream carries no semantic cannot distinguish the classes; the set
+    /// is the old shape-derived union, which the completeness check refuses.
+    #[test]
+    fn an_unrecorded_semantic_leaves_an_indistinguishable_anchor() {
+        let effects = vec![
+            write(4, 11, "out"),
+            write_with(
+                5,
+                11,
+                "out",
+                Some(false),
+                crate::FileWriteSemantic::Unrecorded,
+            ),
+        ];
+        let required = derive_required(&effects);
+        assert_eq!(required.operations[&5].single(), None);
+    }
+
+    /// A captured creation cannot have continued an inherited inode, so its lifetime class is
+    /// exactly `Created` rather than "either".
+    #[test]
+    fn a_captured_creation_admits_only_a_created_lifetime() {
+        let effects = vec![write(4, 11, "out")];
+        let required = derive_required(&effects);
+        assert_eq!(
+            required.lifetime_classes[&4],
+            LifetimeClasses::one(LifetimeClass::Created)
+        );
     }
 
     #[test]

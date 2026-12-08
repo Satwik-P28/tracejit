@@ -516,3 +516,45 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Verification: `cargo test --workspace` 378 passed / 0 failed / 1 ignored, `linux_integration` 93,
   strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md`
   §9. Not merged; no self-approval.
+
+### P0-F1 Phase D, Implementation Revision 4 (review of `0e4281b`, findings B2, B4, B5, B7, B8)
+
+- **B2 closed by making one anchor name one class:** the ordinary `FileWrite` effect carries a
+  captured `FileWriteSemantic` (`Create`, `ExistingWrite`, `Metadata`, `Unrecorded`) instead of
+  `CreateOrModify`, and core requires observed class == effect class == exactly one class per
+  anchor; an `Unrecorded` anchor or an anchor that still admits several classes is a refusal. A
+  metadata-*preserving* change now records `ExistingWrite` (the strict rule caught that capture bug
+  in `metadata_preserving_program_reuses_and_replays_mode_and_times`). Regressions:
+  `a_captured_semantic_narrows_every_anchor_to_one_class`,
+  `an_unrecorded_semantic_is_refused_as_indistinguishable`,
+  `an_operation_that_contradicts_the_captured_semantic_is_refused`.
+- **B4 closed with a real predicate:** `MountIdMapping { Unverified, Absent, Present }` from
+  `statx(STATX_MNT_ID_UNIQUE)` + `statmount(457)` uidmap/gidmap/supported masks replaces the
+  `mountinfo` `idmapped` token (also removed from the allowlist), and only `Absent` is admissible.
+  A real id-mapped mount cannot be built here (nested user namespaces `EPERM`, `mount_setattr` idmap
+  `EINVAL`), recorded as a skip with the refusal pinned by
+  `a_mount_without_a_verified_absence_of_an_id_mapping_is_refused`.
+- **B5 closed throughout the table:** `retire()` purges path and inode associations, `existing()`
+  checks retirement before the cache, `created()` refuses a retired number, `inode_lifetime()`
+  refuses one. Reproduced end to end: `R4-B5-RETIRED-CREATE` is admitted (`Guarded`) on `0e4281b`
+  and refused as `Unknown` / `Ineligible` on Revision 4. Accepted cost: delete-then-recreate is no
+  longer recordable when the filesystem recycles the number (design `R-INODE-RECYCLE`), so
+  `superseded_delete_does_not_pin_the_next_run_to_the_old_bytes` became
+  `a_delete_then_recreate_that_recycles_the_inode_number_is_refused`.
+- **B7 prepublication closed:** `verify_destination_before_publication` runs inside the apply loop
+  after the backups and before `apply_output` (absence vs plan, backed-up identity, `nlink == 2`,
+  `allows_create`, ACL/capability/flag digests), with rollback of what was applied. Reproduced end
+  to end with the restore paused after the backups and a foreign replacement: `0e4281b` reuses,
+  destroys the foreign inode and publishes 0644 where the oracle leaves 0600; Revision 4 refuses,
+  the foreign inode survives and the delivered mode equals the oracle.
+- **B7 final metadata state closed:** `PermissionExpectation::Metadata` records the observed
+  post-operation `PathState` and core compares it with the artifact's final permission state, so a
+  success marker or the requested mode is no longer sufficient. The review's cleared-set-GID
+  construction needs `CAP_CHOWN` here and is a recorded skip.
+- **B8 closed:** Revision 2 corpus 18 sound / 2 skipped / 0 failures and Revision 3 differentials
+  4/4 sound on both binaries; the Revision 4 counterexamples are 4/4 reproduced on `0e4281b` and
+  4/4 sound on Revision 4. Records: `research/p0/campaign/raw/revision4/` (binary sha256, git head,
+  driver hashes, compiler, kernel, python, `TMPDIR` filesystem per file).
+- Verification: `cargo test --workspace` 387 passed / 0 failed / 1 ignored, `linux_integration` 93,
+  strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §10. Not merged; no self-approval; no optimisation attempted.

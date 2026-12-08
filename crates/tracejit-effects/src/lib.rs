@@ -7,9 +7,9 @@ pub use permission::{
     derive_enforced, derive_observed, derive_required, final_observations, lifetime_consistency,
     observations, AccessMode, CredentialDomain, FilesystemIdentity, LifetimeClass, LifetimeClasses,
     LifetimeId, ManifestDerivation, ManifestEntry, MetadataOperation, MetadataOutcome,
-    ObligationId, ObligationKind, ObligationManifest, OperationClass, OperationClasses,
-    ParentContext, PathState, PermissionArtifact, PermissionExpectation, PermissionObservation,
-    ProcessIdentity,
+    MountIdMapping, ObligationId, ObligationKind, ObligationManifest, OperationClass,
+    OperationClasses, ParentContext, PathState, PermissionArtifact, PermissionExpectation,
+    PermissionObservation, ProcessIdentity,
 };
 
 pub use cegar::{
@@ -1042,6 +1042,37 @@ pub struct FileWrite {
     pub path: PathBuf,
     pub operation: FileWriteKind,
     pub allows_create: Option<bool>,
+    /// The operation the syscall actually establishes, captured from the syscall number and the
+    /// entry-time state of the target, independently of the permission observation.
+    ///
+    /// `CreateOrModify` and its `allows_create` flag describe what the write was *allowed* to do,
+    /// not what it did: an `O_CREAT` open of an absent name creates, the same open of an existing
+    /// name modifies, and a metadata write has the same ordinary shape as an existing-file write.
+    /// The permission completeness check needs the difference, so the ordinary stream records it.
+    /// A record written before this field existed decodes as `Unrecorded` and is refused rather
+    /// than merged back into an admissible set.
+    #[serde(default)]
+    pub semantic: FileWriteSemantic,
+}
+
+/// What one ordinary file-write effect actually did, as the tracer observed it at the syscall.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum FileWriteSemantic {
+    /// An open of an absent name with `O_CREAT`, or `mkdir`: this execution created the inode.
+    Create,
+    /// A write-capable open of a name that already existed.
+    ExistingWrite,
+    /// `chmod`/`chown`/timestamp/fd-flag change: metadata, not file content.
+    Metadata,
+    /// `unlink`.
+    Delete,
+    /// The source side of a rename.
+    RenameSource,
+    /// The destination side of a rename.
+    RenameDestination,
+    /// A record written before the semantic was captured. Never admitted.
+    #[default]
+    Unrecorded,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1787,6 +1818,7 @@ mod tests {
                 path: PathBuf::from(path),
                 operation,
                 allows_create: None,
+                semantic: FileWriteSemantic::Unrecorded,
             })),
         }
     }

@@ -1236,7 +1236,10 @@ fn store_outcome(
         // for a confirmed absence, so a bind mount or an id-mapped mount over the output is
         // observed rather than hidden behind the parent.
         match tracejit_guards::filesystem_identity(path) {
-            Ok(identity) if tracejit_guards::supported_filesystem(&identity) => {
+            Ok(identity)
+                if tracejit_guards::supported_filesystem(&identity)
+                    && identity.idmap == tracejit_effects::MountIdMapping::Absent =>
+            {
                 let process = tracejit_effects::ProcessIdentity {
                     pid: std::process::id(),
                     start_time: 0,
@@ -1255,6 +1258,13 @@ fn store_outcome(
                     )),
                 });
                 next_sequence += 1;
+            }
+            Ok(identity) if identity.idmap != tracejit_effects::MountIdMapping::Absent => {
+                classification.class = DeterminismClass::Unknown;
+                classification.reasons.push(format!(
+                    "output mount is not a verified un-mapped mount ({:?})",
+                    identity.idmap
+                ));
             }
             Ok(identity) => {
                 classification.class = DeterminismClass::Unknown;
@@ -1967,6 +1977,7 @@ mod tests {
                     path: path.clone(),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: Some(false),
+                    semantic: tracejit_effects::FileWriteSemantic::ExistingWrite,
                 })),
             },
         ];
@@ -1987,6 +1998,7 @@ mod tests {
                     path: path.clone(),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: Some(false),
+                    semantic: tracejit_effects::FileWriteSemantic::ExistingWrite,
                 })),
             },
             EffectRecord {
@@ -2288,31 +2300,29 @@ fn permission_completeness(
             required.credential_domain, observed.credential_domain, enforced.credential_domain
         ));
     }
-    // Operation identities are reconciled per anchor: the kind an observation names must be one
-    // the ordinary effect permits, and the manifest must name exactly that kind.
-    let classes = [
-        tracejit_effects::OperationClass::Create,
-        tracejit_effects::OperationClass::ExistingWrite,
-        tracejit_effects::OperationClass::Delete,
-        tracejit_effects::OperationClass::RenameSource,
-        tracejit_effects::OperationClass::RenameDestination,
-        tracejit_effects::OperationClass::Metadata,
-    ];
-    for (anchor, observed_classes) in &observed.operations {
-        let Some(admissible) = required.operations.get(anchor) else {
+    // Operation identities are reconciled per anchor, exactly. The ordinary effect carries the
+    // semantic the syscall established, so an anchor that is still admissible as more than one
+    // class is a record whose operation identity cannot be re-derived, and an observation that
+    // names a different class from the ordinary effect is a contradiction. Both are refused; an
+    // admitted anchor has one class in A, B and C.
+    for (anchor, admissible) in &required.operations {
+        let Some(class) = admissible.single() else {
             return Some(format!(
-                "permission completeness: operation at sequence {anchor} has no ordinary effect"
+                "permission completeness: the ordinary effect at sequence {anchor} does not identify one operation class"
             ));
         };
-        for class in classes {
-            if observed_classes.contains(class) && !admissible.contains(class) {
-                return Some(format!(
-                    "permission completeness: operation {class:?} at sequence {anchor} is not what the ordinary effect permits"
-                ));
-            }
+        let Some(observed_classes) = observed.operations.get(anchor) else {
+            return Some(format!(
+                "permission completeness: operation at sequence {anchor} has no permission observation"
+            ));
+        };
+        if *observed_classes != tracejit_effects::OperationClasses::one(class) {
+            return Some(format!(
+                "permission completeness: operation at sequence {anchor} is recorded as {observed_classes:?} but the ordinary effect establishes {class:?}"
+            ));
         }
     }
-    if observed.operations != enforced.operations {
+    if required.operations != observed.operations || observed.operations != enforced.operations {
         return Some(
             "permission completeness: the manifest does not carry exactly the recorded operation identities"
                 .into(),
@@ -2358,12 +2368,23 @@ fn permission_completeness(
         return Some(format!("permission completeness: {reason}"));
     }
     for observation in tracejit_effects::observations(effects) {
-        if let tracejit_effects::PermissionExpectation::Metadata { outcome, .. } =
-            &observation.expectation
+        if let tracejit_effects::PermissionExpectation::Metadata {
+            outcome, observed, ..
+        } = &observation.expectation
         {
             if !outcome.succeeded() {
                 return Some(format!(
                     "permission completeness: metadata obligation at sequence {} has no captured success ({outcome:?})",
+                    observation.id.effect_sequence
+                ));
+            }
+            if !matches!(
+                observed,
+                tracejit_effects::PathState::Regular { .. }
+                    | tracejit_effects::PathState::Directory { .. }
+            ) {
+                return Some(format!(
+                    "permission completeness: metadata obligation at sequence {} has no observed post-operation state ({observed:?})",
                     observation.id.effect_sequence
                 ));
             }
@@ -2570,12 +2591,33 @@ fn artifact_correspondence(
                     ));
                 }
             }
-            (PermissionExpectation::Metadata { outcome, .. }, OutputKind::File) => {
-                // The metadata occurrence records the pre-state it changed; the requested mode is
-                // the outcome, so only a captured success establishes it.
+            (
+                PermissionExpectation::Metadata {
+                    requested,
+                    outcome,
+                    observed,
+                    ..
+                },
+                OutputKind::File,
+            ) => {
+                // A captured success says the syscall returned zero; it does not say which
+                // permission state the operation produced. The kernel can clear requested bits, so
+                // the artifact is compared against the state read back after the operation.
                 if !outcome.succeeded() {
                     return Err(format!(
                         "output metadata obligation has no captured success ({outcome:?}): {}; retracing",
+                        output.path.display()
+                    ));
+                }
+                let Some(final_state) = final_state else {
+                    return Err(format!(
+                        "output artifact has no final permission state: {}; retracing",
+                        output.path.display()
+                    ));
+                };
+                if !observed.same_permissions(&final_state) {
+                    return Err(format!(
+                        "file artifact metadata disagrees with the observed state after the request {requested:#o} ({observed:?}): {}; retracing",
                         output.path.display()
                     ));
                 }
@@ -2774,6 +2816,7 @@ mod permission_admission_tests {
                 path: PathBuf::from("out.bin"),
                 operation: FileWriteKind::CreateOrModify,
                 allows_create: Some(true),
+                semantic: tracejit_effects::FileWriteSemantic::Create,
             })),
         }];
         let manifest = ObligationManifest::new(Vec::new());
@@ -2845,6 +2888,7 @@ mod permission_admission_tests {
                     path: PathBuf::from("out.bin"),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: Some(true),
+                    semantic: tracejit_effects::FileWriteSemantic::Create,
                 })),
             },
             observation(&entry),
@@ -2950,27 +2994,78 @@ mod permission_admission_tests {
         assert!(reason.contains("lifetime"), "{reason}");
     }
 
+    /// The ordinary effect and the observation must agree on the operation independently. A record
+    /// that claims a creation for an ordinary write whose captured semantic is a metadata change
+    /// is refused; before the semantic was carried in the ordinary stream both classes were
+    /// admissible for that anchor.
     #[test]
-    fn a_metadata_outcome_that_is_not_a_captured_success_is_refused() {
+    fn an_operation_that_contradicts_the_captured_semantic_is_refused() {
+        let (mut effects, manifest) = complete_stream();
+        for record in &mut effects {
+            if let Effect::Write(WriteEffect::File(write)) = &mut record.effect {
+                write.semantic = tracejit_effects::FileWriteSemantic::Metadata;
+            }
+        }
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a contradictory operation identity must be refused");
+        assert!(reason.contains("ordinary effect establishes"), "{reason}");
+    }
+
+    /// A record whose ordinary stream carries no semantic cannot distinguish an existing write from
+    /// a metadata change or a creation; it is refused instead of admitted through a union.
+    #[test]
+    fn an_unrecorded_semantic_is_refused_as_indistinguishable() {
+        let (mut effects, manifest) = complete_stream();
+        for record in &mut effects {
+            if let Effect::Write(WriteEffect::File(write)) = &mut record.effect {
+                write.semantic = tracejit_effects::FileWriteSemantic::Unrecorded;
+            }
+        }
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("an indistinguishable operation must be refused");
+        assert!(
+            reason.contains("does not identify one operation class"),
+            "{reason}"
+        );
+    }
+
+    /// One metadata-write stream: the root's initial mask and credential domain plus one `chmod`
+    /// occurrence carrying the given outcome and the state read back after the operation.
+    fn metadata_stream(
+        outcome: tracejit_effects::MetadataOutcome,
+        observed_mode: u32,
+    ) -> (
+        Vec<tracejit_effects::EffectRecord>,
+        ObligationManifest,
+        ManifestEntry,
+    ) {
         use tracejit_effects::{PermissionObservation, ReadEffect};
-        // A metadata-write effect, recorded with the outcome its syscall returned.
         let process = ProcessIdentity {
             pid: 11,
             start_time: 7,
         };
+        let target = PathState::Regular {
+            dev: 1,
+            ino: 2,
+            mode: 0o644,
+            uid: 3,
+            gid: 4,
+            nlink: 1,
+        };
         let expectation = PermissionExpectation::Metadata {
             operation: tracejit_effects::MetadataOperation::Chmod,
-            requested: 0o600,
-            target: PathState::Regular {
+            requested: 0o4755,
+            target,
+            credential: Hash::from(blake3::hash(b"credential")),
+            outcome,
+            observed: PathState::Regular {
                 dev: 1,
                 ino: 2,
-                mode: 0o644,
+                mode: observed_mode,
                 uid: 3,
                 gid: 4,
                 nlink: 1,
             },
-            credential: Hash::from(blake3::hash(b"credential")),
-            outcome: tracejit_effects::MetadataOutcome::Failed { errno: libc::EPERM },
         };
         let entry = ManifestEntry {
             id: ObligationId {
@@ -3049,6 +3144,7 @@ mod permission_admission_tests {
                     path: PathBuf::from("out.bin"),
                     operation: FileWriteKind::CreateOrModify,
                     allows_create: Some(false),
+                    semantic: tracejit_effects::FileWriteSemantic::Metadata,
                 })),
             },
             tracejit_effects::EffectRecord {
@@ -3063,10 +3159,48 @@ mod permission_admission_tests {
                 ))),
             },
         ];
-        let manifest = ObligationManifest::new(vec![initial, credential, entry]);
+        let manifest = ObligationManifest::new(vec![initial, credential, entry.clone()]);
+        (effects, manifest, entry)
+    }
+
+    #[test]
+    fn a_metadata_outcome_that_is_not_a_captured_success_is_refused() {
+        let (effects, manifest, _) = metadata_stream(
+            tracejit_effects::MetadataOutcome::Failed { errno: libc::EPERM },
+            0o600,
+        );
         let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
             .expect("a failed metadata outcome must be refused");
         assert!(reason.contains("captured success"), "{reason}");
+    }
+
+    /// A successful `chmod` request does not establish the requested bits: the kernel can clear
+    /// them. The artifact is compared with the state read back after the operation, so one that
+    /// claims a set-user-ID bit the syscall did not produce is refused, while one that claims the
+    /// observed state is admitted.
+    #[test]
+    fn a_metadata_artifact_must_match_the_observed_post_operation_state() {
+        let (_, manifest, entry) =
+            metadata_stream(tracejit_effects::MetadataOutcome::Succeeded, 0o755);
+        let artifact = |mode: u32| tracejit_cache::OutputArtifact {
+            path: PathBuf::from("out.bin"),
+            kind: OutputKind::File,
+            content: Some(Hash::from(blake3::hash(b"bytes"))),
+            unix_mode: Some(mode),
+            unix_file_type: Some(0o100000),
+            permission: Some(tracejit_effects::PermissionArtifact {
+                final_lifetime: entry.id.lifetime.expect("a metadata lifetime"),
+                origin: entry.id.clone(),
+            }),
+            unix_uid: Some(3),
+            unix_gid: Some(4),
+            unix_accessed_ns: Some(1),
+            unix_modified_ns: Some(1),
+            artifact_version: 3,
+            allows_create: false,
+        };
+        assert!(artifact_correspondence(&manifest, &[artifact(0o4755)]).is_err());
+        assert!(artifact_correspondence(&manifest, &[artifact(0o755)]).is_ok());
     }
 
     #[test]

@@ -16,7 +16,7 @@ use std::os::unix::io::AsRawFd;
 use std::path::Path;
 use tracejit_effects::{
     AccessMode, CredentialDomain, FilesystemIdentity, Hash, LifetimeId, MetadataOperation,
-    ObligationId, ObligationKind, ObligationManifest, ParentContext, PathState,
+    MountIdMapping, ObligationId, ObligationKind, ObligationManifest, ParentContext, PathState,
     PermissionExpectation, ProcessIdentity,
 };
 
@@ -792,6 +792,7 @@ pub fn validate_permission(
             target,
             credential,
             outcome,
+            observed: _,
         } => {
             check_credential(credential)?;
             // A metadata write that failed did not establish the requested state. The artifact may
@@ -1031,20 +1032,16 @@ const SUPPORTED_FS_TYPES: [i64; 4] = [
     0x0102_1994, // tmpfs
 ];
 
-/// The permission configuration of one mount, read from `/proc/self/mountinfo`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct MountConfiguration {
-    read_only: bool,
-    id_mapped: bool,
-}
-
 /// Optional `mountinfo` fields whose semantics are understood and do not change permission or
 /// resolution semantics. Any other optional field is refused rather than ignored: a field this
 /// build does not model could describe a mount whose permission behaviour differs from the one
 /// the record assumes.
+///
+/// There is deliberately no id-mapping field here. `mountinfo` has none (an id-mapped mount is an
+/// ordinary-looking bind mount of the same superblock), so accepting an `idmapped` token would be
+/// reading a field the kernel never writes and calling the result a detection.
 fn supported_optional_field(field: &str) -> bool {
-    field == "idmapped"
-        || field == "unbindable"
+    field == "unbindable"
         || field.starts_with("shared:")
         || field.starts_with("master:")
         || field.starts_with("propagate_from:")
@@ -1093,9 +1090,179 @@ fn mount_id_of(path: &Path) -> Result<u64, String> {
     Ok(probes[0])
 }
 
+/// The result bits of `statmount(2)` that report a mount's id-mapping. The kernel raises them
+/// exactly when the mount has one, even when none of the individual mappings can be resolved in
+/// the caller's user namespace.
+const STATMOUNT_MNT_UIDMAP: u64 = 0x0000_2000;
+const STATMOUNT_MNT_GIDMAP: u64 = 0x0000_4000;
+const STATMOUNT_MNT_BASIC: u64 = 0x0000_0002;
+const STATMOUNT_SB_BASIC: u64 = 0x0000_0001;
+const STATMOUNT_SUPPORTED_MASK: u64 = 0x0000_1000;
+/// `statx(2)` request bit for the unique mount id. `statmount(2)` takes unique ids; `fdinfo` and
+/// `/proc/self/mountinfo` report the reused ones, which is why both are read.
+const STATX_MNT_ID_UNIQUE: u32 = 0x0000_4000;
+/// `statmount(2)` on the 64-bit architectures whose syscall table is `asm-generic`.
+const SYS_STATMOUNT: libc::c_long = 457;
+const MNT_ID_REQ_SIZE_VER0: u32 = 24;
+
+/// `struct mnt_id_req` (`linux/mount.h`), version 0.
+#[repr(C)]
+struct MountIdRequest {
+    size: u32,
+    spare: u32,
+    mnt_id: u64,
+    param: u64,
+    mnt_ns_id: u64,
+}
+
+/// The fixed part of `struct statmount` (`linux/mount.h`). The trailing string area is not read:
+/// the id-mapping answer is the result mask, which the kernel raises even when no mapping is
+/// visible from this user namespace.
+#[repr(C)]
+struct Statmount {
+    size: u32,
+    mnt_opts: u32,
+    mask: u64,
+    sb_dev_major: u32,
+    sb_dev_minor: u32,
+    sb_magic: u64,
+    sb_flags: u32,
+    fs_type: u32,
+    mnt_id: u64,
+    mnt_parent_id: u64,
+    mnt_id_old: u32,
+    mnt_parent_id_old: u32,
+    mnt_attr: u64,
+    mnt_propagation: u64,
+    mnt_peer_group: u64,
+    mnt_master: u64,
+    propagate_from: u64,
+    mnt_root: u32,
+    mnt_point: u32,
+    mnt_ns_id: u64,
+    fs_subtype: u32,
+    sb_source: u32,
+    opt_num: u32,
+    opt_array: u32,
+    opt_sec_num: u32,
+    opt_sec_array: u32,
+    supported_mask: u64,
+    mnt_uidmap_num: u32,
+    mnt_uidmap: u32,
+    mnt_gidmap_num: u32,
+    mnt_gidmap: u32,
+    spare2: [u64; 43],
+}
+
+/// The statmount answer plus the string area after its fixed part. The uid/gid mappings are string
+/// fields, so a buffer of exactly the fixed size is rejected with `EOVERFLOW` even when the mount
+/// has no mapping to report.
+#[repr(C)]
+struct StatmountBuffer {
+    fixed: Statmount,
+    strings: [u8; 4096],
+}
+
+/// The unique mount id of the mount that contains `path`, from `statx(2)`.
+fn unique_mount_id(path: &Path) -> Result<u64, String> {
+    let c_path = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| "path contains a NUL byte".to_owned())?;
+    let mut stats: libc::statx = unsafe { std::mem::zeroed() };
+    if unsafe {
+        libc::statx(
+            libc::AT_FDCWD,
+            c_path.as_ptr(),
+            0,
+            STATX_MNT_ID_UNIQUE,
+            &mut stats,
+        )
+    } != 0
+    {
+        return Err(format!(
+            "the unique mount id is unreadable: {}",
+            std::io::Error::last_os_error()
+        ));
+    }
+    if stats.stx_mask & STATX_MNT_ID_UNIQUE == 0 {
+        return Err("the kernel does not report a unique mount id".into());
+    }
+    Ok(stats.stx_mnt_id)
+}
+
+/// Whether the mount translates ids, from `statmount(2)`.
+///
+/// This is a detection, not an assumption: the kernel sets `STATMOUNT_MNT_UIDMAP` and
+/// `STATMOUNT_MNT_GIDMAP` in the result mask exactly when the mount carries an id-mapping, and
+/// `STATMOUNT_SUPPORTED_MASK` says whether this kernel can answer at all. A kernel that cannot
+/// (before 6.15, or a refused syscall) yields `Unverified`, which admission refuses: an unasked
+/// question is not evidence the mount is un-mapped. The answer is cross-checked against the two
+/// identities already in hand, so a response for a different mount is unresolved rather than
+/// trusted.
+fn mount_idmap(unique_id: u64, mount_id: u64, dev: u64) -> Result<MountIdMapping, String> {
+    let request = MountIdRequest {
+        size: MNT_ID_REQ_SIZE_VER0,
+        spare: 0,
+        mnt_id: unique_id,
+        param: STATMOUNT_MNT_UIDMAP
+            | STATMOUNT_MNT_GIDMAP
+            | STATMOUNT_MNT_BASIC
+            | STATMOUNT_SB_BASIC
+            | STATMOUNT_SUPPORTED_MASK,
+        mnt_ns_id: 0,
+    };
+    // SAFETY: every field is an integer and all-zero is a valid initial state for the buffer the
+    // kernel writes into.
+    let mut buffer: StatmountBuffer = unsafe { std::mem::zeroed() };
+    // SAFETY: both pointers name live, correctly sized, initialized storage for the duration of
+    // the call, and the kernel only writes into the buffer.
+    let result = unsafe {
+        libc::syscall(
+            SYS_STATMOUNT,
+            &request as *const MountIdRequest,
+            &mut buffer as *mut StatmountBuffer,
+            std::mem::size_of::<StatmountBuffer>(),
+            0_u32,
+        )
+    };
+    if result < 0 {
+        return Err(format!(
+            "the mount's id-mapping cannot be read: {}",
+            std::io::Error::last_os_error()
+        ));
+    }
+    let buffer = &buffer.fixed;
+    if buffer.supported_mask & (STATMOUNT_MNT_UIDMAP | STATMOUNT_MNT_GIDMAP)
+        != (STATMOUNT_MNT_UIDMAP | STATMOUNT_MNT_GIDMAP)
+    {
+        return Err("this kernel does not report mount id mappings".into());
+    }
+    if buffer.mnt_id != unique_id || u64::from(buffer.mnt_id_old) != mount_id {
+        return Err(format!(
+            "the mount status names mount {} (previously {}) but the path reports {unique_id} ({mount_id})",
+            buffer.mnt_id, buffer.mnt_id_old
+        ));
+    }
+    if (buffer.sb_dev_major, buffer.sb_dev_minor) != (libc::major(dev), libc::minor(dev)) {
+        return Err(format!(
+            "the mount status names device {}:{} but the path reports {}:{}",
+            buffer.sb_dev_major,
+            buffer.sb_dev_minor,
+            libc::major(dev),
+            libc::minor(dev)
+        ));
+    }
+    Ok(
+        if buffer.mask & (STATMOUNT_MNT_UIDMAP | STATMOUNT_MNT_GIDMAP) != 0 {
+            MountIdMapping::Present
+        } else {
+            MountIdMapping::Absent
+        },
+    )
+}
+
 /// The configuration of one mount, requiring exactly one matching, fully understood entry whose
 /// recorded `st_dev` agrees with the device that answered.
-fn mount_configuration(mount_id: u64, dev: u64) -> Result<MountConfiguration, String> {
+fn mount_configuration(mount_id: u64, dev: u64) -> Result<bool, String> {
     let mountinfo = fs::read_to_string("/proc/self/mountinfo")
         .map_err(|error| format!("mountinfo is unreadable: {error}"))?;
     let mut matches = 0_usize;
@@ -1142,13 +1309,10 @@ fn mount_configuration(mount_id: u64, dev: u64) -> Result<MountConfiguration, St
             || fields[separator + 3]
                 .split(',')
                 .any(|option| option == "ro");
-        configuration = Some(MountConfiguration {
-            read_only,
-            id_mapped: optional.contains(&"idmapped"),
-        });
+        configuration = Some(read_only);
     }
     match (matches, configuration) {
-        (1, Some(configuration)) => Ok(configuration),
+        (1, Some(read_only)) => Ok(read_only),
         (0, _) => Err(format!("mount id {mount_id} does not appear in mountinfo")),
         _ => Err(format!("mount id {mount_id} is ambiguous in mountinfo")),
     }
@@ -1198,14 +1362,15 @@ fn filesystem_identity_of(path: &Path) -> Result<FilesystemIdentity, String> {
     // `fsid_t` is `[i32; 2]`; its fields are private, so read the two words as one value.
     let fsid: u64 = unsafe { std::mem::transmute_copy(&stats.f_fsid) };
     let mount_id = mount_id_of(path)?;
-    let mount = mount_configuration(mount_id, dev)?;
+    let read_only = mount_configuration(mount_id, dev)?;
+    let idmap = mount_idmap(unique_mount_id(path)?, mount_id, dev)?;
     Ok(FilesystemIdentity {
         f_type: stats.f_type as i64,
         fsid,
         dev,
         mount_id,
-        read_only: mount.read_only,
-        id_mapped: mount.id_mapped,
+        read_only,
+        idmap,
         path: path.to_path_buf(),
     })
 }
@@ -1231,11 +1396,18 @@ pub fn validate_filesystem(expected: &[FilesystemIdentity]) -> Result<(), Permis
                 "unrecorded",
             ));
         }
-        if recorded.id_mapped {
+        // Only a positive "this mount has no id-mapping" answer is admissible. `Present` is
+        // refused because the permission calculus here is stated in the caller's own ids, and
+        // `Unverified` is refused because a mount whose id-mapping could not be read is not known
+        // to be un-mapped.
+        if recorded.idmap != MountIdMapping::Absent {
             return Err(PermissionFailure::new(
-                "output mount is id-mapped",
-                "an un-mapped mount",
-                "idmapped",
+                "output mount is not a verified un-mapped mount",
+                "a mount without an id-mapping",
+                match recorded.idmap {
+                    MountIdMapping::Present => "idmapped",
+                    MountIdMapping::Unverified | MountIdMapping::Absent => "unverified",
+                },
             ));
         }
         if recorded.read_only {
@@ -1255,7 +1427,7 @@ pub fn validate_filesystem(expected: &[FilesystemIdentity]) -> Result<(), Permis
                 ))
             }
         };
-        if actual.mount_id == 0 || actual.id_mapped || actual.read_only {
+        if actual.mount_id == 0 || actual.idmap != MountIdMapping::Absent || actual.read_only {
             return Err(PermissionFailure::new(
                 "filesystem mount is not a supported writable mount",
                 format!("{recorded:?}"),
@@ -1657,6 +1829,7 @@ mod tests {
                 target,
                 credential: credential_identity(0).unwrap(),
                 outcome,
+                observed: target,
             };
             assert_eq!(
                 validate_permission(&id, &expectation).is_ok(),
@@ -1671,13 +1844,37 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let identity = filesystem_identity(directory.path()).expect("the live mount is resolvable");
         assert_ne!(identity.mount_id, 0);
-        assert!(!identity.id_mapped);
+        // The test filesystem is a plain mount, and the answer is a positive probe result rather
+        // than a default: `statmount(2)` reported no uid or gid mapping.
+        assert_eq!(identity.idmap, MountIdMapping::Absent);
         assert!(!identity.read_only);
         assert!(supported_filesystem(&identity));
         // An unknown optional mountinfo field is unsupported rather than ignored.
         assert!(!supported_optional_field("future_flag"));
         assert!(supported_optional_field("shared:42"));
-        assert!(supported_optional_field("idmapped"));
+        // `mountinfo` never describes an id-mapping, so a record claiming such a token proves
+        // nothing about the mount and is refused as unmodelled.
+        assert!(!supported_optional_field("idmapped"));
+    }
+
+    /// A mount whose id-mapping is present, or whose id-mapping could not be read, is refused. The
+    /// permission calculus in this patch is stated in the caller's ids, and "we did not ask" is
+    /// not "there is none".
+    #[test]
+    fn a_mount_without_a_verified_absence_of_an_id_mapping_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut identity =
+            filesystem_identity(directory.path()).expect("the live mount is resolvable");
+        identity.path = directory.path().join("out.bin");
+        assert!(validate_filesystem(std::slice::from_ref(&identity)).is_ok());
+        for mapping in [MountIdMapping::Present, MountIdMapping::Unverified] {
+            let mut refused = identity.clone();
+            refused.idmap = mapping;
+            assert!(
+                validate_filesystem(std::slice::from_ref(&refused)).is_err(),
+                "{mapping:?}"
+            );
+        }
     }
 
     #[test]

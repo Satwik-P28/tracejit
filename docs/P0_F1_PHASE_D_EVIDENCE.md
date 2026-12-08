@@ -640,3 +640,173 @@ used to justify any admission rule.
   Revision 2).
 - The performance figures remain a 20-trial sample on one host; they establish consistency of sign,
   not a confidence interval.
+
+## 10. Revision 4 (review of `0e4281b`: B2, B4, B5, B7 prepublication, B7 final metadata state, B8)
+
+Reviewed binary: `0e4281bdeab21e4adab2d50c9417a4856d0d595e`, release build
+`sha256 c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32` (stored as
+`target/campaign/r4/tracejit-0e4281b`, outside the tree). Corrected binary: `sha256
+28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8`. Every differential below runs the
+reviewed binary first with `--expect divergence` (a defect must reproduce, negatives preserved) and
+then the corrected binary with `--expect sound`, always against a fresh native oracle built from the
+same mutated pre-state. Raw records: `research/p0/campaign/raw/revision4/`.
+
+### 10.1 B2 — an ordinary effect now names exactly one operation class
+
+`FileWrite` carried `operation: CreateOrModify` and no semantic, so `required_operation` /
+`preferred_operation` returned a *set* of classes for one anchor: an observation naming any one of
+them was accepted, and an anchor that admitted several classes could never contradict the record.
+The effect now carries `semantic: FileWriteSemantic { Create, ExistingWrite, Metadata, Unrecorded }`,
+captured at every write-effect site from the syscall and its entry probe (open with `O_CREAT` →
+`Create`, an existing-file open or a `write(2)` continuation → `ExistingWrite`, `chmod`/`chown` →
+`Metadata`), and `OperationClasses::single` exists for the exactly-one-class comparisons. Core
+requires, per anchor, observed class == effect class == exactly one class; an `Unrecorded` anchor and
+an anchor that still admits several classes are refusals, and a captured `Create` admits only
+`LifetimeClass::Created`.
+
+Reproduction is unit-level only: reaching the disagreement needs a stored record whose effect stream
+and permission observations disagree, which the CLI never emits. `SKIPPED["R4-B2-SEMANTIC"]` records
+that construction attempt; the regression ids are
+`permission::tests::a_captured_semantic_narrows_every_anchor_to_one_class`,
+`permission::tests::an_unrecorded_semantic_leaves_an_indistinguishable_anchor`,
+`permission::tests::a_captured_creation_admits_only_a_created_lifetime`,
+`permission_admission_tests::an_unrecorded_semantic_is_refused_as_indistinguishable` and
+`permission_admission_tests::an_operation_that_contradicts_the_captured_semantic_is_refused`.
+
+The strict rule surfaced one real capture bug rather than a test that had to be relaxed: a
+metadata-*preserving* change (`utimensat`, `ftruncate`, descriptor flags) recorded an `ExistingWrite`
+observation while the ordinary effect claimed `Metadata`, so
+`metadata_preserving_program_reuses_and_replays_mode_and_times` failed at sequence 43 with
+“recorded as OperationClasses(2) but the ordinary effect establishes Metadata”. The semantic is now
+derived from the captured `MetadataChange` (Preserve → `ExistingWrite`, Chmod/ChownGid → `Metadata`);
+the check was not weakened.
+
+### 10.2 B4 — the id-mapped predicate comes from statmount, not from mountinfo
+
+`FilesystemIdentity.id_mapped: bool` was captured from the optional `mountinfo` `idmapped` token —
+the same unverified token the review objected to. It is replaced by
+`MountIdMapping { Unverified (default), Absent, Present }`. Capture takes the *unique* mount id from
+`statx(STATX_MNT_ID_UNIQUE)` and asks `statmount` (`SYS_statmount = 457`) for
+`STATMOUNT_MNT_UIDMAP | GIDMAP | MNT_BASIC | SB_BASIC | SUPPORTED_MASK`: `Absent` requires the kernel
+to report the supported-mask bits and neither the uid-mapping nor the gid-mapping bit; anything
+unknown, short or unsupported is `Unverified`, and reuse refuses every identity that is not `Absent`.
+The `mountinfo` `idmapped` token is removed from `supported_optional_field`, so the old
+approximation no longer feeds the decision.
+
+Host probe (kernel `7.0.0-38-generic`, unprivileged): `statmount` works without privilege, but
+`fdinfo`'s `mnt_id` is the *old* id and `statmount` answers `EINVAL` for it — the unique id must come
+from `statx`; a non-id-mapped mount reports `mask = 0x3` (no uidmap/gidmap bits); requesting the map
+masks with a buffer that only holds the fixed part reports `EOVERFLOW`. Construction of a real
+id-mapped mount is a recorded negative: it needs an idmap user namespace different from the
+filesystem's, nested user namespaces are `EPERM` here, and creating a tmpfs in a user namespace and
+then `mount_setattr`/`open_tree_attr` with an idmap answers `EINVAL`. `SKIPPED["R4-B4-IDMAP"]` records
+this; refusal is pinned by `permission::tests::a_mount_without_a_verified_absence_of_an_id_mapping_is_refused`
+(simulated `Present` and `Unverified`) and by the live-mount predicate test.
+
+### 10.3 B5 — retired inode numbers are refused throughout the lifetime table
+
+`retire()` now purges both the path association and the inode association, `existing()` checks the
+retired set *before* returning the cached association, `created()` returns `Option` and refuses a
+retired number, and `inode_lifetime()` refuses a retired number. Both `created()` call sites push a
+permission refusal, so the record is `Unknown` rather than silently inconsistent.
+
+Reproduced end to end. `R4-B5-RETIRED-CREATE` runs a command that unlinks its destination and
+recreates it (the compiler pattern; `research/p0/campaign/revision4_driver.c`). On `0e4281b` the cold
+record is `Guarded`, `eligible_for_reuse: true`, and the second run reuses it; on Revision 4 the cold
+record is `Unknown` / `Ineligible` with
+`inode 64800:532320 was recycled after this execution removed it: …/out.txt`, and the delivered
+observation still equals the oracle. Four trials (two per binary), 2 reproduced / 2 sound, 0 failures.
+The refusal's reason list also carries the completeness diagnostic (the refused creation leaves one
+of two ordinary-write anchors without an observation); the classification is `Unknown` either way.
+
+This is a behaviour change with a cost, and it is the design's: `R-INODE-RECYCLE` and obligation O36
+require an identity that a later creation reports after the execution removed it to be refused as
+ambiguous rather than merged. The consequence is that a delete-then-recreate command is no longer
+recordable on a filesystem that recycles the number — the pattern the earlier
+`superseded_delete_does_not_pin_the_next_run_to_the_old_bytes` test exercised. That test is replaced
+by `a_delete_then_recreate_that_recycles_the_inode_number_is_refused`, which asserts the implication
+(if the record names the recycled identity then it must be `Unknown` and ineligible), that the
+refusal is per execution, and that every run still leaves exactly the bytes a native run leaves. The
+deterministic table rule is pinned by
+`lifetime_table_tests::a_retired_inode_is_refused_on_already_associated_and_created_paths`. The four
+corpus positive controls still reuse, so the corpus did not lose a hit to this rule.
+
+### 10.4 B7 — prepublication revalidation is inside the transaction, before the replacement
+
+The comment said “Prepublication” over a check that ran after `apply_output()`. The new
+`verify_destination_before_publication(output, backup)` runs inside the apply loop — after the backup
+links and the durable intent, after the per-output pause, and before `apply_output` — and checks the
+destination against the *plan*: a creation artifact must still be absent, an existing-file artifact
+must still be the backed-up inode, the transaction's own hard link must be the destination's second
+link (`nlink == 2`), `allows_create` must match, and the ACL/capability/inode flags must be
+unchanged. A failure releases the unapplied backups and rolls back what was applied. The post-apply
+check remains, relabelled as publication verification after the apply; the documented external-writer
+race boundary is unchanged — this is the approved transaction-aware checkpoint, not its elimination.
+
+Reproduced end to end, with an observable divergence. `R4-B7-PREPUBLICATION` records a write over an
+existing 0644 destination, then starts a real reuse with
+`TRACEJIT_TEST_RESTORE_PAUSE_PATH`/`_MARKER`: the restore blocks after the backups and before the
+rename. Another writer then replaces the destination with a different inode (mode 0600) and the run
+resumes. On `0e4281b` the reuse succeeds (`Reused`), destroys the foreign inode and publishes the
+record's 0644 while the native oracle from the same pre-state leaves 0600 — four trials: 2 reproduced
+(restored 0644 / fresh 0600, `foreign_inode_survived: false`). On Revision 4 the restore refuses
+inside the transaction: the foreign inode survives, the re-executed command truncates it in place,
+and the delivered mode equals the oracle (0600) — 2 sound, 0 failures. Unit-level regression id:
+`tests::a_destination_replaced_after_the_backup_is_refused_before_publication` (absence, identity,
+`nlink`, `allows_create`, and the rollback-link cases).
+
+### 10.5 B7 — the artifact is compared with the observed post-operation metadata state
+
+`MetadataOutcome` established *whether* an operation succeeded, and `artifact_correspondence` only
+checked `outcome.succeeded()`, so a successful request whose result differs from the request (the
+review's cleared special bit) was indistinguishable from one that applied as asked.
+`PermissionExpectation::Metadata` now carries `observed: PathState` (serde default `Other` for older
+records), captured by probing the path *after* the syscall in `record_metadata_permission`; core
+requires a captured success, a recorded observed state, and
+`observed.same_permissions(artifact_final_state)`. A request, a success marker or an absent
+observation is not accepted in place of the observed state.
+
+The review's construction (a successful `chmod` whose set-GID bit is cleared) needs the file's group
+to become one the process is not a member of, which needs `CAP_CHOWN` here; `SKIPPED["R4-B7-METADATA-STATE"]`
+records that attempt. Regression id:
+`permission_admission_tests::a_metadata_artifact_must_match_the_observed_post_operation_state`.
+
+### 10.6 B8 — the full differential campaign, re-run on both binaries
+
+| Phase | Command | Reviewed `0e4281b` | Revision 4 |
+| --- | --- | --- | --- |
+| Revision 2 corpus | `revision2_repro.py --expect sound` | 18 sound, 2 skipped, 0 failures | 18 sound, 2 skipped, 0 failures |
+| Revision 3 differentials | `revision3_repro.py --expect sound` | 4/4 sound | 4/4 sound |
+| Revision 4 counterexamples | `revision4_repro.py --expect divergence` | 4/4 reproduced (B5 eligibility, B7 prepublication) | — |
+| Revision 4 corrective | `revision4_repro.py --expect sound` | — | 4/4 sound, 0 failures |
+
+Raw: `raw/revision4/corpus-0e4281b.json`, `corpus-r4.json`, `revision3-sound-0e4281b.json`,
+`revision3-sound-r4.json`, `divergence-0e4281b.json`, `sound-r4.json`. Each file carries the binary
+sha256, git head, driver source/binary hashes, compiler, kernel, python and `TMPDIR` filesystem.
+
+### 10.7 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 387 passed, 0 failed, 1 ignored |
+| `linux_integration` | 93 passed |
+| `tracejit-cache` / `tracejit-core` / `tracejit-effects` / `tracejit-guards` / `tracejit-trace` | 52 / 36 / 53 (1 ignored) / 68 / 29 |
+
+Strict Clippy found one unused import in the new cache test, fixed at the source. No `#[allow]` was
+added and no guard was relaxed.
+
+### 10.8 Remaining limitations
+
+- The B2 semantic rule and the B7 metadata-state comparison are reachable only through a stored
+  record that disagrees with itself, so they are reproduced at unit level; the CLI cannot emit such a
+  record, and forging one would test the fixture rather than the implementation.
+- A real id-mapped mount and a cleared-set-GID metadata outcome cannot be constructed unprivileged on
+  this host (nested user namespaces `EPERM`; `mount_setattr` idmap `EINVAL`; no `CAP_CHOWN`). Both
+  are recorded as skips with their refusal predicates tested.
+- The B5 rule makes delete-then-recreate commands unrecordable on filesystems that recycle the inode
+  number. That is the design's `R-INODE-RECYCLE` refusal, not a defect, and it is the one place where
+  Revision 4 removes a previously reusable pattern.
+- The prepublication differential exercises one output and one boundary; it shows a refused
+  replacement, not atomicity against a writer that acts after the check.

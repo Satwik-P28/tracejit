@@ -759,8 +759,11 @@ impl Cache {
             })
             .collect();
         let mut applied: Vec<AppliedOutput> = Vec::new();
-        for ((output, staged), backup) in
-            outputs.iter().zip(staged).zip(plan.backups.iter().cloned())
+        for (index, ((output, staged), backup)) in outputs
+            .iter()
+            .zip(staged)
+            .zip(plan.backups.iter().cloned())
+            .enumerate()
         {
             // Test hooks: TRACEJIT_TEST_RESTORE_FAIL_PATH / TRACEJIT_TEST_RESTORE_PAUSE_PATH.
             // Unset in production. Pause exists so a harness can SIGKILL mid-apply.
@@ -770,6 +773,20 @@ impl Cache {
                     path: output.path.clone(),
                     reason: "injected restoration failure".into(),
                 };
+                release_unapplied_backups(outputs, &plan, &applied);
+                let error = rollback_restoration(&applied, error);
+                remove_backup_namespace(&plan);
+                let _ = self.clear_restore_intent();
+                return Err(error);
+            }
+            // Prepublication, inside the transaction: the destination must still be the state
+            // this restore planned for and backed up. The plan and the rollback link were made
+            // before the loop reached this output, so a destination replaced, relinked or given a
+            // write-independent metadata change in between must not be overwritten, and its new
+            // state must not be silently replaced by a rollback of the older one.
+            if let Err(error) =
+                verify_destination_before_publication(output, plan.backups[index].as_ref())
+            {
                 release_unapplied_backups(outputs, &plan, &applied);
                 let error = rollback_restoration(&applied, error);
                 remove_backup_namespace(&plan);
@@ -788,10 +805,12 @@ impl Cache {
                 }
             }
         }
-        // Prepublication: every destination must now carry exactly the artifact's metadata before
-        // the hit is exposed. A rename publishes atomically, but a writer racing the restore can
-        // still change the published inode's mode or replace the name; a mismatch rolls the whole
-        // restore back from the same private backups the apply loop uses.
+        // Publication, after the apply and before the hit is exposed: every destination must now
+        // carry exactly the artifact's metadata. A rename publishes atomically, but a writer
+        // racing the restore can still change the published inode's mode or replace the name; a
+        // mismatch rolls the whole restore back from the same private backups the apply loop uses.
+        // This is a different property from the prepublication check above: that one establishes
+        // what is about to be replaced, this one what was exposed.
         for (index, output) in outputs.iter().enumerate() {
             if let Err(error) = verify_published_metadata(
                 output,
@@ -3929,6 +3948,72 @@ fn verify_staged_metadata(
     Ok(())
 }
 
+/// The transaction-aware prepublication check: immediately before this destination is replaced, it
+/// must still be the state the transaction planned for.
+///
+/// The backup plan and the rollback link were made earlier in the same restore, so anything the
+/// destination acquired in between (a replacement, a second link, an access ACL, a capability
+/// attribute, an immutable or append-only flag) would be destroyed without this revalidation, and
+/// a rollback would then restore the pre-state of a different object. A mismatch refuses and the
+/// caller rolls the whole restore back. The remaining check-to-rename window is the documented
+/// external-writer race boundary; this closes the part of it the transaction can observe.
+fn verify_destination_before_publication(
+    output: &OutputArtifact,
+    backup: Option<&RestoreBackup>,
+) -> Result<(), CacheError> {
+    let current = fs::symlink_metadata(&output.path);
+    match (current, backup) {
+        (Err(error), None) if error.kind() == io::ErrorKind::NotFound => {
+            // A recorded writable open that required an existing file cannot publish over an
+            // absence, even though the plan has nothing to back up.
+            if output.kind == OutputKind::File && !output.allows_create {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: "the original writable open required an existing file, which is gone"
+                        .into(),
+                });
+            }
+            Ok(())
+        }
+        (Err(error), None) => Err(io_error(&output.path, error)),
+        (Err(error), Some(backup)) => Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "the destination backed up as inode {}:{} cannot be re-inspected before publication: {error}",
+                backup.device, backup.inode
+            ),
+        }),
+        (Ok(_), None) => Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "the destination appeared after this restore planned it as a creation".into(),
+        }),
+        (Ok(metadata), Some(backup)) => {
+            if file_identity(&metadata) != (backup.device, backup.inode) {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: format!(
+                        "the destination no longer names the inode this restore backed up ({}:{})",
+                        backup.device, backup.inode
+                    ),
+                });
+            }
+            // The plan holds one hard link to this inode, so the live destination must carry
+            // exactly two: a third link means another name was attached after the backup was made.
+            #[cfg(unix)]
+            if link_count(&metadata) != 2 {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: format!(
+                        "the destination gained hard links after it was backed up ({} links)",
+                        link_count(&metadata)
+                    ),
+                });
+            }
+            validate_destination_inspection(output)
+        }
+    }
+}
+
 /// The published destination must carry exactly the artifact's metadata. `rename` publishes the
 /// staged inode atomically, but a writer racing the restore can still change that inode's mode or
 /// replace the name after the rename; the hit is reported only after this check, and a mismatch
@@ -4251,6 +4336,52 @@ mod permission_artifact_tests {
             inode: published.1.wrapping_add(1),
         };
         assert!(verify_published_metadata(&artifact, Some(published), Some(&missing)).is_err());
+    }
+
+    /// The prepublication checkpoint is about the state being replaced, not the state exposed
+    /// afterwards: a destination replaced after the transaction took its rollback link must be
+    /// refused, and a destination that merely still matches the plan must pass.
+    #[test]
+    fn a_destination_replaced_after_the_backup_is_refused_before_publication() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        let identity = file_identity(&fs::metadata(&path).unwrap());
+        let backup = RestoreBackup {
+            path: directory.path().join("backup"),
+            device: identity.0,
+            inode: identity.1,
+        };
+        // A creation artifact with no destination is publishable only while it stays absent.
+        let absent = directory.path().join("new.bin");
+        let creation = artifact_for(&cache, &absent, 0o640, 0o100000);
+        assert!(verify_destination_before_publication(&creation, None).is_ok());
+        fs::write(&absent, b"appeared").unwrap();
+        assert!(verify_destination_before_publication(&creation, None).is_err());
+        // A recorded writable open that required an existing file cannot publish over an absence.
+        let mut required =
+            artifact_for(&cache, &directory.path().join("gone.bin"), 0o640, 0o100000);
+        required.allows_create = false;
+        assert!(verify_destination_before_publication(&required, None).is_err());
+        // The transaction's own hard link is the destination's second link.
+        fs::hard_link(&path, &backup.path).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_ok());
+        // Another name attached to the inode after the backup was made.
+        let third = directory.path().join("third");
+        fs::hard_link(&path, &third).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
+        fs::remove_file(&third).unwrap();
+        // A writer replaced the destination after the rollback link was taken, so publishing would
+        // destroy an inode this transaction never backed up.
+        fs::remove_file(&path).unwrap();
+        fs::write(&path, b"foreign").unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
+        // And a destination removed behind the transaction cannot be published over either.
+        fs::remove_file(&path).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
     }
 
     fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {

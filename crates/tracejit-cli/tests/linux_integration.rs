@@ -2708,15 +2708,18 @@ fn alternating_inputs_reuse_a_retained_candidate() {
     eprintln!("RESULT alternate-candidate-replay PASS");
 }
 
-/// A delete that the same execution replaces must not pin the next run to the old bytes.
+/// A delete that the same execution replaces is an ambiguous lifetime when the filesystem reuses
+/// the freed inode number.
 ///
-/// This is the compiler pattern (`cc` removes its object, then recreates it). The tracer takes a
-/// pre-`unlink` snapshot for its own bookkeeping; recording that snapshot as an input dependency
-/// made every record describe the bytes it destroyed, so after a source edit the *next* run
-/// deoptimised again because the object on disk was now the one the previous execution had just
-/// produced. Two deoptimisations per edit, for one real input change.
+/// This is the compiler pattern (`cc` removes its object, then recreates it). The tracer records
+/// the removed object's identity, retires it, and then sees the new file report the same
+/// `(device, inode)` pair. Design `R-INODE-RECYCLE` and obligation O36 require that to be refused
+/// as ambiguous: the trace cannot separate the new object from an alias of the one it just
+/// removed, so the record is `Unknown` and the next runs execute rather than replay a lifetime
+/// that cannot be re-established. The bytes each run leaves behind are still exactly the bytes a
+/// native run would produce.
 #[test]
-fn superseded_delete_does_not_pin_the_next_run_to_the_old_bytes() {
+fn a_delete_then_recreate_that_recycles_the_inode_number_is_refused() {
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -2744,37 +2747,44 @@ fn superseded_delete_does_not_pin_the_next_run_to_the_old_bytes() {
     );
     let first: Value = serde_json::from_slice(&first.stdout).unwrap();
     assert_eq!(first["kind"], "Executed", "{first}");
-    assert_eq!(first["classification"], "Guarded", "{first}");
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
+    // Whether the allocator hands the freed number to the new file is the filesystem's decision,
+    // not the test's. The rule is an implication: *if* the execution reports the recycled identity,
+    // the record must be `Unknown` and must name that reason. The deterministic unit test
+    // (`a_retired_inode_is_refused_on_already_associated_and_created_paths`) pins the table rule
+    // itself; this test pins that the refusal reaches the record and that the bytes stay correct
+    // either way.
+    let recycled = first["reasons"].as_array().is_some_and(|reasons| {
+        reasons.iter().any(|reason| {
+            reason
+                .as_str()
+                .unwrap_or_default()
+                .contains("recycled after this execution removed it")
+        })
+    });
+    if recycled {
+        assert_eq!(first["classification"], "Unknown", "{first}");
+        assert_eq!(first["eligible_for_reuse"], false, "{first}");
+    }
 
-    // One real input change: the next run must execute and produce the new bytes.
+    // The refusal, where it applies, is per execution and never a wrong replay: these runs must
+    // leave exactly the bytes a native run leaves.
     fs::write(&input, b"input two\n").unwrap();
-    let second = invoke(&cache, &args, None);
-    assert!(second.status.success());
-    let second: Value = serde_json::from_slice(&second.stdout).unwrap();
-    assert_ne!(second["kind"], "Reused", "{second}");
-    assert_eq!(fs::read(&output).unwrap(), b"input two\n");
-
-    // Nothing changed since that execution. The record it produced describes this exact workspace
-    // state; the bytes it removed on the way are not an input.
-    let third = invoke(&cache, &args, None);
-    assert!(third.status.success());
-    let third: Value = serde_json::from_slice(&third.stdout).unwrap();
-    assert_eq!(
-        third["kind"], "Reused",
-        "a replaced pre-state must not force a second deoptimisation: {third}"
+    for _ in 0..2 {
+        let run = invoke(&cache, &args, None);
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let run: Value = serde_json::from_slice(&run.stdout).unwrap();
+        assert_ne!(run["kind"], "Deoptimized", "{run}");
+        assert_eq!(fs::read(&output).unwrap(), b"input two\n");
+    }
+    eprintln!(
+        "RESULT recycled-inode {} PASS",
+        if recycled { "refused" } else { "not-recycled" }
     );
-    assert_eq!(fs::read(&output).unwrap(), b"input two\n");
-
-    // A destructive external change to the output is still restored, because the record only
-    // claims the pre-state class it actually needs.
-    fs::write(&output, b"externally corrupted\n").unwrap();
-    let restored = invoke(&cache, &args, None);
-    assert!(restored.status.success());
-    let restored: Value = serde_json::from_slice(&restored.stdout).unwrap();
-    assert_eq!(restored["kind"], "Reused", "{restored}");
-    assert_eq!(fs::read(&output).unwrap(), b"input two\n");
-    eprintln!("RESULT superseded-delete PASS");
 }
 
 /// A terminal deletion still depends on the bytes it removed.
