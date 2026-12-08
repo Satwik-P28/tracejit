@@ -2,7 +2,7 @@
  "base": {
   "filter": {
    "cold_classification": "Guarded",
-   "cold_ms": 18.302,
+   "cold_ms": 17.956,
    "decisions": [
     "Reused",
     "Reused",
@@ -26,14 +26,14 @@
     "Reused"
    ],
    "hits": 20,
-   "warm_median_ms": 4.374,
-   "warm_p90_ms": 9.781,
+   "warm_median_ms": 4.204,
+   "warm_p90_ms": 6.413,
    "warm_requests": 20,
    "workload": "filter"
   },
   "output": {
    "cold_classification": "Guarded",
-   "cold_ms": 23.448,
+   "cold_ms": 15.614,
    "decisions": [
     "Reused",
     "Reused",
@@ -57,8 +57,8 @@
     "Reused"
    ],
    "hits": 20,
-   "warm_median_ms": 7.584,
-   "warm_p90_ms": 12.04,
+   "warm_median_ms": 7.322,
+   "warm_p90_ms": 13.264,
    "warm_requests": 20,
    "workload": "output"
   }
@@ -66,7 +66,7 @@
  "corrected": {
   "filter": {
    "cold_classification": "Guarded",
-   "cold_ms": 14.735,
+   "cold_ms": 15.024,
    "decisions": [
     "Reused",
     "Reused",
@@ -90,14 +90,14 @@
     "Reused"
    ],
    "hits": 20,
-   "warm_median_ms": 3.857,
-   "warm_p90_ms": 7.164,
+   "warm_median_ms": 3.747,
+   "warm_p90_ms": 5.924,
    "warm_requests": 20,
    "workload": "filter"
   },
   "output": {
    "cold_classification": "Guarded",
-   "cold_ms": 19.346,
+   "cold_ms": 19.843,
    "decisions": [
     "Reused",
     "Reused",
@@ -121,8 +121,8 @@
     "Reused"
    ],
    "hits": 20,
-   "warm_median_ms": 7.337,
-   "warm_p90_ms": 10.441,
+   "warm_median_ms": 8.616,
+   "warm_p90_ms": 12.59,
    "warm_requests": 20,
    "workload": "output"
   }

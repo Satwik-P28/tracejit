@@ -16,18 +16,18 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "64bdff9177c3bcd3",
+    "execution_id": "1801d35eaadbf2af",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "0d1097222bb3fad4",
+    "execution_id": "18e36547f24bb697",
     "guards": {
      "checked": 21,
      "failure": {
-      "actual": "Regular { dev: 64800, ino: 263542, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
-      "expected": "Regular { dev: 64800, ino: 263531, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "actual": "Regular { dev: 64800, ino: 263992, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 263981, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
       "guard": {
        "Permission": {
         "expected": {
@@ -74,7 +74,7 @@
            "dev": 64800,
            "gid": 1001,
            "immutable": false,
-           "ino": 263530,
+           "ino": 263980,
            "mode": 493,
            "setgid": false,
            "sticky": false,
@@ -84,7 +84,7 @@
            "Regular": {
             "dev": 64800,
             "gid": 1001,
-            "ino": 263531,
+            "ino": 263981,
             "mode": 420,
             "nlink": 1,
             "uid": 117134275
@@ -98,14 +98,14 @@
           "External": {
            "dev": 64800,
            "first_sequence": 8,
-           "ino": 263531
+           "ino": 263981
           }
          },
          "operation": "ExistingWrite",
-         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-1-4w506hwd/work/out.bin",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-1-u_nqjpgz/work/out.bin",
          "process": {
-          "pid": 26851,
-          "start_time": 174313
+          "pid": 32570,
+          "start_time": 198249
          }
         }
        }
@@ -153,10 +153,10 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "64bdff9177c3bcd3",
+    "execution_id": "1801d35eaadbf2af",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-1-4w506hwd"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-1-u_nqjpgz"
   },
   {
    "accepted": true,
@@ -164,18 +164,18 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "2fb918fd3454c962",
+    "execution_id": "71c4cb105b26731b",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "c3bd986a90de5a78",
+    "execution_id": "ca5b44811969db59",
     "guards": {
      "checked": 21,
      "failure": {
-      "actual": "Regular { dev: 64800, ino: 263555, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
-      "expected": "Regular { dev: 64800, ino: 263544, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "actual": "Regular { dev: 64800, ino: 264005, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 263994, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
       "guard": {
        "Permission": {
         "expected": {
@@ -222,7 +222,7 @@
            "dev": 64800,
            "gid": 1001,
            "immutable": false,
-           "ino": 263543,
+           "ino": 263993,
            "mode": 493,
            "setgid": false,
            "sticky": false,
@@ -232,7 +232,7 @@
            "Regular": {
             "dev": 64800,
             "gid": 1001,
-            "ino": 263544,
+            "ino": 263994,
             "mode": 420,
             "nlink": 1,
             "uid": 117134275
@@ -246,14 +246,14 @@
           "External": {
            "dev": 64800,
            "first_sequence": 8,
-           "ino": 263544
+           "ino": 263994
           }
          },
          "operation": "ExistingWrite",
-         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-2-syeu7k99/work/out.bin",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-2-b1fm0jox/work/out.bin",
          "process": {
-          "pid": 26861,
-          "start_time": 174318
+          "pid": 32580,
+          "start_time": 198253
          }
         }
        }
@@ -301,10 +301,10 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "2fb918fd3454c962",
+    "execution_id": "71c4cb105b26731b",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-2-syeu7k99"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-2-b1fm0jox"
   },
   {
    "accepted": true,
@@ -312,13 +312,13 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "68f2c50977461b11",
+    "execution_id": "3e2682232f9bd1d1",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "bb98b57622533e7b",
+    "execution_id": "43cea442e160f8ca",
     "guards": {
      "checked": 19,
      "failure": {
@@ -331,8 +331,8 @@
          {
           "mask": 18,
           "process": {
-           "pid": 26871,
-           "start_time": 174322
+           "pid": 32590,
+           "start_time": 198257
           },
           "sequence": 8
          }
@@ -343,8 +343,8 @@
           "inherited": 18,
           "parent": null,
           "process": {
-           "pid": 26871,
-           "start_time": 174322
+           "pid": 32590,
+           "start_time": 198257
           }
          }
         ]
@@ -393,10 +393,10 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "68f2c50977461b11",
+    "execution_id": "3e2682232f9bd1d1",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-01-1-7x31z3o_"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-01-1-mspk3kft"
   },
   {
    "accepted": true,
@@ -404,13 +404,13 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "7fd927fa412f28f1",
+    "execution_id": "63078e204bf2e5d9",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "5dc6e0aca6f5936c",
+    "execution_id": "65739013572bb2f0",
     "guards": {
      "checked": 19,
      "failure": {
@@ -423,8 +423,8 @@
          {
           "mask": 18,
           "process": {
-           "pid": 26881,
-           "start_time": 174326
+           "pid": 32600,
+           "start_time": 198262
           },
           "sequence": 8
          }
@@ -435,8 +435,8 @@
           "inherited": 18,
           "parent": null,
           "process": {
-           "pid": 26881,
-           "start_time": 174326
+           "pid": 32600,
+           "start_time": 198262
           }
          }
         ]
@@ -485,10 +485,10 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "7fd927fa412f28f1",
+    "execution_id": "63078e204bf2e5d9",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-01-2-j2vm5fjc"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-01-2-bsj5ub71"
   },
   {
    "accepted": true,
@@ -496,13 +496,13 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "42223bcc5cd1f57a",
+    "execution_id": "6f8f71011b68db13",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "0c1ef990f5e079a0",
+    "execution_id": "d210094f84a4c443",
     "guards": {
      "checked": 19,
      "failure": {
@@ -515,8 +515,8 @@
          {
           "mask": 18,
           "process": {
-           "pid": 26891,
-           "start_time": 174330
+           "pid": 32610,
+           "start_time": 198266
           },
           "sequence": 8
          }
@@ -527,8 +527,8 @@
           "inherited": 18,
           "parent": null,
           "process": {
-           "pid": 26891,
-           "start_time": 174330
+           "pid": 32610,
+           "start_time": 198266
           }
          }
         ]
@@ -577,10 +577,10 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "42223bcc5cd1f57a",
+    "execution_id": "6f8f71011b68db13",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-03-1-1e9qx3gh"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-03-1-a63md18p"
   },
   {
    "accepted": true,
@@ -588,13 +588,13 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "4ec497916af394f6",
+    "execution_id": "7740cf9972ab80c0",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "13d61b4c602d0bcf",
+    "execution_id": "210bf37256badeb9",
     "guards": {
      "checked": 19,
      "failure": {
@@ -607,8 +607,8 @@
          {
           "mask": 18,
           "process": {
-           "pid": 26901,
-           "start_time": 174335
+           "pid": 32620,
+           "start_time": 198271
           },
           "sequence": 8
          }
@@ -619,8 +619,8 @@
           "inherited": 18,
           "parent": null,
           "process": {
-           "pid": 26901,
-           "start_time": 174335
+           "pid": 32620,
+           "start_time": 198271
           }
          }
         ]
@@ -669,10 +669,10 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "4ec497916af394f6",
+    "execution_id": "7740cf9972ab80c0",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-03-2-luplw_2o"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-03-2-8t_wlw0g"
   },
   {
    "accepted": true,
@@ -680,13 +680,13 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "22116b770e9d7bfa",
+    "execution_id": "ed37f0730d36fac0",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "b4c684a70a0a11e2",
+    "execution_id": "1f5773a25fe4f4e1",
     "guards": {
      "checked": 19,
      "failure": {
@@ -699,8 +699,8 @@
          {
           "mask": 63,
           "process": {
-           "pid": 26911,
-           "start_time": 174339
+           "pid": 32630,
+           "start_time": 198277
           },
           "sequence": 8
          }
@@ -711,8 +711,8 @@
           "inherited": 63,
           "parent": null,
           "process": {
-           "pid": 26911,
-           "start_time": 174339
+           "pid": 32630,
+           "start_time": 198277
           }
          }
         ]
@@ -761,10 +761,10 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "22116b770e9d7bfa",
+    "execution_id": "ed37f0730d36fac0",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-04-1-dykpd58t"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-04-1-ruajasth"
   },
   {
    "accepted": true,
@@ -772,13 +772,13 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "c46bce52a7be04ce",
+    "execution_id": "b119951a3e76b457",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "4b49dac0fc698e42",
+    "execution_id": "ae422f2a53336182",
     "guards": {
      "checked": 19,
      "failure": {
@@ -791,8 +791,8 @@
          {
           "mask": 63,
           "process": {
-           "pid": 26921,
-           "start_time": 174344
+           "pid": 32640,
+           "start_time": 198282
           },
           "sequence": 8
          }
@@ -803,8 +803,8 @@
           "inherited": 63,
           "parent": null,
           "process": {
-           "pid": 26921,
-           "start_time": 174344
+           "pid": 32640,
+           "start_time": 198282
           }
          }
         ]
@@ -853,10 +853,10 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "c46bce52a7be04ce",
+    "execution_id": "b119951a3e76b457",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-04-2-ltu2t4qc"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-04-2-f4zjqloc"
   },
   {
    "accepted": true,
@@ -864,36 +864,36 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "f5179ca5f1e8d294",
+    "execution_id": "878d3289e13eb68d",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "ac28b3e7dac4c93c",
+    "execution_id": "5d0711b2860e58f4",
     "guards": {
      "checked": 12,
      "failure": {
       "actual": "No such file or directory (os error 2)",
-      "expected": "FileFingerprint { device: 64800, inode: 263641, size: 7, blocks: 8, block_size: 4096, accessed_ns: 1796692594325696072, modified_ns: 1796692594325282121, changed_ns: 1796692594325282121, mode: 33188, link_count: 1, uid: 117134275, gid: 1001, device_id: 0 }",
+      "expected": "FileFingerprint { device: 64800, inode: 264091, size: 7, blocks: 8, block_size: 4096, accessed_ns: 1796692833701126120, modified_ns: 1796692833700883360, changed_ns: 1796692833700883360, mode: 33188, link_count: 1, uid: 117134275, gid: 1001, device_id: 0 }",
       "guard": {
        "FileMetadata": {
         "expected": {
-         "accessed_ns": 1796692594325696072,
+         "accessed_ns": 1796692833701126120,
          "block_size": 4096,
          "blocks": 8,
-         "changed_ns": 1796692594325282121,
+         "changed_ns": 1796692833700883360,
          "device": 64800,
          "device_id": 0,
          "gid": 1001,
-         "inode": 263641,
+         "inode": 264091,
          "link_count": 1,
          "mode": 33188,
-         "modified_ns": 1796692594325282121,
+         "modified_ns": 1796692833700883360,
          "size": 7,
          "uid": 117134275
         },
-        "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-1-ubtk1lfp/work/log.txt"
+        "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-1-8_dbzpu2/work/log.txt"
        }
       },
       "reason": "file metadata unavailable"
@@ -939,10 +939,10 @@
    "trial": 1,
    "warm": {
     "decision": "Deoptimized",
-    "execution_id": "eec3e821798b6bbd",
+    "execution_id": "c1cb4d59a3bd6d14",
     "kind": "Executed"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-1-ubtk1lfp"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-1-8_dbzpu2"
   },
   {
    "accepted": true,
@@ -950,36 +950,36 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "9eaf55ff3884abb5",
+    "execution_id": "9a045188edf16bd8",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "b5791ed95e68bb12",
+    "execution_id": "529e58ceb274ad20",
     "guards": {
      "checked": 12,
      "failure": {
       "actual": "No such file or directory (os error 2)",
-      "expected": "FileFingerprint { device: 64800, inode: 263655, size: 7, blocks: 8, block_size: 4096, accessed_ns: 1796692594376033926, modified_ns: 1796692594375755965, changed_ns: 1796692594375755965, mode: 33188, link_count: 1, uid: 117134275, gid: 1001, device_id: 0 }",
+      "expected": "FileFingerprint { device: 64800, inode: 264105, size: 7, blocks: 8, block_size: 4096, accessed_ns: 1796692833751152533, modified_ns: 1796692833750883453, changed_ns: 1796692833750883453, mode: 33188, link_count: 1, uid: 117134275, gid: 1001, device_id: 0 }",
       "guard": {
        "FileMetadata": {
         "expected": {
-         "accessed_ns": 1796692594376033926,
+         "accessed_ns": 1796692833751152533,
          "block_size": 4096,
          "blocks": 8,
-         "changed_ns": 1796692594375755965,
+         "changed_ns": 1796692833750883453,
          "device": 64800,
          "device_id": 0,
          "gid": 1001,
-         "inode": 263655,
+         "inode": 264105,
          "link_count": 1,
          "mode": 33188,
-         "modified_ns": 1796692594375755965,
+         "modified_ns": 1796692833750883453,
          "size": 7,
          "uid": 117134275
         },
-        "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-2-4rtb7mjw/work/log.txt"
+        "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-2-0pv0lm_q/work/log.txt"
        }
       },
       "reason": "file metadata unavailable"
@@ -1025,10 +1025,10 @@
    "trial": 2,
    "warm": {
     "decision": "Deoptimized",
-    "execution_id": "7331bd168083843b",
+    "execution_id": "e3ee8f830abc197f",
     "kind": "Executed"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-2-4rtb7mjw"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-2-0pv0lm_q"
   },
   {
    "accepted": true,
@@ -1036,18 +1036,18 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "88a051f9ad74a3e9",
+    "execution_id": "9d90c6b1874f5dab",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "ada1eca60b5f5641",
+    "execution_id": "ffe1d1790aa11426",
     "guards": {
      "checked": 21,
      "failure": {
       "actual": "Absent",
-      "expected": "Regular { dev: 64800, ino: 263663, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 264113, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
       "guard": {
        "Permission": {
         "expected": {
@@ -1094,7 +1094,7 @@
            "dev": 64800,
            "gid": 1001,
            "immutable": false,
-           "ino": 263662,
+           "ino": 264112,
            "mode": 493,
            "setgid": false,
            "sticky": false,
@@ -1104,7 +1104,7 @@
            "Regular": {
             "dev": 64800,
             "gid": 1001,
-            "ino": 263663,
+            "ino": 264113,
             "mode": 384,
             "nlink": 1,
             "uid": 117134275
@@ -1118,14 +1118,14 @@
           "External": {
            "dev": 64800,
            "first_sequence": 8,
-           "ino": 263663
+           "ino": 264113
           }
          },
          "operation": "ExistingWrite",
-         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-1-ic5guezg/work/out.txt",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-1-jdw339kf/work/out.txt",
          "process": {
-          "pid": 26957,
-          "start_time": 174359
+          "pid": 32676,
+          "start_time": 198296
          }
         }
        }
@@ -1173,10 +1173,10 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "88a051f9ad74a3e9",
+    "execution_id": "9d90c6b1874f5dab",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-1-ic5guezg"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-1-jdw339kf"
   },
   {
    "accepted": true,
@@ -1184,18 +1184,18 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "5eb9fd3cce7c708a",
+    "execution_id": "2af13dab226368dc",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "60b344909e45bba7",
+    "execution_id": "024d74e3027ad5e7",
     "guards": {
      "checked": 21,
      "failure": {
       "actual": "Absent",
-      "expected": "Regular { dev: 64800, ino: 263676, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 264126, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
       "guard": {
        "Permission": {
         "expected": {
@@ -1242,7 +1242,7 @@
            "dev": 64800,
            "gid": 1001,
            "immutable": false,
-           "ino": 263675,
+           "ino": 264125,
            "mode": 493,
            "setgid": false,
            "sticky": false,
@@ -1252,7 +1252,7 @@
            "Regular": {
             "dev": 64800,
             "gid": 1001,
-            "ino": 263676,
+            "ino": 264126,
             "mode": 384,
             "nlink": 1,
             "uid": 117134275
@@ -1266,14 +1266,14 @@
           "External": {
            "dev": 64800,
            "first_sequence": 8,
-           "ino": 263676
+           "ino": 264126
           }
          },
          "operation": "ExistingWrite",
-         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-2-nscmv7bo/work/out.txt",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-2-yc6_p7s8/work/out.txt",
          "process": {
-          "pid": 26967,
-          "start_time": 174363
+          "pid": 32686,
+          "start_time": 198301
          }
         }
        }
@@ -1321,10 +1321,10 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "5eb9fd3cce7c708a",
+    "execution_id": "2af13dab226368dc",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-2-nscmv7bo"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-2-yc6_p7s8"
   },
   {
    "accepted": true,
@@ -1332,18 +1332,18 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "84af3adaaa7889c0",
+    "execution_id": "442a5d323e059681",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "6807cfa3cedfe4dd",
+    "execution_id": "36b37a5f3a9e3b60",
     "guards": {
      "checked": 21,
      "failure": {
-      "actual": "Regular { dev: 64800, ino: 263700, mode: 493, uid: 117134275, gid: 1001, nlink: 1 }",
-      "expected": "Regular { dev: 64800, ino: 263689, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "actual": "Regular { dev: 64800, ino: 264150, mode: 493, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 264139, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
       "guard": {
        "Permission": {
         "expected": {
@@ -1390,7 +1390,7 @@
            "dev": 64800,
            "gid": 1001,
            "immutable": false,
-           "ino": 263688,
+           "ino": 264138,
            "mode": 493,
            "setgid": false,
            "sticky": false,
@@ -1400,7 +1400,7 @@
            "Regular": {
             "dev": 64800,
             "gid": 1001,
-            "ino": 263689,
+            "ino": 264139,
             "mode": 420,
             "nlink": 1,
             "uid": 117134275
@@ -1414,14 +1414,14 @@
           "External": {
            "dev": 64800,
            "first_sequence": 8,
-           "ino": 263689
+           "ino": 264139
           }
          },
          "operation": "ExistingWrite",
-         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-1-tb2ibuo_/work/out.txt",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-1-68cfriwi/work/out.txt",
          "process": {
-          "pid": 26977,
-          "start_time": 174368
+          "pid": 32696,
+          "start_time": 198306
          }
         }
        }
@@ -1469,10 +1469,10 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "84af3adaaa7889c0",
+    "execution_id": "442a5d323e059681",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-1-tb2ibuo_"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-1-68cfriwi"
   },
   {
    "accepted": true,
@@ -1480,18 +1480,18 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "5102c26263c367a9",
+    "execution_id": "b036a561c01eb329",
     "kind": "Executed"
    },
    "content_equal": true,
    "decision": {
     "decision": "Deoptimized",
-    "execution_id": "378aaf6a5c9b75d1",
+    "execution_id": "3222e1f0e8cc2f4a",
     "guards": {
      "checked": 21,
      "failure": {
-      "actual": "Regular { dev: 64800, ino: 263713, mode: 493, uid: 117134275, gid: 1001, nlink: 1 }",
-      "expected": "Regular { dev: 64800, ino: 263702, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "actual": "Regular { dev: 64800, ino: 264163, mode: 493, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 264152, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
       "guard": {
        "Permission": {
         "expected": {
@@ -1538,7 +1538,7 @@
            "dev": 64800,
            "gid": 1001,
            "immutable": false,
-           "ino": 263701,
+           "ino": 264151,
            "mode": 493,
            "setgid": false,
            "sticky": false,
@@ -1548,7 +1548,7 @@
            "Regular": {
             "dev": 64800,
             "gid": 1001,
-            "ino": 263702,
+            "ino": 264152,
             "mode": 420,
             "nlink": 1,
             "uid": 117134275
@@ -1562,14 +1562,14 @@
           "External": {
            "dev": 64800,
            "first_sequence": 8,
-           "ino": 263702
+           "ino": 264152
           }
          },
          "operation": "ExistingWrite",
-         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-2-eucjqq7a/work/out.txt",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-2-lqxgylgi/work/out.txt",
          "process": {
-          "pid": 26987,
-          "start_time": 174372
+          "pid": 32706,
+          "start_time": 198311
          }
         }
        }
@@ -1617,10 +1617,10 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "5102c26263c367a9",
+    "execution_id": "b036a561c01eb329",
     "kind": "Reused"
    },
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-2-eucjqq7a"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-2-lqxgylgi"
   }
  ]
 }

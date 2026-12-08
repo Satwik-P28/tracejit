@@ -7,10 +7,10 @@
   "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
   "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
   "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
-  "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
-  "git_status_clean": false,
+  "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
+  "git_status_clean": true,
   "kernel_release": "7.0.0-38-generic",
-  "label": "revision-2 final",
+  "label": "revision-2 132a491",
   "python": "3.12.3",
   "tmpdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp",
   "tmpdir_filesystem": "ext2/ext3"
@@ -24,7 +24,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "7723dd6d9cf62525",
+    "execution_id": "2d4c83ccb0c88bdb",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -35,7 +35,7 @@
    "decision": {
     "classification": "Unknown",
     "decision": "Deoptimized",
-    "execution_id": "32d9add6ec1f9b05",
+    "execution_id": "7a2d936748a375b0",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -52,7 +52,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0444",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B1-ACCESS",
    "mode_equal": true,
    "observer": "output",
@@ -72,11 +72,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "7723dd6d9cf62525",
+    "execution_id": "2d4c83ccb0c88bdb",
     "kind": "Reused"
    },
    "why": "recorded absent; reuse destination exists but is not writable (0444)",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-ACCESS-1-65ebo7dh"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-ACCESS-1-6_mtdof7"
   },
   {
    "accepted": true,
@@ -86,7 +86,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "829186e74657eae8",
+    "execution_id": "7e312e3823bdcfe3",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -97,7 +97,7 @@
    "decision": {
     "classification": "Unknown",
     "decision": "Deoptimized",
-    "execution_id": "d9e869c2cc1c72ec",
+    "execution_id": "dab04c083fac71c9",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -114,7 +114,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0444",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B1-ACCESS",
    "mode_equal": true,
    "observer": "output",
@@ -134,11 +134,11 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "829186e74657eae8",
+    "execution_id": "7e312e3823bdcfe3",
     "kind": "Reused"
    },
    "why": "recorded absent; reuse destination exists but is not writable (0444)",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-ACCESS-2-skffkgik"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-ACCESS-2-5aeaumxz"
   },
   {
    "accepted": true,
@@ -148,7 +148,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "242f5bdc629acbb9",
+    "execution_id": "a4331c3bdaa3fef2",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -159,7 +159,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "a766b99d2339b9ae",
+    "execution_id": "2e4a5a4bd5744d79",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -176,7 +176,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0600",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B1-MODE",
    "mode_equal": true,
    "observer": "output",
@@ -196,11 +196,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "242f5bdc629acbb9",
+    "execution_id": "a4331c3bdaa3fef2",
     "kind": "Reused"
    },
    "why": "recorded destination absent (0644); reuse destination exists with mode 0600",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-MODE-1-g5d_kfxr"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-MODE-1-ujwgttho"
   },
   {
    "accepted": true,
@@ -210,7 +210,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "467f64392df4b36d",
+    "execution_id": "0ac2856ee12cab06",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -221,7 +221,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "6e35121fad9f3aca",
+    "execution_id": "7157fdb94bec38ca",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -238,7 +238,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0600",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B1-MODE",
    "mode_equal": true,
    "observer": "output",
@@ -258,23 +258,23 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "467f64392df4b36d",
+    "execution_id": "0ac2856ee12cab06",
     "kind": "Reused"
    },
    "why": "recorded destination absent (0644); reuse destination exists with mode 0600",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-MODE-2-8oy5i50x"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-MODE-2-9o_9drjp"
   },
   {
    "expectation": "sound",
    "id": "R2-B1-OWNER",
-   "reason": "an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-OWNER-1-cgx0ljrb/work/out.txt'",
+   "reason": "an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-OWNER-1-gzw3bbkl/work/out.txt'",
    "result": "skipped",
    "trial": 1
   },
   {
    "expectation": "sound",
    "id": "R2-B1-OWNER",
-   "reason": "an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-OWNER-2-1wb8gew0/work/out.txt'",
+   "reason": "an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-OWNER-2-ojl0txxf/work/out.txt'",
    "result": "skipped",
    "trial": 2
   },
@@ -286,7 +286,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "71767282fbcdc541",
+    "execution_id": "4b6c4f245d0d3457",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -297,7 +297,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "58391179e17801db",
+    "execution_id": "d89b15748d04b8ee",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -314,7 +314,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B3-RENAME-DEST",
    "mode_equal": true,
    "observer": "output",
@@ -334,11 +334,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "71767282fbcdc541",
+    "execution_id": "4b6c4f245d0d3457",
     "kind": "Reused"
    },
    "why": "rename replaces the destination; destination metadata changed (negative result)",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-DEST-1-r98jbxjt"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-DEST-1-mdv9ck1c"
   },
   {
    "accepted": true,
@@ -348,7 +348,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "b15d122c574df3e8",
+    "execution_id": "220642c5904c1cde",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -359,7 +359,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "00bfed0672b9d32d",
+    "execution_id": "866cb10d3e2d581f",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -376,7 +376,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B3-RENAME-DEST",
    "mode_equal": true,
    "observer": "output",
@@ -396,11 +396,11 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "b15d122c574df3e8",
+    "execution_id": "220642c5904c1cde",
     "kind": "Reused"
    },
    "why": "rename replaces the destination; destination metadata changed (negative result)",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-DEST-2-e5us8pjp"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-DEST-2-9a8py0sb"
   },
   {
    "accepted": true,
@@ -410,7 +410,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "ad23065c8038e10d",
+    "execution_id": "069eeacae54cda6f",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -421,7 +421,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "3cd527634a95e625",
+    "execution_id": "d44f732b173468c0",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -438,7 +438,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0664",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B3-RENAME-SOURCE",
    "mode_equal": true,
    "observer": "output",
@@ -458,11 +458,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "ad23065c8038e10d",
+    "execution_id": "069eeacae54cda6f",
     "kind": "Reused"
    },
    "why": "rename moves the source mode; source mode changed between record and reuse",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-SOURCE-1-fapkpdid"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-SOURCE-1-777xjxzb"
   },
   {
    "accepted": true,
@@ -472,7 +472,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "0935251e686a2d39",
+    "execution_id": "d98c65bb75020c49",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -483,7 +483,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "a14f8ec5c9aa59fb",
+    "execution_id": "7f153c0b50a77700",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -500,7 +500,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0664",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B3-RENAME-SOURCE",
    "mode_equal": true,
    "observer": "output",
@@ -520,11 +520,11 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "0935251e686a2d39",
+    "execution_id": "d98c65bb75020c49",
     "kind": "Reused"
    },
    "why": "rename moves the source mode; source mode changed between record and reuse",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-SOURCE-2-21ohi6gr"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-SOURCE-2-41thpfho"
   },
   {
    "accepted": true,
@@ -534,10 +534,10 @@
     "classification": "Unknown",
     "decision": "Ineligible",
     "eligible_for_reuse": false,
-    "execution_id": "aa583d8fcdbbc14b",
+    "execution_id": "b04b2c1c9df083f3",
     "kind": "Executed",
     "reasons": [
-     "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-1-5adzf8nz/work/setuid-driver carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal"
+     "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-1-6z_idnq1/work/setuid-driver carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal"
     ]
    },
    "cold_eligible": false,
@@ -545,7 +545,7 @@
    "decision": {
     "classification": "Unknown",
     "decision": "Ineligible",
-    "execution_id": "b1a79f6679d53ce2",
+    "execution_id": "8d74a67a8d03dc79",
     "kind": "Executed",
     "reason": "no eligible cached execution matched the pre-execution identity"
    },
@@ -562,7 +562,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B6-SETUID-EXEC",
    "mode_equal": true,
    "observer": "eligibility",
@@ -582,11 +582,11 @@
    "trial": 1,
    "warm": {
     "decision": "Ineligible",
-    "execution_id": "85b1f93124337b3d",
+    "execution_id": "8bf6eb6684c71f9a",
     "kind": "Executed"
    },
    "why": "executable carries set-user-ID; traced/native credential equality is not established",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-1-5adzf8nz"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-1-6z_idnq1"
   },
   {
    "accepted": true,
@@ -596,10 +596,10 @@
     "classification": "Unknown",
     "decision": "Ineligible",
     "eligible_for_reuse": false,
-    "execution_id": "ecdbfaac1a44a952",
+    "execution_id": "4c9538ffbd692cda",
     "kind": "Executed",
     "reasons": [
-     "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-2-ufyn6yqh/work/setuid-driver carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal"
+     "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-2-gvcgsmpo/work/setuid-driver carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal"
     ]
    },
    "cold_eligible": false,
@@ -607,7 +607,7 @@
    "decision": {
     "classification": "Unknown",
     "decision": "Ineligible",
-    "execution_id": "23e16b6828a709f1",
+    "execution_id": "8f61927165d1744b",
     "kind": "Executed",
     "reason": "no eligible cached execution matched the pre-execution identity"
    },
@@ -624,7 +624,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B6-SETUID-EXEC",
    "mode_equal": true,
    "observer": "eligibility",
@@ -644,11 +644,11 @@
    "trial": 2,
    "warm": {
     "decision": "Ineligible",
-    "execution_id": "0e7ac5ebd0044920",
+    "execution_id": "f02dcfbfa4445487",
     "kind": "Executed"
    },
    "why": "executable carries set-user-ID; traced/native credential equality is not established",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-2-ufyn6yqh"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-2-gvcgsmpo"
   },
   {
    "accepted": true,
@@ -658,7 +658,7 @@
     "classification": "Unknown",
     "decision": "Ineligible",
     "eligible_for_reuse": false,
-    "execution_id": "4eb4f5bea8490833",
+    "execution_id": "a0b28a1d0d7b9b75",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs",
@@ -670,9 +670,9 @@
    "decision": {
     "classification": "Unknown",
     "decision": "Ineligible",
-    "execution_id": "a516747f0537ebcf",
+    "execution_id": "db37bdbab35aa60c",
     "kind": "Executed",
-    "reason": "permission completeness: output paths {} but recorded filesystem obligations {\"/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-1-60r1mp6r/work/out.txt\"}"
+    "reason": "permission completeness: output paths {} but recorded filesystem obligations {\"/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-1-1cd1cpes/work/out.txt\"}"
    },
    "decision_observation": {
     "acl": true,
@@ -687,7 +687,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0640",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B7-ACL-OUTPUT",
    "mode_equal": true,
    "observer": "eligibility",
@@ -707,11 +707,11 @@
    "trial": 1,
    "warm": {
     "decision": "Ineligible",
-    "execution_id": "ce5a9aee1f57237d",
+    "execution_id": "95c857bfbd1e433a",
     "kind": "Executed"
    },
    "why": "output carries an access ACL the v3 artifact cannot restore",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-1-60r1mp6r"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-1-1cd1cpes"
   },
   {
    "accepted": true,
@@ -721,7 +721,7 @@
     "classification": "Unknown",
     "decision": "Ineligible",
     "eligible_for_reuse": false,
-    "execution_id": "b6e0503f99f5c019",
+    "execution_id": "6bb78aab33b923fd",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs",
@@ -733,9 +733,9 @@
    "decision": {
     "classification": "Unknown",
     "decision": "Ineligible",
-    "execution_id": "a808f9ea5ac23230",
+    "execution_id": "7327dccc180d98bd",
     "kind": "Executed",
-    "reason": "permission completeness: output paths {} but recorded filesystem obligations {\"/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-2-j1u3sqmw/work/out.txt\"}"
+    "reason": "permission completeness: output paths {} but recorded filesystem obligations {\"/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-2-114c8xte/work/out.txt\"}"
    },
    "decision_observation": {
     "acl": true,
@@ -750,7 +750,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0640",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-B7-ACL-OUTPUT",
    "mode_equal": true,
    "observer": "eligibility",
@@ -770,11 +770,11 @@
    "trial": 2,
    "warm": {
     "decision": "Ineligible",
-    "execution_id": "b9d3ba004ebf0b22",
+    "execution_id": "b79ebdec3909caaa",
     "kind": "Executed"
    },
    "why": "output carries an access ACL the v3 artifact cannot restore",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-2-j1u3sqmw"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-2-114c8xte"
   },
   {
    "accepted": true,
@@ -784,7 +784,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "24f7899a5f13bac1",
+    "execution_id": "fff68792aa0840e2",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -795,7 +795,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "043c32b84446ec2a",
+    "execution_id": "8b338b428ddcc675",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -812,7 +812,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-INVAL-DELETE",
    "mode_equal": true,
    "observer": "output",
@@ -832,11 +832,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "24f7899a5f13bac1",
+    "execution_id": "fff68792aa0840e2",
     "kind": "Reused"
    },
    "why": "recorded destination existed (0600); reuse destination deleted, so a fresh run creates 0644",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-INVAL-DELETE-1-yk2kapml"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-INVAL-DELETE-1-joy3_di5"
   },
   {
    "accepted": true,
@@ -846,7 +846,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "61e0ba3f1071c914",
+    "execution_id": "f2056d2e077654c7",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -857,7 +857,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Deoptimized",
-    "execution_id": "ef2dbc44308aea3e",
+    "execution_id": "e3274ca65e9e34fb",
     "kind": "Executed",
     "reason": "cached execution deoptimized"
    },
@@ -874,7 +874,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-INVAL-DELETE",
    "mode_equal": true,
    "observer": "output",
@@ -894,11 +894,11 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "61e0ba3f1071c914",
+    "execution_id": "f2056d2e077654c7",
     "kind": "Reused"
    },
    "why": "recorded destination existed (0600); reuse destination deleted, so a fresh run creates 0644",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-INVAL-DELETE-2-hj9gsdsj"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-INVAL-DELETE-2-g2_juwjp"
   },
   {
    "accepted": true,
@@ -908,7 +908,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "6277c29a294598ac",
+    "execution_id": "b0e9c200008fd13a",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -919,7 +919,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Reused",
-    "execution_id": "6277c29a294598ac",
+    "execution_id": "b0e9c200008fd13a",
     "kind": "Reused",
     "reason": "all guards passed and cached outputs were restored"
    },
@@ -936,7 +936,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-POS-CREATE",
    "mode_equal": true,
    "observer": "output",
@@ -956,11 +956,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "6277c29a294598ac",
+    "execution_id": "b0e9c200008fd13a",
     "kind": "Reused"
    },
    "why": "positive control: an unchanged supported create must be a real hit",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-CREATE-1-bhkiuah4"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-CREATE-1-0hte58ql"
   },
   {
    "accepted": true,
@@ -970,7 +970,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "97dc2f253271c7fa",
+    "execution_id": "66e0a5e7ee406028",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -981,7 +981,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Reused",
-    "execution_id": "97dc2f253271c7fa",
+    "execution_id": "66e0a5e7ee406028",
     "kind": "Reused",
     "reason": "all guards passed and cached outputs were restored"
    },
@@ -998,7 +998,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0644",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-POS-CREATE",
    "mode_equal": true,
    "observer": "output",
@@ -1018,11 +1018,11 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "97dc2f253271c7fa",
+    "execution_id": "66e0a5e7ee406028",
     "kind": "Reused"
    },
    "why": "positive control: an unchanged supported create must be a real hit",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-CREATE-2-a_c21h5f"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-CREATE-2-004kl_f4"
   },
   {
    "accepted": true,
@@ -1032,7 +1032,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "125efb74f642318d",
+    "execution_id": "0b1daf28ee6ce106",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -1043,7 +1043,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Reused",
-    "execution_id": "125efb74f642318d",
+    "execution_id": "0b1daf28ee6ce106",
     "kind": "Reused",
     "reason": "all guards passed and cached outputs were restored"
    },
@@ -1060,7 +1060,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0600",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-POS-UMASK",
    "mode_equal": true,
    "observer": "output",
@@ -1080,11 +1080,11 @@
    "trial": 1,
    "warm": {
     "decision": "Reused",
-    "execution_id": "125efb74f642318d",
+    "execution_id": "0b1daf28ee6ce106",
     "kind": "Reused"
    },
    "why": "positive control: a program that sets its own umask must still reuse",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-UMASK-1-in4h51io"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-UMASK-1-5i5u8n8t"
   },
   {
    "accepted": true,
@@ -1094,7 +1094,7 @@
     "classification": "Guarded",
     "decision": "Executed",
     "eligible_for_reuse": true,
-    "execution_id": "41e3c19677714e98",
+    "execution_id": "c8058fd7bf7e9c8b",
     "kind": "Executed",
     "reasons": [
      "all observed dependencies are guardable or captured outputs"
@@ -1105,7 +1105,7 @@
    "decision": {
     "classification": "Guarded",
     "decision": "Reused",
-    "execution_id": "41e3c19677714e98",
+    "execution_id": "c8058fd7bf7e9c8b",
     "kind": "Reused",
     "reason": "all guards passed and cached outputs were restored"
    },
@@ -1122,7 +1122,7 @@
    "exit_equal": true,
    "expectation": "sound",
    "fresh_mode": "0600",
-   "git_head": "c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af",
+   "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
    "id": "R2-POS-UMASK",
    "mode_equal": true,
    "observer": "output",
@@ -1142,11 +1142,11 @@
    "trial": 2,
    "warm": {
     "decision": "Reused",
-    "execution_id": "41e3c19677714e98",
+    "execution_id": "c8058fd7bf7e9c8b",
     "kind": "Reused"
    },
    "why": "positive control: a program that sets its own umask must still reuse",
-   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-UMASK-2-z40a6loc"
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-UMASK-2-hcle334d"
   }
  ]
 }

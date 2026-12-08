@@ -172,9 +172,17 @@ No new PR, nothing merged, nothing self-approved. Provenance for every run in th
 
 Raw records, committed with this document, are under `research/p0/campaign/raw/revision2/`:
 `old-c84ba73-divergence.json`, `new-sound.json`, `minimal-repro-sound.json`,
-`umask-return-sound.json`, `perf.json`. Each campaign record contains its own provenance block
-(binary sha256, git head, driver source sha256, compiler, kernel, TMPDIR filesystem) and every
-trial's cold/warm/decision invocations, observations, decision reason and oracle observation.
+`umask-return-sound.json`, `perf.json`, `perf-run1.json`–`perf-run3.json`, and
+`perf.provenance.json` for the harness that records only measurements. Every record pins the
+exact binary it measured (sha256 `9e7bd5be…` for Revision 2, `a86273f5…` for the reviewed binary),
+the fixture driver and its source sha256, the compiler and the kernel; `old-c84ba73-divergence.json`
+and `new-sound.json` additionally carry `git_head` `132a491…` with `git_status_clean: true`,
+recorded by a run whose outputs were written outside the tree. `minimal_repro.py` and
+`umask_return_repro.py` pin `tracejit_sha256` instead of the commit, and `perf*.json` carries no
+provenance of its own: `perf.provenance.json` records both binaries, the commit and the four
+exact commands. The campaigns also carry every trial's cold/warm/decision invocations,
+observations, decision reason and fresh-oracle observation. The binary measured was rebuilt from
+the committed tree and confirmed byte-identical (same sha256) before and after the re-record.
 
 Every decision run is compared against a **fresh native execution** of the same mutated state in a
 sibling directory (`run_native`), not against the same binary's own retrace.
@@ -365,18 +373,32 @@ allocation to every traced rename) and `clippy::too_many_arguments` on `record_o
 
 ### 8.9 Performance after correctness
 
-`perf_compare.py --base target/old/tracejit-c84ba73 --corrected target/release/tracejit
---trials 20`, one session, same host and `TMPDIR`:
+`perf_compare.py`, 20 warm trials per workload per session, same host and `TMPDIR`. One session
+runs the old binary then the new one; `perf-run2` swaps the roles so ordering and warm-up drift do
+not favour either binary. Hit-path medians in milliseconds:
 
-| Workload | Base cold | Base hit median (p90) | Corrected cold | Corrected hit median (p90) | Hits |
-| --- | --- | --- | --- | --- | --- |
-| `filter` (`/bin/true`) | 18.3 ms | 4.37 ms (9.78) | 14.7 ms | 3.86 ms (7.16) | 20/20 both |
-| `output` (`create_out`) | 23.4 ms | 7.58 ms (12.04) | 19.3 ms | 7.34 ms (10.44) | 20/20 both |
+| Session | Order | filter old → new | output old → new |
+| --- | --- | --- | --- |
+| `perf.json` (earlier, pre-commit tree) | old → new | 4.374 → 3.857 | 7.584 → 7.337 |
+| `perf.json` (post-commit) | old → new | 4.204 → 3.747 | 7.322 → 8.616 |
+| `perf-run1.json` | old → new | 3.853 → 3.951 | 7.102 → 8.521 |
+| `perf-run2.json` | new → old | 4.150 → 4.410 | 7.599 → 7.490 |
+| `perf-run3.json` | old → new | 3.935 → 3.453 | 6.720 → 7.302 |
 
-This repeated measurement of the output-hit path **does not reproduce** the earlier +16.0%; it is
-3.3% faster here (−11.8% for filter), and cold is lower as well. The earlier figures came from a
-different session and are superseded by this one, which is the measurement taken after removing the
-destination-class relaxation. No optimisation was attempted; the numbers are reported as measured.
+| Workload | Old median of session medians | New median of session medians | Delta |
+| --- | --- | --- | --- |
+| `filter` (`/bin/true`) | 4.204 ms | 3.857 ms | −8.3% |
+| `output` (`create_out`) | 7.322 ms | 7.599 ms | +3.8% |
+
+Cold paths are within noise across sessions (output cold ranged 15.2–23.4 ms for the old binary and
+15.8–19.8 ms for the new one), and every session hit 20/20 on both binaries.
+
+The output-hit delta is +3.8% by median of session medians (+8.7% by mean); individual sessions
+ranged from −3.3% to +17.7%. The reported +16.0% is inside that spread but is not the reproducible
+centre: on this host a 20-trial median varies by about ±10% between sessions, so neither the +16.0%
+reported in review nor a "no regression" claim is supported by a single run. What the numbers do
+support is a small residual increase on the output-hit path and no measurable change on the cold
+path. Correctness was not traded for speed, and no optimisation was attempted (deferred).
 
 ### 8.10 Remaining limitations
 

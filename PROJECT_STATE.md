@@ -466,7 +466,11 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   decision against a fresh native execution, and preserves negative, skipped and positive-control
   outcomes. Fourteen original trials 14/14 sound, umask trials 6/6 sound, `cargo test --workspace`
   357 passed / 0 failed, strict Clippy `-D warnings` and `cargo fmt --check` clean.
-- **Performance, re-measured after the B1 removal:** filter hit median 4.37 → 3.86 ms, output hit
-  median 7.58 → 7.34 ms, cold lower as well (20 trials, same host and session). The earlier
-  +17.3%/+16.0% figures are superseded by this measurement and no optimisation was attempted.
+- **Performance, re-measured after the B1 removal:** five sessions with the roles swapped in one
+  of them (20 trials each): output-hit median 7.322 → 7.599 ms (+3.8% by median of session
+  medians; individual sessions −3.3% to +17.7%), filter-hit 4.204 → 3.857 ms (−8.3%), cold path
+  within noise. The reported +16.0% lies inside the session-to-session spread rather than being a
+  stable figure; a small residual output-hit cost is real and no optimisation was attempted
+  (deferred). Records: `research/p0/campaign/raw/revision2/perf*.json` plus
+  `perf.provenance.json`.
 - Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §8. Not merged; no self-approval.
