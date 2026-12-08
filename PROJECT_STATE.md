@@ -474,3 +474,45 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   (deferred). Records: `research/p0/campaign/raw/revision2/perf*.json` plus
   `perf.provenance.json`.
 - Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §8. Not merged; no self-approval.
+
+### P0-F1 Phase D, Implementation Revision 3 (review of `ac9de00`, findings B1–B5, B7, B8)
+
+- **B1 closed by establishing equivalence, not by deleting the rule:** a repeat creation onto a
+  present destination now also requires that the live destination opens with the recorded access
+  mode and credentials and carries no set-user-ID/set-group-ID/sticky bit; a creation whose produced
+  mode carries a special bit is refused at capture. The regression
+  `a_created_output_the_recorded_open_could_not_write_is_not_reused` (fixture case
+  `create_then_readonly`) distinguishes a successful creation from a failed existing-file open.
+  Both Revision 3 differentials are **negatives on `ac9de00`** — `R3-B1-READONLY` was already
+  refused by the Revision 1 restore precondition and `R3-B1-SPECIAL` produces no divergent output,
+  because the fixture's own final `chmod` restores the bit — but on `ac9de00` both records were
+  admitted (`cold_eligible: true`) and Revision 3 refuses them.
+- **B2 closed:** initial umask, credential domain, operation identities and lifetime classes are
+  derived independently in `ManifestDerivation` and reconciled separately in core (B == C, A == B ==
+  C, A ⊇ B, lifetime containment). One capture bug is fixed: the rename destination occurrence
+  recorded `RenameSource`, so both occurrences shared a kind. Three tests drop a required
+  observation together with its manifest entry and guard and require detection.
+- **B3 closed:** sticky replacement authorization uses the live entry owner on both endpoints; a
+  rename's internal source is validated against its creation anchor or refused.
+- **B4 closed:** `filesystem_identity` requires two agreeing non-zero `fdinfo` mount-id probes, one
+  fully understood `mountinfo` entry whose `major:minor` equals `st_dev`, and only allowlisted
+  optional fields; anything else is a refusal returned as a reason, not a fallback.
+- **B5 closed:** `LifetimeTable` binds created lifetimes to the descriptor's `(dev, ino)`,
+  revalidates existing path associations by identity, and refuses retired inodes; entry-time mask,
+  parent and credentials are sampled at entry and re-checked at exit.
+- **B7 closed:** publication is verified transaction-aware against the staged identity and the
+  private backup link; metadata outcomes are captured and must be `Succeeded`; artifact lifetime
+  correspondence is exact.
+- **B8 closed:** the Revision 2 corpus was re-run unchanged on both binaries (18 sound, 2 disclosed
+  `EPERM` skips, 4 real positive controls, 14 refusals, 0 failures on each), the original 14 minimal
+  trials and 6 umask trials are 14/14 and 6/6 sound, and the Revision 3 differentials are 4/4 sound
+  on Revision 3 and 4/4 negatives on `ac9de00`. Records: `research/p0/campaign/raw/revision3/`
+  beside the preserved `raw/revision2/`.
+- **Performance reconciled by pair:** `perf_reconcile.py` normalizes every committed session's
+  declared roles and reports base→R1, R1→R2 and R2→R3 separately. Base→R1 is the only pair with a
+  consistent sign across sessions (+0.43 ms filter, +0.63 ms output); R1→R2 and R2→R3 deltas change
+  sign across sessions and their ranges straddle zero, so the earlier “+3.8% output” figure is not a
+  stable cost on this host. Hits 20/20 in every session; no optimisation attempted.
+- Verification: `cargo test --workspace` 378 passed / 0 failed / 1 ignored, `linux_integration` 93,
+  strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md`
+  §9. Not merged; no self-approval.

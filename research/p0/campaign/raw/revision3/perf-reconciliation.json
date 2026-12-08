@@ -1,0 +1,679 @@
+{
+ "discrepancies": [
+  "r1->r2/filter: hit-path deltas do not share one sign across sessions",
+  "r1->r2/output: hit-path deltas do not share one sign across sessions",
+  "r2->r3/filter: hit-path deltas do not share one sign across sessions",
+  "r2->r3/output: hit-path deltas do not share one sign across sessions"
+ ],
+ "note": "Reconciliation of the committed raw perf sessions. Deltas are later-minus-earlier after normalizing each session's declared roles; a swapped session carries the same sign as a forward one. Positive means the later revision's hit path is slower.",
+ "pairs": {
+  "base->r1": {
+   "label": [
+    "original base 2dd1272",
+    "revision 1 c84ba73"
+   ],
+   "workloads": {
+    "filter": [
+     {
+      "cold_delta_ms": 7.928,
+      "earlier": {
+       "cold_ms": 15.101,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.143,
+       "warm_p90_ms": 4.439
+      },
+      "hit_median_delta_ms": 0.639,
+      "hit_p90_delta_ms": 1.877,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 23.029,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.782,
+       "warm_p90_ms": 6.316
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-base-r1-a.json"
+     },
+     {
+      "cold_delta_ms": 5.89,
+      "earlier": {
+       "cold_ms": 19.276,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.089,
+       "warm_p90_ms": 4.615
+      },
+      "hit_median_delta_ms": 0.1,
+      "hit_p90_delta_ms": 1.99,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 25.166,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.189,
+       "warm_p90_ms": 6.605
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision3/perf-base-r1-b.json"
+     },
+     {
+      "cold_delta_ms": -3.283,
+      "earlier": {
+       "cold_ms": 18.729,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.169,
+       "warm_p90_ms": 4.613
+      },
+      "hit_median_delta_ms": 0.43,
+      "hit_p90_delta_ms": 1.903,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 15.446,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.599,
+       "warm_p90_ms": 6.516
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-base-r1-c.json"
+     }
+    ],
+    "output": [
+     {
+      "cold_delta_ms": 5.727,
+      "earlier": {
+       "cold_ms": 16.087,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 6.522,
+       "warm_p90_ms": 8.064
+      },
+      "hit_median_delta_ms": 0.634,
+      "hit_p90_delta_ms": 2.681,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 21.814,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.156,
+       "warm_p90_ms": 10.745
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-base-r1-a.json"
+     },
+     {
+      "cold_delta_ms": 0.591,
+      "earlier": {
+       "cold_ms": 17.892,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 6.949,
+       "warm_p90_ms": 14.8
+      },
+      "hit_median_delta_ms": 0.777,
+      "hit_p90_delta_ms": -5.164,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 18.483,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.726,
+       "warm_p90_ms": 9.636
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision3/perf-base-r1-b.json"
+     },
+     {
+      "cold_delta_ms": -1.13,
+      "earlier": {
+       "cold_ms": 18.21,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.482,
+       "warm_p90_ms": 15.923
+      },
+      "hit_median_delta_ms": 0.623,
+      "hit_p90_delta_ms": -0.797,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 17.08,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 8.105,
+       "warm_p90_ms": 15.126
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-base-r1-c.json"
+     }
+    ]
+   }
+  },
+  "r1->r2": {
+   "label": [
+    "revision 1 c84ba73",
+    "revision 2 ac9de00"
+   ],
+   "workloads": {
+    "filter": [
+     {
+      "cold_delta_ms": -2.932,
+      "earlier": {
+       "cold_ms": 17.956,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.204,
+       "warm_p90_ms": 6.413
+      },
+      "hit_median_delta_ms": -0.457,
+      "hit_p90_delta_ms": -0.489,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 15.024,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.747,
+       "warm_p90_ms": 5.924
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision2/perf.json"
+     },
+     {
+      "cold_delta_ms": -5.557,
+      "earlier": {
+       "cold_ms": 23.397,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.853,
+       "warm_p90_ms": 4.158
+      },
+      "hit_median_delta_ms": 0.098,
+      "hit_p90_delta_ms": 1.86,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 17.84,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.951,
+       "warm_p90_ms": 6.018
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision2/perf-run1.json"
+     },
+     {
+      "cold_delta_ms": -1.984,
+      "earlier": {
+       "cold_ms": 19.169,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.41,
+       "warm_p90_ms": 8.223
+      },
+      "hit_median_delta_ms": -0.26,
+      "hit_p90_delta_ms": -1.75,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 17.185,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.15,
+       "warm_p90_ms": 6.473
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision2/perf-run2.json"
+     },
+     {
+      "cold_delta_ms": -0.55,
+      "earlier": {
+       "cold_ms": 20.511,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.935,
+       "warm_p90_ms": 4.63
+      },
+      "hit_median_delta_ms": -0.482,
+      "hit_p90_delta_ms": -0.789,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 19.961,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.453,
+       "warm_p90_ms": 3.841
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision2/perf-run3.json"
+     },
+     {
+      "cold_delta_ms": -6.415,
+      "earlier": {
+       "cold_ms": 23.277,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.19,
+       "warm_p90_ms": 4.993
+      },
+      "hit_median_delta_ms": 0.059,
+      "hit_p90_delta_ms": 1.877,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 16.862,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.249,
+       "warm_p90_ms": 6.87
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-r1-r2-a.json"
+     },
+     {
+      "cold_delta_ms": -8.434,
+      "earlier": {
+       "cold_ms": 23.876,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.346,
+       "warm_p90_ms": 5.748
+      },
+      "hit_median_delta_ms": 0.552,
+      "hit_p90_delta_ms": -1.518,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 15.442,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.898,
+       "warm_p90_ms": 4.23
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision3/perf-r1-r2-b.json"
+     },
+     {
+      "cold_delta_ms": -3.086,
+      "earlier": {
+       "cold_ms": 15.79,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.939,
+       "warm_p90_ms": 4.384
+      },
+      "hit_median_delta_ms": 0.29,
+      "hit_p90_delta_ms": 2.238,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 12.704,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.229,
+       "warm_p90_ms": 6.622
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-r1-r2-c.json"
+     }
+    ],
+    "output": [
+     {
+      "cold_delta_ms": 4.229,
+      "earlier": {
+       "cold_ms": 15.614,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.322,
+       "warm_p90_ms": 13.264
+      },
+      "hit_median_delta_ms": 1.294,
+      "hit_p90_delta_ms": -0.674,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 19.843,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 8.616,
+       "warm_p90_ms": 12.59
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision2/perf.json"
+     },
+     {
+      "cold_delta_ms": 2.465,
+      "earlier": {
+       "cold_ms": 15.189,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.102,
+       "warm_p90_ms": 9.364
+      },
+      "hit_median_delta_ms": 1.419,
+      "hit_p90_delta_ms": 1.02,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 17.654,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 8.521,
+       "warm_p90_ms": 10.384
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision2/perf-run1.json"
+     },
+     {
+      "cold_delta_ms": -0.812,
+      "earlier": {
+       "cold_ms": 16.694,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.49,
+       "warm_p90_ms": 8.996
+      },
+      "hit_median_delta_ms": 0.109,
+      "hit_p90_delta_ms": 2.349,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 15.882,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.599,
+       "warm_p90_ms": 11.345
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision2/perf-run2.json"
+     },
+     {
+      "cold_delta_ms": -2.749,
+      "earlier": {
+       "cold_ms": 18.516,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 6.72,
+       "warm_p90_ms": 9.075
+      },
+      "hit_median_delta_ms": 0.582,
+      "hit_p90_delta_ms": 1.2,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 15.767,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.302,
+       "warm_p90_ms": 10.275
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision2/perf-run3.json"
+     },
+     {
+      "cold_delta_ms": -1.254,
+      "earlier": {
+       "cold_ms": 27.66,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 10.828,
+       "warm_p90_ms": 18.226
+      },
+      "hit_median_delta_ms": -1.73,
+      "hit_p90_delta_ms": 0.31,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 26.406,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 9.098,
+       "warm_p90_ms": 18.536
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-r1-r2-a.json"
+     },
+     {
+      "cold_delta_ms": -6.897,
+      "earlier": {
+       "cold_ms": 24.566,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 6.793,
+       "warm_p90_ms": 8.676
+      },
+      "hit_median_delta_ms": 1.526,
+      "hit_p90_delta_ms": 5.633,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 17.669,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 8.319,
+       "warm_p90_ms": 14.309
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision3/perf-r1-r2-b.json"
+     },
+     {
+      "cold_delta_ms": -1.146,
+      "earlier": {
+       "cold_ms": 17.961,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.467,
+       "warm_p90_ms": 11.093
+      },
+      "hit_median_delta_ms": -0.702,
+      "hit_p90_delta_ms": -1.145,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 16.815,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 6.765,
+       "warm_p90_ms": 9.948
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-r1-r2-c.json"
+     }
+    ]
+   }
+  },
+  "r2->r3": {
+   "label": [
+    "revision 2 ac9de00",
+    "revision 3"
+   ],
+   "workloads": {
+    "filter": [
+     {
+      "cold_delta_ms": -5.987,
+      "earlier": {
+       "cold_ms": 24.862,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.629,
+       "warm_p90_ms": 5.028
+      },
+      "hit_median_delta_ms": -0.483,
+      "hit_p90_delta_ms": 0.003,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 18.875,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.146,
+       "warm_p90_ms": 5.031
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-r2-r3-a.json"
+     },
+     {
+      "cold_delta_ms": 4.076,
+      "earlier": {
+       "cold_ms": 13.493,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 3.99,
+       "warm_p90_ms": 4.466
+      },
+      "hit_median_delta_ms": 0.303,
+      "hit_p90_delta_ms": -0.039,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 17.569,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 4.293,
+       "warm_p90_ms": 4.427
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision3/perf-r2-r3-b.json"
+     }
+    ],
+    "output": [
+     {
+      "cold_delta_ms": -5.994,
+      "earlier": {
+       "cold_ms": 21.859,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.515,
+       "warm_p90_ms": 13.773
+      },
+      "hit_median_delta_ms": 0.486,
+      "hit_p90_delta_ms": -0.59,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 15.865,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 8.001,
+       "warm_p90_ms": 13.183
+      },
+      "orientation": "forward",
+      "session": "research/p0/campaign/raw/revision3/perf-r2-r3-a.json"
+     },
+     {
+      "cold_delta_ms": 6.138,
+      "earlier": {
+       "cold_ms": 18.895,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.713,
+       "warm_p90_ms": 12.823
+      },
+      "hit_median_delta_ms": -0.258,
+      "hit_p90_delta_ms": -1.433,
+      "hits_retained": true,
+      "later": {
+       "cold_ms": 25.033,
+       "hits": 20,
+       "requests": 20,
+       "warm_median_ms": 7.455,
+       "warm_p90_ms": 11.39
+      },
+      "orientation": "swapped",
+      "session": "research/p0/campaign/raw/revision3/perf-r2-r3-b.json"
+     }
+    ]
+   }
+  }
+ },
+ "summary": {
+  "base->r1/filter": {
+   "all_sessions_retained_hits": true,
+   "cold_delta_ms": 5.89,
+   "cold_delta_range_ms": [
+    -3.283,
+    7.928
+   ],
+   "earlier_hit_median_ms": 4.143,
+   "hit_delta_sign_unanimous": true,
+   "hit_median_delta_ms": 0.43,
+   "hit_median_delta_range_ms": [
+    0.1,
+    0.639
+   ],
+   "later_hit_median_ms": 4.599,
+   "sessions": 3
+  },
+  "base->r1/output": {
+   "all_sessions_retained_hits": true,
+   "cold_delta_ms": 0.591,
+   "cold_delta_range_ms": [
+    -1.13,
+    5.727
+   ],
+   "earlier_hit_median_ms": 6.949,
+   "hit_delta_sign_unanimous": true,
+   "hit_median_delta_ms": 0.634,
+   "hit_median_delta_range_ms": [
+    0.623,
+    0.777
+   ],
+   "later_hit_median_ms": 7.726,
+   "sessions": 3
+  },
+  "r1->r2/filter": {
+   "all_sessions_retained_hits": true,
+   "cold_delta_ms": -3.086,
+   "cold_delta_range_ms": [
+    -8.434,
+    -0.55
+   ],
+   "earlier_hit_median_ms": 3.939,
+   "hit_delta_sign_unanimous": false,
+   "hit_median_delta_ms": 0.059,
+   "hit_median_delta_range_ms": [
+    -0.482,
+    0.552
+   ],
+   "later_hit_median_ms": 3.951,
+   "sessions": 7
+  },
+  "r1->r2/output": {
+   "all_sessions_retained_hits": true,
+   "cold_delta_ms": -1.146,
+   "cold_delta_range_ms": [
+    -6.897,
+    4.229
+   ],
+   "earlier_hit_median_ms": 7.322,
+   "hit_delta_sign_unanimous": false,
+   "hit_median_delta_ms": 0.582,
+   "hit_median_delta_range_ms": [
+    -1.73,
+    1.526
+   ],
+   "later_hit_median_ms": 8.319,
+   "sessions": 7
+  },
+  "r2->r3/filter": {
+   "all_sessions_retained_hits": true,
+   "cold_delta_ms": -0.956,
+   "cold_delta_range_ms": [
+    -5.987,
+    4.076
+   ],
+   "earlier_hit_median_ms": 4.3095,
+   "hit_delta_sign_unanimous": false,
+   "hit_median_delta_ms": -0.09,
+   "hit_median_delta_range_ms": [
+    -0.483,
+    0.303
+   ],
+   "later_hit_median_ms": 4.2195,
+   "sessions": 2
+  },
+  "r2->r3/output": {
+   "all_sessions_retained_hits": true,
+   "cold_delta_ms": 0.072,
+   "cold_delta_range_ms": [
+    -5.994,
+    6.138
+   ],
+   "earlier_hit_median_ms": 7.614,
+   "hit_delta_sign_unanimous": false,
+   "hit_median_delta_ms": 0.114,
+   "hit_median_delta_range_ms": [
+    -0.258,
+    0.486
+   ],
+   "later_hit_median_ms": 7.728,
+   "sessions": 2
+  }
+ }
+}

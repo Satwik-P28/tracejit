@@ -407,3 +407,236 @@ path. Correctness was not traded for speed, and no optimisation was attempted (d
 - Overlayfs, FUSE and network filesystems refuse output reuse, so `/tmp` workspaces always retrace.
 - ACL digesting and inode-flag modelling remain deferred; their presence refuses reuse.
 - Thread-creating commands remain ineligible under the existing rule.
+
+## 9. Revision 3 (review of `ac9de00`: B1–B5, B7, B8)
+
+Revision 3 keeps the approved design and every Revision 2 correction; B6 and the disclosed `EPERM`
+limitations are closed and are not revisited. Only the seven findings the review left open are
+addressed, on the same branch, with conservative refusal wherever equivalence could not be
+established.
+
+| Item | Value |
+| --- | --- |
+| Reviewed head | `ac9de00c0b9eb10d29a4c9c5b942fc6cf0249b31` |
+| Reviewed binary, preserved for the whole campaign | `target/rev3-old/release/tracejit` (built from a `target/rev3/ac9de00` worktree), sha256 `9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f` |
+| Revision 3 implementation commit | `f0d97c2` |
+| Revision 3 binary | `target/release/tracejit`, sha256 `c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32` |
+| Original-base binary for the performance pairs | `target/base-target/release/tracejit` from `2dd1272`, sha256 `988a872e435467a0e1c37a7f3bb5ee6d2af55b282d48c83894a62702927734aa` |
+| Fixture driver source | `tests/fixtures/fixture_driver.c`, sha256 `eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e`; built driver sha256 `31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb` (cc 13.3.0) |
+| Host | Linux 7.0.0-38-generic, unprivileged (no `CAP_CHOWN`, no `CAP_SYS_ADMIN`), `TMPDIR=$PWD/target/testtmp` on ext4 |
+| Harnesses | `research/p0/campaign/revision3_repro.py` (new differentials, reuses `revision2_repro.run_trial`), `revision2_repro.py` (Revision 2 corpus, unchanged), `minimal_repro.py`, `umask_return_repro.py`, `perf_compare.py`, `perf_reconcile.py` |
+| Raw records | `research/p0/campaign/raw/revision3/` (new), `raw/revision2/` (unchanged, preserved) |
+
+### 9.1 B1 — creation is not interchangeable with a failed existing open
+
+The produced-destination rule is kept, and the equivalence the review asked for is now established
+explicitly instead of assumed. `crates/tracejit-guards/src/permission.rs` admits a repeat creation
+onto a *present* destination only when all of the following hold, each checked against the live
+destination, not the record:
+
+- the live destination's class equals the class the recorded creation produced (mode, uid, gid,
+  type, `nlink`, as in Revision 2);
+- the live destination can actually be opened with the recorded access mode and credentials
+  (`check_access` with the record's uid/gid, including `CAP_DAC_OVERRIDE`/`CAP_DAC_READ_SEARCH`
+  arithmetic) — this is the existing-open authorization the review found missing;
+- the live destination carries no set-user-ID, set-group-ID or sticky bit (`mode & 0o6000 == 0`
+  and no sticky bit), because an unprivileged `O_TRUNC` clears the special bits and file ownership
+  may change, so the second run would produce metadata the record does not establish;
+- `nlink == 1` and exclusive creates still require confirmed absence.
+
+Capture closes the same hole from the other side: in `crates/tracejit-core/src/lib.rs` a creation
+whose bound produced mode carries a special bit is classified `Unknown` with an explicit reason, so
+no record is stored that any reuse must reject (the guard check remains as defence in depth).
+
+**Reproduction attempt against `ac9de00` and outcome.** Two differentials were built in
+`p0_driver.c` (`create_readonly`, `create_setuid`) and run twice each against both binaries:
+
+| Case | `ac9de00` (expect divergence) | Revision 3 (expect sound) |
+| --- | --- | --- |
+| `R3-B1-READONLY` (create 0644, then `chmod 0644` on a 0444 destination) | **negative**: 2/2 `Deoptimized` — the Revision 1 restore precondition already refused the hit, so no incorrect hit was constructible. The record was still *admitted* (`cold_eligible: true`), which is the defect the review described. | 2/2 refused at the guard, warm and fresh both `0444`, observation equal |
+| `R3-B1-SPECIAL` (create, `chmod 4644`) | **negative**: 2/2 agreed (`4644`/`4644`); the program's own final `chmod` restores the bit, so no output divergence exists on this host. `cold_eligible: true`. | 2/2 agreed (`4644`/`4644`); `cold_eligible: false` — the creation record is refused at capture |
+
+Both negatives are preserved in `raw/revision3/old-ac9de00-divergence.json`. The claim made here is
+therefore the narrow one the evidence supports: the reviewed implementation admitted both records,
+and Revision 3 refuses them at admission and at reuse; neither case produced a wrong output on
+`ac9de00` on this host. The regression that distinguishes a successful creation from a failed
+existing-file open is
+`a_created_output_the_recorded_open_could_not_write_is_not_reused`
+(`crates/tracejit-cli/tests/linux_integration.rs`, fixture case `create_then_readonly`): a warm hit
+is required, the destination is made `0444`, and the next run must not be served and must leave the
+native mode. Unit coverage: `a_creation_destination_that_the_recorded_access_cannot_open_is_refused`.
+
+### 9.2 B2 — completeness reconciled independently
+
+`ManifestDerivation` no longer reduces every dimension to the occurrence map. `derive_required` in
+`crates/tracejit-effects/src/permission.rs` now derives, independently: `credential_domain`
+(`Option<u32>`, the root's pid, required exactly once), `initial_umask_processes` (one entry per
+process), `operations` (a *set* of admissible `OperationClass`es per anchor) and `lifetime_classes`
+(a set of admissible classes per anchor). `lifetime_consistency` is a new effect-level check.
+
+`crates/tracejit-core/src/lib.rs` reconciles the three views separately: initial umask B == C,
+credential domain A == B == C, operations A ⊇ B and B == C, lifetimes contained in A and exactly
+reconciled with B/C. Because a set-valued anchor legitimately admits more than one class, admission
+requires the observation to be *in* the admissible set rather than equal to one derived value; a
+plain `O_WRONLY` open and `utimensat`/`ftruncate` share the `Metadata | ExistingWrite` shape.
+
+A capture bug found while doing this is fixed: the rename *destination* occurrence recorded
+`ObligationKind::RenameSource`, so both rename occurrences shared one kind. `push_observation_with_kind`
+now lets each occurrence carry its own, and the destination is `RenameDestination`.
+
+Tests (all in `permission_admission_tests`): `a_complete_stream_admits`, plus one test per required
+observation that drops the observation *together with* its manifest entry and its compiled guard and
+requires detection — `dropping_the_initial_umask_observation_with_its_entry_and_guard_is_detected`,
+`dropping_the_credential_domain_observation_with_its_entry_and_guard_is_detected`,
+`dropping_the_creation_observation_with_its_entry_and_guard_is_detected` — and
+`a_lifetime_that_contradicts_the_effect_stream_is_detected`,
+`a_manifest_payload_that_disagrees_with_the_observation_is_detected`,
+`a_metadata_outcome_that_is_not_a_captured_success_is_refused`,
+`a_metadata_change_is_its_own_operation_class`.
+
+### 9.3 B3 — rename authorization and internal sources
+
+`crates/tracejit-guards/src/permission.rs` checks sticky-directory replacement authorization with
+the **actual current destination owner** from the live entry (falling back to the recorded owner only
+when the entry is absent), on both endpoints, instead of trusting the recorded owner on the
+destination side. A `Rename` expectation gained `internal_source: Option<u64>`: when a sequence moves
+a lifetime this execution created, the expectation must name that lifetime's creation anchor, the
+anchor must be a created regular file, and the moved lifetime must be the same lifetime. A rename
+whose source is internal but cannot be established is refused rather than assumed. Unit coverage:
+`sticky_authorization_uses_the_actual_entry_owner`, `created_lifetime_must_name_a_creation_anchor`,
+`external_lifetime_must_name_the_first_observation_of_its_inode`.
+
+### 9.4 B4 — a real supported-mount predicate
+
+`filesystem_identity` now returns `Result<_, String>` and the predicate is no longer "ask once and
+believe it":
+
+- two independent `fdinfo` mount-id probes must agree and be non-zero;
+- exactly one `mountinfo` entry must match that id, and its field count must be fully understood;
+- its `major:minor` must equal the probed path's `st_dev`;
+- only allowlisted optional fields may appear (`idmapped`, `unbindable`, `shared:*`, `master:*`,
+  `propagate_from:*`); any other optional field, a missing entry, a duplicate, a zero id or a
+  disagreement between the probes is a **refusal**, not a fallback.
+
+`crates/tracejit-core/src/lib.rs` maps `Err(detail)` to an ineligibility reason, so an ambiguous mount
+is never admitted. Coverage: `the_live_filesystem_identity_is_a_supported_writable_mount`. Bind-mount
+and id-mapped differentials still need `CAP_SYS_ADMIN`; they remain disclosed skips, now backed by
+refusal logic rather than by absence of a check.
+
+### 9.5 B5 — capture context, exit consistency, lifetime table
+
+`crates/tracejit-trace/src/linux.rs` gains `LifetimeTable`, which owns the associations between
+lifetimes and pathnames:
+
+- a created lifetime is bound to the descriptor's `(device, inode)` pair at creation, not to a name;
+- an existing pathname association is **revalidated by identity** before being returned (a name that
+  now resolves to a different inode is not silently reused);
+- retired inodes are recorded and refused for every name afterwards;
+- closing a descriptor forgets its association, and a rename moves it.
+
+`OpenEntryContext` samples the mask, parent identity and credential context at entry and re-checks
+them at exit, so an entry-time observation cannot be paired with a post-syscall world; `state_from_descriptor`
+reads the state through the descriptor rather than the path. Tests (`lifetime_table_tests`):
+`a_created_lifetime_is_bound_to_the_descriptor_identity`,
+`an_already_associated_path_is_revalidated_against_its_inode`,
+`a_retired_inode_number_is_refused_for_every_name`,
+`a_rename_moves_the_association_and_closing_forgets_it`,
+`a_rename_continues_the_moved_lifetime`. Deterministic inode recycling is tested directly at unit
+level, as the review allows.
+
+### 9.6 B7 — transaction-aware publication and final metadata outcomes
+
+`crates/tracejit-cache/src/lib.rs` captures the staged identity *before* apply and verifies
+publication with `verify_published_metadata(output, staged, backup)`, which requires the published
+inode to be the staged inode, the published inode to differ from the private backup link's inode, and
+`verify_backup_link` to still name the recorded pre-state — so a private backup link can no longer be
+mistaken for the published output. The existing staged/published mode, type, uid/gid, `nlink` and
+`security.capability` checks are unchanged.
+
+Metadata operations now capture their final outcome (`MetadataOutcome::{Succeeded, Failed{errno}}`,
+`Unrecorded` by default so a legacy record is refused) and reconciliation requires `Succeeded`; a
+failed or unrecorded metadata obligation is refused rather than treated as a no-op. Artifact
+correspondence is exact: `entry.id.lifetime == permission.final_lifetime` for every artifact, not a
+subset match. Coverage: `publication_identity_is_checked_against_the_transaction`,
+`a_metadata_operation_without_a_captured_success_is_refused`.
+
+### 9.7 B8 — recomputed campaign and accounting
+
+All Revision 2 raw records are preserved unchanged under `raw/revision2/`. The Revision 2 corpus was
+re-run against both binaries with the unchanged harness; every trial pins the binary sha256 and the
+fixture driver hashes:
+
+| Corpus, binary | Trials | Sound | Refusals / negatives | Skips | Positive controls | Failures |
+| --- | --- | --- | --- | --- | --- | --- |
+| Revision 2 corpus, `ac9de00` (`9e7bd5be…`) | 20 | 18 | 10 guard refusals (`Deoptimized`), 2 admission refusals (`no eligible…`), 2 completeness refusals | 2 (`B1-OWNER`, `EPERM`) | 4 reused with equal observation | 0 |
+| Revision 2 corpus, Revision 3 (`c0726744…`) | 20 | 18 | identical counts and reasons | 2 | 4 | 0 |
+| Revision 3 differentials, `ac9de00` | 4 | 0 (by construction) | 4 negative, 0 reproduced | 0 | 0 | 0 |
+| Revision 3 differentials, Revision 3 | 4 | 4 | — | 0 | — | 0 |
+| `minimal_repro.py` (original 14), Revision 3 | 14 | 14 | — | 0 | — | 0 |
+| `umask_return_repro.py` (6), Revision 3 | 6 | 6 | — | 0 | — | 0 |
+
+The supported-incorrect-hit count for Revision 3 is **zero** on the entire corpus: no trial in which
+the corrected binary served a record whose native twin differed in mode, content, stdout or exit
+status. Planted refusal detection is 14/14 refusals per binary for the same corpus, and the four
+positive controls are still real hits. No guard or restoration invariant was weakened to obtain a
+positive; the two Revision 3 differentials are recorded as negatives on `ac9de00` and are not
+presented as reproductions.
+
+### 9.8 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 378 passed, 0 failed, 1 ignored; `linux_integration` 93, cache 51, effects 50, guards 67, core 33, trace 28, sandbox 8, and the remaining integration binaries |
+| `revision2_repro.py --expect sound` (Revision 3) | 18 sound, 2 skipped, 0 failures |
+| `revision3_repro.py --expect sound` (Revision 3) | 4/4 sound |
+| `revision3_repro.py --expect divergence` (`ac9de00`) | 4 negatives, 0 reproduced, 0 failures |
+| `minimal_repro.py --expect sound` | 14/14 |
+| `umask_return_repro.py --expect sound` | 6/6 |
+
+Strict Clippy surfaced two Revision 3 lints (a hand-written `Default` that `#[derive]` now provides,
+and a field assignment outside a struct initializer) and one Revision 2 assertion that the new
+set-valued operation class made too strict; all are fixed at the source, with no `#[allow]` added.
+
+### 9.9 Performance inventory reconciled
+
+The earlier inventory mixed revisions: the committed sessions in `raw/revision2/` compare the
+original base (`c84ba73` is Revision 1, not the base) — the reviewed Revision 2 evidence reported
+them as "old → new" without naming which revision each role was. `perf_reconcile.py` now reads every
+committed session, normalizes each session's declared roles (including the swapped ones), and reports
+the three pairs separately; the output is `raw/revision3/perf-reconciliation.json` with its
+provenance in `raw/revision3/perf.provenance.json`.
+
+| Pair | Sessions | filter hit median | output hit median | Sign consistent | Hits retained |
+| --- | --- | --- | --- | --- | --- |
+| original base `2dd1272` → Revision 1 `c84ba73` | 3 | 4.143 → 4.599 ms (+0.430, range +0.100…+0.639) | 6.949 → 7.726 ms (+0.634, range +0.623…+0.777) | yes | 20/20 both |
+| Revision 1 `c84ba73` → Revision 2 `ac9de00` | 7 | 3.939 → 3.951 ms (+0.059, range −0.482…+0.552) | 7.322 → 8.319 ms (+0.582, range −1.730…+1.526) | **no** | 20/20 both |
+| Revision 2 `ac9de00` → Revision 3 | 2 | 4.309 → 4.220 ms (−0.090, range −0.483…+0.303) | 7.614 → 7.728 ms (+0.114, range −0.258…+0.486) | no | 20/20 both |
+
+The Revision 1 hit-path cost is the only one that reproduces with a consistent sign across sessions
+(+0.43 ms filter, +0.63 ms output, three sessions). The Revision 2 and Revision 3 deltas change sign
+between sessions and their ranges straddle zero, so on this host neither revision's hit-path cost is
+distinguishable from session-to-session noise at 20 trials; the earlier Revision 2 "+3.8% output"
+figure is inside that spread and should not be read as a stable cost. Cold-path deltas are likewise
+inconsistent in sign for the two later pairs. Every session hit 20/20 on both binaries, so no
+performance measurement involved a lost hit. No optimisation was attempted, and no measurement was
+used to justify any admission rule.
+
+### 9.10 Remaining limitations
+
+- Sticky-directory foreign-owner construction and bind/id-mapped mounts need privileges this host
+  does not have (euid is unprivileged). They are skipped in the differential corpus and reflected by
+  the new refusal logic and its unit tests; the review accepts these skips.
+- Neither Revision 3 differential produces an observable divergence on `ac9de00`; the corrections
+  are demonstrated at admission and guard level, not as prevented wrong outputs. No further
+  divergence is claimed.
+- The `R3-B1-SPECIAL` case is only observable through `cold_eligible`, because the fixture program's
+  own final `chmod` restores the special bit on both binaries.
+- Inode recycling is covered at unit level only; no privileged or timing-dependent kernel behaviour
+  is exercised.
+- Overlayfs, FUSE and network filesystems still refuse output reuse, ACL digesting and inode-flag
+  modelling remain deferred, and thread-creating commands remain ineligible (unchanged from
+  Revision 2).
+- The performance figures remain a 20-trial sample on one host; they establish consistency of sign,
+  not a confidence interval.
