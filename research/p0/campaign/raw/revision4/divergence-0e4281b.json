@@ -1,0 +1,317 @@
+{
+  "counts": {
+    "failed": 0,
+    "negative": 0,
+    "positive_controls": 0,
+    "reproduced": 4,
+    "skipped": 0,
+    "sound": 0,
+    "trials": 4
+  },
+  "failures": [],
+  "provenance": {
+    "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+    "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+    "driver_source_sha256": "65a14385f1c430725310a077e6b55236b87c6302b53a13d455bbcf84532733d0",
+    "expectation": "divergence",
+    "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+    "git_status_clean": true,
+    "kernel_release": "7.0.0-38-generic",
+    "label": "reviewed 0e4281b",
+    "python": "3.12.3",
+    "tmpdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp",
+    "tmpdir_filesystem": "ext2/ext3"
+  },
+  "recipes": {
+    "R4-B5-RETIRED-CREATE": {
+      "argv": [
+        "replace_out",
+        "out.txt",
+        "payload"
+      ],
+      "before_each": [
+        {
+          "data": "stale\n",
+          "mode": 384,
+          "path": "out.txt"
+        }
+      ],
+      "expected": null,
+      "files": [],
+      "must_refuse": true,
+      "mutation": {},
+      "observer": "eligibility",
+      "output": "out.txt",
+      "umask": 18,
+      "why": "the execution unlinks its destination and recreates it, and ext4 hands the freed inode number to the new file"
+    }
+  },
+  "skipped": {
+    "R4-B2-SEMANTIC": {
+      "reason": "the public CLI never emits an inconsistent record; the disagreement has to be forged in the stored record",
+      "unit_test": "permission::tests::a_captured_semantic_narrows_every_anchor_to_one_class",
+      "why": "an ordinary effect that admits several operation classes must be refused; reaching it needs a record whose effect stream and permission observations disagree"
+    },
+    "R4-B4-IDMAP": {
+      "reason": "an id-mapped mount needs an idmap user namespace different from the filesystem's user namespace; nested user namespaces are EPERM here and mount_setattr with an idmap is EINVAL (recorded in the Revision 4 evidence)",
+      "unit_test": "permission::tests::a_mount_without_a_verified_absence_of_an_id_mapping_is_refused",
+      "why": "an id-mapped mount must be detected through statmount's uidmap/gidmap mask, not through the unverified mountinfo token"
+    },
+    "R4-B7-METADATA-STATE": {
+      "reason": "clearing set-GID needs the file's group to become one the process is not in, which needs CAP_CHOWN on this host",
+      "unit_test": "permission_admission_tests::a_metadata_artifact_must_match_the_observed_post_operation_state",
+      "why": "a successful chmod/chown can leave a mode different from the requested one (a cleared set-GID bit), so the artifact must be compared with the observed post-operation state"
+    }
+  },
+  "trials": [
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+      "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "execution_id": "e93394bede1766e3",
+        "kind": "Executed",
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ]
+      },
+      "cold_eligible": true,
+      "content_equal": true,
+      "decision": {
+        "classification": "Guarded",
+        "decision": "Deoptimized",
+        "execution_id": "5493f44f4d88097a",
+        "kind": "Executed",
+        "reason": "cached execution deoptimized"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "defect": "record admitted for reuse",
+      "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+      "exit_equal": true,
+      "expectation": "divergence",
+      "fresh_mode": "0644",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R4-B5-RETIRED-CREATE",
+      "mode_equal": true,
+      "observer": "eligibility",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "0644",
+      "result": "reproduced",
+      "stderr_equal": true,
+      "stdout_equal": true,
+      "trial": 1,
+      "warm": {
+        "decision": "Deoptimized",
+        "execution_id": "e969012465a49658",
+        "kind": "Executed"
+      },
+      "why": "the execution unlinks its destination and recreates it, and ext4 hands the freed inode number to the new file",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R4-B5-RETIRED-CREATE-1-7f78kfjx"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+      "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "execution_id": "b3773b782ec63364",
+        "kind": "Executed",
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ]
+      },
+      "cold_eligible": true,
+      "content_equal": true,
+      "decision": {
+        "classification": "Guarded",
+        "decision": "Deoptimized",
+        "execution_id": "85362a3b38a71e00",
+        "kind": "Executed",
+        "reason": "cached execution deoptimized"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "defect": "record admitted for reuse",
+      "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+      "exit_equal": true,
+      "expectation": "divergence",
+      "fresh_mode": "0644",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R4-B5-RETIRED-CREATE",
+      "mode_equal": true,
+      "observer": "eligibility",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "0644",
+      "result": "reproduced",
+      "stderr_equal": true,
+      "stdout_equal": true,
+      "trial": 2,
+      "warm": {
+        "decision": "Deoptimized",
+        "execution_id": "a2051acbd7de425b",
+        "kind": "Executed"
+      },
+      "why": "the execution unlinks its destination and recreates it, and ext4 hands the freed inode number to the new file",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R4-B5-RETIRED-CREATE-2-gjie65va"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+      "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "kind": "Executed"
+      },
+      "content_equal": true,
+      "decision": {
+        "decision": "Reused",
+        "kind": "Reused",
+        "reason": "all guards passed and cached outputs were restored"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "defect": "the destination was renamed over after the backup; the foreign inode was destroyed and the published mode is the record's, not the pre-state's",
+      "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+      "expectation": "divergence",
+      "foreign_inode_survived": false,
+      "fresh_mode": "0600",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R4-B7-PREPUBLICATION",
+      "mode_equal": false,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0600",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "0644",
+      "result": "reproduced",
+      "trial": 1,
+      "why": "see the module docstring",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r4-R4-B7-PREPUBLICATION-1-ptzjj9g_"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+      "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "kind": "Executed"
+      },
+      "content_equal": true,
+      "decision": {
+        "decision": "Reused",
+        "kind": "Reused",
+        "reason": "all guards passed and cached outputs were restored"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "defect": "the destination was renamed over after the backup; the foreign inode was destroyed and the published mode is the record's, not the pre-state's",
+      "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+      "expectation": "divergence",
+      "foreign_inode_survived": false,
+      "fresh_mode": "0600",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R4-B7-PREPUBLICATION",
+      "mode_equal": false,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0600",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "0644",
+      "result": "reproduced",
+      "trial": 2,
+      "why": "see the module docstring",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r4-R4-B7-PREPUBLICATION-2-7_7mbb4q"
+    }
+  ],
+  "unit_level": {
+    "R4-B2-SEMANTIC": [
+      "permission::tests::a_captured_semantic_narrows_every_anchor_to_one_class",
+      "permission::tests::an_unrecorded_semantic_leaves_an_indistinguishable_anchor",
+      "permission::tests::a_captured_creation_admits_only_a_created_lifetime",
+      "permission_admission_tests::an_unrecorded_semantic_is_refused_as_indistinguishable",
+      "permission_admission_tests::an_operation_that_contradicts_the_captured_semantic_is_refused"
+    ],
+    "R4-B4-IDMAP": [
+      "permission::tests::a_mount_without_a_verified_absence_of_an_id_mapping_is_refused",
+      "permission::tests::the_live_filesystem_identity_is_a_supported_writable_mount"
+    ],
+    "R4-B5-RETIRED-CREATE": [
+      "lifetime_table_tests::a_retired_inode_is_refused_on_already_associated_and_created_paths",
+      "linux_integration::a_delete_then_recreate_that_recycles_the_inode_number_is_refused"
+    ],
+    "R4-B7-METADATA-STATE": [
+      "permission_admission_tests::a_metadata_artifact_must_match_the_observed_post_operation_state"
+    ],
+    "R4-B7-PREPUBLICATION": [
+      "tests::a_destination_replaced_after_the_backup_is_refused_before_publication"
+    ]
+  }
+}

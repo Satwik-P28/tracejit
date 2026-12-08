@@ -1,0 +1,370 @@
+{
+  "counts": {
+    "failed": 0,
+    "negative": 0,
+    "positive_controls": 0,
+    "reproduced": 0,
+    "skipped": 0,
+    "sound": 4,
+    "trials": 4
+  },
+  "failures": [],
+  "provenance": {
+    "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-r4",
+    "binary_sha256": "28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8",
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_binary_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "expectation": "sound",
+    "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+    "git_status_clean": true,
+    "kernel_release": "7.0.0-38-generic",
+    "label": "revision 4",
+    "python": "3.12.3",
+    "tmpdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp",
+    "tmpdir_filesystem": "ext2/ext3"
+  },
+  "recipes": {
+    "R3-B1-READONLY": {
+      "argv": [
+        "create_readonly",
+        "out.txt",
+        "payload"
+      ],
+      "expected": [
+        "0444",
+        "0444"
+      ],
+      "files": [],
+      "must_refuse": true,
+      "mutation": {
+        "create": [
+          {
+            "data": "payload",
+            "mode": 292,
+            "path": "out.txt"
+          }
+        ],
+        "remove": [
+          "out.txt"
+        ]
+      },
+      "observer": "output",
+      "output": "out.txt",
+      "umask": 18,
+      "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES"
+    },
+    "R3-B1-SPECIAL": {
+      "argv": [
+        "create_setuid",
+        "out.txt",
+        "payload"
+      ],
+      "expected": [
+        "4644",
+        "4644"
+      ],
+      "files": [],
+      "must_refuse": false,
+      "mutation": {},
+      "observer": "output",
+      "output": "out.txt",
+      "umask": 18,
+      "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation"
+    }
+  },
+  "skipped": {
+    "R3-B3-STICKY": {
+      "reason": "constructing a foreign-owned entry needs chown/CAP_CHOWN",
+      "unit_test": "permission::tests::sticky_authorization_uses_the_actual_entry_owner",
+      "why": "sticky-directory replacement authorized by the actual destination owner requires a destination entry owned by another user"
+    },
+    "R3-B4-MOUNT": {
+      "reason": "creating a second mount of one superblock needs CAP_SYS_ADMIN; EPERM/mount skips are accepted by the review",
+      "unit_test": "permission::tests::the_live_filesystem_identity_is_a_supported_writable_mount",
+      "why": "ambiguous, bind and id-mapped mounts must be refused rather than approximated"
+    }
+  },
+  "trials": [
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-r4",
+      "binary_sha256": "28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "execution_id": "fba2af6ff9b7a3e2",
+        "kind": "Executed",
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ]
+      },
+      "cold_eligible": true,
+      "content_equal": true,
+      "decision": {
+        "classification": "Unknown",
+        "decision": "Deoptimized",
+        "execution_id": "b90affbee55f6e1a",
+        "kind": "Executed",
+        "reason": "cached execution deoptimized"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0444",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+      },
+      "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+      "exit_equal": true,
+      "expectation": "sound",
+      "fresh_mode": "0444",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R3-B1-READONLY",
+      "mode_equal": true,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0444",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+      },
+      "restored_mode": "0444",
+      "result": "sound",
+      "stderr_equal": true,
+      "stdout_equal": true,
+      "trial": 1,
+      "warm": {
+        "decision": "Deoptimized",
+        "execution_id": "5d894c59cd9d6535",
+        "kind": "Executed"
+      },
+      "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-1-c1ijzdvd"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-r4",
+      "binary_sha256": "28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "execution_id": "211db4594921c16c",
+        "kind": "Executed",
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ]
+      },
+      "cold_eligible": true,
+      "content_equal": true,
+      "decision": {
+        "classification": "Unknown",
+        "decision": "Deoptimized",
+        "execution_id": "902576a50dae6371",
+        "kind": "Executed",
+        "reason": "cached execution deoptimized"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0444",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+      },
+      "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+      "exit_equal": true,
+      "expectation": "sound",
+      "fresh_mode": "0444",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R3-B1-READONLY",
+      "mode_equal": true,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0444",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+      },
+      "restored_mode": "0444",
+      "result": "sound",
+      "stderr_equal": true,
+      "stdout_equal": true,
+      "trial": 2,
+      "warm": {
+        "decision": "Deoptimized",
+        "execution_id": "c13e2605ddcdb31c",
+        "kind": "Executed"
+      },
+      "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-2-7433g67z"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-r4",
+      "binary_sha256": "28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8",
+      "cold": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "eligible_for_reuse": false,
+        "execution_id": "e2be123c2873ae0c",
+        "kind": "Executed",
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs",
+          "created output /workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-26uvaz_i/work/out.txt carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish"
+        ]
+      },
+      "cold_eligible": false,
+      "content_equal": true,
+      "decision": {
+        "classification": "Guarded",
+        "decision": "Reused",
+        "execution_id": "7fa03c856b276dfe",
+        "kind": "Reused",
+        "reason": "all guards passed and cached outputs were restored"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "4644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+      "exit_equal": true,
+      "expectation": "sound",
+      "fresh_mode": "4644",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R3-B1-SPECIAL",
+      "mode_equal": true,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "4644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "4644",
+      "result": "sound",
+      "stderr_equal": true,
+      "stdout_equal": true,
+      "trial": 1,
+      "warm": {
+        "decision": "Executed",
+        "execution_id": "7fa03c856b276dfe",
+        "kind": "Executed"
+      },
+      "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-26uvaz_i"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-r4",
+      "binary_sha256": "28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8",
+      "cold": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "eligible_for_reuse": false,
+        "execution_id": "aeccdac038b8fdfc",
+        "kind": "Executed",
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs",
+          "created output /workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-owaletpc/work/out.txt carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish"
+        ]
+      },
+      "cold_eligible": false,
+      "content_equal": true,
+      "decision": {
+        "classification": "Guarded",
+        "decision": "Reused",
+        "execution_id": "47a7e100ed05a8f8",
+        "kind": "Reused",
+        "reason": "all guards passed and cached outputs were restored"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "4644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+      "exit_equal": true,
+      "expectation": "sound",
+      "fresh_mode": "4644",
+      "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+      "id": "R3-B1-SPECIAL",
+      "mode_equal": true,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "4644",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "4644",
+      "result": "sound",
+      "stderr_equal": true,
+      "stdout_equal": true,
+      "trial": 2,
+      "warm": {
+        "decision": "Executed",
+        "execution_id": "47a7e100ed05a8f8",
+        "kind": "Executed"
+      },
+      "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-owaletpc"
+    }
+  ],
+  "unit_level": {
+    "R3-B1-ACCESS": [
+      "permission::tests::a_creation_destination_that_the_recorded_access_cannot_open_is_refused",
+      "linux_integration::a_created_output_the_recorded_open_could_not_write_is_not_reused"
+    ],
+    "R3-B2-CREATION": [
+      "permission_admission_tests::dropping_the_creation_observation_with_its_entry_and_guard_is_detected",
+      "permission_admission_tests::a_lifetime_that_contradicts_the_effect_stream_is_detected",
+      "permission::tests::a_metadata_change_is_its_own_operation_class"
+    ],
+    "R3-B2-CREDENTIAL-DOMAIN": [
+      "permission_admission_tests::dropping_the_credential_domain_observation_with_its_entry_and_guard_is_detected"
+    ],
+    "R3-B2-INITIAL-UMASK": [
+      "permission_admission_tests::dropping_the_initial_umask_observation_with_its_entry_and_guard_is_detected"
+    ],
+    "R3-B5-LIFETIME": [
+      "lifetime_table_tests::an_already_associated_path_is_revalidated_against_its_inode",
+      "lifetime_table_tests::a_retired_inode_number_is_refused_for_every_name",
+      "lifetime_table_tests::a_created_lifetime_is_bound_to_the_descriptor_identity"
+    ],
+    "R3-B7-METADATA-OUTCOME": [
+      "permission_admission_tests::a_metadata_outcome_that_is_not_a_captured_success_is_refused",
+      "permission::tests::a_metadata_operation_without_a_captured_success_is_refused"
+    ],
+    "R3-B7-PUBLICATION": [
+      "permission_artifact_tests::publication_identity_is_checked_against_the_transaction"
+    ]
+  }
+}
