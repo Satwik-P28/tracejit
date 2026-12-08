@@ -359,8 +359,8 @@ Verification on the final tree (all commands below were run from the repository 
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
 | `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 357 passed, 0 failed, 1 ignored; `linux_integration` 92, guards 63, cache 50, effects 46, core 27, trace 24 |
-| `revision2_repro.py --expect divergence` (old binary) | 20/20 as expected: 4 reproduced, 9 negative, 2 skipped, 5 positive controls |
-| `revision2_repro.py --expect sound` (Revision 2) | 20/20 sound, 2 skipped |
+| `revision2_repro.py --expect divergence` (old binary) | 0 failures over 20 trials: 6 reproduced (B1-MODE, B6, B7 ×2 each), 8 negative (B1-ACCESS, B3-SOURCE, B3-DEST, INVAL-DELETE ×2 each), 2 skipped (B1-OWNER), 4 positive controls |
+| `revision2_repro.py --expect sound` (Revision 2) | 0 failures over 20 trials: 18 sound, 2 skipped (B1-OWNER) |
 | `minimal_repro.py --expect sound` | 14/14 |
 | `umask_return_repro.py --expect sound` | 6/6 |
 
