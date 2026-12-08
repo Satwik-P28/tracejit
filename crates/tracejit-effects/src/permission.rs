@@ -64,7 +64,7 @@ impl AccessMode {
 }
 
 /// The recorded state of a path relevant to a permission obligation.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum PathState {
     Absent,
     Regular {
@@ -84,6 +84,13 @@ pub enum PathState {
         gid: u32,
     },
     Other,
+}
+
+impl Default for PathState {
+    /// A record that predates the post-creation capture decodes as `Other` and is refused.
+    fn default() -> Self {
+        Self::Other
+    }
 }
 
 impl PathState {
@@ -155,6 +162,12 @@ pub struct ParentContext {
 }
 
 /// Filesystem and mount identity for an output filesystem.
+///
+/// `fsid` and `dev` identify the *filesystem*; they are equal for a same-device bind mount, so
+/// `mount_id` (the kernel's mount identifier from `statx`/fdinfo) is what distinguishes two mount
+/// instances of one superblock. `read_only` and `id_mapped` record the permission configuration of
+/// that mount, because neither is expressible in the file mode. A pre-Revision-2 record decodes
+/// `mount_id` as `0`, which is never a live mount id and is refused at admission.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct FilesystemIdentity {
     /// `statfs(2)` `f_type`.
@@ -162,6 +175,15 @@ pub struct FilesystemIdentity {
     /// `statfs(2)` `f_fsid` folded to its low word, plus the recorded `st_dev`.
     pub fsid: u64,
     pub dev: u64,
+    /// Kernel mount id of the mount that contains `path`.
+    #[serde(default)]
+    pub mount_id: u64,
+    /// The mount was read-only when recorded.
+    #[serde(default)]
+    pub read_only: bool,
+    /// The mount carried an id-mapping (`idmapped` in mountinfo).
+    #[serde(default)]
+    pub id_mapped: bool,
     /// A path on the recorded filesystem, used only to re-probe its identity at reuse.
     pub path: PathBuf,
 }
@@ -215,7 +237,15 @@ pub enum PermissionExpectation {
         requested_mode: u32,
         flags: i32,
         parent: ParentContext,
+        /// The external pre-state the creating `open` observed. A plain `O_CREAT` applies
+        /// `requested_mode & !umask` only when this is `Absent`; truncating an existing file
+        /// leaves its metadata untouched. The guard therefore enforces this class exactly.
         destination: PathState,
+        /// The state the same creation produced: probed at syscall exit, then replaced by the
+        /// restoring artifact's final metadata when this occurrence anchors an output. Reuse is
+        /// admissible when the live path matches either the external pre-state or this state.
+        #[serde(default)]
+        produced: PathState,
         access: AccessMode,
         credential: Hash,
     },
@@ -393,20 +423,21 @@ pub struct PermissionArtifact {
 }
 
 /// The three independent derivations A (ordinary effects), B (observations) and C (guards).
+///
+/// Every occurrence is keyed by the ordinary effect sequence that produced it. Two operations on
+/// one path (a delete followed by a create, or a create followed by a chmod) are two distinct
+/// anchors, so dropping either an observation or its guard leaves A longer or shorter than B/C
+/// even when the path names, and their count, are unchanged.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ManifestDerivation {
-    /// One entry per `(pid, path)` write obligation, holding the ordinary effect sequence that
-    /// anchors it. Several ordinary writes to the same path in one process are one obligation,
-    /// not several: the second `write(2)` to an already-open descriptor adds no permission
-    /// decision. Keying by sequence instead would demand one observation per write record and
-    /// make a legitimate open-then-write sequence ineligible.
-    pub occurrences: BTreeMap<(u32, PathBuf), u64>,
+    /// Anchor sequence → the process and diagnostic path of that permission decision.
+    pub occurrences: BTreeMap<u64, (u32, PathBuf)>,
     /// Processes that require an initial-umask obligation.
     pub umask_processes: BTreeSet<u32>,
-    /// Number of `umask(2)` calls in the ordinary syscall journal.
-    pub umask_changes: usize,
-    /// Output filesystems that require a filesystem-context obligation.
-    pub filesystem_devs: BTreeSet<u64>,
+    /// The anchor sequence of every `umask(2)` call.
+    pub umask_changes: BTreeSet<u64>,
+    /// Paths that require a filesystem-context obligation.
+    pub filesystem_paths: BTreeSet<PathBuf>,
     /// Whether a credential-domain obligation is required.
     pub credential_domain: bool,
 }
@@ -416,22 +447,25 @@ pub fn derive_required(effects: &[EffectRecord]) -> ManifestDerivation {
     let mut derivation = ManifestDerivation::default();
     for record in effects {
         match &record.effect {
+            // A plain `write(2)` to an already-open descriptor is not a permission decision: the
+            // opening effect carries `allows_create`, the writing effect does not. Rename and
+            // delete are decisions of their own.
             Effect::Write(WriteEffect::File(write))
                 if matches!(
                     write.operation,
-                    crate::FileWriteKind::CreateOrModify
-                        | crate::FileWriteKind::RenameDestination
-                        | crate::FileWriteKind::Delete
-                ) =>
+                    crate::FileWriteKind::RenameDestination | crate::FileWriteKind::Delete
+                ) || (write.operation == crate::FileWriteKind::CreateOrModify
+                    && write.allows_create.is_some()) =>
             {
                 derivation
                     .occurrences
-                    .entry((record.pid, write.path.clone()))
-                    .or_insert(record.sequence);
+                    .insert(record.sequence, (record.pid, write.path.clone()));
                 derivation.umask_processes.insert(record.pid);
                 derivation.credential_domain = true;
             }
-            Effect::Control(ControlEffect::Umask(_)) => derivation.umask_changes += 1,
+            Effect::Control(ControlEffect::Umask(_)) => {
+                derivation.umask_changes.insert(record.sequence);
+            }
             _ => {}
         }
     }
@@ -451,18 +485,24 @@ pub fn derive_observed(effects: &[EffectRecord]) -> ManifestDerivation {
                     .umask_processes
                     .insert(observation.id.process.pid);
             }
-            PermissionExpectation::UmaskChange { .. } => derivation.umask_changes += 1,
+            PermissionExpectation::UmaskChange { .. } => {
+                derivation
+                    .umask_changes
+                    .insert(observation.id.effect_sequence);
+            }
             PermissionExpectation::CredentialDomain { .. } => {
                 derivation.credential_domain = true;
             }
-            PermissionExpectation::FilesystemContext { identity } => {
-                derivation.filesystem_devs.insert(identity.dev);
+            PermissionExpectation::FilesystemContext { .. } => {
+                derivation
+                    .filesystem_paths
+                    .insert(observation.id.path.clone());
             }
             _ => {
-                derivation
-                    .occurrences
-                    .entry((observation.id.process.pid, observation.id.path.clone()))
-                    .or_insert(observation.id.effect_sequence);
+                derivation.occurrences.insert(
+                    observation.id.effect_sequence,
+                    (observation.id.process.pid, observation.id.path.clone()),
+                );
                 derivation
                     .umask_processes
                     .insert(observation.id.process.pid);
@@ -481,16 +521,18 @@ pub fn derive_enforced(manifest: &ObligationManifest) -> ManifestDerivation {
             PermissionExpectation::InitialUmask { .. } => {
                 derivation.umask_processes.insert(entry.id.process.pid);
             }
-            PermissionExpectation::UmaskChange { .. } => derivation.umask_changes += 1,
+            PermissionExpectation::UmaskChange { .. } => {
+                derivation.umask_changes.insert(entry.id.effect_sequence);
+            }
             PermissionExpectation::CredentialDomain { .. } => derivation.credential_domain = true,
-            PermissionExpectation::FilesystemContext { identity } => {
-                derivation.filesystem_devs.insert(identity.dev);
+            PermissionExpectation::FilesystemContext { .. } => {
+                derivation.filesystem_paths.insert(entry.id.path.clone());
             }
             _ => {
-                derivation
-                    .occurrences
-                    .entry((entry.id.process.pid, entry.id.path.clone()))
-                    .or_insert(entry.id.effect_sequence);
+                derivation.occurrences.insert(
+                    entry.id.effect_sequence,
+                    (entry.id.process.pid, entry.id.path.clone()),
+                );
                 derivation.umask_processes.insert(entry.id.process.pid);
                 derivation.credential_domain = true;
             }
@@ -565,6 +607,14 @@ mod tests {
                         append_only: false,
                     },
                     destination: PathState::Absent,
+                    produced: PathState::Regular {
+                        dev: 1,
+                        ino: 2,
+                        mode: 0o644,
+                        uid: 3,
+                        gid: 4,
+                        nlink: 1,
+                    },
                     access: AccessMode::Write,
                     credential: Hash::from(blake3::hash(b"c")),
                 },
@@ -579,14 +629,22 @@ mod tests {
     }
 
     #[test]
-    fn repeated_writes_to_one_path_are_one_obligation() {
-        let effects = vec![
-            write(4, 11, "out"),
-            write(6, 11, "out"),
-            observation(4, 11, "out"),
-        ];
-        assert_eq!(derive_required(&effects), derive_observed(&effects));
+    fn every_permission_decision_has_its_own_anchor() {
+        // A delete followed by a create on one path is two decisions, not one. A `(pid, path)`
+        // key collapsed them, so a record with only the create observation still reconciled.
+        let ordinary = vec![write(4, 11, "out"), write(6, 11, "out")];
+        let observed = vec![write(4, 11, "out"), observation(4, 11, "out")];
+        assert_ne!(derive_required(&ordinary), derive_observed(&observed));
+        assert_eq!(derive_required(&ordinary).occurrences.len(), 2);
+    }
+
+    #[test]
+    fn repeated_writes_share_the_open_anchor() {
+        // Two `write(2)` records for one open are not two decisions: the anchor is the sequence of
+        // the opening effect, and the second record has no permission observation.
+        let effects = vec![write(4, 11, "out"), observation(4, 11, "out")];
         assert_eq!(derive_required(&effects).occurrences.len(), 1);
+        assert_eq!(derive_required(&effects), derive_observed(&effects));
     }
 
     #[test]
@@ -606,6 +664,35 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_intermediate_decision_is_detected() {
+        // Three decisions in order: create, chmod, create again. Only the middle observation is
+        // dropped, together with its guard. The collapsed key saw one occurrence either way.
+        let ordinary = vec![
+            write(4, 11, "out"),
+            write(5, 11, "out"),
+            write(6, 11, "out"),
+        ];
+        let observed = vec![
+            write(4, 11, "out"),
+            observation(4, 11, "out"),
+            write(6, 11, "out"),
+            observation(6, 11, "out"),
+        ];
+        assert_ne!(derive_required(&ordinary), derive_observed(&observed));
+        let manifest = ObligationManifest::new(
+            observations(&observed)
+                .into_iter()
+                .map(|observation| ManifestEntry {
+                    id: observation.id.clone(),
+                    expectation: observation.expectation.clone(),
+                })
+                .collect(),
+        );
+        assert_eq!(derive_observed(&observed), derive_enforced(&manifest));
+        assert_ne!(derive_required(&ordinary), derive_enforced(&manifest));
+    }
+
+    #[test]
     fn umask_journal_is_independent_of_observations() {
         let effects = vec![
             write(1, 5, "out"),
@@ -619,7 +706,7 @@ mod tests {
             },
         ];
         let required = derive_required(&effects);
-        assert_eq!(required.umask_changes, 1);
-        assert_eq!(derive_observed(&effects).umask_changes, 0);
+        assert_eq!(required.umask_changes, BTreeSet::from([2]));
+        assert!(derive_observed(&effects).umask_changes.is_empty());
     }
 }

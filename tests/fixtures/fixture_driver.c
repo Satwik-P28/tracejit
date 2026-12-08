@@ -530,6 +530,12 @@ int main(int argc, char **argv) {
     close(fd);
     return rename(output, second);
   }
+  if (!strcmp(name, "rename_input")) {
+    /* P0-F1: an external source renamed into place. The source's metadata travels with the
+       inode, so a source whose mode changed must not be served from the recorded output. */
+    if (rename(input, second) != 0) return 1;
+    return 0;
+  }
   if (!strcmp(name, "rename_exchange")) {
     /* RENAME_EXCHANGE swaps two existing paths. Modeling it as delete(from)+rename(to)
        would restore the wrong Obs on a cache hit; classification must refuse. */

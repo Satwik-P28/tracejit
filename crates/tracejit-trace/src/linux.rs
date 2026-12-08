@@ -135,6 +135,9 @@ enum FdState {
 }
 
 #[derive(Clone)]
+// Transient per-syscall state, consumed at the exit stop. Boxing the largest variant would add an
+// allocation to every rename in the tracer for no correctness benefit.
+#[allow(clippy::large_enum_variant)]
 enum PendingSyscall {
     Open {
         path: PathBuf,
@@ -356,6 +359,9 @@ struct Collector {
     /// Logical inode lifetimes keyed by raw identity, used to keep descriptor/rename operations
     /// attached to the inode they actually name.
     inode_lifetimes: HashMap<(u64, u64), tracejit_effects::LifetimeId>,
+    /// Inodes this execution removed. A later file that reports the same `(st_dev, st_ino)` is a
+    /// recycled number, not the recorded lifetime, and reuse is refused rather than guessed.
+    retired_inodes: std::collections::BTreeSet<(u64, u64)>,
 }
 
 /// What the tracer observed crossing one internal pipe.
@@ -808,6 +814,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
         next_pipe: 0,
         path_lifetimes: HashMap::new(),
         inode_lifetimes: HashMap::new(),
+        retired_inodes: std::collections::BTreeSet::new(),
     };
     record_process_start(root_pid, None, &mut collector);
     for fd in extra_inherited_fds {
@@ -830,6 +837,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
             }),
         );
     }
+    refuse_privilege_changing_executable(root_pid, &request.executable, &mut collector);
     collector.push(
         root_pid,
         Effect::Control(ControlEffect::Exec(ProcessExec {
@@ -951,6 +959,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
                         path: path.clone(),
                     })),
                 );
+                refuse_privilege_changing_executable(pid, &path, &mut collector);
                 if let Some(process) = processes
                     .iter_mut()
                     .find(|process| process.pid == pid.as_raw() as u32)
@@ -2193,15 +2202,13 @@ fn chown_pending(pid: Pid, path: PathBuf, uid: u32, gid: u32) -> PendingSyscall 
             ),
         };
     }
-    if gid != u32::MAX {
-        if !owned_by_tracee(pid.as_raw() as u32, &path) || !groups.contains(&gid) {
-            return PendingSyscall::Unknown {
-                number: libc::SYS_chown,
-                detail: format!(
-                    "chown changes the group to {gid} without owner and group-membership authority"
-                ),
-            };
-        }
+    if gid != u32::MAX && (!owned_by_tracee(pid.as_raw() as u32, &path) || !groups.contains(&gid)) {
+        return PendingSyscall::Unknown {
+            number: libc::SYS_chown,
+            detail: format!(
+                "chown changes the group to {gid} without owner and group-membership authority"
+            ),
+        };
     }
     metadata_write(path, MetadataChange::ChownGid { gid })
 }
@@ -2676,6 +2683,7 @@ fn complete_syscall(
                 );
                 record_open_permission(
                     pid,
+                    fd,
                     &path,
                     flags,
                     mode,
@@ -4923,6 +4931,7 @@ mod tests {
         Collector {
             path_lifetimes: HashMap::new(),
             inode_lifetimes: HashMap::new(),
+            retired_inodes: std::collections::BTreeSet::new(),
             sequence: 0,
             effects: Vec::new(),
             dependencies: Vec::new(),
@@ -5648,6 +5657,28 @@ mod phase3d_tests {
     }
 
     #[test]
+    fn a_recycled_inode_number_does_not_inherit_the_removed_lifetime() {
+        let mut collector = Collector {
+            sequence: 0,
+            effects: Vec::new(),
+            dependencies: Vec::new(),
+            pipes: HashMap::new(),
+            next_pipe: 0,
+            path_lifetimes: HashMap::new(),
+            inode_lifetimes: HashMap::new(),
+            retired_inodes: std::collections::BTreeSet::new(),
+        };
+        let path = Path::new("out.bin");
+        assert!(collector.lifetime_existing(path, 7, 9, 1).is_some());
+        collector.retire(7, 9);
+        collector.lifetime_close(path);
+        assert!(
+            collector.lifetime_existing(path, 7, 9, 5).is_none(),
+            "an inode number retired by this execution must not be adopted again"
+        );
+    }
+
+    #[test]
     fn null_device_identity_is_not_path_only() {
         let null = fs::File::open("/dev/null").unwrap();
         assert!(is_null_device_fd(Pid::this(), null.as_raw_fd()));
@@ -5673,15 +5704,20 @@ const FS_IMMUTABLE_FL: libc::c_int = 0x0000_0010;
 const FS_APPEND_FL: libc::c_int = 0x0000_0020;
 
 impl Collector {
+    /// `None` means the inode identity is ambiguous: the number belonged to an inode this
+    /// execution already removed, so a new object reusing it cannot inherit that lifetime.
     fn lifetime_existing(
         &mut self,
         path: &Path,
         dev: u64,
         ino: u64,
         sequence: u64,
-    ) -> tracejit_effects::LifetimeId {
+    ) -> Option<tracejit_effects::LifetimeId> {
         if let Some(lifetime) = self.path_lifetimes.get(path) {
-            return *lifetime;
+            return Some(*lifetime);
+        }
+        if self.retired_inodes.contains(&(dev, ino)) {
+            return None;
         }
         let lifetime = self.inode_lifetimes.get(&(dev, ino)).copied().unwrap_or(
             tracejit_effects::LifetimeId::External {
@@ -5692,7 +5728,7 @@ impl Collector {
         );
         self.path_lifetimes.insert(path.to_path_buf(), lifetime);
         self.inode_lifetimes.entry((dev, ino)).or_insert(lifetime);
-        lifetime
+        Some(lifetime)
     }
 
     fn lifetime_created(&mut self, path: &Path, sequence: u64) -> tracejit_effects::LifetimeId {
@@ -5703,6 +5739,10 @@ impl Collector {
 
     fn lifetime_close(&mut self, path: &Path) {
         self.path_lifetimes.remove(path);
+    }
+
+    fn retire(&mut self, dev: u64, ino: u64) {
+        self.retired_inodes.insert((dev, ino));
     }
 
     fn lifetime_rename(&mut self, from: &Path, to: &Path) {
@@ -5840,6 +5880,44 @@ fn path_state(path: &Path) -> tracejit_effects::PathState {
     }
 }
 
+/// The live state of `path`, classified exactly as the guard classifies it at reuse.
+///
+/// Exit-time capture uses this to prove that the name and the descriptor still describe the same
+/// inode, and that a metadata/rename/delete transition actually happened.
+fn probe_path_state(path: &Path) -> tracejit_effects::PathState {
+    use std::os::unix::fs::MetadataExt;
+    use tracejit_effects::PathState;
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return PathState::Absent,
+        Err(_) => return PathState::Other,
+    };
+    if metadata.file_type().is_symlink() {
+        return PathState::Other;
+    }
+    let mode = metadata.mode() & 0o7777;
+    if metadata.file_type().is_file() {
+        PathState::Regular {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+            nlink: metadata.nlink(),
+        }
+    } else if metadata.is_dir() {
+        PathState::Directory {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+        }
+    } else {
+        PathState::Other
+    }
+}
+
 fn state_from_fingerprint(
     fingerprint: Option<&tracejit_effects::FileFingerprint>,
 ) -> tracejit_effects::PathState {
@@ -5885,7 +5963,7 @@ fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
         return Ok(true);
     }
     match std::io::Error::last_os_error().raw_os_error() {
-        Some(libc::ENODATA) | Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) => Ok(false),
+        Some(libc::ENODATA) | Some(libc::ENOTSUP) => Ok(false),
         Some(errno) => Err(format!("xattr probe failed with errno {errno}")),
         None => Err("xattr probe failed without an errno".to_owned()),
     }
@@ -5901,7 +5979,7 @@ fn inode_flags(path: &Path) -> Result<(bool, bool), String> {
         return Ok((flags & FS_IMMUTABLE_FL != 0, flags & FS_APPEND_FL != 0));
     }
     match std::io::Error::last_os_error().raw_os_error() {
-        Some(libc::ENOTTY) | Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) => Ok((false, false)),
+        Some(libc::ENOTTY) | Some(libc::ENOTSUP) => Ok((false, false)),
         Some(errno) => Err(format!("inode-flag probe failed with errno {errno}")),
         None => Err("inode-flag probe failed without an errno".to_owned()),
     }
@@ -5976,6 +6054,63 @@ fn push_permission_refusal(
     );
 }
 
+/// Whether executing `path` can change the effective credentials independently of any credential
+/// syscall: a set-user-ID/set-group-ID mode bit or a `security.capability` attribute.
+///
+/// This is a property of the executable, checked before the fact. Observing a credential change
+/// *after* exec is not enough: a ptrace relationship can suppress the transition, and a cached
+/// result recorded under the privileged identity would then be replayed for an unprivileged
+/// invocation after the privilege bit is removed.
+fn privilege_changing_executable(path: &Path) -> Result<bool, String> {
+    let metadata = fs::symlink_metadata(path)
+        .map_err(|error| format!("executable metadata is unreadable: {error}"))?;
+    if metadata.mode() & 0o6000 != 0 {
+        return Ok(true);
+    }
+    xattr_probe(path, "security.capability")
+}
+
+fn refuse_privilege_changing_executable(pid: Pid, path: &Path, collector: &mut Collector) {
+    match privilege_changing_executable(path) {
+        Ok(false) => {}
+        Ok(true) => collector.push(
+            pid,
+            Effect::Unknown(UnknownEffect {
+                syscall: Some(libc::SYS_execve),
+                detail: format!(
+                    "{} carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal",
+                    path.display()
+                ),
+            }),
+        ),
+        Err(detail) => collector.push(
+            pid,
+            Effect::Unknown(UnknownEffect {
+                syscall: Some(libc::SYS_execve),
+                detail: format!(
+                    "executable privilege metadata is unresolved for {}: {detail}",
+                    path.display()
+                ),
+            }),
+        ),
+    }
+}
+
+/// Output metadata the v3 artifact can restore exactly: mode, owner and type, but not an ACL, a
+/// capability attribute or an inode flag. A source carrying one is refused as an output.
+fn supported_output_metadata(path: &Path) -> Result<(), String> {
+    if xattr_probe(path, "system.posix_acl_access")? {
+        return Err("the output carries a POSIX access ACL".into());
+    }
+    if xattr_probe(path, "security.capability")? {
+        return Err("the output carries a security.capability attribute".into());
+    }
+    if inode_flags(path)?.0 || inode_flags(path)?.1 {
+        return Err("the output carries an immutable or append-only inode flag".into());
+    }
+    Ok(())
+}
+
 fn supported_parent(parent: &tracejit_effects::ParentContext) -> Result<(), String> {
     if parent.default_acl || parent.access_acl {
         return Err("parent carries a POSIX ACL, which changes creation mode semantics".into());
@@ -5989,8 +6124,27 @@ fn supported_parent(parent: &tracejit_effects::ParentContext) -> Result<(), Stri
     Ok(())
 }
 
+/// The inode a tracee descriptor actually names, read through `/proc/<pid>/fd/<fd>`.
+///
+/// The magic link follows to the inode even after the name is unlinked, so comparing it with the
+/// path's inode binds the recorded lifetime to the descriptor the function operated on.
+fn descriptor_identity(pid: Pid, fd: i32) -> Option<(u64, u64)> {
+    let metadata = fs::metadata(format!("/proc/{}/fd/{fd}", pid.as_raw())).ok()?;
+    Some((metadata.dev(), metadata.ino()))
+}
+
+fn state_identity(state: &tracejit_effects::PathState) -> Option<(u64, u64)> {
+    match state {
+        tracejit_effects::PathState::Regular { dev, ino, .. }
+        | tracejit_effects::PathState::Directory { dev, ino, .. } => Some((*dev, *ino)),
+        _ => None,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn record_open_permission(
     pid: Pid,
+    fd: i32,
     path: &Path,
     flags: i32,
     mode: u32,
@@ -6030,6 +6184,15 @@ fn record_open_permission(
         push_permission_refusal(pid, collector, None, detail);
         return;
     }
+    let Some(descriptor) = descriptor_identity(pid, fd) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "the written descriptor does not resolve to an inode".into(),
+        );
+        return;
+    };
     let destination = state_from_fingerprint(preexisting);
     let access = access_mode(flags);
     match destination {
@@ -6041,6 +6204,22 @@ fn record_open_permission(
                     None,
                     "a successful write-capable open of an absent path without O_CREAT is not modeled"
                         .into(),
+                );
+                return;
+            }
+            // Exit-time observation of what the creation produced, and proof that the descriptor
+            // and the name refer to that same inode. A name replaced or unlinked before the exit
+            // stop would make the recorded path and the written inode disagree.
+            let produced = probe_path_state(path);
+            if state_identity(&produced) != Some(descriptor) {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "the created path {} does not name the written descriptor",
+                        path.display()
+                    ),
                 );
                 return;
             }
@@ -6058,13 +6237,39 @@ fn record_open_permission(
                     flags,
                     parent,
                     destination,
+                    produced,
                     access,
                     credential: domain.digest,
                 },
             );
         }
         PathState::Regular { dev, ino, .. } => {
-            let lifetime = collector.lifetime_existing(path, dev, ino, anchor);
+            if Some((dev, ino)) != Some(descriptor) {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "the written descriptor is not the recorded destination inode: {}",
+                        path.display()
+                    ),
+                );
+                return;
+            }
+            let Some(lifetime) = collector.lifetime_existing(path, dev, ino, anchor) else {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "inode {}:{} was recycled after this execution removed it: {}",
+                        dev,
+                        ino,
+                        path.display()
+                    ),
+                );
+                return;
+            };
             push_observation(
                 collector,
                 pid,
@@ -6114,7 +6319,35 @@ fn record_metadata_permission(
     };
     let lifetime = match target {
         PathState::Regular { dev, ino, .. } | PathState::Directory { dev, ino, .. } => {
-            Some(collector.lifetime_existing(path, dev, ino, anchor))
+            // Exit-time consistency: `chmod`/`chown` never replace the inode, so the path must
+            // still name the target the entry stop observed.
+            if state_identity(&probe_path_state(path)) != Some((dev, ino)) {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    format!(
+                        "the metadata target {} changed inode during the operation",
+                        path.display()
+                    ),
+                );
+                return;
+            }
+            match collector.lifetime_existing(path, dev, ino, anchor) {
+                Some(lifetime) => Some(lifetime),
+                None => {
+                    push_permission_refusal(
+                        pid,
+                        collector,
+                        None,
+                        format!(
+                            "inode {dev}:{ino} was recycled after this execution removed it: {}",
+                            path.display()
+                        ),
+                    );
+                    return;
+                }
+            }
         }
         _ => None,
     };
@@ -6204,6 +6437,33 @@ fn record_delete_permission(
             return;
         }
     }
+    // Exit-time consistency: a successful unlink must leave the name absent (or naming a
+    // different object), and the removed inode number is retired so a later file that reports it
+    // is refused as a recycled identity rather than inheriting this lifetime.
+    if state_identity(&probe_path_state(path)) == Some((dev, ino)) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "the delete target {} still names the removed inode",
+                path.display()
+            ),
+        );
+        return;
+    }
+    if collector.retired_inodes.contains(&(dev, ino)) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "inode {dev}:{ino} was recycled after this execution removed it: {}",
+                path.display()
+            ),
+        );
+        return;
+    }
     let lifetime = collector
         .inode_lifetimes
         .get(&(dev, ino))
@@ -6213,6 +6473,7 @@ fn record_delete_permission(
             ino,
             first_sequence: anchor,
         });
+    collector.retire(dev, ino);
     push_observation(
         collector,
         pid,
@@ -6321,7 +6582,50 @@ fn record_rename_permission(
         );
         return;
     };
-    let lifetime = collector.lifetime_existing(from, dev, ino, delete_anchor);
+    // Exit-time consistency: the rename must have installed the source inode at the destination
+    // and removed it from the source name, so the recorded endpoints are the observed transition.
+    if state_identity(&probe_path_state(to)) != Some((dev, ino)) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "the rename destination {} does not name the moved source inode",
+                to.display()
+            ),
+        );
+        return;
+    }
+    if state_identity(&probe_path_state(from)) == Some((dev, ino)) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "the rename source {} still names the moved inode",
+                from.display()
+            ),
+        );
+        return;
+    }
+    // The moved inode becomes the output. Its ACL, capability and inode flags are not recorded in
+    // the artifact, so a source that carries one is not a supported output.
+    if let Err(detail) = supported_output_metadata(to) {
+        push_permission_refusal(pid, collector, None, detail);
+        return;
+    }
+    let Some(lifetime) = collector.lifetime_existing(from, dev, ino, delete_anchor) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "inode {dev}:{ino} was recycled after this execution removed it: {}",
+                from.display()
+            ),
+        );
+        return;
+    };
     let expectation = PermissionExpectation::Rename {
         source,
         source_path: from.to_path_buf(),
@@ -6393,6 +6697,19 @@ fn record_directory_creation(
         push_permission_refusal(pid, collector, None, detail);
         return;
     }
+    let produced = probe_path_state(path);
+    if !matches!(produced, PathState::Directory { .. }) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "the created directory {} was not observed at exit",
+                path.display()
+            ),
+        );
+        return;
+    }
     let lifetime = collector.lifetime_created(path, anchor);
     push_observation(
         collector,
@@ -6407,6 +6724,7 @@ fn record_directory_creation(
             flags: libc::O_CREAT | libc::O_DIRECTORY,
             parent,
             destination: PathState::Absent,
+            produced,
             access: tracejit_effects::AccessMode::Write,
             credential: domain.digest,
         },

@@ -3132,6 +3132,20 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     assert_eq!(reused["cache_decision"], "Reused", "{reused}");
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
+    // Destination-deletion negative control. The recorded destination pre-state was an existing
+    // regular file (the positive control above left it in place), so deleting it makes a fresh
+    // execution create a new entry instead of truncating the recorded one. The record must not be
+    // served from that state, even though the bytes happen to be identical.
+    fs::remove_file(&output).unwrap();
+    let deleted = invoke(&cache, &args, None);
+    assert!(deleted.status.success(), "{}", stderr_of(&deleted));
+    assert!(
+        !hit(&deleted),
+        "a deleted destination served the record: {}",
+        stderr_of(&deleted)
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"input one\n");
+
     // The plain-mode report is what a user reads. A reuse used to print no class at all, so an
     // enforced record could be reused without the report saying the policy was installed. The
     // class printed here is the record's; it is not a claim of observational equivalence.
@@ -4897,6 +4911,13 @@ fn a_hard_linked_output_retraces_instead_of_aborting() {
     assert!(recorded.status.success(), "{}", stderr_of(&recorded));
     let settled = fixture.run("rename_output");
     assert!(settled.status.success(), "{}", stderr_of(&settled));
+    // The mutation is only meaningful against a workload that actually reuses: establish a
+    // compatible warm hit before adding the hard link.
+    assert!(
+        hit(&settled),
+        "no warm hit was established before the link mutation: {}",
+        stderr_of(&settled)
+    );
     let output = Path::new(fixture.root()).join("second.txt");
     assert!(
         output.is_file(),
@@ -4921,6 +4942,49 @@ fn a_hard_linked_output_retraces_instead_of_aborting() {
         retraced.stdout, settled.stdout,
         "retracing after a refused restoration changed stdout"
     );
+}
+
+/// A rename moves the source inode, so the source's mode, owner and link count are the output's.
+///
+/// The c84ba73 rename obligation compared neither endpoint's metadata: it checked only the two
+/// parent directories. A source whose mode changed between record and reuse therefore restored
+/// the recorded mode, which a fresh rename would never produce.
+#[test]
+fn a_renamed_source_whose_metadata_changed_is_not_served() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = Fixture::new();
+    let input = fixture.input("input.txt");
+    let second = fixture.input("second.txt");
+    let mode = || fs::metadata(&second).unwrap().permissions().mode() & 0o7777;
+
+    let recorded = fixture.run("rename_input");
+    assert!(recorded.status.success(), "{}", stderr_of(&recorded));
+    assert_eq!(
+        mode(),
+        0o644,
+        "the recorded output must carry the source mode"
+    );
+
+    // A recreated source with the same bytes and permissions may be reused (the inode differs;
+    // the metadata and the bytes do not). Whatever happens, the delivered mode is the source's.
+    fs::write(&input, b"input one\n").unwrap();
+    fs::set_permissions(&input, fs::Permissions::from_mode(0o644)).unwrap();
+    let same = fixture.run("rename_input");
+    assert!(same.status.success(), "{}", stderr_of(&same));
+    assert_eq!(mode(), 0o644);
+
+    // The same bytes with a different mode: a fresh rename installs 0664, so the recorded 0644
+    // must never be delivered, whether the record is refused or correctly re-derived.
+    fs::write(&input, b"input one\n").unwrap();
+    fs::set_permissions(&input, fs::Permissions::from_mode(0o664)).unwrap();
+    let changed = fixture.run("rename_input");
+    assert!(changed.status.success(), "{}", stderr_of(&changed));
+    assert_eq!(
+        mode(),
+        0o664,
+        "a changed rename source mode delivered the recorded 0644"
+    );
+    eprintln!("RESULT rename-source-metadata PASS");
 }
 
 /// Installs an executable without ever holding the executable path open for writing.

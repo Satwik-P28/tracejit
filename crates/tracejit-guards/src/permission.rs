@@ -347,6 +347,81 @@ fn check_path_state(path: &Path, expected: &PathState) -> Result<(), PermissionF
     }
 }
 
+/// Refuse an endpoint whose metadata can change the result of an operation or the restored
+/// output without changing the mode: a POSIX ACL or capability attribute grants authority the
+/// permission bits do not describe, and an immutable/append-only inode flag makes the operation
+/// fail in a fresh execution.
+fn check_no_metadata_extensions(path: &Path, role: &str) -> Result<(), PermissionFailure> {
+    // An absent path carries no extensions. Every caller that requires presence has already
+    // compared the state; a create whose destination is confirmed absent has nothing to inspect.
+    if probe_path_state(path).is_absent() {
+        return Ok(());
+    }
+    match xattr_probe(path, "system.posix_acl_access") {
+        Ok(false) => {}
+        Ok(true) => {
+            return Err(PermissionFailure::new(
+                format!("{role} carries an access ACL"),
+                "confirmed absent",
+                "present",
+            ))
+        }
+        Err(detail) => {
+            return Err(PermissionFailure::new(
+                format!("{role} ACL probe is unresolved"),
+                "confirmed absent",
+                detail,
+            ))
+        }
+    }
+    match xattr_probe(path, "security.capability") {
+        Ok(false) => {}
+        Ok(true) => {
+            return Err(PermissionFailure::new(
+                format!("{role} carries a capability attribute"),
+                "confirmed absent",
+                "present",
+            ))
+        }
+        Err(detail) => {
+            return Err(PermissionFailure::new(
+                format!("{role} capability probe is unresolved"),
+                "confirmed absent",
+                detail,
+            ))
+        }
+    }
+    match inode_flags(path) {
+        Ok((false, false)) => Ok(()),
+        Ok((immutable, append_only)) => Err(PermissionFailure::new(
+            format!("{role} has an inode restriction"),
+            "no immutable/append-only flag",
+            format!("immutable={immutable} append_only={append_only}"),
+        )),
+        Err(detail) => Err(PermissionFailure::new(
+            format!("{role} inode-flag probe is unresolved"),
+            "no restriction",
+            detail,
+        )),
+    }
+}
+
+fn check_no_inode_restriction(path: &Path, role: &str) -> Result<(), PermissionFailure> {
+    match inode_flags(path) {
+        Ok((false, false)) => Ok(()),
+        Ok((immutable, append_only)) => Err(PermissionFailure::new(
+            format!("{role} has an inode restriction"),
+            "no immutable/append-only flag",
+            format!("immutable={immutable} append_only={append_only}"),
+        )),
+        Err(detail) => Err(PermissionFailure::new(
+            format!("{role} inode-flag probe is unresolved"),
+            "no restriction",
+            detail,
+        )),
+    }
+}
+
 fn check_parent(path: &Path, expected: &ParentContext) -> Result<(), PermissionFailure> {
     let actual = probe_parent(path).map_err(|detail| {
         PermissionFailure::new(
@@ -481,6 +556,7 @@ pub fn validate_permission(
             umask: _,
             parent,
             destination,
+            produced,
             access,
             credential,
             flags,
@@ -492,36 +568,53 @@ pub fn validate_permission(
             // against the mask in force at that sequence. Comparing it to the supervisor's
             // *initial* mask here rejected every program that calls `umask(2)` itself.
             check_parent(&id.path, parent)?;
-            // A plain create replaces the destination, so at reuse the path may already hold the
-            // previous cached output. Only an exclusive create (or a directory create, recorded
-            // without write access) requires the path to be absent; otherwise a regular file is
-            // the expected pre-state and the cache's own output precondition refuses anything it
-            // cannot replace. Without this, every ordinary create missed after its first run.
-            let exclusive =
-                flags & (libc::O_EXCL as i32) != 0 || matches!(access, AccessMode::PathOnly);
-            match (exclusive, probe_path_state(&id.path)) {
-                (true, PathState::Absent) => {}
-                (false, PathState::Absent | PathState::Regular { .. }) => {}
-                (true, actual) => {
+            if *produced == PathState::Other {
+                return Err(PermissionFailure::new(
+                    "creation has no recorded post-creation state",
+                    "a probed created state",
+                    "unrecorded",
+                ));
+            }
+            // The exact external destination class, with no absent-or-existing relaxation.
+            // `O_CREAT|O_TRUNC` on an existing file leaves its mode, owner and group untouched;
+            // when the destination was absent the mode comes from `requested_mode & !umask`. A
+            // destination of the other class therefore produces a different output mode. The one
+            // additional admissible state is the state this same creation produced on the
+            // recording, which is what a restore publishes and what a repeat run's truncation
+            // preserves.
+            let actual = probe_path_state(&id.path);
+            let same_external_class = actual.same_permissions(destination);
+            let same_produced = actual.same_permissions(produced);
+            if !same_external_class && !same_produced {
+                return Err(PermissionFailure::new(
+                    "creation destination class changed",
+                    format!("external {destination:?} or produced {produced:?}"),
+                    format!("{actual:?}"),
+                ));
+            }
+            // An exclusive create cannot replace an existing entry, and a directory create fails
+            // with `EEXIST`; a fresh execution would behave differently from the restore.
+            let exclusive = flags & libc::O_EXCL != 0
+                || flags & libc::O_DIRECTORY != 0
+                || matches!(access, AccessMode::PathOnly);
+            if exclusive && !matches!(actual, PathState::Absent) {
+                return Err(PermissionFailure::new(
+                    "exclusive creation destination is not absent",
+                    "absent",
+                    format!("{actual:?}"),
+                ));
+            }
+            if let PathState::Regular { nlink, .. } = actual {
+                if nlink != 1 {
                     return Err(PermissionFailure::new(
-                        "exclusive creation destination changed",
-                        "absent",
-                        format!("{actual:?}"),
-                    ))
-                }
-                (false, actual) => {
-                    return Err(PermissionFailure::new(
-                        "creation destination changed",
-                        format!("{destination:?}"),
-                        format!("{actual:?}"),
-                    ))
+                        "creation destination has multiple hard links",
+                        "one link",
+                        format!("{nlink} links"),
+                    ));
                 }
             }
             check_directory_access(parent)?;
-            if let AccessMode::PathOnly = access {
-                // A `mkdir`/`O_PATH` creation still needs the parent permission checked above.
-                return Ok(());
-            }
+            check_no_metadata_extensions(&id.path, "the creation destination")?;
             check_parent(&id.path, parent)
         }
         PermissionExpectation::ExistingWrite {
@@ -533,45 +626,12 @@ pub fn validate_permission(
             check_credential(credential)?;
             if !owned {
                 check_path_state(&id.path, prestate)?;
+                check_access(prestate, *access, "the destination")?;
             }
             check_parent(&id.path, parent)?;
-            // An access ACL or immutable/append-only flag independently changes the answer, and a
-            // changed one is a refusal rather than a mode approximation.
-            match xattr_probe(&id.path, "system.posix_acl_access") {
-                Ok(false) => {}
-                Ok(true) => {
-                    return Err(PermissionFailure::new(
-                        "destination carries an access ACL",
-                        "confirmed absent",
-                        "present",
-                    ))
-                }
-                Err(detail) => {
-                    return Err(PermissionFailure::new(
-                        "destination ACL probe is unresolved",
-                        "confirmed absent",
-                        detail,
-                    ))
-                }
-            }
-            match inode_flags(&id.path) {
-                Ok((false, false)) => {}
-                Ok((immutable, append_only)) => {
-                    return Err(PermissionFailure::new(
-                        "destination has an inode restriction",
-                        "no immutable/append-only flag",
-                        format!("immutable={immutable} append_only={append_only}"),
-                    ))
-                }
-                Err(detail) => {
-                    return Err(PermissionFailure::new(
-                        "destination inode-flag probe is unresolved",
-                        "no restriction",
-                        detail,
-                    ))
-                }
-            }
-            check_access(prestate, *access, "the destination")
+            // An access ACL, capability, or immutable/append-only flag independently changes the
+            // answer, and a changed one is a refusal rather than a mode approximation.
+            check_no_metadata_extensions(&id.path, "the destination")
         }
         PermissionExpectation::Delete {
             target,
@@ -581,6 +641,8 @@ pub fn validate_permission(
             check_credential(credential)?;
             if !owned {
                 check_path_state(&id.path, target)?;
+                // An immutable target cannot be unlinked by a fresh execution.
+                check_no_inode_restriction(&id.path, "the delete target")?;
             }
             check_parent(&id.path, parent)?;
             check_directory_access(parent)?;
@@ -599,24 +661,60 @@ pub fn validate_permission(
             credential,
         } => {
             check_credential(credential)?;
-            // The source's *content* is guarded by the recorded file hash or metadata guard for
-            // the rename, which the classifier already emits. Re-probing its permission state here
-            // would compare an inode that legitimately changes when the source is recreated, and
-            // rename authorization depends on the parent directories, checked below.
-            // The relocated bytes and the replaced destination are guarded by the recorded
-            // file-content guard, and `rename(2)` needs write permission only on both parents.
-            // Comparing either path's mode or inode refused a legitimate reuse whose source or
-            // destination had been recreated with the same bytes.
-            let (_, _) = (source, destination);
-            for (path, parent, expected) in [
-                (source_path, source_parent, source),
-                (destination_path, destination_parent, destination),
-            ] {
-                check_parent(path, parent)?;
-                check_directory_access(parent)?;
-                if let PathState::Regular { uid, .. } = expected {
-                    check_sticky(parent, *uid)?;
+            if source_path == destination_path {
+                return Err(PermissionFailure::new(
+                    "rename source and destination are the same path",
+                    "two distinct paths",
+                    source_path.display().to_string(),
+                ));
+            }
+            check_parent(source_path, source_parent)?;
+            check_parent(destination_path, destination_parent)?;
+            check_directory_access(source_parent)?;
+            check_directory_access(destination_parent)?;
+            // Source side: a recorded external file must still carry the metadata the rename moves
+            // (mode, owner, group, link count). Its inode may differ only when its bytes are the
+            // same, which the ordinary content guard decides. A source this execution created is
+            // re-created by the fresh execution, so its workspace state at reuse is not a
+            // pre-state the rename observed.
+            if !owned {
+                let actual = probe_path_state(source_path);
+                if !actual.same_permissions(source) {
+                    return Err(PermissionFailure::new(
+                        "rename source metadata changed",
+                        format!("{source:?}"),
+                        format!("{actual:?}"),
+                    ));
                 }
+                check_no_metadata_extensions(source_path, "the rename source")?;
+                if let PathState::Regular { uid, .. } = source {
+                    check_sticky(source_parent, *uid)?;
+                }
+            }
+            // Destination side: either the recorded external destination class, or the metadata
+            // the rename itself installs (the source's), which is what a repeat run and the
+            // restore both leave behind. Anything else means a fresh rename would install a
+            // different mode, owner or link count than the restore publishes.
+            let actual = probe_path_state(destination_path);
+            if !actual.same_permissions(destination) && !actual.same_permissions(source) {
+                return Err(PermissionFailure::new(
+                    "rename destination metadata changed",
+                    format!("external {destination:?} or renamed {source:?}"),
+                    format!("{actual:?}"),
+                ));
+            }
+            if let PathState::Regular { nlink, .. } = actual {
+                if nlink != 1 {
+                    return Err(PermissionFailure::new(
+                        "rename destination has multiple hard links",
+                        "one link",
+                        format!("{nlink} links"),
+                    ));
+                }
+            }
+            check_no_metadata_extensions(destination_path, "the rename destination")?;
+            if let PathState::Regular { uid, .. } = destination {
+                check_sticky(destination_parent, *uid)?;
             }
             Ok(())
         }
@@ -694,6 +792,34 @@ pub fn validate_process_umask(
             "unreadable",
         ));
     };
+    let mut seen = std::collections::BTreeSet::new();
+    for expectation in expectations {
+        if !seen.insert((expectation.process.pid, expectation.process.start_time)) {
+            return Err(PermissionFailure::new(
+                "duplicate initial-umask expectation",
+                "one expectation per process identity",
+                format!("pid {}", expectation.process.pid),
+            ));
+        }
+    }
+    if expectations
+        .iter()
+        .filter(|expectation| expectation.parent.is_none())
+        .count()
+        != 1
+    {
+        return Err(PermissionFailure::new(
+            "no unique root umask expectation",
+            "exactly one root process expectation",
+            format!(
+                "{} root expectations",
+                expectations
+                    .iter()
+                    .filter(|expectation| expectation.parent.is_none())
+                    .count()
+            ),
+        ));
+    }
     let Some(root) = expectations
         .iter()
         .find(|expectation| expectation.parent.is_none())
@@ -704,6 +830,16 @@ pub fn validate_process_umask(
             "none",
         ));
     };
+    if expectations
+        .iter()
+        .any(|expectation| expectation.parent.is_some() && expectation.fork_sequence.is_none())
+    {
+        return Err(PermissionFailure::new(
+            "child umask expectation has no forking sequence",
+            "a forking anchor per child",
+            "unrecorded",
+        ));
+    }
     if current != root.inherited {
         return Err(PermissionFailure::new(
             "inherited umask changed",
@@ -816,14 +952,84 @@ const SUPPORTED_FS_TYPES: [i64; 4] = [
     0x0102_1994, // tmpfs
 ];
 
-/// Filesystem identity for `path`. A destination that does not exist yet still belongs to its
-/// parent's filesystem, so the parent is probed when the path itself is absent; `statfs` is
-/// filesystem-wide, and `dev` is compared separately.
+/// The permission configuration of one mount, read from `/proc/self/mountinfo`.
+#[derive(Clone, Copy, Debug)]
+struct MountConfiguration {
+    read_only: bool,
+    id_mapped: bool,
+}
+
+/// The kernel mount id of the mount that contains `path`.
+///
+/// `st_dev` and `f_fsid` identify the *superblock*; two mounts of one superblock (a same-device
+/// bind mount) share both, so neither can distinguish them. The mount id from the O_PATH
+/// descriptor's `fdinfo` does.
+fn mount_id_of(path: &Path) -> Option<u64> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_PATH)
+        .open(path)
+        .ok()?;
+    // SAFETY: the descriptor is owned by `file` and valid for the read below.
+    let info = fs::read_to_string(format!("/proc/self/fdinfo/{}", file.as_raw_fd())).ok()?;
+    info.lines()
+        .find(|line| line.starts_with("mnt_id:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()
+}
+
+fn mount_configuration(mount_id: u64) -> Option<MountConfiguration> {
+    let mountinfo = fs::read_to_string("/proc/self/mountinfo").ok()?;
+    for line in mountinfo.lines() {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 7 {
+            continue;
+        }
+        let Ok(id) = fields[0].parse::<u64>() else {
+            continue;
+        };
+        if id != mount_id {
+            continue;
+        }
+        let separator = fields.iter().position(|field| *field == "-")?;
+        if separator < 6 || separator + 3 >= fields.len() {
+            return None;
+        }
+        // After the mount id: parent, major:minor, root, mount point, mount options, then the
+        // optional fields, then `-`, filesystem type, source and superblock options.
+        let mount_options = fields[5];
+        let super_options = fields[separator + 3];
+        let optional = &fields[6..separator];
+        return Some(MountConfiguration {
+            read_only: mount_options.split(',').any(|option| option == "ro")
+                || super_options.split(',').any(|option| option == "ro"),
+            id_mapped: optional.contains(&"idmapped"),
+        });
+    }
+    None
+}
+
+/// Filesystem and mount identity for `path`.
+///
+/// The parent is used only for a *confirmed absent* destination, where the entry will be created
+/// on the parent's filesystem. An existing destination is probed directly: it may be a bind mount
+/// or an id-mapped mount with different permission semantics even though `statfs` and `st_dev`
+/// agree with the parent. An unresolved destination is a refusal, never a parent guess.
 pub fn filesystem_identity(path: &Path) -> Option<FilesystemIdentity> {
-    let mut identity =
-        filesystem_identity_of(path).or_else(|| path.parent().and_then(filesystem_identity_of))?;
-    // The identity is compared whole, and `path` is only the probe location: normalize it so a
-    // parent fallback does not look like a changed filesystem.
+    let probe = match probe_path_state(path) {
+        PathState::Absent => path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())?,
+        PathState::Other => return None,
+        _ => path,
+    };
+    let mut identity = filesystem_identity_of(probe)?;
+    // The identity is compared whole, and `path` is only the rule's location: normalize it so a
+    // parent fallback does not look like a changed filesystem. The mount fields describe the
+    // probe that actually answered.
     identity.path = path.to_path_buf();
     Some(identity)
 }
@@ -837,10 +1043,15 @@ fn filesystem_identity_of(path: &Path) -> Option<FilesystemIdentity> {
     let dev = fs::metadata(path).ok()?.dev();
     // `fsid_t` is `[i32; 2]`; its fields are private, so read the two words as one value.
     let fsid: u64 = unsafe { std::mem::transmute_copy(&stats.f_fsid) };
+    let mount_id = mount_id_of(path)?;
+    let mount = mount_configuration(mount_id)?;
     Some(FilesystemIdentity {
         f_type: stats.f_type as i64,
         fsid,
         dev,
+        mount_id,
+        read_only: mount.read_only,
+        id_mapped: mount.id_mapped,
         path: path.to_path_buf(),
     })
 }
@@ -858,6 +1069,28 @@ pub fn validate_filesystem(expected: &[FilesystemIdentity]) -> Result<(), Permis
                 format!("f_type {:#x}", recorded.f_type),
             ));
         }
+        // A pre-Revision-2 record has no mount id and cannot be trusted to identify the mount.
+        if recorded.mount_id == 0 {
+            return Err(PermissionFailure::new(
+                "filesystem identity carries no mount id",
+                "a kernel mount id",
+                "unrecorded",
+            ));
+        }
+        if recorded.id_mapped {
+            return Err(PermissionFailure::new(
+                "output mount is id-mapped",
+                "an un-mapped mount",
+                "idmapped",
+            ));
+        }
+        if recorded.read_only {
+            return Err(PermissionFailure::new(
+                "output mount was read-only",
+                "a writable mount",
+                "read-only",
+            ));
+        }
         let Some(actual) = filesystem_identity(&recorded.path) else {
             return Err(PermissionFailure::new(
                 "filesystem identity is unreadable",
@@ -865,6 +1098,13 @@ pub fn validate_filesystem(expected: &[FilesystemIdentity]) -> Result<(), Permis
                 "unreadable",
             ));
         };
+        if actual.mount_id == 0 || actual.id_mapped || actual.read_only {
+            return Err(PermissionFailure::new(
+                "filesystem mount is not a supported writable mount",
+                format!("{recorded:?}"),
+                format!("{actual:?}"),
+            ));
+        }
         if &actual != recorded {
             return Err(PermissionFailure::new(
                 "filesystem or mount identity changed",
@@ -1098,6 +1338,114 @@ mod tests {
             PathState::Regular { mode, .. } => assert_eq!(mode, 0o644),
             other => panic!("unexpected state {other:?}"),
         }
+    }
+
+    #[test]
+    fn creation_requires_the_exact_external_destination_class() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("out.bin");
+        std::fs::write(&path, b"previous").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let produced = PathState::Regular {
+            dev: 0,
+            ino: 0,
+            mode: 0o644,
+            uid: unsafe { libc::geteuid() },
+            gid: unsafe { libc::getegid() },
+            nlink: 1,
+        };
+        let id = create_id(&path);
+        let expectation = PermissionExpectation::Creation {
+            umask: 0o022,
+            requested_mode: 0o666,
+            flags: libc::O_CREAT | libc::O_TRUNC | libc::O_WRONLY,
+            parent: probe_parent(&path).unwrap(),
+            destination: PathState::Absent,
+            produced,
+            access: AccessMode::Write,
+            credential: credential_identity(0).unwrap(),
+        };
+        // Absent at recording, an existing 0600 file at reuse: a truncating create would keep
+        // 0600 while the restore publishes 0644. This is the review's counterexample.
+        assert!(validate_permission(&id, &expectation).is_err());
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(validate_permission(&id, &expectation).is_ok());
+        // An exclusive create cannot replace any existing entry.
+        std::fs::remove_file(&path).unwrap();
+        let exclusive = PermissionExpectation::Creation {
+            umask: 0o022,
+            requested_mode: 0o666,
+            flags: libc::O_CREAT | libc::O_EXCL | libc::O_WRONLY,
+            parent: probe_parent(&path).unwrap(),
+            destination: PathState::Absent,
+            produced,
+            access: AccessMode::Write,
+            credential: credential_identity(0).unwrap(),
+        };
+        assert!(validate_permission(&id, &exclusive).is_ok());
+        std::fs::write(&path, b"previous").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(validate_permission(&id, &exclusive).is_err());
+    }
+
+    #[test]
+    fn a_missing_post_creation_state_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("out.bin");
+        let id = create_id(&path);
+        let expectation = PermissionExpectation::Creation {
+            umask: 0o022,
+            requested_mode: 0o666,
+            flags: libc::O_CREAT | libc::O_WRONLY,
+            parent: probe_parent(&path).unwrap(),
+            destination: PathState::Absent,
+            produced: PathState::Other,
+            access: AccessMode::Write,
+            credential: credential_identity(0).unwrap(),
+        };
+        assert!(validate_permission(&id, &expectation).is_err());
+    }
+
+    #[test]
+    fn rename_requires_both_endpoint_metadata() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = tempfile::tempdir().unwrap();
+        let source_path = directory.path().join("src.bin");
+        let destination_path = directory.path().join("dst.bin");
+        std::fs::write(&source_path, b"payload").unwrap();
+        std::fs::set_permissions(&source_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let source = probe_path_state(&source_path);
+        let id = ObligationId {
+            effect_sequence: 3,
+            process: ProcessIdentity {
+                pid: 1,
+                start_time: 0,
+            },
+            lifetime: None,
+            operation: ObligationKind::RenameSource,
+            path: source_path.clone(),
+        };
+        let expectation = PermissionExpectation::Rename {
+            source,
+            source_path: source_path.clone(),
+            source_parent: probe_parent(&source_path).unwrap(),
+            destination: PathState::Absent,
+            destination_path: destination_path.clone(),
+            destination_parent: probe_parent(&destination_path).unwrap(),
+            credential: credential_identity(0).unwrap(),
+        };
+        assert!(validate_permission(&id, &expectation).is_ok());
+        // The rename moves the source inode, so its mode is the output's mode.
+        std::fs::set_permissions(&source_path, std::fs::Permissions::from_mode(0o664)).unwrap();
+        assert!(validate_permission(&id, &expectation).is_err());
+        // A destination whose metadata is neither the recorded external class nor the source's
+        // class is a refusal too.
+        std::fs::set_permissions(&source_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::fs::write(&destination_path, b"old").unwrap();
+        std::fs::set_permissions(&destination_path, std::fs::Permissions::from_mode(0o700))
+            .unwrap();
+        assert!(validate_permission(&id, &expectation).is_err());
     }
 
     #[test]

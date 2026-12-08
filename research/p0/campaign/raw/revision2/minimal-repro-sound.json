@@ -1,0 +1,1626 @@
+{
+ "expectation": "sound",
+ "failures": [],
+ "provenance": {
+  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+  "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+  "kernel_release": "7.0.0-38-generic",
+  "python": "3.12.3",
+  "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+ },
+ "results": [
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "64bdff9177c3bcd3",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "0d1097222bb3fad4",
+    "guards": {
+     "checked": 21,
+     "failure": {
+      "actual": "Regular { dev: 64800, ino: 263542, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 263531, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "guard": {
+       "Permission": {
+        "expected": {
+         "ExistingWrite": {
+          "access": "Write",
+          "credential": [
+           72,
+           160,
+           182,
+           97,
+           105,
+           191,
+           183,
+           39,
+           160,
+           19,
+           90,
+           137,
+           77,
+           62,
+           27,
+           54,
+           121,
+           195,
+           56,
+           126,
+           181,
+           120,
+           215,
+           224,
+           139,
+           2,
+           107,
+           169,
+           74,
+           12,
+           177,
+           85
+          ],
+          "parent": {
+           "access_acl": false,
+           "append_only": false,
+           "default_acl": false,
+           "dev": 64800,
+           "gid": 1001,
+           "immutable": false,
+           "ino": 263530,
+           "mode": 493,
+           "setgid": false,
+           "sticky": false,
+           "uid": 117134275
+          },
+          "prestate": {
+           "Regular": {
+            "dev": 64800,
+            "gid": 1001,
+            "ino": 263531,
+            "mode": 420,
+            "nlink": 1,
+            "uid": 117134275
+           }
+          }
+         }
+        },
+        "id": {
+         "effect_sequence": 8,
+         "lifetime": {
+          "External": {
+           "dev": 64800,
+           "first_sequence": 8,
+           "ino": 263531
+          }
+         },
+         "operation": "ExistingWrite",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-1-4w506hwd/work/out.bin",
+         "process": {
+          "pid": 26851,
+          "start_time": 174313
+         }
+        }
+       }
+      },
+      "reason": "path state changed"
+     },
+     "passed": 20
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "FD-06",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "64bdff9177c3bcd3",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-1-4w506hwd"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "2fb918fd3454c962",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "c3bd986a90de5a78",
+    "guards": {
+     "checked": 21,
+     "failure": {
+      "actual": "Regular { dev: 64800, ino: 263555, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 263544, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "guard": {
+       "Permission": {
+        "expected": {
+         "ExistingWrite": {
+          "access": "Write",
+          "credential": [
+           72,
+           160,
+           182,
+           97,
+           105,
+           191,
+           183,
+           39,
+           160,
+           19,
+           90,
+           137,
+           77,
+           62,
+           27,
+           54,
+           121,
+           195,
+           56,
+           126,
+           181,
+           120,
+           215,
+           224,
+           139,
+           2,
+           107,
+           169,
+           74,
+           12,
+           177,
+           85
+          ],
+          "parent": {
+           "access_acl": false,
+           "append_only": false,
+           "default_acl": false,
+           "dev": 64800,
+           "gid": 1001,
+           "immutable": false,
+           "ino": 263543,
+           "mode": 493,
+           "setgid": false,
+           "sticky": false,
+           "uid": 117134275
+          },
+          "prestate": {
+           "Regular": {
+            "dev": 64800,
+            "gid": 1001,
+            "ino": 263544,
+            "mode": 420,
+            "nlink": 1,
+            "uid": 117134275
+           }
+          }
+         }
+        },
+        "id": {
+         "effect_sequence": 8,
+         "lifetime": {
+          "External": {
+           "dev": 64800,
+           "first_sequence": 8,
+           "ino": 263544
+          }
+         },
+         "operation": "ExistingWrite",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-2-syeu7k99/work/out.bin",
+         "process": {
+          "pid": 26861,
+          "start_time": 174318
+         }
+        }
+       }
+      },
+      "reason": "path state changed"
+     },
+     "passed": 20
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "FD-06",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "2fb918fd3454c962",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-FD-06-2-syeu7k99"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "68f2c50977461b11",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "bb98b57622533e7b",
+    "guards": {
+     "checked": 19,
+     "failure": {
+      "actual": "077",
+      "expected": "022",
+      "guard": {
+       "ProcessUmask": {
+        "changes": [],
+        "creations": [
+         {
+          "mask": 18,
+          "process": {
+           "pid": 26871,
+           "start_time": 174322
+          },
+          "sequence": 8
+         }
+        ],
+        "expectations": [
+         {
+          "fork_sequence": null,
+          "inherited": 18,
+          "parent": null,
+          "process": {
+           "pid": 26871,
+           "start_time": 174322
+          }
+         }
+        ]
+       }
+      },
+      "reason": "inherited umask changed"
+     },
+     "passed": 18
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-01",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "68f2c50977461b11",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-01-1-7x31z3o_"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "7fd927fa412f28f1",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "5dc6e0aca6f5936c",
+    "guards": {
+     "checked": 19,
+     "failure": {
+      "actual": "077",
+      "expected": "022",
+      "guard": {
+       "ProcessUmask": {
+        "changes": [],
+        "creations": [
+         {
+          "mask": 18,
+          "process": {
+           "pid": 26881,
+           "start_time": 174326
+          },
+          "sequence": 8
+         }
+        ],
+        "expectations": [
+         {
+          "fork_sequence": null,
+          "inherited": 18,
+          "parent": null,
+          "process": {
+           "pid": 26881,
+           "start_time": 174326
+          }
+         }
+        ]
+       }
+      },
+      "reason": "inherited umask changed"
+     },
+     "passed": 18
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-01",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "7fd927fa412f28f1",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-01-2-j2vm5fjc"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "42223bcc5cd1f57a",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "0c1ef990f5e079a0",
+    "guards": {
+     "checked": 19,
+     "failure": {
+      "actual": "002",
+      "expected": "022",
+      "guard": {
+       "ProcessUmask": {
+        "changes": [],
+        "creations": [
+         {
+          "mask": 18,
+          "process": {
+           "pid": 26891,
+           "start_time": 174330
+          },
+          "sequence": 8
+         }
+        ],
+        "expectations": [
+         {
+          "fork_sequence": null,
+          "inherited": 18,
+          "parent": null,
+          "process": {
+           "pid": 26891,
+           "start_time": 174330
+          }
+         }
+        ]
+       }
+      },
+      "reason": "inherited umask changed"
+     },
+     "passed": 18
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0664",
+   "id": "PROC-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0664",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "42223bcc5cd1f57a",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-03-1-1e9qx3gh"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "4ec497916af394f6",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "13d61b4c602d0bcf",
+    "guards": {
+     "checked": 19,
+     "failure": {
+      "actual": "002",
+      "expected": "022",
+      "guard": {
+       "ProcessUmask": {
+        "changes": [],
+        "creations": [
+         {
+          "mask": 18,
+          "process": {
+           "pid": 26901,
+           "start_time": 174335
+          },
+          "sequence": 8
+         }
+        ],
+        "expectations": [
+         {
+          "fork_sequence": null,
+          "inherited": 18,
+          "parent": null,
+          "process": {
+           "pid": 26901,
+           "start_time": 174335
+          }
+         }
+        ]
+       }
+      },
+      "reason": "inherited umask changed"
+     },
+     "passed": 18
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0664",
+   "id": "PROC-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0664",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "4ec497916af394f6",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-03-2-luplw_2o"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "22116b770e9d7bfa",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "b4c684a70a0a11e2",
+    "guards": {
+     "checked": 19,
+     "failure": {
+      "actual": "022",
+      "expected": "077",
+      "guard": {
+       "ProcessUmask": {
+        "changes": [],
+        "creations": [
+         {
+          "mask": 63,
+          "process": {
+           "pid": 26911,
+           "start_time": 174339
+          },
+          "sequence": 8
+         }
+        ],
+        "expectations": [
+         {
+          "fork_sequence": null,
+          "inherited": 63,
+          "parent": null,
+          "process": {
+           "pid": 26911,
+           "start_time": 174339
+          }
+         }
+        ]
+       }
+      },
+      "reason": "inherited umask changed"
+     },
+     "passed": 18
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "PROC-04",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "22116b770e9d7bfa",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-04-1-dykpd58t"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "c46bce52a7be04ce",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "4b49dac0fc698e42",
+    "guards": {
+     "checked": 19,
+     "failure": {
+      "actual": "022",
+      "expected": "077",
+      "guard": {
+       "ProcessUmask": {
+        "changes": [],
+        "creations": [
+         {
+          "mask": 63,
+          "process": {
+           "pid": 26921,
+           "start_time": 174344
+          },
+          "sequence": 8
+         }
+        ],
+        "expectations": [
+         {
+          "fork_sequence": null,
+          "inherited": 63,
+          "parent": null,
+          "process": {
+           "pid": 26921,
+           "start_time": 174344
+          }
+         }
+        ]
+       }
+      },
+      "reason": "inherited umask changed"
+     },
+     "passed": 18
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "PROC-04",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "c46bce52a7be04ce",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-04-2-ltu2t4qc"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "f5179ca5f1e8d294",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "ac28b3e7dac4c93c",
+    "guards": {
+     "checked": 12,
+     "failure": {
+      "actual": "No such file or directory (os error 2)",
+      "expected": "FileFingerprint { device: 64800, inode: 263641, size: 7, blocks: 8, block_size: 4096, accessed_ns: 1796692594325696072, modified_ns: 1796692594325282121, changed_ns: 1796692594325282121, mode: 33188, link_count: 1, uid: 117134275, gid: 1001, device_id: 0 }",
+      "guard": {
+       "FileMetadata": {
+        "expected": {
+         "accessed_ns": 1796692594325696072,
+         "block_size": 4096,
+         "blocks": 8,
+         "changed_ns": 1796692594325282121,
+         "device": 64800,
+         "device_id": 0,
+         "gid": 1001,
+         "inode": 263641,
+         "link_count": 1,
+         "mode": 33188,
+         "modified_ns": 1796692594325282121,
+         "size": 7,
+         "uid": 117134275
+        },
+        "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-1-ubtk1lfp/work/log.txt"
+       }
+      },
+      "reason": "file metadata unavailable"
+     },
+     "passed": 11
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-08",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Deoptimized",
+    "execution_id": "eec3e821798b6bbd",
+    "kind": "Executed"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-1-ubtk1lfp"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "9eaf55ff3884abb5",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "b5791ed95e68bb12",
+    "guards": {
+     "checked": 12,
+     "failure": {
+      "actual": "No such file or directory (os error 2)",
+      "expected": "FileFingerprint { device: 64800, inode: 263655, size: 7, blocks: 8, block_size: 4096, accessed_ns: 1796692594376033926, modified_ns: 1796692594375755965, changed_ns: 1796692594375755965, mode: 33188, link_count: 1, uid: 117134275, gid: 1001, device_id: 0 }",
+      "guard": {
+       "FileMetadata": {
+        "expected": {
+         "accessed_ns": 1796692594376033926,
+         "block_size": 4096,
+         "blocks": 8,
+         "changed_ns": 1796692594375755965,
+         "device": 64800,
+         "device_id": 0,
+         "gid": 1001,
+         "inode": 263655,
+         "link_count": 1,
+         "mode": 33188,
+         "modified_ns": 1796692594375755965,
+         "size": 7,
+         "uid": 117134275
+        },
+        "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-2-4rtb7mjw/work/log.txt"
+       }
+      },
+      "reason": "file metadata unavailable"
+     },
+     "passed": 11
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-08",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Deoptimized",
+    "execution_id": "7331bd168083843b",
+    "kind": "Executed"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-PROC-08-2-4rtb7mjw"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "88a051f9ad74a3e9",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "ada1eca60b5f5641",
+    "guards": {
+     "checked": 21,
+     "failure": {
+      "actual": "Absent",
+      "expected": "Regular { dev: 64800, ino: 263663, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "guard": {
+       "Permission": {
+        "expected": {
+         "ExistingWrite": {
+          "access": "Write",
+          "credential": [
+           72,
+           160,
+           182,
+           97,
+           105,
+           191,
+           183,
+           39,
+           160,
+           19,
+           90,
+           137,
+           77,
+           62,
+           27,
+           54,
+           121,
+           195,
+           56,
+           126,
+           181,
+           120,
+           215,
+           224,
+           139,
+           2,
+           107,
+           169,
+           74,
+           12,
+           177,
+           85
+          ],
+          "parent": {
+           "access_acl": false,
+           "append_only": false,
+           "default_acl": false,
+           "dev": 64800,
+           "gid": 1001,
+           "immutable": false,
+           "ino": 263662,
+           "mode": 493,
+           "setgid": false,
+           "sticky": false,
+           "uid": 117134275
+          },
+          "prestate": {
+           "Regular": {
+            "dev": 64800,
+            "gid": 1001,
+            "ino": 263663,
+            "mode": 384,
+            "nlink": 1,
+            "uid": 117134275
+           }
+          }
+         }
+        },
+        "id": {
+         "effect_sequence": 8,
+         "lifetime": {
+          "External": {
+           "dev": 64800,
+           "first_sequence": 8,
+           "ino": 263663
+          }
+         },
+         "operation": "ExistingWrite",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-1-ic5guezg/work/out.txt",
+         "process": {
+          "pid": 26957,
+          "start_time": 174359
+         }
+        }
+       }
+      },
+      "reason": "path state changed"
+     },
+     "passed": 20
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "RESTORE-02",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "88a051f9ad74a3e9",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-1-ic5guezg"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "5eb9fd3cce7c708a",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "60b344909e45bba7",
+    "guards": {
+     "checked": 21,
+     "failure": {
+      "actual": "Absent",
+      "expected": "Regular { dev: 64800, ino: 263676, mode: 384, uid: 117134275, gid: 1001, nlink: 1 }",
+      "guard": {
+       "Permission": {
+        "expected": {
+         "ExistingWrite": {
+          "access": "Write",
+          "credential": [
+           72,
+           160,
+           182,
+           97,
+           105,
+           191,
+           183,
+           39,
+           160,
+           19,
+           90,
+           137,
+           77,
+           62,
+           27,
+           54,
+           121,
+           195,
+           56,
+           126,
+           181,
+           120,
+           215,
+           224,
+           139,
+           2,
+           107,
+           169,
+           74,
+           12,
+           177,
+           85
+          ],
+          "parent": {
+           "access_acl": false,
+           "append_only": false,
+           "default_acl": false,
+           "dev": 64800,
+           "gid": 1001,
+           "immutable": false,
+           "ino": 263675,
+           "mode": 493,
+           "setgid": false,
+           "sticky": false,
+           "uid": 117134275
+          },
+          "prestate": {
+           "Regular": {
+            "dev": 64800,
+            "gid": 1001,
+            "ino": 263676,
+            "mode": 384,
+            "nlink": 1,
+            "uid": 117134275
+           }
+          }
+         }
+        },
+        "id": {
+         "effect_sequence": 8,
+         "lifetime": {
+          "External": {
+           "dev": 64800,
+           "first_sequence": 8,
+           "ino": 263676
+          }
+         },
+         "operation": "ExistingWrite",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-2-nscmv7bo/work/out.txt",
+         "process": {
+          "pid": 26967,
+          "start_time": 174363
+         }
+        }
+       }
+      },
+      "reason": "path state changed"
+     },
+     "passed": 20
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "RESTORE-02",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "5eb9fd3cce7c708a",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-02-2-nscmv7bo"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "84af3adaaa7889c0",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "6807cfa3cedfe4dd",
+    "guards": {
+     "checked": 21,
+     "failure": {
+      "actual": "Regular { dev: 64800, ino: 263700, mode: 493, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 263689, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "guard": {
+       "Permission": {
+        "expected": {
+         "ExistingWrite": {
+          "access": "Write",
+          "credential": [
+           72,
+           160,
+           182,
+           97,
+           105,
+           191,
+           183,
+           39,
+           160,
+           19,
+           90,
+           137,
+           77,
+           62,
+           27,
+           54,
+           121,
+           195,
+           56,
+           126,
+           181,
+           120,
+           215,
+           224,
+           139,
+           2,
+           107,
+           169,
+           74,
+           12,
+           177,
+           85
+          ],
+          "parent": {
+           "access_acl": false,
+           "append_only": false,
+           "default_acl": false,
+           "dev": 64800,
+           "gid": 1001,
+           "immutable": false,
+           "ino": 263688,
+           "mode": 493,
+           "setgid": false,
+           "sticky": false,
+           "uid": 117134275
+          },
+          "prestate": {
+           "Regular": {
+            "dev": 64800,
+            "gid": 1001,
+            "ino": 263689,
+            "mode": 420,
+            "nlink": 1,
+            "uid": 117134275
+           }
+          }
+         }
+        },
+        "id": {
+         "effect_sequence": 8,
+         "lifetime": {
+          "External": {
+           "dev": 64800,
+           "first_sequence": 8,
+           "ino": 263689
+          }
+         },
+         "operation": "ExistingWrite",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-1-tb2ibuo_/work/out.txt",
+         "process": {
+          "pid": 26977,
+          "start_time": 174368
+         }
+        }
+       }
+      },
+      "reason": "path state changed"
+     },
+     "passed": 20
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0755",
+   "id": "RESTORE-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0755",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "84af3adaaa7889c0",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-1-tb2ibuo_"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "5102c26263c367a9",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Deoptimized",
+    "execution_id": "378aaf6a5c9b75d1",
+    "guards": {
+     "checked": 21,
+     "failure": {
+      "actual": "Regular { dev: 64800, ino: 263713, mode: 493, uid: 117134275, gid: 1001, nlink: 1 }",
+      "expected": "Regular { dev: 64800, ino: 263702, mode: 420, uid: 117134275, gid: 1001, nlink: 1 }",
+      "guard": {
+       "Permission": {
+        "expected": {
+         "ExistingWrite": {
+          "access": "Write",
+          "credential": [
+           72,
+           160,
+           182,
+           97,
+           105,
+           191,
+           183,
+           39,
+           160,
+           19,
+           90,
+           137,
+           77,
+           62,
+           27,
+           54,
+           121,
+           195,
+           56,
+           126,
+           181,
+           120,
+           215,
+           224,
+           139,
+           2,
+           107,
+           169,
+           74,
+           12,
+           177,
+           85
+          ],
+          "parent": {
+           "access_acl": false,
+           "append_only": false,
+           "default_acl": false,
+           "dev": 64800,
+           "gid": 1001,
+           "immutable": false,
+           "ino": 263701,
+           "mode": 493,
+           "setgid": false,
+           "sticky": false,
+           "uid": 117134275
+          },
+          "prestate": {
+           "Regular": {
+            "dev": 64800,
+            "gid": 1001,
+            "ino": 263702,
+            "mode": 420,
+            "nlink": 1,
+            "uid": 117134275
+           }
+          }
+         }
+        },
+        "id": {
+         "effect_sequence": 8,
+         "lifetime": {
+          "External": {
+           "dev": 64800,
+           "first_sequence": 8,
+           "ino": 263702
+          }
+         },
+         "operation": "ExistingWrite",
+         "path": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-2-eucjqq7a/work/out.txt",
+         "process": {
+          "pid": 26987,
+          "start_time": 174372
+         }
+        }
+       }
+      },
+      "reason": "path state changed"
+     },
+     "passed": 20
+    },
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0755",
+   "id": "RESTORE-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000",
+    "driver_source_sha256": "c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f"
+   },
+   "restored_mode": "0755",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "5102c26263c367a9",
+    "kind": "Reused"
+   },
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/p0-RESTORE-03-2-eucjqq7a"
+  }
+ ]
+}

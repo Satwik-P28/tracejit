@@ -1225,44 +1225,36 @@ fn store_outcome(
     // P0-F1: capture the filesystem/mount identity of every output filesystem. An unsupported
     // or unreadable filesystem refuses reuse rather than being approximated.
     let output_map = output_paths(&outcome.trace.effects);
-    let mut output_filesystems = std::collections::BTreeSet::new();
     let mut next_sequence = outcome
         .trace
         .effects
         .last()
         .map_or(0, |record| record.sequence + 1);
     for path in output_map.keys() {
-        let probe_path = if path.exists() {
-            path.clone()
-        } else {
-            path.parent()
-                .map(Path::to_path_buf)
-                .unwrap_or_else(|| path.clone())
-        };
-        match tracejit_guards::filesystem_identity(&probe_path) {
+        // One obligation per output path, so the recorded context set and the output set are the
+        // same set. `filesystem_identity` probes the path itself when it exists and its parent only
+        // for a confirmed absence, so a bind mount or an id-mapped mount over the output is
+        // observed rather than hidden behind the parent.
+        match tracejit_guards::filesystem_identity(path) {
             Some(identity) if tracejit_guards::supported_filesystem(&identity) => {
-                if output_filesystems.insert(identity.dev) {
-                    let process = tracejit_effects::ProcessIdentity {
-                        pid: std::process::id(),
-                        start_time: 0,
-                    };
-                    outcome.trace.effects.push(tracejit_effects::EffectRecord {
-                        sequence: next_sequence,
-                        pid: std::process::id(),
-                        effect: Effect::Read(tracejit_effects::ReadEffect::Permission(
-                            tracejit_effects::PermissionObservation::new(
-                                next_sequence,
-                                process,
-                                None,
-                                probe_path,
-                                tracejit_effects::PermissionExpectation::FilesystemContext {
-                                    identity,
-                                },
-                            ),
-                        )),
-                    });
-                    next_sequence += 1;
-                }
+                let process = tracejit_effects::ProcessIdentity {
+                    pid: std::process::id(),
+                    start_time: 0,
+                };
+                outcome.trace.effects.push(tracejit_effects::EffectRecord {
+                    sequence: next_sequence,
+                    pid: std::process::id(),
+                    effect: Effect::Read(tracejit_effects::ReadEffect::Permission(
+                        tracejit_effects::PermissionObservation::new(
+                            next_sequence,
+                            process,
+                            None,
+                            path.clone(),
+                            tracejit_effects::PermissionExpectation::FilesystemContext { identity },
+                        ),
+                    )),
+                });
+                next_sequence += 1;
             }
             Some(identity) => {
                 classification.class = DeterminismClass::Unknown;
@@ -1275,20 +1267,11 @@ fn store_outcome(
                 classification.class = DeterminismClass::Unknown;
                 classification.reasons.push(format!(
                     "output filesystem identity is unreadable: {}",
-                    probe_path.display()
+                    path.display()
                 ));
             }
         }
     }
-    let manifest = build_permission_manifest(&outcome.trace.effects);
-    if let Some(reason) =
-        permission_completeness(&outcome.trace.effects, &manifest, &output_filesystems)
-    {
-        classification.class = DeterminismClass::Unknown;
-        classification.reasons.push(reason);
-    }
-    let mut guards = compile_guards(prepared.executable.clone(), &identity);
-    guards.extend(tracejit_guards::compile_permission_guards(&manifest));
     let finals = tracejit_effects::final_observations(&outcome.trace.effects);
     let mut outputs = Vec::new();
     for (path, (kind, allows_create)) in &output_map {
@@ -1337,6 +1320,20 @@ fn store_outcome(
             Err(error) => return Err(error.into()),
         }
     }
+    // The creation obligation's admissible post-state is the state the restoring artifact
+    // publishes. A repeat run's truncating `O_CREAT` leaves an existing file's metadata alone, so
+    // the mode the restore publishes must equal the mode the creation produced; otherwise a live
+    // destination of the same external class would restore a mode the command cannot produce.
+    bind_creation_post_state(&mut outcome.trace.effects, &outputs);
+    let manifest = build_permission_manifest(&outcome.trace.effects);
+    let output_paths: BTreeSet<PathBuf> = output_map.keys().cloned().collect();
+    if let Some(reason) = permission_completeness(&outcome.trace.effects, &manifest, &output_paths)
+    {
+        classification.class = DeterminismClass::Unknown;
+        classification.reasons.push(reason);
+    }
+    let mut guards = compile_guards(prepared.executable.clone(), &identity);
+    guards.extend(tracejit_guards::compile_permission_guards(&manifest));
     let stdout_hash = cache.put_bytes(&outcome.stdout)?;
     let stderr_hash = cache.put_bytes(&outcome.stderr)?;
     let execution_material = (
@@ -2123,16 +2120,80 @@ fn build_permission_manifest(
     tracejit_effects::ObligationManifest::new(entries)
 }
 
-fn occurrence_summary(
-    occurrences: &std::collections::BTreeMap<(u32, std::path::PathBuf), u64>,
-) -> (usize, String) {
+/// Bind each output creation obligation's admissible post-state to the artifact that restores it.
+///
+/// A creation's admissible live destination is either the external pre-state it observed or the
+/// state it produced. For an output that state is the artifact's final metadata, because that is
+/// what the restore publishes and what a repeat run's truncating `O_CREAT` preserves when the
+/// destination exists. The rewrite happens on the recorded observation, so the observation set,
+/// the manifest and the compiled guards still carry one identical payload.
+fn bind_creation_post_state(
+    effects: &mut [tracejit_effects::EffectRecord],
+    outputs: &[tracejit_cache::OutputArtifact],
+) {
+    use tracejit_effects::{Effect, PathState, PermissionExpectation, ReadEffect};
+    for record in effects.iter_mut() {
+        let Effect::Read(ReadEffect::Permission(observation)) = &mut record.effect else {
+            continue;
+        };
+        let PermissionExpectation::Creation { produced, .. } = &mut observation.expectation else {
+            continue;
+        };
+        let Some(output) = outputs
+            .iter()
+            .find(|output| output.path == observation.id.path && output.kind == OutputKind::File)
+        else {
+            continue;
+        };
+        let Some(permission) = &output.permission else {
+            continue;
+        };
+        if observation.id.lifetime != Some(permission.final_lifetime) {
+            continue;
+        }
+        let (Some(mode), Some(uid), Some(gid)) =
+            (output.unix_mode, output.unix_uid, output.unix_gid)
+        else {
+            continue;
+        };
+        let (dev, ino) = match produced {
+            PathState::Regular { dev, ino, .. } => (*dev, *ino),
+            _ => (0, 0),
+        };
+        *produced = PathState::Regular {
+            dev,
+            ino,
+            mode,
+            uid,
+            gid,
+            nlink: 1,
+        };
+    }
+}
+
+fn occurrence_summary(occurrences: &BTreeMap<u64, (u32, PathBuf)>) -> (usize, String) {
     let detail = occurrences
         .iter()
         .take(4)
-        .map(|((pid, path), sequence)| format!("{sequence}/{pid}:{}", path.display()))
+        .map(|(sequence, (pid, path))| format!("{sequence}/{pid}:{}", path.display()))
         .collect::<Vec<_>>()
         .join(", ");
     (occurrences.len(), detail)
+}
+
+/// The artifact's final permission state, as the correspondence check compares it.
+fn artifact_final_state(
+    output: &tracejit_cache::OutputArtifact,
+) -> Option<tracejit_effects::PathState> {
+    let (mode, uid, gid) = (output.unix_mode?, output.unix_uid?, output.unix_gid?);
+    Some(tracejit_effects::PathState::Regular {
+        dev: 0,
+        ino: 0,
+        mode,
+        uid,
+        gid,
+        nlink: 1,
+    })
 }
 
 /// Reconciles set **A** (ordinary effects), **B** (permission observations) and **C** (compiled
@@ -2141,7 +2202,7 @@ fn occurrence_summary(
 fn permission_completeness(
     effects: &[tracejit_effects::EffectRecord],
     manifest: &tracejit_effects::ObligationManifest,
-    output_filesystems: &std::collections::BTreeSet<u64>,
+    output_paths: &BTreeSet<PathBuf>,
 ) -> Option<String> {
     let required = tracejit_effects::derive_required(effects);
     let observed = tracejit_effects::derive_observed(effects);
@@ -2160,15 +2221,18 @@ fn permission_completeness(
             "permission completeness: {observed_count} observed obligations but {enforced_count} compiled guard obligations"
         ));
     }
-    if !observed.credential_domain {
-        return Some(
-            "permission completeness: no credential-domain obligation was recorded".into(),
-        );
-    }
     if required.umask_changes != observed.umask_changes {
         return Some(format!(
-            "permission completeness: {} umask calls in the syscall journal but {} umask obligations",
+            "permission completeness: {} umask calls in the syscall journal but {} umask obligations (anchors {:?} vs {:?})",
+            required.umask_changes.len(), observed.umask_changes.len(),
             required.umask_changes, observed.umask_changes
+        ));
+    }
+    if observed.umask_changes != enforced.umask_changes {
+        return Some(format!(
+            "permission completeness: {} observed umask calls but {} enforced (anchors {:?} vs {:?})",
+            observed.umask_changes.len(), enforced.umask_changes.len(),
+            observed.umask_changes, enforced.umask_changes
         ));
     }
     if let Some(pid) = required
@@ -2180,10 +2244,47 @@ fn permission_completeness(
             "permission completeness: process {pid} has no initial-umask obligation"
         ));
     }
-    if &observed.filesystem_devs != output_filesystems {
+    if !observed.credential_domain || !enforced.credential_domain {
+        return Some(
+            "permission completeness: no credential-domain obligation was recorded".into(),
+        );
+    }
+    // Anchors alone are not enough: the entry for each anchor must carry exactly the expectation
+    // the observation recorded, and neither side may contain a duplicate.
+    let mut observed_payload = BTreeMap::new();
+    for observation in tracejit_effects::observations(effects) {
+        if observed_payload
+            .insert(observation.id.clone(), observation.expectation.clone())
+            .is_some()
+        {
+            return Some("permission completeness: duplicate permission observation anchor".into());
+        }
+    }
+    let mut manifest_payload = BTreeMap::new();
+    for entry in &manifest.entries {
+        if manifest_payload
+            .insert(entry.id.clone(), entry.expectation.clone())
+            .is_some()
+        {
+            return Some("permission completeness: duplicate manifest anchor".into());
+        }
+    }
+    if observed_payload != manifest_payload {
+        return Some(
+            "permission completeness: the manifest does not carry the recorded observations exactly"
+                .into(),
+        );
+    }
+    if &observed.filesystem_paths != output_paths {
         return Some(format!(
-            "permission completeness: output filesystems {output_filesystems:?} but recorded filesystem obligations {:?}",
-            observed.filesystem_devs
+            "permission completeness: output paths {output_paths:?} but recorded filesystem obligations {:?}",
+            observed.filesystem_paths
+        ));
+    }
+    if &enforced.filesystem_paths != output_paths {
+        return Some(format!(
+            "permission completeness: output paths {output_paths:?} but enforced filesystem obligations {:?}",
+            enforced.filesystem_paths
         ));
     }
     None
@@ -2199,94 +2300,395 @@ fn admit_permission_manifest(candidate: &tracejit_cache::StoredExecution) -> Res
             manifest.schema
         ));
     }
-    let mut ids = manifest.ids();
-    let total = ids.len();
-    ids.sort();
-    ids.dedup();
-    if ids.len() != total {
+    if !tracejit_guards::unique_ids(manifest) {
         return Err("permission obligation manifest contains duplicate ids; retracing".into());
     }
-    let mut filesystems = std::collections::BTreeSet::new();
-    for entry in &manifest.entries {
-        if let tracejit_effects::PermissionExpectation::FilesystemContext { identity } =
-            &entry.expectation
-        {
-            filesystems.insert(identity.dev);
-        }
-    }
-    if let Some(reason) = permission_completeness(&candidate.effects, manifest, &filesystems) {
+    let output_paths: BTreeSet<PathBuf> = candidate
+        .outputs
+        .iter()
+        .map(|output| output.path.clone())
+        .collect();
+    if let Some(reason) = permission_completeness(&candidate.effects, manifest, &output_paths) {
         return Err(reason);
     }
-    // Semantic payload consistency: a guard carrying the right occurrence id but a different
-    // expected umask or destination mode is refused.
-    // `guarded` is a set of occurrence keys, not a guard count: several legitimate observations
-    // can exist for one path (a delete followed by a create in one process), and each compiles its
-    // own guard. Occurrence completeness is defined on the `(pid, path)` obligation key.
-    let mut guarded = std::collections::BTreeSet::new();
-    for guard in &candidate.guards {
-        if let tracejit_guards::Guard::Permission { id, expected } = guard {
-            match manifest.entries.iter().find(|entry| &entry.id == id) {
-                Some(entry) if &entry.expectation == expected => {
-                    guarded.insert((id.process.pid, id.path.clone()));
-                }
-                Some(_) => {
-                    return Err(format!(
-                        "permission guard for occurrence {}/{}/{} disagrees with the manifest payload; retracing",
-                        id.effect_sequence, id.process.pid, id.operation.name()
-                    ))
-                }
-                None => {
-                    return Err(format!(
-                        "permission guard for occurrence {}/{}/{} has no manifest entry; retracing",
-                        id.effect_sequence, id.process.pid, id.operation.name()
-                    ))
-                }
-            }
-        }
-    }
-    let expected_guards = tracejit_effects::derive_enforced(manifest).occurrences;
-    if guarded != expected_guards.keys().cloned().collect() {
+    // Set C, exactly: the stored permission guards must be the guards this manifest compiles to,
+    // in order, including the process-level `ProcessUmask`, `CredentialDomain` and
+    // `FilesystemContext` guards. Checking only the file-occurrence guards let a record omit a
+    // process guard and still be admitted.
+    permission_guard_correspondence(manifest, &candidate.guards)?;
+    artifact_correspondence(manifest, &candidate.outputs)
+}
+
+/// Set C: the permission guards a record stores must be exactly the guards its manifest compiles
+/// to, in order. A record that drops a guard, adds one, reorders them or changes one payload is
+/// refused.
+fn permission_guard_correspondence(
+    manifest: &tracejit_effects::ObligationManifest,
+    guards: &[tracejit_guards::Guard],
+) -> Result<(), String> {
+    let expected = tracejit_guards::compile_permission_guards(manifest);
+    let stored: Vec<&tracejit_guards::Guard> = guards
+        .iter()
+        .filter(|guard| {
+            matches!(
+                guard,
+                tracejit_guards::Guard::Permission { .. }
+                    | tracejit_guards::Guard::ProcessUmask { .. }
+                    | tracejit_guards::Guard::CredentialDomain { .. }
+                    | tracejit_guards::Guard::FilesystemContext { .. }
+            )
+        })
+        .collect();
+    if stored.len() != expected.len()
+        || stored
+            .iter()
+            .zip(&expected)
+            .any(|(stored, expected)| *stored != expected)
+    {
         return Err(format!(
-            "permission completeness: {} required occurrence guards but {} compiled",
-            expected_guards.len(),
-            guarded.len()
+            "permission completeness: {} compiled permission guards expected but {} recorded; retracing",
+            expected.len(),
+            stored.len()
         ));
     }
-    for output in &candidate.outputs {
+    Ok(())
+}
+
+/// Exact artifact-to-obligation correspondence: every output's anchor must name an entry for the
+/// same path whose expectation establishes the metadata the artifact restores.
+fn artifact_correspondence(
+    manifest: &tracejit_effects::ObligationManifest,
+    outputs: &[tracejit_cache::OutputArtifact],
+) -> Result<(), String> {
+    use tracejit_effects::PermissionExpectation;
+    for output in outputs {
         let Some(permission) = &output.permission else {
             return Err(format!(
                 "output has no permission artifact anchor: {}; retracing",
                 output.path.display()
             ));
         };
-        if !manifest
-            .entries
-            .iter()
-            .any(|entry| entry.id == permission.origin)
-        {
+        if !tracejit_guards::anchor_present(manifest, &permission.origin) {
             return Err(format!(
                 "output permission anchor names an absent occurrence: {}; retracing",
                 output.path.display()
             ));
         }
-        let lifetime_present = match &permission.final_lifetime {
-            tracejit_effects::LifetimeId::Created { sequence } => {
-                manifest.entries.iter().any(|e| {
-                    e.id.effect_sequence == *sequence
-                        && e.id.operation == tracejit_effects::ObligationKind::Create
-                })
-            }
-            tracejit_effects::LifetimeId::External { first_sequence, .. } => manifest
-                .entries
-                .iter()
-                .any(|e| e.id.effect_sequence == *first_sequence),
-        };
-        if !lifetime_present {
+        if !tracejit_guards::lifetime_anchored(&permission.final_lifetime, manifest) {
             return Err(format!(
                 "output permission lifetime is not anchored to a recorded occurrence: {}; retracing",
                 output.path.display()
             ));
         }
+        let entry = manifest
+            .entries
+            .iter()
+            .find(|entry| entry.id == permission.origin)
+            .ok_or_else(|| "permission anchor disappeared; retracing".to_owned())?;
+        if entry.id.path != output.path {
+            return Err(format!(
+                "output permission anchor names a different path: {}; retracing",
+                output.path.display()
+            ));
+        }
+        // Exact artifact-to-obligation correspondence: the occurrence's expectation must establish
+        // the metadata the artifact restores. A mismatch means the record's guard and its restore
+        // describe different outcomes.
+        let final_state = artifact_final_state(output);
+        match (&entry.expectation, output.kind) {
+            (PermissionExpectation::Delete { .. }, OutputKind::Deleted) => {}
+            (PermissionExpectation::Rename { .. }, OutputKind::Deleted) => {}
+            (PermissionExpectation::Creation { produced, .. }, OutputKind::File) => {
+                let Some(final_state) = final_state else {
+                    return Err(format!(
+                        "output artifact has no final permission state: {}; retracing",
+                        output.path.display()
+                    ));
+                };
+                if !produced.same_permissions(&final_state) {
+                    return Err(format!(
+                        "file artifact metadata disagrees with the creation obligation: {}; retracing",
+                        output.path.display()
+                    ));
+                }
+            }
+            (PermissionExpectation::ExistingWrite { prestate, .. }, OutputKind::File) => {
+                let Some(final_state) = final_state else {
+                    return Err(format!(
+                        "output artifact has no final permission state: {}; retracing",
+                        output.path.display()
+                    ));
+                };
+                if !prestate.same_permissions(&final_state) {
+                    return Err(format!(
+                        "file artifact metadata disagrees with the write pre-state: {}; retracing",
+                        output.path.display()
+                    ));
+                }
+            }
+            (PermissionExpectation::Rename { source, .. }, OutputKind::File) => {
+                let Some(final_state) = final_state else {
+                    return Err(format!(
+                        "output artifact has no final permission state: {}; retracing",
+                        output.path.display()
+                    ));
+                };
+                if !source.same_permissions(&final_state) {
+                    return Err(format!(
+                        "file artifact metadata disagrees with the rename source: {}; retracing",
+                        output.path.display()
+                    ));
+                }
+            }
+            (PermissionExpectation::Metadata { .. }, OutputKind::File) => {
+                // The metadata occurrence records the pre-state it changed; the requested mode is
+                // the outcome. Nothing to compare against the artifact here.
+            }
+            (expectation, kind) => {
+                return Err(format!(
+                    "output artifact kind {kind:?} does not match its {} obligation: {}; retracing",
+                    expectation.kind().name(),
+                    output.path.display()
+                ))
+            }
+        }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod permission_admission_tests {
+    use super::*;
+    use tracejit_effects::{
+        AccessMode, Hash, ManifestEntry, ObligationId, ObligationKind, ObligationManifest,
+        ParentContext, PathState, PermissionExpectation, ProcessIdentity,
+    };
+
+    fn parent() -> ParentContext {
+        ParentContext {
+            dev: 1,
+            ino: 2,
+            uid: 3,
+            gid: 4,
+            mode: 0o755,
+            setgid: false,
+            sticky: false,
+            default_acl: false,
+            access_acl: false,
+            immutable: false,
+            append_only: false,
+        }
+    }
+
+    fn creation(path: &str, sequence: u64) -> ManifestEntry {
+        ManifestEntry {
+            id: ObligationId {
+                effect_sequence: sequence,
+                process: ProcessIdentity {
+                    pid: 11,
+                    start_time: 7,
+                },
+                lifetime: Some(tracejit_effects::LifetimeId::Created { sequence }),
+                operation: ObligationKind::Create,
+                path: PathBuf::from(path),
+            },
+            expectation: PermissionExpectation::Creation {
+                umask: 0o022,
+                requested_mode: 0o666,
+                flags: libc::O_CREAT | libc::O_TRUNC | libc::O_WRONLY,
+                parent: parent(),
+                destination: PathState::Absent,
+                produced: PathState::Regular {
+                    dev: 1,
+                    ino: 2,
+                    mode: 0o644,
+                    uid: 3,
+                    gid: 4,
+                    nlink: 1,
+                },
+                access: AccessMode::Write,
+                credential: Hash::from(blake3::hash(b"credential")),
+            },
+        }
+    }
+
+    fn stream_manifest() -> ObligationManifest {
+        ObligationManifest::new(vec![
+            ManifestEntry {
+                id: ObligationId {
+                    effect_sequence: 1,
+                    process: ProcessIdentity {
+                        pid: 11,
+                        start_time: 7,
+                    },
+                    lifetime: None,
+                    operation: ObligationKind::InitialUmask,
+                    path: PathBuf::from("/proc/self/status"),
+                },
+                expectation: PermissionExpectation::InitialUmask {
+                    inherited: 0o022,
+                    parent: None,
+                    fork_sequence: None,
+                },
+            },
+            ManifestEntry {
+                id: ObligationId {
+                    effect_sequence: 2,
+                    process: ProcessIdentity {
+                        pid: 11,
+                        start_time: 7,
+                    },
+                    lifetime: None,
+                    operation: ObligationKind::UmaskChange,
+                    path: PathBuf::from("/proc/self/status"),
+                },
+                expectation: PermissionExpectation::UmaskChange {
+                    previous: 0o022,
+                    set: 0o077,
+                },
+            },
+            ManifestEntry {
+                id: ObligationId {
+                    effect_sequence: 3,
+                    process: ProcessIdentity {
+                        pid: 11,
+                        start_time: 7,
+                    },
+                    lifetime: None,
+                    operation: ObligationKind::CredentialDomain,
+                    path: PathBuf::from("/proc/self/status"),
+                },
+                expectation: PermissionExpectation::CredentialDomain {
+                    domain: tracejit_effects::CredentialDomain {
+                        digest: Hash::from(blake3::hash(b"digest")),
+                        extra: String::new(),
+                        user_ns: 1,
+                        uid_map: "0 0 1".into(),
+                        gid_map: "0 0 1".into(),
+                        lsm_label: "unconfined".into(),
+                    },
+                },
+            },
+        ])
+    }
+
+    #[test]
+    fn the_compiled_permission_guards_must_match_the_manifest_exactly() {
+        let manifest = stream_manifest();
+        let guards = tracejit_guards::compile_permission_guards(&manifest);
+        assert!(permission_guard_correspondence(&manifest, &guards).is_ok());
+        for drop_index in 0..guards.len() {
+            let mut reduced = guards.clone();
+            reduced.remove(drop_index);
+            assert!(
+                permission_guard_correspondence(&manifest, &reduced).is_err(),
+                "dropping process guard {drop_index} must be refused"
+            );
+        }
+        // A guard carrying a different payload is refused even when the count matches.
+        let mut altered = guards.clone();
+        for guard in &mut altered {
+            if let tracejit_guards::Guard::ProcessUmask { changes, .. } = guard {
+                changes[0].set = 0o002;
+            }
+        }
+        assert!(permission_guard_correspondence(&manifest, &altered).is_err());
+    }
+
+    #[test]
+    fn an_artifact_anchor_must_name_the_obligation_that_establishes_it() {
+        let entry = creation("out.bin", 5);
+        let manifest = ObligationManifest::new(vec![entry.clone()]);
+        let artifact = |mode: u32| tracejit_cache::OutputArtifact {
+            path: PathBuf::from("out.bin"),
+            kind: OutputKind::File,
+            content: Some(Hash::from(blake3::hash(b"bytes"))),
+            unix_mode: Some(mode),
+            unix_file_type: Some(0o100000),
+            permission: Some(tracejit_effects::PermissionArtifact {
+                final_lifetime: tracejit_effects::LifetimeId::Created { sequence: 5 },
+                origin: entry.id.clone(),
+            }),
+            unix_uid: Some(3),
+            unix_gid: Some(4),
+            unix_accessed_ns: Some(1),
+            unix_modified_ns: Some(1),
+            artifact_version: 3,
+            allows_create: true,
+        };
+        assert!(artifact_correspondence(&manifest, &[artifact(0o644)]).is_ok());
+        // The artifact restores a mode the creation obligation does not establish.
+        assert!(artifact_correspondence(&manifest, &[artifact(0o600)]).is_err());
+        let mut wrong_path = artifact(0o644);
+        wrong_path.path = PathBuf::from("other.bin");
+        assert!(artifact_correspondence(&manifest, &[wrong_path]).is_err());
+        let mut unanchored = artifact(0o644);
+        unanchored.permission = None;
+        assert!(artifact_correspondence(&manifest, &[unanchored]).is_err());
+    }
+
+    #[test]
+    fn a_missing_observation_and_its_guard_are_detected() {
+        // Set A derives the occurrence from the ordinary effect journal only. A manifest reduced
+        // to drop the observation and its guard still leaves A longer than B and C.
+        let effects = vec![tracejit_effects::EffectRecord {
+            sequence: 9,
+            pid: 11,
+            effect: Effect::Write(WriteEffect::File(tracejit_effects::FileWrite {
+                path: PathBuf::from("out.bin"),
+                operation: FileWriteKind::CreateOrModify,
+                allows_create: Some(true),
+            })),
+        }];
+        let manifest = ObligationManifest::new(Vec::new());
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a missing observation must be refused");
+        assert!(reason.contains("ordinary write occurrences"), "{reason}");
+    }
+
+    #[test]
+    fn a_manifest_payload_that_disagrees_with_the_observation_is_detected() {
+        use tracejit_effects::{PermissionObservation, ReadEffect};
+        let entry = creation("out.bin", 5);
+        let effects = vec![
+            tracejit_effects::EffectRecord {
+                sequence: 5,
+                pid: 11,
+                effect: Effect::Write(WriteEffect::File(tracejit_effects::FileWrite {
+                    path: PathBuf::from("out.bin"),
+                    operation: FileWriteKind::CreateOrModify,
+                    allows_create: Some(true),
+                })),
+            },
+            tracejit_effects::EffectRecord {
+                sequence: 6,
+                pid: 11,
+                effect: Effect::Read(ReadEffect::Permission(PermissionObservation::new(
+                    5,
+                    entry.id.process,
+                    entry.id.lifetime,
+                    PathBuf::from("out.bin"),
+                    entry.expectation.clone(),
+                ))),
+            },
+        ];
+        let mut tampered = entry.clone();
+        if let PermissionExpectation::Creation { produced, .. } = &mut tampered.expectation {
+            *produced = PathState::Regular {
+                dev: 1,
+                ino: 2,
+                mode: 0o600,
+                uid: 3,
+                gid: 4,
+                nlink: 1,
+            };
+        }
+        let manifest = ObligationManifest::new(vec![tampered]);
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a payload mismatch must be refused");
+        assert!(
+            reason.contains("does not carry the recorded observations"),
+            "{reason}"
+        );
+    }
 }

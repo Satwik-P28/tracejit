@@ -95,7 +95,9 @@ TMPDIR=$PWD/target/testtmp cargo test --workspace
 
 All build configurations pass: 48 cache, 5 certificate, 91 `linux_integration`, plus the remaining
 unit and integration binaries (23 effects, 44 guards, 60 trace, 11 core, 8 tracejit-sandbox, …).
-`cargo clippy --workspace --all-targets` is clean except pre-existing style lints; `cargo fmt` run.
+`cargo clippy --workspace --all-targets` was reported as "clean except pre-existing style lints"
+at `c84ba73`; that was not a strict check. Revision 2 runs
+`cargo clippy --workspace --all-targets --all-features -- -D warnings` to a clean exit (§8.7).
 
 ## 4. Performance (§8)
 
@@ -112,18 +114,22 @@ justify any incorrect hit.
 
 ## 5. Behaviour changes to existing tests
 
-Three integration expectations were tied to the absence of a destination pre-state guard and were
-updated to the approved semantics, with comments at each site:
+An earlier version of this section claimed three integration expectations were updated. The
+reviewed `c84ba73` diff changed **two**, not three:
 
-- `enforced_execution_is_proven_reused_and_invalidated`: deleting a recorded output is now a
-  changed destination pre-state (the same change `RESTORE-02` requires to retrace), so the test no
-  longer deletes it before asserting a `Proven` reuse.
-- `a_hard_linked_output_retraces_instead_of_aborting`: the hard link is now refused by the
-  permission guard (`nlink > 1`) before the restore precondition, so the refusal is reported as a
-  deoptimisation; the test asserts the entry was not served.
-- `rename_source_bytes_are_an_input_even_when_the_source_is_recreated`: the source's exact
-  permission pre-state is compared, so the third invocation retraces once and the immediately
-  following identical invocation reuses.
+- `enforced_execution_is_proven_reused_and_invalidated`: deleting the recorded output became a
+  changed destination pre-state, so the test stopped deleting it before asserting a `Proven`
+  reuse. Revision 2 restores deletion as a *separate negative control* instead of mixing it into
+  the positive one (§8, B1).
+- `a_hard_linked_output_retraces_instead_of_aborting`: the refusal now happens in the permission
+  guard (`nlink > 1`) rather than in the restore precondition, so the assertion is "not served"
+  rather than "aborted". Revision 2 requires an actual warm hit before the link is created
+  (§8, B1).
+- **Withdrawn:** the claim that a rename test was modified at `c84ba73`. The reviewed diff
+  contains no rename-test change. `rename_source_bytes_are_an_input_even_when_the_source_is_recreated`
+  already asserted the pre-existing write-input classification of the rename source; it was not
+  edited, and it never covered permission metadata at either rename endpoint. Revision 2 adds that
+  coverage as a new test rather than re-labelling this one (§8, B3).
 
 ## 6. Reproduction commands
 
@@ -149,3 +155,233 @@ TMPDIR=$PWD/target/testtmp python3 research/p0/campaign/perf_compare.py \
 - Thread-creating commands remain ineligible under the existing rule.
 - The `umask(2)` return is covered by the inherited-mask guard, which is conservative: a changed
   inherited mask retraces even if the program never observes the return value.
+
+## 8. Revision 2 (review of `c84ba73`: B1–B8)
+
+Revision 2 is on the same branch (`fix/output-prestate-permission-soundness`) on top of `c84ba73`.
+No new PR, nothing merged, nothing self-approved. Provenance for every run in this section:
+
+| Item | Value |
+| --- | --- |
+| Reviewed parent | `c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af` |
+| Reviewed binary, preserved for the whole campaign | `target/old/tracejit-c84ba73`, sha256 `a86273f5edee5023dcf2a0d7856883a65720ecf4c3c228454cea77dcd4b3008e` |
+| Revision-2 binary | `target/release/tracejit`, sha256 `9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f` |
+| Fixture driver | `research/p0/campaign/bin/p0-driver`, sha256 `8b75f0cd036fee5c3a08e30da4c3750f506433a7b900268065bb303b47a48000`; source `tests/fixtures/fixture_driver.c`, sha256 `c26879a038c916d341763d61b1ccdd1037a0413f7bfbcc317aa31b0748236aee` |
+| Host | Linux 7.0.0-38-generic, unprivileged (no `CAP_CHOWN`, no mount capability), `TMPDIR=$PWD/target/testtmp` on ext4 |
+| Harness | `research/p0/campaign/revision2_repro.py` (`--binary`, `--expect sound|divergence`, `--label`, `--out`, `--trials`) |
+
+Raw records, committed with this document, are under `research/p0/campaign/raw/revision2/`:
+`old-c84ba73-divergence.json`, `new-sound.json`, `minimal-repro-sound.json`,
+`umask-return-sound.json`, `perf.json`. Each campaign record contains its own provenance block
+(binary sha256, git head, driver source sha256, compiler, kernel, TMPDIR filesystem) and every
+trial's cold/warm/decision invocations, observations, decision reason and oracle observation.
+
+Every decision run is compared against a **fresh native execution** of the same mutated state in a
+sibling directory (`run_native`), not against the same binary's own retrace.
+
+### 8.1 B1 — exact external destination class
+
+**Change.** `validate_permission`'s `Creation` arm (`crates/tracejit-guards/src/permission.rs`) no
+longer accepts "absent or existing". It probes the live path and requires the class recorded at
+creation (`destination`: mode, uid, gid and type, `nlink` for regular files) **or** the class the
+creation itself produced (`produced`, captured at exit from the bound descriptor). Device and
+inode numbers are deliberately not compared: a legitimate restore publishes the artifact, which
+replaces the inode. Anything else is `PermissionFailure("creation destination class changed")`.
+Exclusive creates (`O_EXCL`, `O_DIRECTORY`, path-only opens) additionally require confirmed
+absence; `nlink > 1`, an ACL/capability/inode flag on the destination, or a non-writable parent are
+refused.
+
+**Counterexample.** Record with an absent destination under umask 022 → output 0644. Reuse where
+the destination already exists with mode 0600 and umask 022: the cached restoration publishes 0644
+while a fresh truncating run yields 0600.
+
+**Regression.** `R2-B1-MODE` in `revision2_repro.py` (differential, expected
+`(recorded=0644, fresh=0600)`), plus `permission_admission_tests` in `tracejit-core` (artifact
+mode/payload/anchor mismatches) and the existing create tests in `linux_integration`.
+
+**Outcome on `c84ba73` (both trials): reproduced.** `Reused`, `restored=0644`, `fresh=0600`. The
+reviewed binary serves the file the review predicted.
+
+**Outcome on Revision 2 (both trials): sound.** The record is refused at the creation guard and
+the fresh execution's 0600 is observed; `R2-POS-CREATE` and `R2-POS-UMASK` still hit on the same
+binary, so the guard does not reject ordinary reuse.
+
+Two companion differentials were attempted and are reported as they actually behaved:
+
+- `R2-B1-ACCESS` (destination present but 0444): **negative on `c84ba73`** — the pre-existing
+  output write-open precondition already refuses it (`Executed`/`Ineligible`), so no incorrect hit
+  exists to reproduce. The corrected binary is sound as well.
+- `R2-B1-OWNER` (destination owned by another uid): **skipped** — `chown` to another uid returns
+  `EPERM` on this unprivileged host, so the transition cannot be created. Ownership is covered by
+  the guard's mode+uid+gid comparison and by unit tests; the skip is recorded with its `EPERM`.
+
+### 8.2 B2 — occurrence-specific decisions, not `(pid, path)`
+
+**Change.** `permission_completeness` (`crates/tracejit-core/src/lib.rs`) now builds anchors from
+the recorded observations as `(effect_sequence, ObligationKind, path)` — one anchor per actual
+decision, never collapsed by process and path. Each anchor must have exactly one compiled
+decision; a creation counts only when the open actually carried `O_CREAT` (a plain `write(2)` is
+not a permission decision, which is what made the collapsed count wrong in both directions).
+Process-level obligations are reconciled by full ordered equality between `compile(manifest)` and
+the recorded guard vector (`permission_guard_correspondence`), and `artifact_correspondence`
+compares each artifact path *and* normalized mode with the manifest's final post-state for that
+obligation. `ProcessUmask` anchors are the recorded `umask(2)` sequences plus every creation
+sequence; `FilesystemContext` must exist once per output path; `CredentialDomain` must be present.
+
+**Regression.** `permission_admission_tests` (new module): jointly omitted observation *and* its
+guard, a dropped guard, a tampered payload, a missing intermediate operation, an artifact whose
+anchor/mode/path differs, and a manifest whose guard set is a strict subset of the compiled one.
+Each fails admission with the specific reason.
+
+**Outcome on `c84ba73`: negative, and recorded as such.** These are structural omissions inside a
+record; the CLI cannot inject a forged record, so there is no binary-level counterexample to
+reproduce. The reviewed implementation's rule (one decision per observed `(pid, path)`, no
+guard-set equality) is what the new unit tests exercise, and each of them asserts a refusal the old
+rule would not produce.
+
+### 8.3 B3 — rename endpoints
+
+**Change.** `PermissionExpectation::Rename` now carries the recorded source and destination
+`PathState`, both parent contexts (including the sticky bit), and the credential digest. The guard
+validates both endpoints' type, mode, owner, group and link count; the destination may also be the
+source's class, because a rename installs the source inode there. Either endpoint that is
+`PathState::Other`, a source with `nlink > 1`, an endpoint carrying an ACL, capability or inode
+flag, a non-writable or non-searchable parent, and an unauthorized sticky-directory replacement are
+refused. `RenameSource` and `RenameDestination` remain distinct obligations, so the source and the
+destination are validated separately even when they share a path string.
+
+**Counterexamples.** `R2-B3-RENAME-SOURCE` (source recreated with 0664 where the record saw 0644)
+and `R2-B3-RENAME-DEST` (destination already present with 0700 where the record saw it absent).
+
+**Outcome on `c84ba73`: both negative at the CLI level, with the actual reasons preserved.** The
+source is refused by the pre-existing file fingerprint (`dev, ino, mode, …`): a recreated source
+has a new inode, so the reviewed binary deoptimises before its permission layer is consulted. The
+destination is refused by the pre-existing pre-state metadata read for the same reason. The
+records keep those outcomes rather than claiming a divergence.
+
+**Positive, unit-level coverage of the new guard.** `rename_requires_both_endpoint_metadata`
+(`tracejit-guards`) validates a real source (0644) with an absent destination, then asserts
+refusal after the source is chmod-ed to 0664 and after a 0700 destination appears. The integration
+test `a_renamed_source_whose_metadata_changed_is_not_served` asserts that the delivered output
+never becomes the recorded 0644 when the source is recreated with 0664.
+
+### 8.4 B4 — mount identity
+
+**Change.** `FilesystemIdentity` now records `f_type`, `fsid` and `st_dev` (from `statfs`), the
+kernel `mount_id` and the mount's `ro`/`idmapped` options (`/proc/self/mountinfo`). The identity is
+compared whole, and `validate_filesystem` refuses: a filesystem type outside the supported
+allowlist (ext/xfs/btrfs/tmpfs), `mount_id == 0` (which is exactly what a pre-Revision-2 record
+decodes to, so old records are refused rather than silently accepted), an id-mapped mount, a
+read-only mount, an unreadable identity, and any change. The parent fallback is used only when the
+path is confirmed absent; the identity is re-keyed to the rule's path so a fallback is not reported
+as a filesystem change, and `PathState::Other` yields no identity and therefore a refusal.
+
+**Outcome on `c84ba73`: negative / not constructible.** The reviewed record has no mount fields at
+all, so there is nothing to forge against it. A same-device bind mount and an id-mapped mount both
+require `CAP_SYS_ADMIN`, which this host does not grant, so those differentials are **skipped**
+with the actual failure. The refusal arms are covered by unit tests; `/workspace` (ext4) is
+supported while `/tmp` (overlayfs) is refused, which is why every harness sets `TMPDIR`.
+
+### 8.5 B5 — capture, exit consistency, lifetimes
+
+**Change.** Permission-relevant syscalls capture their pre-state at entry (`probe_path_state`,
+`PathSnapshot`). Write-capable opens bind the descriptor (`/proc/<pid>/fd/<fd>`) to the path and
+inode and record `produced` at exit; metadata changes, deletes and renames re-check that the exit
+state is consistent with the modelled change and refuse when it is not. `lifetime_existing` binds a
+logical lifetime to `(dev, ino)` and returns `None` when that inode was already retired by this
+execution (`retired_inodes`); the caller turns that into a refusal instead of letting a recycled
+inode inherit an earlier lifetime. Delete and rename retire the old identity.
+
+**Outcome on `c84ba73`: negative at CLI level.** Forcing the kernel to recycle a specific inode
+through the trace surface is not deterministic, so no CLI counterexample is claimed. The recycling
+check is covered by the trace unit test in `phase3d_tests` and by the `retired_inodes` refusal.
+
+### 8.6 B6 — privilege-changing executables
+
+**Change.** `refuse_privilege_changing_executable` runs at the root exec and every child exec. An
+executable whose mode has `S_ISUID`/`S_ISGID` (`mode & 0o6000`) or that carries a
+`security.capability` attribute is recorded as an `Unknown` effect, so the execution is ineligible
+**independently of whether a credential change was observed**; an unreadable metadata probe is
+likewise `Unknown`.
+
+**Counterexample.** `R2-B6-SETUID-EXEC`: a 04755 copy of the driver.
+
+**Outcome on `c84ba73`: reproduced at the eligibility level.** The record is admitted
+(`cold_eligible=True`) and served (`Reused`). Revision 2: `cold_eligible=False`, never served.
+
+### 8.7 B7 — staged metadata, ACLs, publication, artifact correspondence
+
+**Change.** Capture refuses an output that carries a POSIX access ACL, a `security.capability`
+attribute, or an immutable/append-only inode flag (`supported_output_metadata`), and a parent
+carrying an ACL or inode flags. The staged artifact is inspected before publication and the
+published result is verified afterwards (`verify_published_metadata`) with rollback on drift. The
+artifact must correspond exactly to the manifest's final post-state for that obligation
+(`artifact_correspondence`: path and normalized `07777` mode). The existing journal and recovery
+boundaries are unchanged.
+
+**Counterexample.** `R2-B7-ACL-OUTPUT`: an output with an access ACL granting access beyond 0640.
+
+**Outcome on `c84ba73`: reproduced at the eligibility level** — `cold_eligible=True`, i.e. the
+reviewed binary records an output whose ACL it cannot restore. Revision 2 refuses the record
+(`cold_eligible=False`). Cache unit tests cover the refusal, the published-metadata drift and the
+deletion post-condition.
+
+### 8.8 B8 — evidence, controls, verification
+
+- Raw trial records committed under `research/p0/campaign/raw/revision2/`, with provenance and
+  every trial's invocations.
+- The harness supports explicit binary selection, `--expect sound|divergence`, labels, output
+  paths, and records skipped and negative outcomes instead of failing on them. A harness defect
+  found during this revision (it passed the operation name where the program belonged, so every
+  invocation exited 63 and produced meaningless records) was fixed; the run made before the fix
+  was discarded and is not cited here.
+- Positive controls: `R2-POS-CREATE` (0644) and `R2-POS-UMASK` (0600 after `umask(077)`) hit on
+  both binaries.
+- Invalidation control: `R2-INVAL-DELETE` (recorded output deleted) is a **negative on
+  `c84ba73`** — the pre-existing pre-state fingerprint already refuses it — and is retained as the
+  negative control. The enforced integration test asserts the same behaviour separately from its
+  positive control.
+- The fourteen original mandatory trials: `minimal_repro.py --expect sound --trials 2` → 14/14
+  sound against the Revision-2 binary. `umask_return_repro.py --expect sound --trials 2` → 6/6.
+
+Verification on the final tree (all commands below were run from the repository root):
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 357 passed, 0 failed, 1 ignored; `linux_integration` 92, guards 63, cache 50, effects 46, core 27, trace 24 |
+| `revision2_repro.py --expect divergence` (old binary) | 20/20 as expected: 4 reproduced, 9 negative, 2 skipped, 5 positive controls |
+| `revision2_repro.py --expect sound` (Revision 2) | 20/20 sound, 2 skipped |
+| `minimal_repro.py --expect sound` | 14/14 |
+| `umask_return_repro.py --expect sound` | 6/6 |
+
+Strict `-D warnings` surfaced four lints that the earlier non-strict run had not reported: two
+casts inside the creation guard (removed), `iter().any(..)` on a string slice (now `contains`), and
+two test borrows (removed). Two `#[allow]`s are deliberate and documented at the site:
+`clippy::large_enum_variant` on `PendingSyscall` (transient per-syscall state; boxing would add an
+allocation to every traced rename) and `clippy::too_many_arguments` on `record_open_permission`
+(matching the existing `record_rename_permission`).
+
+### 8.9 Performance after correctness
+
+`perf_compare.py --base target/old/tracejit-c84ba73 --corrected target/release/tracejit
+--trials 20`, one session, same host and `TMPDIR`:
+
+| Workload | Base cold | Base hit median (p90) | Corrected cold | Corrected hit median (p90) | Hits |
+| --- | --- | --- | --- | --- | --- |
+| `filter` (`/bin/true`) | 18.3 ms | 4.37 ms (9.78) | 14.7 ms | 3.86 ms (7.16) | 20/20 both |
+| `output` (`create_out`) | 23.4 ms | 7.58 ms (12.04) | 19.3 ms | 7.34 ms (10.44) | 20/20 both |
+
+This repeated measurement of the output-hit path **does not reproduce** the earlier +16.0%; it is
+3.3% faster here (−11.8% for filter), and cold is lower as well. The earlier figures came from a
+different session and are superseded by this one, which is the measurement taken after removing the
+destination-class relaxation. No optimisation was attempted; the numbers are reported as measured.
+
+### 8.10 Remaining limitations
+
+- Ownership-transition and mount-configuration differentials cannot be created unprivileged; they
+  are skipped with their actual errors and covered at unit level (§8.1, §8.4).
+- Overlayfs, FUSE and network filesystems refuse output reuse, so `/tmp` workspaces always retrace.
+- ACL digesting and inode-flag modelling remain deferred; their presence refuses reuse.
+- Thread-creating commands remain ineligible under the existing rule.

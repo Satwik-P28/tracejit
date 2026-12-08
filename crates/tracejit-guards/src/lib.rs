@@ -50,10 +50,10 @@ pub enum GuardMode {
 mod permission;
 
 pub use permission::{
-    compile as compile_permission_guards, credential_domain_self, filesystem_identity,
-    probe_parent, probe_path_state, supported_filesystem, validate_credential_domain,
-    validate_filesystem, validate_permission, validate_process_umask, PermissionFailure,
-    UmaskChangeRecord, UmaskCreation, UmaskExpectation,
+    anchor_present, compile as compile_permission_guards, credential_domain_self,
+    filesystem_identity, lifetime_anchored, probe_parent, probe_path_state, supported_filesystem,
+    unique_ids, validate_credential_domain, validate_filesystem, validate_permission,
+    validate_process_umask, PermissionFailure, UmaskChangeRecord, UmaskCreation, UmaskExpectation,
 };
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

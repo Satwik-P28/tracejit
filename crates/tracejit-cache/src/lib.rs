@@ -756,6 +756,19 @@ impl Cache {
                 }
             }
         }
+        // Prepublication: every destination must now carry exactly the artifact's metadata before
+        // the hit is exposed. A rename publishes atomically, but a writer racing the restore can
+        // still change the published inode's mode or replace the name; a mismatch rolls the whole
+        // restore back from the same private backups the apply loop uses.
+        for output in outputs {
+            if let Err(error) = verify_published_metadata(output) {
+                release_unapplied_backups(outputs, &plan, &applied);
+                let error = rollback_restoration(&applied, error);
+                remove_backup_namespace(&plan);
+                let _ = self.clear_restore_intent();
+                return Err(error);
+            }
+        }
         // Delete the hard-link backups before clearing the intent: while the intent exists a
         // killed restore is recoverable, and the next run can name the links it has to remove.
         // A kill part-way through leaves some names that no longer exist, which recovery skips.
@@ -1300,6 +1313,38 @@ pub fn output_from_path_with_permission(
     #[cfg(not(unix))]
     let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) =
         (None, None, None, None, None, None);
+    // Metadata the artifact cannot restore exactly. A POSIX ACL, a capability attribute or an
+    // immutable/append-only inode flag changes authority or mutability without changing the mode,
+    // so a record that carries one is not a supported output. Refused here, at capture, so the
+    // record is ineligible instead of being restored with the extension silently dropped.
+    #[cfg(unix)]
+    {
+        for (present, detail) in [
+            (
+                getxattr_present(path, "system.posix_acl_access"),
+                "the output carries a POSIX access ACL",
+            ),
+            (
+                capability_attribute_present(path),
+                "the output carries security.capability",
+            ),
+            (
+                inode_restriction_present(path),
+                "the output carries an immutable or append-only inode flag",
+            ),
+        ] {
+            let present = present.map_err(|detail| CacheError::OutputPrecondition {
+                path: path.to_path_buf(),
+                reason: detail,
+            })?;
+            if present {
+                return Err(CacheError::OutputPrecondition {
+                    path: path.to_path_buf(),
+                    reason: format!("{detail}; this execution is not cacheable"),
+                });
+            }
+        }
+    }
     // A mode with no owner-read bit (for example `umask(0777)` followed by a 0666 creation)
     // cannot be read back after the process exits. The execution itself succeeded; only the
     // capture is impossible, so this is a typed refusal rather than a cache I/O failure that
@@ -3834,6 +3879,96 @@ fn verify_staged_metadata(
             reason: "staged file carries security.capability".into(),
         });
     }
+    if getxattr_present(temporary.path(), "system.posix_acl_access").map_err(|detail| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: detail,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "staged file carries a POSIX access ACL".into(),
+        });
+    }
+    Ok(())
+}
+
+/// The published destination must carry exactly the artifact's metadata. `rename` publishes the
+/// staged inode atomically, but a writer racing the restore can still change that inode's mode or
+/// replace the name after the rename; the hit is reported only after this check, and a mismatch
+/// rolls the whole restore back.
+fn verify_published_metadata(output: &OutputArtifact) -> Result<(), CacheError> {
+    if output.kind == OutputKind::Deleted {
+        return match fs::symlink_metadata(&output.path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(_) => Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "the deleted output cannot be re-inspected after restore".into(),
+            }),
+            Ok(_) => Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "the deleted output is present after restore".into(),
+            }),
+        };
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = fs::symlink_metadata(&output.path).map_err(|source| {
+            CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: format!("the restored output cannot be inspected: {source}"),
+            }
+        })?;
+        if !metadata.file_type().is_file() {
+            return Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "the restored output is not a regular file".into(),
+            });
+        }
+        if Some(metadata.mode() & 0o7777) != output.unix_mode
+            || Some(metadata.mode() & 0o170000) != Some(0o100000)
+            || Some(metadata.uid()) != output.unix_uid
+            || Some(metadata.gid()) != output.unix_gid
+            || metadata.nlink() != 1
+        {
+            return Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: format!(
+                    "the restored output metadata ({:#o} {}:{} links {}) does not match the artifact",
+                    metadata.mode() & 0o7777,
+                    metadata.uid(),
+                    metadata.gid(),
+                    metadata.nlink()
+                ),
+            });
+        }
+        for (present, detail) in [
+            (
+                getxattr_present(&output.path, "system.posix_acl_access"),
+                "the restored output carries a POSIX access ACL",
+            ),
+            (
+                capability_attribute_present(&output.path),
+                "the restored output carries security.capability",
+            ),
+            (
+                inode_restriction_present(&output.path),
+                "the restored output carries an immutable or append-only inode flag",
+            ),
+        ] {
+            let present = present.map_err(|detail| CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: detail,
+            })?;
+            if present {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: detail.into(),
+                });
+            }
+        }
+    }
     Ok(())
 }
 
@@ -3931,6 +4066,87 @@ fn validate_destination_inspection(output: &OutputArtifact) -> Result<(), CacheE
 mod permission_artifact_tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    /// Applies a minimal POSIX access ACL (`user::rw- group::r-- mask::r-- other::---`).
+    /// Returns `false` when the filesystem or environment does not support ACLs.
+    fn set_access_acl(path: &Path) -> bool {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+        let mut value = Vec::new();
+        value.extend_from_slice(&2_u32.to_ne_bytes());
+        for (tag, perm) in [(1_u16, 6_u16), (4, 4), (0x10, 4), (0x20, 0)] {
+            value.extend_from_slice(&tag.to_ne_bytes());
+            value.extend_from_slice(&perm.to_ne_bytes());
+            value.extend_from_slice(&u32::MAX.to_ne_bytes());
+        }
+        let path = CString::new(path.as_os_str().as_bytes()).unwrap();
+        let name = CString::new("system.posix_acl_access").unwrap();
+        unsafe {
+            libc::setxattr(
+                path.as_ptr(),
+                name.as_ptr(),
+                value.as_ptr().cast(),
+                value.len(),
+                0,
+            ) == 0
+        }
+    }
+
+    #[test]
+    fn an_output_carrying_an_access_acl_is_not_captured() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        std::fs::write(&path, b"payload").unwrap();
+        if !set_access_acl(&path) {
+            eprintln!("SKIP: this filesystem does not accept a POSIX access ACL");
+            return;
+        }
+        let error = output_from_path_with_permission(&cache, &path, false, true, None)
+            .expect_err("an output carrying an ACL must not be captured");
+        assert!(
+            matches!(error, CacheError::OutputPrecondition { .. }),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn a_restored_output_is_reinspected_before_the_hit_is_reported() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        std::fs::write(&path, b"cached").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+        assert!(verify_published_metadata(&artifact).is_ok());
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(
+            verify_published_metadata(&artifact).is_err(),
+            "a destination whose mode drifted after publication must not be reported as a hit"
+        );
+        ok_restored_deletion(&cache, &path);
+    }
+
+    fn ok_restored_deletion(cache: &Cache, path: &Path) {
+        let artifact = OutputArtifact {
+            path: path.to_path_buf(),
+            kind: OutputKind::Deleted,
+            content: None,
+            unix_mode: None,
+            unix_file_type: None,
+            permission: None,
+            unix_uid: None,
+            unix_gid: None,
+            unix_accessed_ns: None,
+            unix_modified_ns: None,
+            artifact_version: OUTPUT_ARTIFACT_VERSION,
+            allows_create: false,
+        };
+        let _ = cache;
+        assert!(verify_published_metadata(&artifact).is_err());
+        std::fs::remove_file(path).unwrap();
+        assert!(verify_published_metadata(&artifact).is_ok());
+    }
 
     fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {
         let content = cache.put_bytes(b"cached").unwrap();

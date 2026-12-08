@@ -428,3 +428,45 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   is green (including 91 `linux_integration` tests).
 - Performance: hit path +0.7 ms (filter) and +1.2 ms (output) median; cold path unchanged.
 - Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md`. Not merged; no self-approval.
+
+### P0-F1 Phase D, Implementation Revision 2 (review of `c84ba73`, findings B1–B8)
+
+- **B1 closed:** the creation guard no longer treats an absent and an existing destination as
+  interchangeable. It requires the recorded external destination class or the class the creation
+  itself produced (mode, uid, gid, type, `nlink`), and refuses everything else; exclusive creates
+  require confirmed absence. The review's predicted incorrect hit (record 0644 with an absent
+  destination, reuse with a 0600 destination under the same umask) reproduces on the reviewed
+  binary and is refused by Revision 2. Accessibility is a negative on `c84ba73` (already refused
+  by the output precondition); ownership cannot be created unprivileged and is skipped with its
+  `EPERM`.
+- **B2 closed:** admission anchors are occurrence-specific `(sequence, kind, path)` decisions, not
+  `(pid, path)`; creations count only for `O_CREAT` opens; the compiled guard vector must equal
+  `compile(manifest)` in order; artifacts must equal the manifest's final post-state. New
+  `permission_admission_tests` cover jointly omitted observations and guards, payload tampering,
+  missing intermediate operations and artifact mismatches.
+- **B3 closed:** rename validates both endpoints' type, metadata, ownership, link count, parents
+  (including sticky authorization) and metadata extensions; unsound internal transitions are
+  refused. The two rename differentials are negatives on `c84ba73` (the pre-existing fingerprint
+  refuses a recreated source and a changed destination), preserved as such; the new guard is
+  covered positively at unit and integration level. The earlier report that a rename test was
+  modified at `c84ba73` is withdrawn — it was not.
+- **B4 closed:** mount identity is real (`statfs` `f_type`/`fsid`, `st_dev`, kernel mount id,
+  `ro`/`idmapped`); pre-Revision-2 records without a mount id, id-mapped, read-only and
+  unsupported filesystems are refused; parent fallback only for confirmed absence. Bind-mount and
+  id-mapped differentials need `CAP_SYS_ADMIN` and are skipped.
+- **B5 closed:** entry capture and exit consistency for permission-relevant syscalls, descriptor-
+  bound open observations, lifetimes bound to `(dev, ino)`, ambiguous recycling refused.
+- **B6 closed:** set-user-ID/set-group-ID or capability-bearing executables are refused
+  independently of an observed credential change (reproduced as an eligibility gap on `c84ba73`).
+- **B7 closed:** ACL/capability/inode-flag outputs and parents are refused at capture; staged and
+  published metadata are verified with rollback; artifact↔obligation correspondence is exact
+  (reproduced as an eligibility gap on `c84ba73`).
+- **B8 closed:** raw records with provenance are committed under
+  `research/p0/campaign/raw/revision2/`; the harness selects the binary explicitly, compares every
+  decision against a fresh native execution, and preserves negative, skipped and positive-control
+  outcomes. Fourteen original trials 14/14 sound, umask trials 6/6 sound, `cargo test --workspace`
+  357 passed / 0 failed, strict Clippy `-D warnings` and `cargo fmt --check` clean.
+- **Performance, re-measured after the B1 removal:** filter hit median 4.37 → 3.86 ms, output hit
+  median 7.58 → 7.34 ms, cold lower as well (20 trials, same host and session). The earlier
+  +17.3%/+16.0% figures are superseded by this measurement and no optimisation was attempted.
+- Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §8. Not merged; no self-approval.
