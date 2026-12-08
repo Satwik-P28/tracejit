@@ -900,6 +900,12 @@ outside the repository and copied in afterwards.
 | Minimal trials | `minimal_repro.py --expect sound` | 14/14 sound, 0 failures |
 | Umask trials | `umask_return_repro.py --expect sound` | 6/6 sound, 0 failures |
 | Control accounting | `recompute_r5.py` | summary matches recomputation |
+| Earlier differential corpora | `revision2_repro.py`, `revision3_repro.py`, `revision4_repro.py` `--expect sound` | 18 sound / 2 skipped, 4/4 sound, 4/4 sound; 0 failures |
+
+The three earlier differential corpora are re-run on the same binary so no earlier trial is
+claimed only on an older implementation; every one is sound with 0 failures
+(`raw/revision5/revision2_repro-sound.json`, `revision3_repro-sound.json`,
+`revision4_repro-sound.json`). The two R2 skips remain the privileged constructions (`EPERM`).
 
 Campaign outcomes (111 records, 108 verified): **31 hits** — 26 native core-matching, 1 controlled
 hit with unverified contract equivalence (`CONTRACT-01`), 4 planted-control false hits that the
