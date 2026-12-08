@@ -771,7 +771,7 @@ to become one the process is not a member of, which needs `CAP_CHOWN` here; `SKI
 records that attempt. Regression id:
 `permission_admission_tests::a_metadata_artifact_must_match_the_observed_post_operation_state`.
 
-### 10.6 B8 — the full differential campaign, re-run on both binaries
+### 10.6 B8 — the Revision 2/3/4 differential corpora, re-run on both binaries
 
 | Phase | Command | Reviewed `0e4281b` | Revision 4 |
 | --- | --- | --- | --- |
@@ -783,6 +783,12 @@ records that attempt. Regression id:
 Raw: `raw/revision4/corpus-0e4281b.json`, `corpus-r4.json`, `revision3-sound-0e4281b.json`,
 `revision3-sound-r4.json`, `divergence-0e4281b.json`, `sound-r4.json`. Each file carries the binary
 sha256, git head, driver source/binary hashes, compiler, kernel, python and `TMPDIR` filesystem.
+
+This table is the three differential corpora, **not** the protocol's acceptance campaign. The
+original PR #78 evidence is the 111-record amended campaign (`matrix_v2.json`) plus its 14 minimal
+trials and 6 umask trials; Revision 4 did not re-execute those, and passing the corpora above does
+not establish that they pass against the modified implementation. They are run on the final binary
+in §11.3, which supersedes this table for acceptance purposes.
 
 ### 10.7 Verification
 
@@ -810,3 +816,163 @@ added and no guard was relaxed.
   Revision 4 removes a previously reusable pattern.
 - The prepublication differential exercises one output and one boundary; it shows a refused
   replacement, not atomicity against a writer that acts after the check.
+
+## 11. Revision 5 (review of `1052ef6`: prepublication permission state, creation-state separation,
+the PR #78 acceptance campaign)
+
+Reviewed binary: the release build of `1052ef6`, whose `crates/` tree is identical to `e0f2727`
+(only evidence and docs differ between the two commits), `sha256
+28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8`, stored as
+`target/campaign/r4/tracejit-r4` outside the tree. Corrected binary: `143a45a`, release build
+`sha256 d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4`. Every differential runs
+the reviewed binary first with `--expect divergence` and then the corrected binary with
+`--expect sound`. Raw records: `research/p0/campaign/raw/revision5/`.
+
+### 11.1 The prepublication checkpoint compares the validated permission state
+
+The checkpoint compared the destination's inode identity and transaction-adjusted link count but
+not its permission state. The destination and the private rollback link are one inode, so an
+in-place `chmod` (or `chown`) after the plan validated it changes both names at once while leaving
+identity, name and link count unchanged: the restore then publishes the record's mode over a state
+it never validated, and a rollback would restore the mutated state as if it were the validated
+pre-state. `RestoreBackup` now records the mode, UID and GID the plan read at planning time, and
+`verify_destination_before_publication` compares the live destination against them after the
+identity check and before the link-count check. A mismatch refuses inside the transaction and rolls
+back what was applied.
+
+Reproduced end to end. `R5-B7-PREPUBLICATION-PERMISSION` records a write over an existing 0644
+destination, then starts a real reuse with `TRACEJIT_TEST_RESTORE_PAUSE_PATH`/`_MARKER`. While the
+restore is paused after the backups, another writer changes the destination's mode in place
+(same inode, same name, same link count, 0644 → 0600), and the run resumes. On `28a73e2a` the reuse
+succeeds (`Reused`), destroys the mutated inode and publishes the record's 0644 while the native
+oracle from the same pre-state leaves 0600 — 2/2 reproduced. On Revision 5 the restore refuses
+(`Executed`, `cache_decision: Executed`, reason “the destination's permission state changed after
+it was validated and backed up …; retracing”), the mutated inode survives, and the retraced
+execution leaves 0600, equal to the oracle — 2/2 sound, 0 failures. Records:
+`raw/revision5/r5-repro-reviewed.json`, `r5-repro-corrected.json`. Regression ids:
+`permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication`
+(mode, UID and GID, with the inode identity and link count held constant) and
+`linux_integration::an_in_place_permission_mutation_after_the_backup_is_refused` (the paused-restore
+differential, asserting the refusal reason, the surviving inode, the delivered 0600 and that no
+backup namespace is left behind).
+
+### 11.2 Creation and final state are kept apart
+
+The artifact's final metadata was written into the creation observation's `produced` field by
+`bind_creation_post_state`, so the record no longer carried what the creating syscall's descriptor
+showed, and `artifact_correspondence` compared the artifact with a rewritten copy of itself. The
+rewrite is removed. `produced` is now never written; a later final state is carried in a distinct
+`CreationTransition { sequence, final_state }`, which capture fills only when the effect stream
+contains a chain of succeeded `Metadata` observations that starts at `produced` and reaches the
+artifact's state, walked in execution order. Anything else makes the record `Unknown`
+(“the created output … carries metadata that its descriptor-observed creation state and the recorded
+transitions do not establish; retracing”). The creation guard admits the live destination when it
+matches the external pre-state, the creation's own `produced` state, or a recorded transition's
+final state — the third only when the transition exists. `artifact_correspondence` re-walks the
+chain from the manifest entries and rejects a payload the recorded operations do not reach, even
+when the artifact agrees with that payload.
+
+Regression id:
+`permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition`,
+which asserts three things: an artifact publishing 0600 from a 0644 creation with no recorded
+operation is refused and `produced` stays 0644; the same artifact is admitted once the `chmod` is
+recorded, with `produced` still 0644 and the transition carrying `[4]` and the observed 0600; and a
+transition payload claiming a state the chain does not reach is refused even when the artifact
+matches the payload. An honest CLI record cannot expose the old behaviour end to end: the rewrite
+only fired when `produced` and the artifact differed, and in that case the metadata operation that
+changed the state is recorded, so the rewrite always coincided with a real transition. The
+construction attempt is recorded in `SKIPPED["R5-B7-CREATION-TRANSITION"]`, with unit-level
+treatment, consistent with the accepted unit-level malformed-record testing. The positive
+end-to-end path is unchanged: `metadata_preserving_program_reuses_and_replays_mode_and_times` still
+reuses (now through the recorded transition), and the campaign's create-then-chmod records still
+hit.
+
+### 11.3 The PR #78 acceptance campaign on the final binary
+
+The original acceptance evidence is the amended 111-record campaign (`matrix_v2.json`, 109 distinct
+specifications), the 14 minimal trials and the 6 umask trials. All three were executed on
+`143a45a` / `d7a137cb`, from a clean tree (`worktree_clean: true`), with the evidence directory
+outside the repository and copied in afterwards.
+
+| Phase | Command | Result |
+| --- | --- | --- |
+| Acceptance campaign | `run_campaign.py --matrix matrix_v2.json --out-dir …` | exit 0: 111 records, 108 fully verified, 3 partial (`META-01`, `META-10`, `NEG-05`) |
+| Minimal trials | `minimal_repro.py --expect sound` | 14/14 sound, 0 failures |
+| Umask trials | `umask_return_repro.py --expect sound` | 6/6 sound, 0 failures |
+| Control accounting | `recompute_r5.py` | summary matches recomputation |
+
+Campaign outcomes (111 records, 108 verified): **31 hits** — 26 native core-matching, 1 controlled
+hit with unverified contract equivalence (`CONTRACT-01`), 4 planted-control false hits that the
+harness detects and labels (`HIDDEN-01…04`, `false_hit_boundary`); **0 unsupported false hits**;
+**63 deoptimized** (60 in the verified population), **12 identity misses**, **5 refusals**
+(`ORDER-05`, `RESTORE-05/06/08`, `PROC-02`). Timestamp accounting over the 31 hits: 15
+measurement-induced input atime, 12 documented output-timestamp boundary, 4 diverged (the planted
+controls), 0 unexplained. Prediction deviations: 33 records at one or more stages (25 decision, 20
+warm, 0 observation); every decision-stage deviation is conservative — deoptimised, refused or an
+identity miss, never a hit — and the list contains the seven umask counterexamples and `RESTORE-06`
+by construction.
+
+Control accounting, recomputed from the committed records by `recompute_r5.py` with the verified and
+partial populations kept apart (`raw/revision5/control-accounting.json`):
+
+| Population | Cases | Control | Count |
+| --- | --- | --- | --- |
+| Verified | 108 | forced-invalidation cases | 54 |
+| Verified | 108 | demonstrated invalidations | 43 |
+| Verified | 108 | non-reuse without a warm hit | 11 |
+| Verified | 108 | reuse after a warm hit | 0 |
+| Verified | 108 | positive-hit controls | 41 |
+| Verified | 108 | native core-matching verified positives | 26 |
+| Verified | 108 | controlled positives with unverified equivalence | 1 |
+| Verified | 108 | failed positives | 14 |
+| Verified | 108 | planted mismatches detected | 4 of 4 |
+| Verified | 108 | identity-isolation demonstrations | 2 of 2 |
+| Partial | 3 | demonstrated invalidations | 3 |
+| Both | 111 | observed warm-hit → non-hit transitions | 46 |
+
+`controls_satisfied` 75, `controls_unsatisfied` 26. The observed 46 transitions are not the
+verified-control count; 43 of them are in the verified population and 3 in the partial one.
+
+Against the committed pre-correction records (`raw/run-d`, original base `8718b9a`): the seven
+supported false hits (`FD-06`, `PROC-01/03/04/08`, `RESTORE-02/03`) are gone — all seven now
+deoptimise conservatively with observation equality; `PROC-02` moved from deoptimised to refused;
+`RENAME-09`, `RESTORE-11`, `RESTORE-12` moved from miss/refused to deoptimised (still
+conservative); `RESTORE-04` moved from deoptimised to an identity miss. One positive control changed
+hands: `RESTORE-06` (`delete_then_create`) was a verified positive hit and is now a refusal, because
+Revision 4's `R-INODE-RECYCLE` rule refuses a creation that reports the identity the same execution
+retired. An attribution run of that single case on `28a73e2a` reproduces the same refusal
+(`raw/revision5/attribution/`), so the change belongs to Revision 4, not Revision 5; it is the
+documented cost of the retired-inode rule. `CONTRACT-01` is counted as a controlled positive with
+unverified equivalence rather than a native verified positive, per the R3 accounting convention
+(the decision itself is unchanged: a hit with matching observations).
+
+`R5-B7-PREPUBLICATION-PERMISSION` and the 14 minimal trials are executed on both binaries; the six
+umask trials are sound on the corrected binary, including `R-UMASK-BITS-07111`, whose two trials are
+sound hits (equal stdout and identical 0666 on both sides) rather than refusals.
+
+### 11.4 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 390 passed, 0 failed, 1 ignored |
+| `linux_integration` | 94 passed |
+| `tracejit-cache` / `tracejit-core` / `tracejit-effects` / `tracejit-guards` / `tracejit-trace` | 53 / 37 / 53 (1 ignored) / 68 / 29 |
+
+Strict Clippy caught two `clone_on_copy` calls in the new transition code, fixed at the source by
+dereferencing (`PathState` is `Copy`). No `#[allow]` was added and no guard was relaxed.
+
+### 11.5 Remaining limitations
+
+- The creation/final separation is only reachable through a stored record whose artifact metadata no
+  recorded transition reaches; the CLI cannot emit one, so it is reproduced at unit level (the
+  accepted treatment for self-contradictory records) and the attempt is recorded rather than omitted.
+- The in-place permission differential exercises one output, one mode change and one boundary. It
+  shows a refused replacement, not atomicity against a writer that acts after the checkpoint. UID and
+  GID are compared by the same code path and pinned by the unit regression with a foreign owner and
+  group; changing ownership of a live file unprivileged is not possible on this host.
+- The retired-inode rule still makes `delete_then_create` unrecordable when ext4 recycles the number,
+  and `RESTORE-06` is the campaign case that now shows it. That is the design's accepted cost.
+- Three records (`META-01`, `META-10`, `NEG-05`) remain partial reconstructions and are excluded from
+  the verified population; their observed invalidations are reported separately.

@@ -558,3 +558,39 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Verification: `cargo test --workspace` 387 passed / 0 failed / 1 ignored, `linux_integration` 93,
   strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
   `docs/P0_F1_PHASE_D_EVIDENCE.md` §10. Not merged; no self-approval; no optimisation attempted.
+
+### P0-F1 Phase D, Implementation Revision 5 (review of `1052ef6`, three corrections)
+
+- **Prepublication permission state closed:** `RestoreBackup` records the mode, UID and GID the
+  plan validated, and `verify_destination_before_publication` compares the live destination against
+  them next to the inode identity and link count. The destination and the rollback link are one
+  inode, so an in-place `chmod`/`chown` after validation was invisible to both. Reproduced
+  (`R5-B7-PREPUBLICATION-PERMISSION`): on the reviewed binary a paused restore publishes the
+  record's 0644 over a destination mutated to 0600 and destroys the mutated inode (2/2); Revision 5
+  refuses, the inode survives and the retraced run delivers the oracle's 0600 (2/2). Regressions:
+  `permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication`,
+  `linux_integration::an_in_place_permission_mutation_after_the_backup_is_refused`.
+- **Creation observations preserved:** `bind_creation_post_state`, which wrote the artifact's final
+  metadata into the creation's descriptor-observed `produced` and made the correspondence check
+  compare the artifact with a copy of itself, is removed. A later final state is carried in a
+  distinct `CreationTransition { sequence, final_state }`, filled only when recorded succeeded
+  metadata observations connect `produced` to it; the guard admits the transition state only then,
+  and correspondence re-walks the chain and refuses a payload it cannot reach. Regression:
+  `permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition`.
+  Honest records cannot expose the old behaviour (the rewrite only fired when a recorded transition
+  existed), so the construction attempt is a recorded `SKIPPED` entry.
+- **The original acceptance campaign is now executed on the final binary** (`143a45a`, release
+  sha256 `d7a137cb…`): the amended 111-record campaign (108 verified, 3 partial) gives 31 hits
+  (26 native core-matching, 1 controlled with unverified equivalence, 4 planted and detected),
+  **0 unsupported false hits**, 63 deoptimised, 12 identity misses, 5 refusals; the 14 minimal
+  trials are 14/14 sound and the 6 umask trials 6/6 sound. Control accounting recomputed from the
+  records (`recompute_r5.py`, `raw/revision5/control-accounting.json`): verified population 108 —
+  43 demonstrated invalidations of 54, 11 non-reuse without a warm hit, 26 native verified positive
+  hits, 1 controlled with unverified equivalence, 14 failed positives; partial population 3 — 3
+  observed transitions; 46 observed warm-hit→non-hit transitions overall. The seven supported false
+  hits of the pre-correction records are gone. `RESTORE-06` moved from a verified positive to a
+  refusal by Revision 4's `R-INODE-RECYCLE` rule; an attribution run on the same case reproduces
+  that refusal.
+- Verification: `cargo test --workspace` 390 passed / 0 failed / 1 ignored, `linux_integration` 94,
+  strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §11. Not merged; no self-approval; no optimisation attempted.
