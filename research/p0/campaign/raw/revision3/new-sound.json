@@ -17,8 +17,8 @@
     "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
     "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
     "expectation": "sound",
-    "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
-    "git_status_clean": false,
+    "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
+    "git_status_clean": true,
     "kernel_release": "7.0.0-38-generic",
     "label": "revision 3 corrected implementation",
     "python": "3.12.3",
@@ -95,7 +95,7 @@
         "classification": "Guarded",
         "decision": "Executed",
         "eligible_for_reuse": true,
-        "execution_id": "844b955bc1607b35",
+        "execution_id": "29daf3dd5a41d555",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs"
@@ -106,7 +106,7 @@
       "decision": {
         "classification": "Unknown",
         "decision": "Deoptimized",
-        "execution_id": "4fe34900438bb045",
+        "execution_id": "93ea81ddd8e3a5da",
         "kind": "Executed",
         "reason": "cached execution deoptimized"
       },
@@ -123,7 +123,7 @@
       "exit_equal": true,
       "expectation": "sound",
       "fresh_mode": "0444",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-READONLY",
       "mode_equal": true,
       "observer": "output",
@@ -143,11 +143,11 @@
       "trial": 1,
       "warm": {
         "decision": "Deoptimized",
-        "execution_id": "2bec737cf45c9e59",
+        "execution_id": "83f8c6e3d1fa5a91",
         "kind": "Executed"
       },
       "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-1-zl7r84aw"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-1-dq1htrab"
     },
     {
       "accepted": true,
@@ -157,7 +157,7 @@
         "classification": "Guarded",
         "decision": "Executed",
         "eligible_for_reuse": true,
-        "execution_id": "561aa1a1345660af",
+        "execution_id": "05d845986db7aab7",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs"
@@ -168,7 +168,7 @@
       "decision": {
         "classification": "Unknown",
         "decision": "Deoptimized",
-        "execution_id": "959167a627f0d8ff",
+        "execution_id": "4f997234a70419af",
         "kind": "Executed",
         "reason": "cached execution deoptimized"
       },
@@ -185,7 +185,7 @@
       "exit_equal": true,
       "expectation": "sound",
       "fresh_mode": "0444",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-READONLY",
       "mode_equal": true,
       "observer": "output",
@@ -205,11 +205,11 @@
       "trial": 2,
       "warm": {
         "decision": "Deoptimized",
-        "execution_id": "7a3080a922ddd30c",
+        "execution_id": "a185a6066620ff45",
         "kind": "Executed"
       },
       "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-2-p6e0inmp"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-2-xyemf1h5"
     },
     {
       "accepted": true,
@@ -219,11 +219,11 @@
         "classification": "Unknown",
         "decision": "Ineligible",
         "eligible_for_reuse": false,
-        "execution_id": "47676165007eb67c",
+        "execution_id": "957426e92faa1a01",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs",
-          "created output /workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-9no39f6w/work/out.txt carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish"
+          "created output /workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-7veleuma/work/out.txt carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish"
         ]
       },
       "cold_eligible": false,
@@ -231,7 +231,7 @@
       "decision": {
         "classification": "Guarded",
         "decision": "Reused",
-        "execution_id": "bb0bac65f5535bac",
+        "execution_id": "99eaddf80c91d372",
         "kind": "Reused",
         "reason": "all guards passed and cached outputs were restored"
       },
@@ -248,7 +248,7 @@
       "exit_equal": true,
       "expectation": "sound",
       "fresh_mode": "4644",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-SPECIAL",
       "mode_equal": true,
       "observer": "output",
@@ -268,11 +268,11 @@
       "trial": 1,
       "warm": {
         "decision": "Executed",
-        "execution_id": "bb0bac65f5535bac",
+        "execution_id": "99eaddf80c91d372",
         "kind": "Executed"
       },
       "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-9no39f6w"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-7veleuma"
     },
     {
       "accepted": true,
@@ -282,11 +282,11 @@
         "classification": "Unknown",
         "decision": "Ineligible",
         "eligible_for_reuse": false,
-        "execution_id": "aa84a0dee0fd092a",
+        "execution_id": "25be2c4b312c8d50",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs",
-          "created output /workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-ehfnx3vw/work/out.txt carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish"
+          "created output /workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-mu1ceews/work/out.txt carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish"
         ]
       },
       "cold_eligible": false,
@@ -294,7 +294,7 @@
       "decision": {
         "classification": "Guarded",
         "decision": "Reused",
-        "execution_id": "28caa2fe48500b3d",
+        "execution_id": "e4f57ea1c42765fa",
         "kind": "Reused",
         "reason": "all guards passed and cached outputs were restored"
       },
@@ -311,7 +311,7 @@
       "exit_equal": true,
       "expectation": "sound",
       "fresh_mode": "4644",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-SPECIAL",
       "mode_equal": true,
       "observer": "output",
@@ -331,11 +331,11 @@
       "trial": 2,
       "warm": {
         "decision": "Executed",
-        "execution_id": "28caa2fe48500b3d",
+        "execution_id": "e4f57ea1c42765fa",
         "kind": "Executed"
       },
       "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-ehfnx3vw"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-mu1ceews"
     }
   ],
   "unit_level": {

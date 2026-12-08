@@ -17,8 +17,8 @@
     "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
     "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
     "expectation": "divergence",
-    "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
-    "git_status_clean": false,
+    "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
+    "git_status_clean": true,
     "kernel_release": "7.0.0-38-generic",
     "label": "ac9de00 reviewed implementation",
     "python": "3.12.3",
@@ -95,7 +95,7 @@
         "classification": "Guarded",
         "decision": "Executed",
         "eligible_for_reuse": true,
-        "execution_id": "468bd2d8397d4965",
+        "execution_id": "32c025a408265e40",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs"
@@ -106,7 +106,7 @@
       "decision": {
         "classification": "Unknown",
         "decision": "Deoptimized",
-        "execution_id": "0733f934f3edffb7",
+        "execution_id": "0a1ec77b85c3851a",
         "kind": "Executed",
         "reason": "cached execution deoptimized"
       },
@@ -123,7 +123,7 @@
       "exit_equal": true,
       "expectation": "divergence",
       "fresh_mode": "0444",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-READONLY",
       "mode_equal": true,
       "note": "the reviewed binary did not serve the record ('Executed'/'Deoptimized'): cached execution deoptimized",
@@ -144,11 +144,11 @@
       "trial": 1,
       "warm": {
         "decision": "Ineligible",
-        "execution_id": "74a5750be4d9fc72",
+        "execution_id": "c2fa84631556c23e",
         "kind": "Executed"
       },
       "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-1-oi2ch5qk"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-1-t5j554g_"
     },
     {
       "accepted": true,
@@ -158,7 +158,7 @@
         "classification": "Guarded",
         "decision": "Executed",
         "eligible_for_reuse": true,
-        "execution_id": "ea475dda1f68a19a",
+        "execution_id": "4357d9bf37e6f57c",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs"
@@ -169,7 +169,7 @@
       "decision": {
         "classification": "Unknown",
         "decision": "Deoptimized",
-        "execution_id": "988d7506ba56411d",
+        "execution_id": "0682a2a7dbd423d3",
         "kind": "Executed",
         "reason": "cached execution deoptimized"
       },
@@ -186,7 +186,7 @@
       "exit_equal": true,
       "expectation": "divergence",
       "fresh_mode": "0444",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-READONLY",
       "mode_equal": true,
       "note": "the reviewed binary did not serve the record ('Executed'/'Deoptimized'): cached execution deoptimized",
@@ -207,11 +207,11 @@
       "trial": 2,
       "warm": {
         "decision": "Ineligible",
-        "execution_id": "9268a2eb6d4ce641",
+        "execution_id": "817ddfc446179473",
         "kind": "Executed"
       },
       "why": "recorded creation succeeded on an absent name; the program made the result read-only, so a repeat open of the produced destination fails with EACCES",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-2-3thbh3ye"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-READONLY-2-028aqprd"
     },
     {
       "accepted": true,
@@ -221,7 +221,7 @@
         "classification": "Guarded",
         "decision": "Executed",
         "eligible_for_reuse": true,
-        "execution_id": "8b386f17a8ecfe81",
+        "execution_id": "c087ce218d8411e5",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs"
@@ -232,7 +232,7 @@
       "decision": {
         "classification": "Guarded",
         "decision": "Deoptimized",
-        "execution_id": "789000cf90916f66",
+        "execution_id": "06b7db78b8c39ce5",
         "kind": "Executed",
         "reason": "cached execution deoptimized"
       },
@@ -249,7 +249,7 @@
       "exit_equal": true,
       "expectation": "divergence",
       "fresh_mode": "4644",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-SPECIAL",
       "mode_equal": true,
       "note": "the reviewed binary did not serve the record ('Executed'/'Deoptimized'): cached execution deoptimized",
@@ -270,11 +270,11 @@
       "trial": 1,
       "warm": {
         "decision": "Reused",
-        "execution_id": "8b386f17a8ecfe81",
+        "execution_id": "c087ce218d8411e5",
         "kind": "Reused"
       },
       "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-yrh_r7bp"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-1-9ojenf6m"
     },
     {
       "accepted": true,
@@ -284,7 +284,7 @@
         "classification": "Guarded",
         "decision": "Executed",
         "eligible_for_reuse": true,
-        "execution_id": "3a4429cacc226c4b",
+        "execution_id": "fae4d919aa26bef4",
         "kind": "Executed",
         "reasons": [
           "all observed dependencies are guardable or captured outputs"
@@ -295,7 +295,7 @@
       "decision": {
         "classification": "Guarded",
         "decision": "Deoptimized",
-        "execution_id": "1e88cf021495c2ee",
+        "execution_id": "87720f0948dbc5e5",
         "kind": "Executed",
         "reason": "cached execution deoptimized"
       },
@@ -312,7 +312,7 @@
       "exit_equal": true,
       "expectation": "divergence",
       "fresh_mode": "4644",
-      "git_head": "f0d97c203ea43df516ecef9835e92e9d4d0fd6c9",
+      "git_head": "71863e51e1bec6d5fb8e874434b5948aa368ca3b",
       "id": "R3-B1-SPECIAL",
       "mode_equal": true,
       "note": "the reviewed binary did not serve the record ('Executed'/'Deoptimized'): cached execution deoptimized",
@@ -333,11 +333,11 @@
       "trial": 2,
       "warm": {
         "decision": "Reused",
-        "execution_id": "3a4429cacc226c4b",
+        "execution_id": "fae4d919aa26bef4",
         "kind": "Reused"
       },
       "why": "the created output carries a set-user-ID bit; an unprivileged truncation clears it, so the produced destination is not equivalent to a repeat creation",
-      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-ksh14f9f"
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R3-B1-SPECIAL-2-vbrgbary"
     }
   ],
   "unit_level": {
