@@ -1,0 +1,5282 @@
+{
+  "study": "TJ-R001",
+  "generated_by": "research/tj-r001/model/perm_model.py",
+  "protocol": "research/tj-r001/PROTOCOL.md",
+  "model": "research/tj-r001/MODEL.md",
+  "state_space": {
+    "parent_modes": [
+      "0o755",
+      "0o775",
+      "0o555"
+    ],
+    "umasks": [
+      "0o0",
+      "0o22",
+      "0o77"
+    ],
+    "dest_states": [
+      null,
+      "0o600",
+      "0o644",
+      "0o664",
+      "0o755"
+    ],
+    "trees": [
+      "parent",
+      "fork_same",
+      "fork_new"
+    ],
+    "fds": [
+      "none",
+      "inh",
+      "inh_dup",
+      "inh_closed"
+    ],
+    "states": 540
+  },
+  "sequences": [
+    "create666",
+    "create664",
+    "create600",
+    "create_excl666",
+    "open_w",
+    "open_r",
+    "create_trunc666",
+    "chmod600",
+    "unlink",
+    "rename_over666",
+    "stat",
+    "create666_chmod600",
+    "create666_stat",
+    "chmod600_create_trunc666",
+    "unlink_write_fd",
+    "close_fd_write_fd",
+    "close_fd_create666",
+    "child_create666"
+  ],
+  "budget": {
+    "model_evaluations": 9720,
+    "evaluation_cap": 10000,
+    "states": 540,
+    "sequences": 18,
+    "wall_seconds": 2.769,
+    "cpu_seconds": 2.769,
+    "cpu_cap_seconds": 7200,
+    "within_budget": true
+  },
+  "contracts": {
+    "K0_identity_only": {
+      "contract": "K0_identity_only",
+      "classes": 1,
+      "merged_pairs": 145530,
+      "globally_safe_merges": 1257,
+      "unsound_pairs": 144273,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 145530,
+          "safe_merges": 19386,
+          "unsound_pairs": 126144
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 145530,
+          "safe_merges": 21114,
+          "unsound_pairs": 124416
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 145530,
+          "safe_merges": 14202,
+          "unsound_pairs": 131328
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 145530,
+          "safe_merges": 28890,
+          "unsound_pairs": 116640
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 145530,
+          "safe_merges": 28890,
+          "unsound_pairs": 116640
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 145530,
+          "safe_merges": 98874,
+          "unsound_pairs": 46656
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 145530,
+          "safe_merges": 47034,
+          "unsound_pairs": 98496
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 145530,
+          "safe_merges": 24570,
+          "unsound_pairs": 120960
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 145530,
+          "safe_merges": 28890,
+          "unsound_pairs": 116640
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 145530,
+          "safe_merges": 75546,
+          "unsound_pairs": 69984
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 145530,
+          "safe_merges": 53082,
+          "unsound_pairs": 92448
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 145530,
+          "safe_merges": 23382,
+          "unsound_pairs": 122148
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 145530,
+          "safe_merges": 17955,
+          "unsound_pairs": 127575
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 145530,
+          "safe_merges": 24474,
+          "unsound_pairs": 121056
+        }
+      ],
+      "witnesses": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "child_create666"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            null
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd",
+            "child_create666"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)",
+            null
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)",
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_closed"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        }
+      ]
+    },
+    "K1_umask_only": {
+      "contract": "K1_umask_only",
+      "classes": 3,
+      "merged_pairs": 48330,
+      "globally_safe_merges": 807,
+      "unsound_pairs": 47523,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 48330,
+          "safe_merges": 6282,
+          "unsound_pairs": 42048
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 48330,
+          "safe_merges": 6858,
+          "unsound_pairs": 41472
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 48330,
+          "safe_merges": 6858,
+          "unsound_pairs": 41472
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 48330,
+          "safe_merges": 5130,
+          "unsound_pairs": 43200
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 48330,
+          "safe_merges": 9450,
+          "unsound_pairs": 38880
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 48330,
+          "safe_merges": 9450,
+          "unsound_pairs": 38880
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 48330,
+          "safe_merges": 6282,
+          "unsound_pairs": 42048
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 48330,
+          "safe_merges": 32778,
+          "unsound_pairs": 15552
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 48330,
+          "safe_merges": 15498,
+          "unsound_pairs": 32832
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 48330,
+          "safe_merges": 22410,
+          "unsound_pairs": 25920
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 48330,
+          "safe_merges": 9450,
+          "unsound_pairs": 38880
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 48330,
+          "safe_merges": 25002,
+          "unsound_pairs": 23328
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 48330,
+          "safe_merges": 6282,
+          "unsound_pairs": 42048
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 48330,
+          "safe_merges": 18090,
+          "unsound_pairs": 30240
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 48330,
+          "safe_merges": 7614,
+          "unsound_pairs": 40716
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 48330,
+          "safe_merges": 5805,
+          "unsound_pairs": 42525
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 48330,
+          "safe_merges": 6282,
+          "unsound_pairs": 42048
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 48330,
+          "safe_merges": 8042,
+          "unsound_pairs": 40288
+        }
+      ],
+      "witnesses": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "child_create666"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            null
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd",
+            "child_create666"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)",
+            null
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)",
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_closed"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        }
+      ]
+    },
+    "K2_dest_class": {
+      "contract": "K2_dest_class",
+      "classes": 2,
+      "merged_pairs": 98874,
+      "globally_safe_merges": 1257,
+      "unsound_pairs": 97617,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 98874,
+          "safe_merges": 14202,
+          "unsound_pairs": 84672
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 98874,
+          "safe_merges": 14202,
+          "unsound_pairs": 84672
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 98874,
+          "safe_merges": 15930,
+          "unsound_pairs": 82944
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 98874,
+          "safe_merges": 14202,
+          "unsound_pairs": 84672
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 98874,
+          "safe_merges": 28890,
+          "unsound_pairs": 69984
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 98874,
+          "safe_merges": 28890,
+          "unsound_pairs": 69984
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 98874,
+          "safe_merges": 14202,
+          "unsound_pairs": 84672
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 98874,
+          "safe_merges": 98874,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 98874,
+          "safe_merges": 47034,
+          "unsound_pairs": 51840
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 98874,
+          "safe_merges": 17658,
+          "unsound_pairs": 81216
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 98874,
+          "safe_merges": 28890,
+          "unsound_pairs": 69984
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 98874,
+          "safe_merges": 54810,
+          "unsound_pairs": 44064
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 98874,
+          "safe_merges": 14202,
+          "unsound_pairs": 84672
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 98874,
+          "safe_merges": 53082,
+          "unsound_pairs": 45792
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 98874,
+          "safe_merges": 23382,
+          "unsound_pairs": 75492
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 98874,
+          "safe_merges": 17955,
+          "unsound_pairs": 80919
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 98874,
+          "safe_merges": 14202,
+          "unsound_pairs": 84672
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 98874,
+          "safe_merges": 17370,
+          "unsound_pairs": 81504
+        }
+      ],
+      "witnesses": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "child_create666"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            null
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd",
+            "child_create666"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)",
+            null
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)",
+            "(((0, None, None),), 438)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_closed"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        }
+      ]
+    },
+    "K3_pr79_flat_no_fd": {
+      "contract": "K3_pr79_flat_no_fd",
+      "classes": 135,
+      "merged_pairs": 810,
+      "globally_safe_merges": 135,
+      "unsound_pairs": 675,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 810,
+          "safe_merges": 270,
+          "unsound_pairs": 540
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 810,
+          "safe_merges": 405,
+          "unsound_pairs": 405
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        }
+      ],
+      "witnesses": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_dup"
+          ],
+          "differing_sequences": [
+            "close_fd_write_fd"
+          ],
+          "observations_a": [
+            "(((0, None, None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((0, None, None), (0, None, None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_closed"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_dup"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh_closed"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd",
+            "close_fd_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)",
+            "(((0, None, None), (0, None, None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EBADF', None)), None)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        }
+      ]
+    },
+    "K4_full_state": {
+      "contract": "K4_full_state",
+      "classes": 540,
+      "merged_pairs": 0,
+      "globally_safe_merges": 0,
+      "unsound_pairs": 0,
+      "sound": true,
+      "per_sequence": [],
+      "witnesses": []
+    },
+    "K5_access_class": {
+      "contract": "K5_access_class",
+      "classes": 360,
+      "merged_pairs": 180,
+      "globally_safe_merges": 180,
+      "unsound_pairs": 0,
+      "sound": true,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        }
+      ],
+      "witnesses": []
+    },
+    "K6_dest_access": {
+      "contract": "K6_dest_access",
+      "classes": 216,
+      "merged_pairs": 648,
+      "globally_safe_merges": 0,
+      "unsound_pairs": 648,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 648,
+          "safe_merges": 648,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 648,
+          "safe_merges": 432,
+          "unsound_pairs": 216
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 648,
+          "safe_merges": 432,
+          "unsound_pairs": 216
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 648,
+          "safe_merges": 648,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 648,
+          "safe_merges": 648,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 648,
+          "safe_merges": 432,
+          "unsound_pairs": 216
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 648,
+          "safe_merges": 216,
+          "unsound_pairs": 432
+        }
+      ],
+      "witnesses": [
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            420,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((-1, 'EEXIST', None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, 384),), 384)",
+            "(((0, None, None), (0, None, 384)), 384)",
+            "(((0, None, None), (-1, 'EBADF', None)), 384)",
+            "(((0, None, None), (0, None, None)), 384)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((-1, 'EEXIST', None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, 420),), 420)",
+            "(((0, None, None), (0, None, 420)), 420)",
+            "(((0, None, None), (-1, 'EBADF', None)), 420)",
+            "(((0, None, None), (0, None, None)), 420)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            436,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((-1, 'EEXIST', None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, 384),), 384)",
+            "(((0, None, None), (0, None, 384)), 384)",
+            "(((0, None, None), (-1, 'EBADF', None)), 384)",
+            "(((0, None, None), (0, None, None)), 384)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((-1, 'EEXIST', None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, 436),), 436)",
+            "(((0, None, None), (0, None, 436)), 436)",
+            "(((0, None, None), (-1, 'EBADF', None)), 436)",
+            "(((0, None, None), (0, None, None)), 436)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            493,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((-1, 'EEXIST', None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, 384),), 384)",
+            "(((0, None, None), (0, None, 384)), 384)",
+            "(((0, None, None), (-1, 'EBADF', None)), 384)",
+            "(((0, None, None), (0, None, None)), 384)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((-1, 'EEXIST', None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, 493),), 493)",
+            "(((0, None, None), (0, None, 493)), 493)",
+            "(((0, None, None), (-1, 'EBADF', None)), 493)",
+            "(((0, None, None), (0, None, None)), 493)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            420,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            436,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((-1, 'EEXIST', None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, 420),), 420)",
+            "(((0, None, None), (0, None, 420)), 420)",
+            "(((0, None, None), (-1, 'EBADF', None)), 420)",
+            "(((0, None, None), (0, None, None)), 420)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((-1, 'EEXIST', None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, 436),), 436)",
+            "(((0, None, None), (0, None, 436)), 436)",
+            "(((0, None, None), (-1, 'EBADF', None)), 436)",
+            "(((0, None, None), (0, None, None)), 436)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            420,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            493,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((-1, 'EEXIST', None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, 420),), 420)",
+            "(((0, None, None), (0, None, 420)), 420)",
+            "(((0, None, None), (-1, 'EBADF', None)), 420)",
+            "(((0, None, None), (0, None, None)), 420)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((-1, 'EEXIST', None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, 493),), 493)",
+            "(((0, None, None), (0, None, 493)), 493)",
+            "(((0, None, None), (-1, 'EBADF', None)), 493)",
+            "(((0, None, None), (0, None, None)), 493)"
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            436,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            493,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((-1, 'EEXIST', None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 436)",
+            "(((0, None, 436),), 436)",
+            "(((0, None, None), (0, None, 436)), 436)",
+            "(((0, None, None), (-1, 'EBADF', None)), 436)",
+            "(((0, None, None), (0, None, None)), 436)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((-1, 'EEXIST', None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, None),), 493)",
+            "(((0, None, 493),), 493)",
+            "(((0, None, None), (0, None, 493)), 493)",
+            "(((0, None, None), (-1, 'EBADF', None)), 493)",
+            "(((0, None, None), (0, None, None)), 493)"
+          ]
+        }
+      ]
+    }
+  },
+  "kstar": {
+    "bounded": {
+      "classes": 126,
+      "merged_pairs": 1257,
+      "globally_safe_merges": 1257,
+      "unsound_pairs": 0
+    },
+    "stability": {
+      "bounded_classes": 126,
+      "stable_classes": 150,
+      "stable_equals_bounded": false,
+      "initial_unstable_pair_count": 6,
+      "initial_unstable_pairs": [
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "fork_same",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            384,
+            "fork_new",
+            "none"
+          ],
+          "op": "unlink",
+          "a_successor": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "b_successor": [
+            493,
+            0,
+            null,
+            "fork_new",
+            "none"
+          ],
+          "successor_classes": [
+            3,
+            6
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "fork_same",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            384,
+            "fork_new",
+            "inh_closed"
+          ],
+          "op": "unlink",
+          "a_successor": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "b_successor": [
+            493,
+            0,
+            null,
+            "fork_new",
+            "inh_closed"
+          ],
+          "successor_classes": [
+            3,
+            6
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "fork_same",
+            "none"
+          ],
+          "b": [
+            509,
+            0,
+            384,
+            "fork_new",
+            "none"
+          ],
+          "op": "unlink",
+          "a_successor": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "b_successor": [
+            509,
+            0,
+            null,
+            "fork_new",
+            "none"
+          ],
+          "successor_classes": [
+            3,
+            6
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "fork_same",
+            "none"
+          ],
+          "b": [
+            509,
+            0,
+            384,
+            "fork_new",
+            "inh_closed"
+          ],
+          "op": "unlink",
+          "a_successor": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "b_successor": [
+            509,
+            0,
+            null,
+            "fork_new",
+            "inh_closed"
+          ],
+          "successor_classes": [
+            3,
+            6
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "fork_same",
+            "inh_closed"
+          ],
+          "b": [
+            493,
+            0,
+            384,
+            "fork_new",
+            "none"
+          ],
+          "op": "unlink",
+          "a_successor": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_closed"
+          ],
+          "b_successor": [
+            493,
+            0,
+            null,
+            "fork_new",
+            "none"
+          ],
+          "successor_classes": [
+            3,
+            6
+          ]
+        },
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "fork_same",
+            "inh_closed"
+          ],
+          "b": [
+            493,
+            0,
+            384,
+            "fork_new",
+            "inh_closed"
+          ],
+          "op": "unlink",
+          "a_successor": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "inh_closed"
+          ],
+          "b_successor": [
+            493,
+            0,
+            null,
+            "fork_new",
+            "inh_closed"
+          ],
+          "successor_classes": [
+            3,
+            6
+          ]
+        }
+      ],
+      "post_fixpoint_unstable_pair_count": 0,
+      "stable_contract": {
+        "classes": 150,
+        "merged_pairs": 1065,
+        "globally_safe_merges": 1065,
+        "unsound_pairs": 0,
+        "sound": true
+      }
+    },
+    "stable": {
+      "classes": 150,
+      "merged_pairs": 1065,
+      "globally_safe_merges": 1065,
+      "unsound_pairs": 0,
+      "sound": true
+    }
+  },
+  "ablations": {
+    "A1_no_umask": {
+      "contract": "A1_no_umask",
+      "classes": 180,
+      "merged_pairs": 540,
+      "globally_safe_merges": 180,
+      "unsound_pairs": 360,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 540,
+          "safe_merges": 468,
+          "unsound_pairs": 72
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 540,
+          "safe_merges": 516,
+          "unsound_pairs": 24
+        }
+      ],
+      "first_witness": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            18,
+            null,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create_excl666",
+            "create_trunc666",
+            "rename_over666",
+            "create666_stat",
+            "chmod600_create_trunc666",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 438)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 438)",
+            "(((0, None, None),), 438)",
+            "(((0, None, None),), 438)",
+            "(((0, None, None), (0, None, 438)), 438)",
+            "(((-1, 'ENOENT', None), (0, None, None)), 438)",
+            "(((0, None, None), (0, None, None)), 438)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None), (0, None, 420)), 420)",
+            "(((-1, 'ENOENT', None), (0, None, None)), 420)",
+            "(((0, None, None), (0, None, None)), 420)"
+          ]
+        }
+      ],
+      "minimised_witness": {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          18,
+          null,
+          "parent",
+          "none"
+        ],
+        "sequence": [
+          "create"
+        ],
+        "observations": [
+          "(((0, None, None),), 438)",
+          "(((0, None, None),), 420)"
+        ]
+      }
+    },
+    "A2_no_parent": {
+      "contract": "A2_no_parent",
+      "classes": 180,
+      "merged_pairs": 540,
+      "globally_safe_merges": 180,
+      "unsound_pairs": 360,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 540,
+          "safe_merges": 180,
+          "unsound_pairs": 360
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 540,
+          "safe_merges": 300,
+          "unsound_pairs": 240
+        }
+      ],
+      "first_witness": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            365,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "create_trunc666",
+            "unlink",
+            "rename_over666",
+            "create666_chmod600",
+            "create666_stat",
+            "chmod600_create_trunc666",
+            "unlink_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 438)",
+            "(((0, None, None),), 436)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 438)",
+            "(((0, None, None),), 438)",
+            "(((-1, 'ENOENT', None),), None)",
+            "(((0, None, None),), 438)",
+            "(((0, None, None), (0, None, None)), 384)",
+            "(((0, None, None), (0, None, 438)), 438)",
+            "(((-1, 'ENOENT', None), (0, None, None)), 438)",
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (0, None, None)), 438)"
+          ],
+          "observations_b": [
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None),), None)",
+            "(((-1, 'EACCES', None), (-1, 'ENOENT', None)), None)",
+            "(((-1, 'EACCES', None), (-1, 'ENOENT', None)), None)",
+            "(((-1, 'ENOENT', None), (-1, 'EACCES', None)), None)",
+            "(((-1, 'EACCES', None), (-1, 'EBADF', None)), None)",
+            "(((0, None, None), (-1, 'EACCES', None)), None)"
+          ]
+        }
+      ],
+      "minimised_witness": {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          365,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "sequence": [
+          "create"
+        ],
+        "observations": [
+          "(((0, None, None),), 438)",
+          "(((-1, 'EACCES', None),), None)"
+        ]
+      }
+    },
+    "A3_parent_access": {
+      "contract": "A3_parent_access",
+      "classes": 360,
+      "merged_pairs": 180,
+      "globally_safe_merges": 180,
+      "unsound_pairs": 0,
+      "sound": true,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 180,
+          "safe_merges": 180,
+          "unsound_pairs": 0
+        }
+      ],
+      "first_witness": [],
+      "minimised_witness": null
+    },
+    "A4_dest_class": {
+      "contract": "A4_dest_class",
+      "classes": 216,
+      "merged_pairs": 648,
+      "globally_safe_merges": 0,
+      "unsound_pairs": 648,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 648,
+          "safe_merges": 648,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 648,
+          "safe_merges": 432,
+          "unsound_pairs": 216
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 648,
+          "safe_merges": 432,
+          "unsound_pairs": 216
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 648,
+          "safe_merges": 648,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 648,
+          "safe_merges": 648,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 648,
+          "safe_merges": 432,
+          "unsound_pairs": 216
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 648,
+          "safe_merges": 0,
+          "unsound_pairs": 648
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 648,
+          "safe_merges": 216,
+          "unsound_pairs": 432
+        }
+      ],
+      "first_witness": [
+        {
+          "a": [
+            493,
+            0,
+            384,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            420,
+            "parent",
+            "none"
+          ],
+          "differing_sequences": [
+            "create666",
+            "create664",
+            "create600",
+            "create_excl666",
+            "open_w",
+            "open_r",
+            "create_trunc666",
+            "stat",
+            "create666_stat",
+            "close_fd_write_fd",
+            "close_fd_create666"
+          ],
+          "observations_a": [
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((-1, 'EEXIST', None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, None),), 384)",
+            "(((0, None, 384),), 384)",
+            "(((0, None, None), (0, None, 384)), 384)",
+            "(((0, None, None), (-1, 'EBADF', None)), 384)",
+            "(((0, None, None), (0, None, None)), 384)"
+          ],
+          "observations_b": [
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((-1, 'EEXIST', None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, None),), 420)",
+            "(((0, None, 420),), 420)",
+            "(((0, None, None), (0, None, 420)), 420)",
+            "(((0, None, None), (-1, 'EBADF', None)), 420)",
+            "(((0, None, None), (0, None, None)), 420)"
+          ]
+        }
+      ],
+      "minimised_witness": {
+        "a": [
+          493,
+          0,
+          384,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          420,
+          "parent",
+          "none"
+        ],
+        "sequence": [
+          "create"
+        ],
+        "observations": [
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 420)"
+        ]
+      }
+    },
+    "A5_no_tree": {
+      "contract": "A5_no_tree",
+      "classes": 180,
+      "merged_pairs": 540,
+      "globally_safe_merges": 164,
+      "unsound_pairs": 376,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 540,
+          "safe_merges": 540,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 540,
+          "safe_merges": 164,
+          "unsound_pairs": 376
+        }
+      ],
+      "first_witness": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "fork_same",
+            "none"
+          ],
+          "differing_sequences": [
+            "child_create666"
+          ],
+          "observations_a": [
+            null
+          ],
+          "observations_b": [
+            "(((0, None, None),), 438)"
+          ]
+        }
+      ],
+      "minimised_witness": {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "none"
+        ],
+        "sequence": [
+          "child_create"
+        ],
+        "observations": [
+          null,
+          "(((0, None, None),), 438)"
+        ]
+      }
+    },
+    "A6_no_fd": {
+      "contract": "A6_no_fd",
+      "classes": 135,
+      "merged_pairs": 810,
+      "globally_safe_merges": 135,
+      "unsound_pairs": 675,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 810,
+          "safe_merges": 270,
+          "unsound_pairs": 540
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 810,
+          "safe_merges": 405,
+          "unsound_pairs": 405
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 810,
+          "safe_merges": 810,
+          "unsound_pairs": 0
+        }
+      ],
+      "first_witness": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        }
+      ],
+      "minimised_witness": {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "sequence": [
+          "write_fd"
+        ],
+        "observations": [
+          "(((-1, 'EBADF', None),), None)",
+          "(((0, None, None),), None)"
+        ]
+      }
+    },
+    "A7_no_permission_state": {
+      "contract": "A7_no_permission_state",
+      "classes": 1,
+      "merged_pairs": 145530,
+      "globally_safe_merges": 1257,
+      "unsound_pairs": 144273,
+      "sound": false,
+      "per_sequence": [
+        {
+          "sequence": "create666",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "create664",
+          "merged_pairs": 145530,
+          "safe_merges": 19386,
+          "unsound_pairs": 126144
+        },
+        {
+          "sequence": "create600",
+          "merged_pairs": 145530,
+          "safe_merges": 21114,
+          "unsound_pairs": 124416
+        },
+        {
+          "sequence": "create_excl666",
+          "merged_pairs": 145530,
+          "safe_merges": 14202,
+          "unsound_pairs": 131328
+        },
+        {
+          "sequence": "open_w",
+          "merged_pairs": 145530,
+          "safe_merges": 28890,
+          "unsound_pairs": 116640
+        },
+        {
+          "sequence": "open_r",
+          "merged_pairs": 145530,
+          "safe_merges": 28890,
+          "unsound_pairs": 116640
+        },
+        {
+          "sequence": "create_trunc666",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "chmod600",
+          "merged_pairs": 145530,
+          "safe_merges": 98874,
+          "unsound_pairs": 46656
+        },
+        {
+          "sequence": "unlink",
+          "merged_pairs": 145530,
+          "safe_merges": 47034,
+          "unsound_pairs": 98496
+        },
+        {
+          "sequence": "rename_over666",
+          "merged_pairs": 145530,
+          "safe_merges": 24570,
+          "unsound_pairs": 120960
+        },
+        {
+          "sequence": "stat",
+          "merged_pairs": 145530,
+          "safe_merges": 28890,
+          "unsound_pairs": 116640
+        },
+        {
+          "sequence": "create666_chmod600",
+          "merged_pairs": 145530,
+          "safe_merges": 75546,
+          "unsound_pairs": 69984
+        },
+        {
+          "sequence": "create666_stat",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "chmod600_create_trunc666",
+          "merged_pairs": 145530,
+          "safe_merges": 53082,
+          "unsound_pairs": 92448
+        },
+        {
+          "sequence": "unlink_write_fd",
+          "merged_pairs": 145530,
+          "safe_merges": 23382,
+          "unsound_pairs": 122148
+        },
+        {
+          "sequence": "close_fd_write_fd",
+          "merged_pairs": 145530,
+          "safe_merges": 17955,
+          "unsound_pairs": 127575
+        },
+        {
+          "sequence": "close_fd_create666",
+          "merged_pairs": 145530,
+          "safe_merges": 17658,
+          "unsound_pairs": 127872
+        },
+        {
+          "sequence": "child_create666",
+          "merged_pairs": 145530,
+          "safe_merges": 24474,
+          "unsound_pairs": 121056
+        }
+      ],
+      "first_witness": [
+        {
+          "a": [
+            493,
+            0,
+            null,
+            "parent",
+            "none"
+          ],
+          "b": [
+            493,
+            0,
+            null,
+            "parent",
+            "inh"
+          ],
+          "differing_sequences": [
+            "unlink_write_fd"
+          ],
+          "observations_a": [
+            "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          ],
+          "observations_b": [
+            "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          ]
+        }
+      ],
+      "minimised_witness": {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "sequence": [
+          "write_fd"
+        ],
+        "observations": [
+          "(((-1, 'EBADF', None),), None)",
+          "(((0, None, None),), None)"
+        ]
+      }
+    }
+  },
+  "dimensions": {
+    "parent_mode": {
+      "necessary_sequences": [],
+      "state_dependent_sequences": [
+        "create666",
+        "create664",
+        "create600",
+        "create_excl666",
+        "create_trunc666",
+        "unlink",
+        "rename_over666",
+        "create666_chmod600",
+        "create666_stat",
+        "chmod600_create_trunc666",
+        "unlink_write_fd",
+        "close_fd_create666",
+        "child_create666"
+      ],
+      "redundant_sequences": [
+        "open_w",
+        "open_r",
+        "chmod600",
+        "stat",
+        "close_fd_write_fd"
+      ],
+      "pairs_tested": 540,
+      "per_sequence": {
+        "create666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create664": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create600": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create_excl666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "open_w": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "open_r": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create_trunc666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "unlink": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "rename_over666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "stat": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create666_chmod600": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create666_stat": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600_create_trunc666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "unlink_write_fd": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "close_fd_write_fd": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "close_fd_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "child_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 240,
+          "equal_pairs": 120,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "fork_same",
+              "none"
+            ],
+            [
+              365,
+              0,
+              null,
+              "fork_same",
+              "none"
+            ]
+          ]
+        }
+      }
+    },
+    "umask": {
+      "necessary_sequences": [],
+      "state_dependent_sequences": [
+        "create666",
+        "create664",
+        "create_excl666",
+        "create_trunc666",
+        "rename_over666",
+        "create666_stat",
+        "chmod600_create_trunc666",
+        "close_fd_create666",
+        "child_create666"
+      ],
+      "redundant_sequences": [
+        "create600",
+        "open_w",
+        "open_r",
+        "chmod600",
+        "unlink",
+        "stat",
+        "create666_chmod600",
+        "unlink_write_fd",
+        "close_fd_write_fd"
+      ],
+      "pairs_tested": 540,
+      "per_sequence": {
+        "create666": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create664": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create_excl666": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "open_w": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "open_r": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create_trunc666": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "unlink": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "rename_over666": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 180,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "stat": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create666_chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create666_stat": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600_create_trunc666": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "unlink_write_fd": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "close_fd_write_fd": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "close_fd_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 72,
+          "equal_pairs": 468,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "child_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 24,
+          "equal_pairs": 336,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "fork_same",
+              "none"
+            ],
+            [
+              493,
+              18,
+              null,
+              "fork_same",
+              "none"
+            ]
+          ]
+        }
+      }
+    },
+    "dest_presence": {
+      "necessary_sequences": [
+        "create_excl666",
+        "open_w",
+        "open_r",
+        "chmod600",
+        "unlink",
+        "stat",
+        "chmod600_create_trunc666",
+        "unlink_write_fd",
+        "close_fd_write_fd"
+      ],
+      "state_dependent_sequences": [
+        "create666",
+        "create664",
+        "create600",
+        "create_trunc666",
+        "rename_over666",
+        "create666_chmod600",
+        "create666_stat",
+        "close_fd_create666",
+        "child_create666"
+      ],
+      "redundant_sequences": [],
+      "pairs_tested": 432,
+      "per_sequence": {
+        "create666": {
+          "status": "state-dependent",
+          "differing_pairs": 384,
+          "equal_pairs": 48,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create664": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 72,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create600": {
+          "status": "state-dependent",
+          "differing_pairs": 360,
+          "equal_pairs": 72,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create_excl666": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "open_w": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "open_r": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create_trunc666": {
+          "status": "state-dependent",
+          "differing_pairs": 384,
+          "equal_pairs": 48,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "unlink": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "rename_over666": {
+          "status": "state-dependent",
+          "differing_pairs": 144,
+          "equal_pairs": 288,
+          "example": [
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "stat": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create666_chmod600": {
+          "status": "state-dependent",
+          "differing_pairs": 144,
+          "equal_pairs": 288,
+          "example": [
+            [
+              365,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create666_stat": {
+          "status": "state-dependent",
+          "differing_pairs": 384,
+          "equal_pairs": 48,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600_create_trunc666": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "unlink_write_fd": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "close_fd_write_fd": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "close_fd_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 384,
+          "equal_pairs": 48,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "child_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 248,
+          "equal_pairs": 40,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "fork_same",
+              "none"
+            ],
+            [
+              493,
+              0,
+              384,
+              "fork_same",
+              "none"
+            ]
+          ]
+        }
+      }
+    },
+    "dest_mode": {
+      "necessary_sequences": [
+        "create666",
+        "create664",
+        "create600",
+        "create_excl666",
+        "open_w",
+        "open_r",
+        "create_trunc666",
+        "stat",
+        "create666_stat",
+        "close_fd_write_fd",
+        "close_fd_create666",
+        "child_create666"
+      ],
+      "state_dependent_sequences": [
+        "unlink",
+        "rename_over666",
+        "unlink_write_fd"
+      ],
+      "redundant_sequences": [
+        "chmod600",
+        "create666_chmod600",
+        "chmod600_create_trunc666"
+      ],
+      "pairs_tested": 648,
+      "per_sequence": {
+        "create666": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create664": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create600": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create_excl666": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "open_w": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "open_r": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create_trunc666": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 648,
+          "example": null
+        },
+        "unlink": {
+          "status": "state-dependent",
+          "differing_pairs": 216,
+          "equal_pairs": 432,
+          "example": [
+            [
+              365,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "rename_over666": {
+          "status": "state-dependent",
+          "differing_pairs": 216,
+          "equal_pairs": 432,
+          "example": [
+            [
+              365,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "stat": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "create666_chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 648,
+          "example": null
+        },
+        "create666_stat": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "chmod600_create_trunc666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 648,
+          "example": null
+        },
+        "unlink_write_fd": {
+          "status": "state-dependent",
+          "differing_pairs": 216,
+          "equal_pairs": 432,
+          "example": [
+            [
+              365,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              365,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "close_fd_write_fd": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "close_fd_create666": {
+          "status": "necessary",
+          "differing_pairs": 648,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "parent",
+              "none"
+            ]
+          ]
+        },
+        "child_create666": {
+          "status": "necessary",
+          "differing_pairs": 432,
+          "equal_pairs": 0,
+          "example": [
+            [
+              493,
+              0,
+              384,
+              "fork_same",
+              "none"
+            ],
+            [
+              493,
+              0,
+              420,
+              "fork_same",
+              "none"
+            ]
+          ]
+        }
+      }
+    },
+    "tree": {
+      "necessary_sequences": [],
+      "state_dependent_sequences": [
+        "child_create666"
+      ],
+      "redundant_sequences": [
+        "create666",
+        "create664",
+        "create600",
+        "create_excl666",
+        "open_w",
+        "open_r",
+        "create_trunc666",
+        "chmod600",
+        "unlink",
+        "rename_over666",
+        "stat",
+        "create666_chmod600",
+        "create666_stat",
+        "chmod600_create_trunc666",
+        "unlink_write_fd",
+        "close_fd_write_fd",
+        "close_fd_create666"
+      ],
+      "pairs_tested": 540,
+      "per_sequence": {
+        "create666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create664": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create_excl666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "open_w": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "open_r": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create_trunc666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "unlink": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "rename_over666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "stat": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create666_chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "create666_stat": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "chmod600_create_trunc666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "unlink_write_fd": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "close_fd_write_fd": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "close_fd_create666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        },
+        "child_create666": {
+          "status": "state-dependent",
+          "differing_pairs": 16,
+          "equal_pairs": 164,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "fork_same",
+              "none"
+            ],
+            [
+              493,
+              0,
+              null,
+              "fork_new",
+              "none"
+            ]
+          ]
+        }
+      }
+    },
+    "fd": {
+      "necessary_sequences": [],
+      "state_dependent_sequences": [
+        "unlink_write_fd",
+        "close_fd_write_fd"
+      ],
+      "redundant_sequences": [
+        "create666",
+        "create664",
+        "create600",
+        "create_excl666",
+        "open_w",
+        "open_r",
+        "create_trunc666",
+        "chmod600",
+        "unlink",
+        "rename_over666",
+        "stat",
+        "create666_chmod600",
+        "create666_stat",
+        "chmod600_create_trunc666",
+        "close_fd_create666",
+        "child_create666"
+      ],
+      "pairs_tested": 810,
+      "per_sequence": {
+        "create666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "create664": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "create600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "create_excl666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "open_w": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "open_r": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "create_trunc666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "unlink": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "rename_over666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "stat": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "create666_chmod600": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "create666_stat": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "chmod600_create_trunc666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "unlink_write_fd": {
+          "status": "state-dependent",
+          "differing_pairs": 540,
+          "equal_pairs": 270,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "inh"
+            ]
+          ]
+        },
+        "close_fd_write_fd": {
+          "status": "state-dependent",
+          "differing_pairs": 405,
+          "equal_pairs": 405,
+          "example": [
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "none"
+            ],
+            [
+              493,
+              0,
+              null,
+              "parent",
+              "inh_dup"
+            ]
+          ]
+        },
+        "close_fd_create666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 810,
+          "example": null
+        },
+        "child_create666": {
+          "status": "redundant",
+          "differing_pairs": 0,
+          "equal_pairs": 540,
+          "example": null
+        }
+      }
+    }
+  },
+  "conditional_contract": {
+    "total_unsound_pairs": 0,
+    "per_sequence": {
+      "create666": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "create664": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "create600": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "create_excl666": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "open_w": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "open_r": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "create_trunc666": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "chmod600": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "unlink": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "rename_over666": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "stat": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "create666_chmod600": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "create666_stat": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "chmod600_create_trunc666": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "unlink_write_fd": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "close_fd_write_fd": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "close_fd_create666": {
+        "unsound_pairs": 0,
+        "example": null
+      },
+      "child_create666": {
+        "unsound_pairs": 0,
+        "example": null
+      }
+    }
+  },
+  "positive_controls": [
+    {
+      "id": "PC1_parent_0755_vs_0775",
+      "label": "parent mode 0755 and 0775 agree for the owner",
+      "a": [
+        493,
+        18,
+        420,
+        "parent",
+        "none"
+      ],
+      "b": [
+        509,
+        18,
+        420,
+        "parent",
+        "none"
+      ],
+      "control_sequence": "create666_stat",
+      "designated_sequence_equal": true,
+      "equal_on_all_sequences": true,
+      "equal_sequence_count": 18,
+      "sequence_count": 18,
+      "a_observation": "(((0, None, None), (0, None, 420)), 420)",
+      "b_observation": "(((0, None, None), (0, None, 420)), 420)"
+    },
+    {
+      "id": "PC2_dest_0644_vs_0664_chmod",
+      "label": "a chmod overwrites the destination pre-state mode",
+      "a": [
+        493,
+        18,
+        420,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        18,
+        436,
+        "parent",
+        "none"
+      ],
+      "control_sequence": "create666_chmod600",
+      "designated_sequence_equal": true,
+      "equal_on_all_sequences": false,
+      "equal_sequence_count": 7,
+      "sequence_count": 18,
+      "a_observation": "(((0, None, None), (0, None, None)), 384)",
+      "b_observation": "(((0, None, None), (0, None, None)), 384)"
+    },
+    {
+      "id": "PC3_umask_0022_vs_0077_create600",
+      "label": "the 0600 literal has no bit the umask can clear",
+      "a": [
+        493,
+        18,
+        null,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        63,
+        null,
+        "parent",
+        "none"
+      ],
+      "control_sequence": "create600",
+      "designated_sequence_equal": true,
+      "equal_on_all_sequences": false,
+      "equal_sequence_count": 10,
+      "sequence_count": 18,
+      "a_observation": "(((0, None, None),), 384)",
+      "b_observation": "(((0, None, None),), 384)"
+    },
+    {
+      "id": "PC4_fd_inh_vs_none_close_then_create",
+      "label": "the descriptor is closed before any use",
+      "a": [
+        493,
+        18,
+        420,
+        "parent",
+        "inh"
+      ],
+      "b": [
+        493,
+        18,
+        420,
+        "parent",
+        "none"
+      ],
+      "control_sequence": "close_fd_create666",
+      "designated_sequence_equal": true,
+      "equal_on_all_sequences": false,
+      "equal_sequence_count": 17,
+      "sequence_count": 18,
+      "a_observation": "(((0, None, None), (0, None, None)), 420)",
+      "b_observation": "(((0, None, None), (0, None, None)), 420)"
+    },
+    {
+      "id": "PC5_dest_0644_vs_0600_rename_over",
+      "label": "rename replaces the destination inode and its mode",
+      "a": [
+        493,
+        18,
+        420,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        18,
+        384,
+        "parent",
+        "none"
+      ],
+      "control_sequence": "rename_over666",
+      "designated_sequence_equal": true,
+      "equal_on_all_sequences": false,
+      "equal_sequence_count": 7,
+      "sequence_count": 18,
+      "a_observation": "(((0, None, None),), 420)",
+      "b_observation": "(((0, None, None),), 420)"
+    }
+  ],
+  "sessions": {
+    "K3_pr79_flat_no_fd": {
+      "contract": "K3_pr79_flat_no_fd",
+      "trajectories": [
+        {
+          "trajectory": "create666_then_stat",
+          "pairs_compared": 810,
+          "sound": true
+        },
+        {
+          "trajectory": "create666_chmod600_then_stat",
+          "pairs_compared": 810,
+          "sound": true
+        },
+        {
+          "trajectory": "create_trunc666_then_stat",
+          "pairs_compared": 810,
+          "sound": true
+        },
+        {
+          "trajectory": "rename_over666_then_stat",
+          "pairs_compared": 810,
+          "sound": true
+        }
+      ]
+    },
+    "K4_full_state": {
+      "contract": "K4_full_state",
+      "trajectories": [
+        {
+          "trajectory": "create666_then_stat",
+          "pairs_compared": 0,
+          "sound": true
+        },
+        {
+          "trajectory": "create666_chmod600_then_stat",
+          "pairs_compared": 0,
+          "sound": true
+        },
+        {
+          "trajectory": "create_trunc666_then_stat",
+          "pairs_compared": 0,
+          "sound": true
+        },
+        {
+          "trajectory": "rename_over666_then_stat",
+          "pairs_compared": 0,
+          "sound": true
+        }
+      ]
+    },
+    "Kstar_stable": {
+      "contract": "Kstar_stable",
+      "trajectories": [
+        {
+          "trajectory": "create666_then_stat",
+          "pairs_compared": 1065,
+          "sound": true
+        },
+        {
+          "trajectory": "create666_chmod600_then_stat",
+          "pairs_compared": 1065,
+          "sound": true
+        },
+        {
+          "trajectory": "create_trunc666_then_stat",
+          "pairs_compared": 1065,
+          "sound": true
+        },
+        {
+          "trajectory": "rename_over666_then_stat",
+          "pairs_compared": 1065,
+          "sound": true
+        }
+      ]
+    }
+  },
+  "hypotheses": {
+    "H1_identity_only_unsound": {
+      "supported": true,
+      "unsound_pairs": 144273
+    },
+    "H2_umask_only_unsound": {
+      "supported": true,
+      "unsound_pairs": 47523
+    },
+    "H3_dest_class_only_unsound": {
+      "supported": true,
+      "unsound_pairs": 97617
+    },
+    "H4_full_state_sound": {
+      "supported": true,
+      "unsound_pairs": 0
+    },
+    "H5_full_state_not_minimal": {
+      "supported": true,
+      "full_state_merged_pairs": 0,
+      "kstar_stable_merged_pairs": 1065
+    },
+    "H6_necessity_is_state_dependent": {
+      "supported": true,
+      "dimensions": {
+        "parent_mode": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "create_trunc666",
+          "unlink",
+          "rename_over666",
+          "create666_chmod600",
+          "create666_stat",
+          "chmod600_create_trunc666",
+          "unlink_write_fd",
+          "close_fd_create666",
+          "child_create666"
+        ],
+        "umask": [
+          "create666",
+          "create664",
+          "create_excl666",
+          "create_trunc666",
+          "rename_over666",
+          "create666_stat",
+          "chmod600_create_trunc666",
+          "close_fd_create666",
+          "child_create666"
+        ],
+        "dest_presence": [
+          "create666",
+          "create664",
+          "create600",
+          "create_trunc666",
+          "rename_over666",
+          "create666_chmod600",
+          "create666_stat",
+          "close_fd_create666",
+          "child_create666"
+        ],
+        "dest_mode": [
+          "unlink",
+          "rename_over666",
+          "unlink_write_fd"
+        ],
+        "tree": [
+          "child_create666"
+        ],
+        "fd": [
+          "unlink_write_fd",
+          "close_fd_write_fd"
+        ]
+      }
+    },
+    "H7_bounded_equivalence_stable": {
+      "supported": false,
+      "bounded_classes": 126,
+      "stable_classes": 150
+    },
+    "H8_model_matches_kernel": {
+      "supported": true,
+      "note": "40/40 fixed native runs match; see native_sample.json"
+    }
+  },
+  "computational_model_of_use": "Kstar affects only reuse eligibility. It never promotes a record, never bypasses a guard, and is not an input to any classification. The quiescent-state assumption of contract section 11.1 is unchanged."
+}

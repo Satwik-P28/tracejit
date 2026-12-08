@@ -1,0 +1,1129 @@
+{
+  "study": "TJ-R001",
+  "contract_witnesses": {
+    "K0_identity_only": [
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "none"
+        ],
+        "differing_sequences": [
+          "child_create666"
+        ],
+        "observations_a": [
+          null
+        ],
+        "observations_b": [
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "child_create666"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          null
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd",
+          "child_create666"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)",
+          null
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)",
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh_closed"
+        ],
+        "differing_sequences": [
+          "child_create666"
+        ],
+        "observations_a": [
+          null
+        ],
+        "observations_b": [
+          "(((0, None, None),), 438)"
+        ]
+      }
+    ],
+    "K1_umask_only": [
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "none"
+        ],
+        "differing_sequences": [
+          "child_create666"
+        ],
+        "observations_a": [
+          null
+        ],
+        "observations_b": [
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "child_create666"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          null
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd",
+          "child_create666"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)",
+          null
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)",
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh_closed"
+        ],
+        "differing_sequences": [
+          "child_create666"
+        ],
+        "observations_a": [
+          null
+        ],
+        "observations_b": [
+          "(((0, None, None),), 438)"
+        ]
+      }
+    ],
+    "K2_dest_class": [
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "none"
+        ],
+        "differing_sequences": [
+          "child_create666"
+        ],
+        "observations_a": [
+          null
+        ],
+        "observations_b": [
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "child_create666"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          null
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd",
+          "child_create666"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)",
+          null
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)",
+          "(((0, None, None),), 438)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh_closed"
+        ],
+        "differing_sequences": [
+          "child_create666"
+        ],
+        "observations_a": [
+          null
+        ],
+        "observations_b": [
+          "(((0, None, None),), 438)"
+        ]
+      }
+    ],
+    "K3_pr79_flat_no_fd": [
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_dup"
+        ],
+        "differing_sequences": [
+          "close_fd_write_fd"
+        ],
+        "observations_a": [
+          "(((0, None, None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((0, None, None), (0, None, None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_closed"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_dup"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "parent",
+          "inh_closed"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd",
+          "close_fd_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)",
+          "(((0, None, None), (0, None, None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
+          "(((0, None, None), (-1, 'EBADF', None)), None)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          null,
+          "fork_same",
+          "inh"
+        ],
+        "differing_sequences": [
+          "unlink_write_fd"
+        ],
+        "observations_a": [
+          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+        ],
+        "observations_b": [
+          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+        ]
+      }
+    ],
+    "K4_full_state": [],
+    "K5_access_class": [],
+    "K6_dest_access": [
+      {
+        "a": [
+          493,
+          0,
+          384,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          420,
+          "parent",
+          "none"
+        ],
+        "differing_sequences": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "open_w",
+          "open_r",
+          "create_trunc666",
+          "stat",
+          "create666_stat",
+          "close_fd_write_fd",
+          "close_fd_create666"
+        ],
+        "observations_a": [
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((-1, 'EEXIST', None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, 384),), 384)",
+          "(((0, None, None), (0, None, 384)), 384)",
+          "(((0, None, None), (-1, 'EBADF', None)), 384)",
+          "(((0, None, None), (0, None, None)), 384)"
+        ],
+        "observations_b": [
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((-1, 'EEXIST', None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, 420),), 420)",
+          "(((0, None, None), (0, None, 420)), 420)",
+          "(((0, None, None), (-1, 'EBADF', None)), 420)",
+          "(((0, None, None), (0, None, None)), 420)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          384,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          436,
+          "parent",
+          "none"
+        ],
+        "differing_sequences": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "open_w",
+          "open_r",
+          "create_trunc666",
+          "stat",
+          "create666_stat",
+          "close_fd_write_fd",
+          "close_fd_create666"
+        ],
+        "observations_a": [
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((-1, 'EEXIST', None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, 384),), 384)",
+          "(((0, None, None), (0, None, 384)), 384)",
+          "(((0, None, None), (-1, 'EBADF', None)), 384)",
+          "(((0, None, None), (0, None, None)), 384)"
+        ],
+        "observations_b": [
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((-1, 'EEXIST', None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, 436),), 436)",
+          "(((0, None, None), (0, None, 436)), 436)",
+          "(((0, None, None), (-1, 'EBADF', None)), 436)",
+          "(((0, None, None), (0, None, None)), 436)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          384,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          493,
+          "parent",
+          "none"
+        ],
+        "differing_sequences": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "open_w",
+          "open_r",
+          "create_trunc666",
+          "stat",
+          "create666_stat",
+          "close_fd_write_fd",
+          "close_fd_create666"
+        ],
+        "observations_a": [
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((-1, 'EEXIST', None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, None),), 384)",
+          "(((0, None, 384),), 384)",
+          "(((0, None, None), (0, None, 384)), 384)",
+          "(((0, None, None), (-1, 'EBADF', None)), 384)",
+          "(((0, None, None), (0, None, None)), 384)"
+        ],
+        "observations_b": [
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((-1, 'EEXIST', None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, 493),), 493)",
+          "(((0, None, None), (0, None, 493)), 493)",
+          "(((0, None, None), (-1, 'EBADF', None)), 493)",
+          "(((0, None, None), (0, None, None)), 493)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          420,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          436,
+          "parent",
+          "none"
+        ],
+        "differing_sequences": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "open_w",
+          "open_r",
+          "create_trunc666",
+          "stat",
+          "create666_stat",
+          "close_fd_write_fd",
+          "close_fd_create666"
+        ],
+        "observations_a": [
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((-1, 'EEXIST', None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, 420),), 420)",
+          "(((0, None, None), (0, None, 420)), 420)",
+          "(((0, None, None), (-1, 'EBADF', None)), 420)",
+          "(((0, None, None), (0, None, None)), 420)"
+        ],
+        "observations_b": [
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((-1, 'EEXIST', None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, 436),), 436)",
+          "(((0, None, None), (0, None, 436)), 436)",
+          "(((0, None, None), (-1, 'EBADF', None)), 436)",
+          "(((0, None, None), (0, None, None)), 436)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          420,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          493,
+          "parent",
+          "none"
+        ],
+        "differing_sequences": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "open_w",
+          "open_r",
+          "create_trunc666",
+          "stat",
+          "create666_stat",
+          "close_fd_write_fd",
+          "close_fd_create666"
+        ],
+        "observations_a": [
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((-1, 'EEXIST', None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, None),), 420)",
+          "(((0, None, 420),), 420)",
+          "(((0, None, None), (0, None, 420)), 420)",
+          "(((0, None, None), (-1, 'EBADF', None)), 420)",
+          "(((0, None, None), (0, None, None)), 420)"
+        ],
+        "observations_b": [
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((-1, 'EEXIST', None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, 493),), 493)",
+          "(((0, None, None), (0, None, 493)), 493)",
+          "(((0, None, None), (-1, 'EBADF', None)), 493)",
+          "(((0, None, None), (0, None, None)), 493)"
+        ]
+      },
+      {
+        "a": [
+          493,
+          0,
+          436,
+          "parent",
+          "none"
+        ],
+        "b": [
+          493,
+          0,
+          493,
+          "parent",
+          "none"
+        ],
+        "differing_sequences": [
+          "create666",
+          "create664",
+          "create600",
+          "create_excl666",
+          "open_w",
+          "open_r",
+          "create_trunc666",
+          "stat",
+          "create666_stat",
+          "close_fd_write_fd",
+          "close_fd_create666"
+        ],
+        "observations_a": [
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((-1, 'EEXIST', None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, None),), 436)",
+          "(((0, None, 436),), 436)",
+          "(((0, None, None), (0, None, 436)), 436)",
+          "(((0, None, None), (-1, 'EBADF', None)), 436)",
+          "(((0, None, None), (0, None, None)), 436)"
+        ],
+        "observations_b": [
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((-1, 'EEXIST', None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, None),), 493)",
+          "(((0, None, 493),), 493)",
+          "(((0, None, None), (0, None, 493)), 493)",
+          "(((0, None, None), (-1, 'EBADF', None)), 493)",
+          "(((0, None, None), (0, None, None)), 493)"
+        ]
+      }
+    ]
+  },
+  "ablation_witnesses": {
+    "A1_no_umask": {
+      "a": [
+        493,
+        0,
+        null,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        18,
+        null,
+        "parent",
+        "none"
+      ],
+      "sequence": [
+        "create"
+      ],
+      "observations": [
+        "(((0, None, None),), 438)",
+        "(((0, None, None),), 420)"
+      ]
+    },
+    "A2_no_parent": {
+      "a": [
+        493,
+        0,
+        null,
+        "parent",
+        "none"
+      ],
+      "b": [
+        365,
+        0,
+        null,
+        "parent",
+        "none"
+      ],
+      "sequence": [
+        "create"
+      ],
+      "observations": [
+        "(((0, None, None),), 438)",
+        "(((-1, 'EACCES', None),), None)"
+      ]
+    },
+    "A4_dest_class": {
+      "a": [
+        493,
+        0,
+        384,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        0,
+        420,
+        "parent",
+        "none"
+      ],
+      "sequence": [
+        "create"
+      ],
+      "observations": [
+        "(((0, None, None),), 384)",
+        "(((0, None, None),), 420)"
+      ]
+    },
+    "A5_no_tree": {
+      "a": [
+        493,
+        0,
+        null,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        0,
+        null,
+        "fork_same",
+        "none"
+      ],
+      "sequence": [
+        "child_create"
+      ],
+      "observations": [
+        null,
+        "(((0, None, None),), 438)"
+      ]
+    },
+    "A6_no_fd": {
+      "a": [
+        493,
+        0,
+        null,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        0,
+        null,
+        "parent",
+        "inh"
+      ],
+      "sequence": [
+        "write_fd"
+      ],
+      "observations": [
+        "(((-1, 'EBADF', None),), None)",
+        "(((0, None, None),), None)"
+      ]
+    },
+    "A7_no_permission_state": {
+      "a": [
+        493,
+        0,
+        null,
+        "parent",
+        "none"
+      ],
+      "b": [
+        493,
+        0,
+        null,
+        "parent",
+        "inh"
+      ],
+      "sequence": [
+        "write_fd"
+      ],
+      "observations": [
+        "(((-1, 'EBADF', None),), None)",
+        "(((0, None, None),), None)"
+      ]
+    }
+  }
+}

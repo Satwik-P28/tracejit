@@ -373,3 +373,20 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Docs: `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md`, `research/p0/PROTOCOL.md` §14,
   `research/p0/README.md`; evidence in `research/p0/campaign/raw/` (R3 populations in
   `raw/recomputed-r3/`).
+
+## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
+
+- Bounded model study, no production change, no crate built: 540 states × 18 sequences = 9,720
+  model evaluations (cap 10,000), 2.77 s CPU (cap 2 h), 40/40 fixed native runs match on `ext4`.
+  Corrected-binary testing stayed blocked; PR #79 was read only.
+- **Decision: FEASIBLE.** The coarsest stable sound contract has 150 classes against 540 for the
+  flat exact-state contract, with 1,065 sound state-pair merges and 0 unsound pairs. Identity-only
+  (144,273 unsound), umask-only (47,523) and destination-class-only (97,617) contracts are unsound.
+- Necessity is state-dependent: exact parent mode is replaceable by its access decision (0 unsound
+  after 180 merges), destination exact mode is necessary only for inherited-final-mode lifetimes,
+  and umask, tree shape and descriptor state are each redundant for most sequences. Flat field
+  lists are either unsound or 3.6× oversized; obligations must be conditional and occurrence-keyed.
+- `docs/`: none. Study artifacts: `research/tj-r001/{PROTOCOL,MODEL,PRIOR_ART,REPORT}.md`,
+  `model/*.py`, `evidence/*.json`, `ARTIFACTS.json`.
+- Next step (blocked by instruction): test the pass-through rule on the corrected binary with the
+  P0 harness, after PR #79 is independently approved.

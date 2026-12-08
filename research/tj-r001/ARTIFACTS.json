@@ -1,0 +1,84 @@
+{
+  "study": "TJ-R001",
+  "title": "Permission-state correctness contract: minimal sufficient observation under quiescent-state assumptions",
+  "base_main": "2dd1272711e09fea79c8fa3d803bc32425c66acb",
+  "branch": "research/tj-r001-permission-contract",
+  "corrected_binary_blocked": true,
+  "binary_or_crate_built": false,
+  "pr79_modified": false,
+  "production_code_modified": false,
+  "budget": {
+    "model_evaluations": 9720,
+    "evaluation_cap": 10000,
+    "cpu_seconds": 2.77,
+    "cpu_cap_seconds": 7200,
+    "native_runs": 40,
+    "native_cap": 48
+  },
+  "native_environment": {
+    "kernel": "7.0.0-38-generic",
+    "filesystem": "ext4"
+  },
+  "decision": "FEASIBLE",
+  "files": [
+    {
+      "path": "research/tj-r001/PROTOCOL.md",
+      "role": "preregistered protocol: question, bounds, budgets, hypotheses, contracts, decision rule",
+      "bytes": 11998,
+      "sha256": "97135e684c5fe34a6f4a6b993d806d7510f63e171ca99db319759491c93aa63c"
+    },
+    {
+      "path": "research/tj-r001/MODEL.md",
+      "role": "bounded operational model, contract definitions, Propositions 1-5, limits",
+      "bytes": 9446,
+      "sha256": "0c1db8d2f6ccefa730617e180f68843b15a0b253b04d5afc3715a183ded21263"
+    },
+    {
+      "path": "research/tj-r001/PRIOR_ART.md",
+      "role": "Riker ATC'22, PR #79, P0 audit comparison and the new distinctions",
+      "bytes": 7946,
+      "sha256": "d051dde71993b4d5184497b73dedfc6265d5e6ad0411164b72ac7cb819198fd1"
+    },
+    {
+      "path": "research/tj-r001/REPORT.md",
+      "role": "measurements, minimised witnesses, positive controls, decision",
+      "bytes": 15126,
+      "sha256": "c65b7461a3c1eaa14dd9711a058bacfb4ac2054c706130a972a3c1898df4b6fa"
+    },
+    {
+      "path": "research/tj-r001/model/perm_model.py",
+      "role": "enumerator, contracts, ablations, stability analysis, witness minimisation",
+      "bytes": 37629,
+      "sha256": "a8571b7d7fe69cf140be15228360c00340d19c8424dea1fec2aca5ac9f953bf0"
+    },
+    {
+      "path": "research/tj-r001/model/native_probe.py",
+      "role": "fixed 40-run native kernel-fidelity sample (no TraceJIT binary)",
+      "bytes": 12945,
+      "sha256": "7a0a5d9e175e869e8d7e45e9b941e2e2892769b0e6c4dcbda38404ff08517e61"
+    },
+    {
+      "path": "research/tj-r001/evidence/model_evidence.json",
+      "role": "raw measurements: contracts, ablations, dimensions, controls, sessions, budget",
+      "bytes": 125005,
+      "sha256": "62c62a594b343765e2937262f7dcb3ec564527551c3d3a78d4f6344fbdb2ae9b"
+    },
+    {
+      "path": "research/tj-r001/evidence/witnesses.json",
+      "role": "counterexample pairs, including minimised witnesses",
+      "bytes": 25467,
+      "sha256": "f8132ebbb62e0047eb7d80649fee415c1f57cf9dbaff32ede780e0f6dca15d71"
+    },
+    {
+      "path": "research/tj-r001/evidence/native_sample.json",
+      "role": "every native run with its model prediction",
+      "bytes": 24619,
+      "sha256": "ee21df834971c80cccc82594b395fb5fcda657f7dd1efa96926cd1d862645872"
+    }
+  ],
+  "reproduce": [
+    "python3 research/tj-r001/model/perm_model.py --out research/tj-r001/evidence",
+    "python3 research/tj-r001/model/native_probe.py --out research/tj-r001/evidence"
+  ],
+  "digest_note": "SHA-256 over the committed bytes; regenerate after any edit to these files."
+}
