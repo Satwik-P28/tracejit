@@ -380,6 +380,20 @@ pub enum MetadataOperation {
     ChownGid,
 }
 
+/// A recorded transition from a creation's own post-state to the state the execution finally left.
+///
+/// The creation observation keeps what the creating syscall's descriptor showed (`produced`). A
+/// later state is recorded here only when the effect stream itself establishes the path to it, step
+/// by step, through succeeded metadata observations; the artifact correspondence re-walks those
+/// observations. The artifact's metadata is never written into `produced`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CreationTransition {
+    /// The metadata occurrences that connect `produced` to `final_state`, in execution order.
+    pub sequence: Vec<u64>,
+    /// The state the last of those observations reached.
+    pub final_state: PathState,
+}
+
 /// The expected permission state for one occurrence. Validation re-derives every field from the
 /// live filesystem and refuses on any difference; it never recomputes a mode.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -410,11 +424,18 @@ pub enum PermissionExpectation {
         /// `requested_mode & !umask` only when this is `Absent`; truncating an existing file
         /// leaves its metadata untouched. The guard therefore enforces this class exactly.
         destination: PathState,
-        /// The state the same creation produced: probed at syscall exit, then replaced by the
-        /// restoring artifact's final metadata when this occurrence anchors an output. Reuse is
-        /// admissible when the live path matches either the external pre-state or this state.
+        /// The state the same creation produced, probed at syscall exit from the created
+        /// descriptor. This is an independent observation and is never replaced by the artifact's
+        /// metadata. Reuse is admissible when the live path matches the external pre-state, this
+        /// state, or the state a recorded transition reaches.
         #[serde(default)]
         produced: PathState,
+        /// The recorded transition from `produced` to a later final state, when this occurrence
+        /// anchors an output whose final metadata differs from what the creation itself produced.
+        /// `None` means `produced` is the final state. A record that cannot establish the
+        /// transition is refused rather than given the artifact's state.
+        #[serde(default)]
+        transition: Option<CreationTransition>,
         access: AccessMode,
         credential: Hash,
     },
@@ -1052,6 +1073,7 @@ mod tests {
                         gid: 4,
                         nlink: 1,
                     },
+                    transition: None,
                     access: AccessMode::Write,
                     credential: Hash::from(blake3::hash(b"c")),
                 },

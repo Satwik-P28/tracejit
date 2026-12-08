@@ -571,6 +571,7 @@ pub fn validate_permission(
             parent,
             destination,
             produced,
+            transition,
             access,
             credential,
             flags,
@@ -589,11 +590,14 @@ pub fn validate_permission(
                     "unrecorded",
                 ));
             }
-            // Two admissible destination states, and nothing else. The external class is the
+            // Three admissible destination states, and nothing else. The external class is the
             // pre-state the creating open observed: `O_CREAT|O_TRUNC` on an existing file leaves
             // its mode, owner and group untouched, so a destination of another class would
             // produce a different output. The produced class is the state this creation leaves,
-            // which is what a restore publishes; a repeat truncation preserves it.
+            // as read from its own descriptor. The transition class is a later state the effect
+            // stream independently established through recorded metadata operations (a creation
+            // followed by `chmod`); it is admitted only when that chain is present, so the
+            // artifact's metadata is never substituted for the creation's own observation.
             //
             // Equivalence with that repeat execution is enforced below, not assumed: the live
             // destination must be openable with the recorded access mode (an existing file the
@@ -602,10 +606,18 @@ pub fn validate_permission(
             let actual = probe_path_state(&id.path);
             let same_external_class = actual.same_permissions(destination);
             let same_produced = actual.same_permissions(produced);
-            if !same_external_class && !same_produced {
+            let same_transition = transition
+                .as_ref()
+                .is_some_and(|transition| actual.same_permissions(&transition.final_state));
+            if !same_external_class && !same_produced && !same_transition {
                 return Err(PermissionFailure::new(
                     "creation destination class changed",
-                    format!("external {destination:?} or produced {produced:?}"),
+                    format!(
+                        "external {destination:?}, produced {produced:?} or transitioned {:?}",
+                        transition
+                            .as_ref()
+                            .map(|transition| &transition.final_state)
+                    ),
                     format!("{actual:?}"),
                 ));
             }
@@ -1692,6 +1704,7 @@ mod tests {
             parent: probe_parent(&path).unwrap(),
             destination: PathState::Absent,
             produced,
+            transition: None,
             access: AccessMode::Write,
             credential: credential_identity(0).unwrap(),
         };
@@ -1709,6 +1722,7 @@ mod tests {
             parent: probe_parent(&path).unwrap(),
             destination: PathState::Absent,
             produced,
+            transition: None,
             access: AccessMode::Write,
             credential: credential_identity(0).unwrap(),
         };
@@ -1738,6 +1752,7 @@ mod tests {
             parent: probe_parent(&path).unwrap(),
             destination: PathState::Absent,
             produced,
+            transition: None,
             access: AccessMode::Write,
             credential: credential_identity(0).unwrap(),
         };
@@ -1755,6 +1770,7 @@ mod tests {
             parent: probe_parent(&path).unwrap(),
             destination: PathState::Absent,
             produced,
+            transition: None,
             access: AccessMode::Write,
             credential: credential_identity(0).unwrap(),
         };
@@ -1889,6 +1905,7 @@ mod tests {
             parent: probe_parent(&path).unwrap(),
             destination: PathState::Absent,
             produced: PathState::Other,
+            transition: None,
             access: AccessMode::Write,
             credential: credential_identity(0).unwrap(),
         };

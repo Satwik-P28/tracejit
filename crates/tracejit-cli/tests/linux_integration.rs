@@ -2313,6 +2313,137 @@ fn output_prestate_refuses_non_file_destinations() {
     fs::set_permissions(&output, permissions).unwrap();
 }
 
+/// A restore that has taken its rollback link and reached the per-output pause must not publish
+/// over a destination whose permission state changed in that window (Revision 5 review of the
+/// prepublication checkpoint). The destination and the private backup are one inode, so an
+/// in-place `chmod` changes both at once; inode identity and the link count cannot see it. The
+/// restore refuses, the hit is not reported, and the retraced execution leaves the mutated mode,
+/// which is what a fresh native run from the same pre-state leaves too.
+#[test]
+fn an_in_place_permission_mutation_after_the_backup_is_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    fs::write(&output, b"stale\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("restore-handshake");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let run = |cache: &Path| {
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::null());
+        command.output().unwrap()
+    };
+    let cold = run(&cache);
+    assert!(cold.status.success(), "{}", stderr_of(&cold));
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o644
+    );
+
+    // A different-but-admissible pre-state of the same class and mode, so the record must hit and
+    // the restore really has to replace this destination through its backup.
+    fs::write(&output, b"stale-one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+
+    let log = state_dir.path().join("restoring.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_PATH", output.to_str().unwrap())
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the restore pause; \
+                 the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the restore pause hook never fired; the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // The rollback link exists now. Changing the destination's permission state in place reaches
+    // the private link too, because both names are one inode.
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(format!("{}.resume", marker.display()), b"resume\n").unwrap();
+    let completed = child.wait_with_output().unwrap();
+    let report: Value = serde_json::from_slice(&completed.stdout).unwrap();
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination whose permission state changed after the backup must not be published \
+         over: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("permission state changed after it was validated and backed up"),
+        "{report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
 /// A program that creates two outputs must reuse with the same bytes, mode and times.
 ///
 /// The first output is created with `0666` under `umask(0027)`, written, `ftruncate`d to four

@@ -316,6 +316,15 @@ struct RestoreBackup {
     path: PathBuf,
     device: u64,
     inode: u64,
+    /// The permission state the plan validated at planning time. A hard link shares the inode, so
+    /// an in-place `chmod`/`chown` after this record changes the destination and the backup at
+    /// once; the prepublication checkpoint compares the live destination against these values.
+    #[serde(default)]
+    mode: u32,
+    #[serde(default)]
+    uid: u32,
+    #[serde(default)]
+    gid: u32,
 }
 
 /// One private directory a restore created, and the token that proves it.
@@ -1819,10 +1828,20 @@ impl BackupPlan {
                 }
             };
             let (device, inode) = file_identity(&metadata);
+            #[cfg(unix)]
+            let (mode, uid, gid) = {
+                use std::os::unix::fs::MetadataExt;
+                (metadata.mode() & 0o7777, metadata.uid(), metadata.gid())
+            };
+            #[cfg(not(unix))]
+            let (mode, uid, gid) = (0, 0, 0);
             plan.backups.push(Some(RestoreBackup {
                 path: namespace.path.join(index.to_string()),
                 device,
                 inode,
+                mode,
+                uid,
+                gid,
             }));
         }
         Ok(plan)
@@ -2775,6 +2794,9 @@ mod tests {
             path,
             device,
             inode,
+            mode: 0o644,
+            uid: 0,
+            gid: 0,
         };
         fs::write(
             &intent_path,
@@ -3997,6 +4019,33 @@ fn verify_destination_before_publication(
                     ),
                 });
             }
+            // The permission state the plan validated must still hold. A hard link shares the
+            // inode, so an in-place `chmod`/`chown` between the validation and this checkpoint
+            // changes the destination and the private backup together: without this comparison the
+            // restore would replace, and a failure roll back, a state it never validated. Inode
+            // identity and the link count cannot see it, because both are unchanged.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if metadata.mode() & 0o7777 != backup.mode
+                    || metadata.uid() != backup.uid
+                    || metadata.gid() != backup.gid
+                {
+                    return Err(CacheError::OutputPrecondition {
+                        path: output.path.clone(),
+                        reason: format!(
+                            "the destination's permission state changed after it was validated and \
+                             backed up (validated {:04o} {}:{}, now {:04o} {}:{})",
+                            backup.mode,
+                            backup.uid,
+                            backup.gid,
+                            metadata.mode() & 0o7777,
+                            metadata.uid(),
+                            metadata.gid()
+                        ),
+                    });
+                }
+            }
             // The plan holds one hard link to this inode, so the live destination must carry
             // exactly two: a third link means another name was attached after the backup was made.
             #[cfg(unix)]
@@ -4327,6 +4376,9 @@ mod permission_artifact_tests {
             path: directory.path().join("backup"),
             device: published.0,
             inode: published.1,
+            mode: 0o640,
+            uid: 0,
+            gid: 0,
         };
         assert!(verify_published_metadata(&artifact, Some(published), Some(&same_inode)).is_err());
         // A backup link that no longer names the recorded inode is refused too.
@@ -4334,6 +4386,9 @@ mod permission_artifact_tests {
             path: directory.path().join("missing-backup"),
             device: published.0,
             inode: published.1.wrapping_add(1),
+            mode: 0o640,
+            uid: 0,
+            gid: 0,
         };
         assert!(verify_published_metadata(&artifact, Some(published), Some(&missing)).is_err());
     }
@@ -4354,6 +4409,9 @@ mod permission_artifact_tests {
             path: directory.path().join("backup"),
             device: identity.0,
             inode: identity.1,
+            mode: 0o640,
+            uid: unsafe { libc::geteuid() },
+            gid: unsafe { libc::getegid() },
         };
         // A creation artifact with no destination is publishable only while it stays absent.
         let absent = directory.path().join("new.bin");
@@ -4382,6 +4440,47 @@ mod permission_artifact_tests {
         // And a destination removed behind the transaction cannot be published over either.
         fs::remove_file(&path).unwrap();
         assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
+    }
+
+    /// The prepublication checkpoint re-validates the permission state the plan recorded as well as
+    /// the inode: an in-place `chmod` of the destination after the backup changes both names (they
+    /// are one inode), and the inode identity and link count alone cannot see it.
+    #[test]
+    fn an_in_place_permission_change_after_the_backup_is_refused_before_publication() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        let identity = file_identity(&fs::metadata(&path).unwrap());
+        let backup = RestoreBackup {
+            path: directory.path().join("backup"),
+            device: identity.0,
+            inode: identity.1,
+            mode: 0o640,
+            uid: unsafe { libc::geteuid() },
+            gid: unsafe { libc::getegid() },
+        };
+        fs::hard_link(&path, &backup.path).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_ok());
+        // Same inode, same name, same link count: only the permission state changed.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let refusal = verify_destination_before_publication(&artifact, Some(&backup))
+            .expect_err("an in-place permission change must be refused");
+        assert!(
+            format!("{refusal}").contains("permission state changed"),
+            "{refusal}"
+        );
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_ok());
+        let mut foreign_owner = backup.clone();
+        foreign_owner.uid = backup.uid.wrapping_add(1);
+        assert!(verify_destination_before_publication(&artifact, Some(&foreign_owner)).is_err());
+        let mut foreign_group = backup.clone();
+        foreign_group.gid = backup.gid.wrapping_add(1);
+        assert!(verify_destination_before_publication(&artifact, Some(&foreign_group)).is_err());
+        fs::remove_file(&backup.path).unwrap();
     }
 
     fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {

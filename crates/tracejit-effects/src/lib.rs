@@ -5,11 +5,11 @@ mod registry;
 
 pub use permission::{
     derive_enforced, derive_observed, derive_required, final_observations, lifetime_consistency,
-    observations, AccessMode, CredentialDomain, FilesystemIdentity, LifetimeClass, LifetimeClasses,
-    LifetimeId, ManifestDerivation, ManifestEntry, MetadataOperation, MetadataOutcome,
-    MountIdMapping, ObligationId, ObligationKind, ObligationManifest, OperationClass,
-    OperationClasses, ParentContext, PathState, PermissionArtifact, PermissionExpectation,
-    PermissionObservation, ProcessIdentity,
+    observations, AccessMode, CreationTransition, CredentialDomain, FilesystemIdentity,
+    LifetimeClass, LifetimeClasses, LifetimeId, ManifestDerivation, ManifestEntry,
+    MetadataOperation, MetadataOutcome, MountIdMapping, ObligationId, ObligationKind,
+    ObligationManifest, OperationClass, OperationClasses, ParentContext, PathState,
+    PermissionArtifact, PermissionExpectation, PermissionObservation, ProcessIdentity,
 };
 
 pub use cegar::{
