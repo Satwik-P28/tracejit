@@ -285,6 +285,27 @@ struct RestoreIntent {
     backups: Vec<RestoreBackup>,
 }
 
+/// The private rollback link must still be the inode the plan recorded. A missing or replaced
+/// link would make the transaction's only copy of a previous destination unreliable, so the hit is
+/// refused before it is exposed.
+fn verify_backup_link(backup: Option<&RestoreBackup>) -> Result<(), CacheError> {
+    let Some(backup) = backup else {
+        return Ok(());
+    };
+    let metadata =
+        fs::symlink_metadata(&backup.path).map_err(|source| CacheError::OutputPrecondition {
+            path: backup.path.clone(),
+            reason: format!("the private backup link cannot be re-inspected: {source}"),
+        })?;
+    if file_identity(&metadata) != (backup.device, backup.inode) {
+        return Err(CacheError::OutputPrecondition {
+            path: backup.path.clone(),
+            reason: "the private backup link no longer names the recorded destination inode".into(),
+        });
+    }
+    Ok(())
+}
+
 /// One planned rollback link: where it lives and what it must be.
 ///
 /// `device`/`inode` are the identity of the destination at planning time. The backup is a hard
@@ -726,6 +747,17 @@ impl Cache {
             }
         }
         fault::boundary("after-all-backups");
+        // Identity of each staged inode, captured before it is renamed into place. The publication
+        // check proves the destination now names exactly this inode.
+        let staged_identities: Vec<Option<(u64, u64)>> = staged
+            .iter()
+            .map(|staged| match staged {
+                StagedOutput::Content(temporary) => fs::metadata(temporary.path())
+                    .ok()
+                    .map(|metadata| file_identity(&metadata)),
+                StagedOutput::Absence => None,
+            })
+            .collect();
         let mut applied: Vec<AppliedOutput> = Vec::new();
         for ((output, staged), backup) in
             outputs.iter().zip(staged).zip(plan.backups.iter().cloned())
@@ -760,8 +792,12 @@ impl Cache {
         // the hit is exposed. A rename publishes atomically, but a writer racing the restore can
         // still change the published inode's mode or replace the name; a mismatch rolls the whole
         // restore back from the same private backups the apply loop uses.
-        for output in outputs {
-            if let Err(error) = verify_published_metadata(output) {
+        for (index, output) in outputs.iter().enumerate() {
+            if let Err(error) = verify_published_metadata(
+                output,
+                staged_identities[index],
+                plan.backups[index].as_ref(),
+            ) {
                 release_unapplied_backups(outputs, &plan, &applied);
                 let error = rollback_restoration(&applied, error);
                 remove_backup_namespace(&plan);
@@ -3897,10 +3933,17 @@ fn verify_staged_metadata(
 /// staged inode atomically, but a writer racing the restore can still change that inode's mode or
 /// replace the name after the rename; the hit is reported only after this check, and a mismatch
 /// rolls the whole restore back.
-fn verify_published_metadata(output: &OutputArtifact) -> Result<(), CacheError> {
+fn verify_published_metadata(
+    output: &OutputArtifact,
+    staged: Option<(u64, u64)>,
+    backup: Option<&RestoreBackup>,
+) -> Result<(), CacheError> {
     if output.kind == OutputKind::Deleted {
         return match fs::symlink_metadata(&output.path) {
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                verify_backup_link(backup)?;
+                Ok(())
+            }
             Err(_) => Err(CacheError::OutputPrecondition {
                 path: output.path.clone(),
                 reason: "the deleted output cannot be re-inspected after restore".into(),
@@ -3942,6 +3985,33 @@ fn verify_published_metadata(output: &OutputArtifact) -> Result<(), CacheError> 
                     metadata.nlink()
                 ),
             });
+        }
+        // Transaction-aware publication checks. The staged inode is the object this restore wrote,
+        // and the only other link this transaction created is the private rollback backup of the
+        // destination's *previous* inode. So the published name must resolve to the staged inode
+        // (not to a foreign replacement that happens to carry the same metadata), must have
+        // exactly one link, and must not be the backed-up inode; the backup link itself must still
+        // name the recorded pre-state, or rollback would restore the wrong bytes.
+        let published = (metadata.dev(), metadata.ino());
+        if let Some(staged) = staged {
+            if published != staged {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: format!(
+                        "the published path names inode {}:{} but the restore staged {}:{}",
+                        published.0, published.1, staged.0, staged.1
+                    ),
+                });
+            }
+        }
+        if let Some(backup) = backup {
+            if published == (backup.device, backup.inode) {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: "the published output is the backed-up inode, so the restore has no private copy of its previous state".into(),
+                });
+            }
+            verify_backup_link(Some(backup))?;
         }
         for (present, detail) in [
             (
@@ -4118,10 +4188,10 @@ mod permission_artifact_tests {
         let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
         std::fs::write(&path, b"cached").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
-        assert!(verify_published_metadata(&artifact).is_ok());
+        assert!(verify_published_metadata(&artifact, None, None).is_ok());
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         assert!(
-            verify_published_metadata(&artifact).is_err(),
+            verify_published_metadata(&artifact, None, None).is_err(),
             "a destination whose mode drifted after publication must not be reported as a hit"
         );
         ok_restored_deletion(&cache, &path);
@@ -4143,9 +4213,44 @@ mod permission_artifact_tests {
             allows_create: false,
         };
         let _ = cache;
-        assert!(verify_published_metadata(&artifact).is_err());
+        assert!(verify_published_metadata(&artifact, None, None).is_err());
         std::fs::remove_file(path).unwrap();
-        assert!(verify_published_metadata(&artifact).is_ok());
+        assert!(verify_published_metadata(&artifact, None, None).is_ok());
+    }
+
+    #[test]
+    fn publication_identity_is_checked_against_the_transaction() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"published").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        let published = file_identity(&fs::metadata(&path).unwrap());
+        assert!(verify_published_metadata(&artifact, Some(published), None).is_ok());
+        // A published name that is not the staged inode is refused even when its metadata agrees:
+        // a writer replacing the destination after the rename would otherwise be reported as a hit.
+        assert!(verify_published_metadata(
+            &artifact,
+            Some((published.0, published.1.wrapping_add(1))),
+            None
+        )
+        .is_err());
+        // A backup that records the published inode means the destination and the private link are
+        // one object, so the transaction has no copy of the previous state.
+        let same_inode = RestoreBackup {
+            path: directory.path().join("backup"),
+            device: published.0,
+            inode: published.1,
+        };
+        assert!(verify_published_metadata(&artifact, Some(published), Some(&same_inode)).is_err());
+        // A backup link that no longer names the recorded inode is refused too.
+        let missing = RestoreBackup {
+            path: directory.path().join("missing-backup"),
+            device: published.0,
+            inode: published.1.wrapping_add(1),
+        };
+        assert!(verify_published_metadata(&artifact, Some(published), Some(&missing)).is_err());
     }
 
     fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {

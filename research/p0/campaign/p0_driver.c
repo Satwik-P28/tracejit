@@ -121,6 +121,39 @@ int main(int argc, char **argv) {
     if (close(destination) != 0) return emitf("close-errno=%d\n", errno);
     return 0;
   }
+  // P0-F1 Revision 3: the recorded creation succeeded on an absent name and the program then made
+  // the result read-only. A repeat `O_WRONLY|O_CREAT|O_TRUNC` on the restored destination fails
+  // with EACCES, so admitting the record because the live metadata equals the produced metadata
+  // would serve an output the program could not have produced.
+  if (!strcmp(operation, "create_readonly")) {
+    if (argc != 4) return 64;
+    int descriptor = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (descriptor < 0) return emitf("create-errno=%d\n", errno);
+    if (write_all(descriptor, argv[3], strlen(argv[3])) != 0) {
+      int saved = errno;
+      close(descriptor);
+      return emitf("write-errno=%d\n", saved);
+    }
+    if (close(descriptor) != 0) return emitf("close-errno=%d\n", errno);
+    if (chmod(argv[2], 0444) != 0) return emitf("chmod-errno=%d\n", errno);
+    return 0;
+  }
+  // P0-F1 Revision 3: the created output carries a set-user-ID bit. An unprivileged truncation
+  // clears it, so the equivalence between the recorded creation and a repeat run on the produced
+  // destination is not established and the obligation refuses.
+  if (!strcmp(operation, "create_setuid")) {
+    if (argc != 4) return 64;
+    int descriptor = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (descriptor < 0) return emitf("create-errno=%d\n", errno);
+    if (write_all(descriptor, argv[3], strlen(argv[3])) != 0) {
+      int saved = errno;
+      close(descriptor);
+      return emitf("write-errno=%d\n", saved);
+    }
+    if (close(descriptor) != 0) return emitf("close-errno=%d\n", errno);
+    if (chmod(argv[2], 04644) != 0) return emitf("chmod-errno=%d\n", errno);
+    return 0;
+  }
   // P0-F1: the umask return value is an ordinary process observation, even with no file
   // creation. The argument and the returned previous mask are both normalized to 0777.
   if (!strcmp(operation, "umask_return")) {

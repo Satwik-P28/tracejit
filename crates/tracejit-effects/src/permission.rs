@@ -42,6 +42,28 @@ pub enum LifetimeId {
     },
 }
 
+/// The exit status of a recorded metadata write.
+///
+/// `chmod`/`chown` can fail. A failed request does not establish the state the record's artifact
+/// claims, so admission requires a captured success; a record whose outcome was never captured is
+/// refused rather than assumed. `Failed` is preserved so the refusal can name the errno.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum MetadataOutcome {
+    Succeeded,
+    Failed {
+        errno: i32,
+    },
+    /// A record written before the outcome was captured. Never admitted.
+    #[default]
+    Unrecorded,
+}
+
+impl MetadataOutcome {
+    pub const fn succeeded(self) -> bool {
+        matches!(self, Self::Succeeded)
+    }
+}
+
 /// The access mode of a recorded open, mirrored here so validation can derive `R_OK`/`W_OK`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum AccessMode {
@@ -90,6 +112,110 @@ impl Default for PathState {
     /// A record that predates the post-creation capture decodes as `Other` and is refused.
     fn default() -> Self {
         Self::Other
+    }
+}
+
+impl LifetimeId {
+    /// The class of a lifetime: established by one of this execution's creations, or inherited
+    /// from an object that already existed. A class-only derivation is what the ordinary effect
+    /// stream can decide independently of the captured identity.
+    pub const fn class(self) -> LifetimeClass {
+        match self {
+            Self::Created { .. } => LifetimeClass::Created,
+            Self::External { .. } => LifetimeClass::External,
+        }
+    }
+}
+
+/// Whether an inode lifetime was established by this execution or predates it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+pub enum LifetimeClass {
+    Created,
+    External,
+}
+
+/// A set of admissible lifetime classes for one anchor. The ordinary effect stream cannot always
+/// decide between the two (a plain `O_CREAT` may create or truncate), so set A records the
+/// admissible set and set B must fall inside it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct LifetimeClasses(u8);
+
+impl LifetimeClasses {
+    const CREATED: u8 = 0b01;
+    const EXTERNAL: u8 = 0b10;
+
+    pub const fn one(class: LifetimeClass) -> Self {
+        Self(match class {
+            LifetimeClass::Created => Self::CREATED,
+            LifetimeClass::External => Self::EXTERNAL,
+        })
+    }
+
+    pub const fn both() -> Self {
+        Self(Self::CREATED | Self::EXTERNAL)
+    }
+
+    pub const fn contains(self, class: LifetimeClass) -> bool {
+        self.0 & Self::one(class).0 != 0
+    }
+}
+
+/// The operation class of one anchor, as the ordinary effect stream or an observation states it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+pub enum OperationClass {
+    Create,
+    ExistingWrite,
+    Delete,
+    RenameSource,
+    RenameDestination,
+    Metadata,
+}
+
+impl OperationClass {
+    const fn bit(self) -> u8 {
+        match self {
+            Self::Create => 0b000001,
+            Self::ExistingWrite => 0b000010,
+            Self::Delete => 0b000100,
+            Self::RenameSource => 0b001000,
+            Self::RenameDestination => 0b010000,
+            Self::Metadata => 0b100000,
+        }
+    }
+
+    /// The class of an obligation kind, or `None` for the process-level obligations that are not
+    /// file occurrences.
+    pub const fn of(kind: ObligationKind) -> Option<Self> {
+        match kind {
+            ObligationKind::Create => Some(Self::Create),
+            ObligationKind::ExistingWrite => Some(Self::ExistingWrite),
+            ObligationKind::Delete => Some(Self::Delete),
+            ObligationKind::RenameSource => Some(Self::RenameSource),
+            ObligationKind::RenameDestination => Some(Self::RenameDestination),
+            ObligationKind::Metadata => Some(Self::Metadata),
+            ObligationKind::InitialUmask
+            | ObligationKind::UmaskChange
+            | ObligationKind::CredentialDomain
+            | ObligationKind::FilesystemContext => None,
+        }
+    }
+}
+
+/// A set of admissible operation classes for one anchor.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct OperationClasses(u8);
+
+impl OperationClasses {
+    pub const fn one(class: OperationClass) -> Self {
+        Self(class.bit())
+    }
+
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    pub const fn contains(self, class: OperationClass) -> bool {
+        self.0 & class.bit() != 0
     }
 }
 
@@ -268,12 +394,22 @@ pub enum PermissionExpectation {
         destination_path: PathBuf,
         destination_parent: ParentContext,
         credential: Hash,
+        /// When the moved source was created by this same execution, the ordinary effect sequence
+        /// of that creation. Internal-source authorization is then established by the creation
+        /// (the acting credential owns the entry it is about to move); a record that claims an
+        /// internal lifetime without this anchor cannot establish it and is refused.
+        #[serde(default)]
+        internal_source: Option<u64>,
     },
     Metadata {
         operation: MetadataOperation,
         requested: u32,
         target: PathState,
         credential: Hash,
+        /// The syscall's exit status. Admission requires `Succeeded`; a legacy record that predates
+        /// the field decodes as `Unrecorded` and is refused.
+        #[serde(default)]
+        outcome: MetadataOutcome,
     },
 }
 
@@ -428,45 +564,121 @@ pub struct PermissionArtifact {
 /// one path (a delete followed by a create, or a create followed by a chmod) are two distinct
 /// anchors, so dropping either an observation or its guard leaves A longer or shorter than B/C
 /// even when the path names, and their count, are unchanged.
+///
+/// The remaining fields are reconciled independently rather than inferred from the occurrence
+/// map: which processes owe an initial-umask obligation, which anchors carry a `umask(2)` call,
+/// which process owes the credential-domain obligation, which operation class each anchor can be,
+/// and which inode lifetime class each anchor must carry.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ManifestDerivation {
     /// Anchor sequence → the process and diagnostic path of that permission decision.
     pub occurrences: BTreeMap<u64, (u32, PathBuf)>,
-    /// Processes that require an initial-umask obligation.
-    pub umask_processes: BTreeSet<u32>,
+    /// Processes that owe an initial-umask observation. Set A derives them from the processes
+    /// that perform a permission decision, set B and C from the recorded `InitialUmask` entries,
+    /// so the two are reconciled independently of the occurrence map.
+    pub initial_umask_processes: BTreeSet<u32>,
     /// The anchor sequence of every `umask(2)` call.
     pub umask_changes: BTreeSet<u64>,
     /// Paths that require a filesystem-context obligation.
     pub filesystem_paths: BTreeSet<PathBuf>,
-    /// Whether a credential-domain obligation is required.
-    pub credential_domain: bool,
+    /// The trace root, which owes the credential-domain obligation.
+    pub credential_domain: Option<u32>,
+    /// Anchor sequence → the operation classes that anchor can name.
+    pub operations: BTreeMap<u64, OperationClasses>,
+    /// Anchor sequence → the lifetime classes that anchor can carry.
+    pub lifetime_classes: BTreeMap<u64, LifetimeClasses>,
+}
+
+/// The operation classes an ordinary effect makes admissible.
+fn required_operation(
+    operation: crate::FileWriteKind,
+    allows_create: Option<bool>,
+) -> Option<OperationClasses> {
+    match operation {
+        // `open(O_CREAT|O_TRUNC)` on an existing file is an `ExistingWrite`; the same effect on an
+        // absent name is a `Create`. The effect stream carries the create permission but not the
+        // outcome, so both are admissible here and set B must name one of them.
+        crate::FileWriteKind::CreateOrModify => match allows_create {
+            Some(true) => Some(
+                OperationClasses::one(OperationClass::Create)
+                    .union(OperationClasses::one(OperationClass::ExistingWrite)),
+            ),
+            // A write-capable open without `O_CREAT` is an `ExistingWrite`; the same ordinary
+            // shape is also used for a metadata-preserving change (`utimensat`/`ftruncate`), which
+            // capture records as its own `ExistingWrite` or `Metadata` occurrence.
+            Some(false) => Some(
+                OperationClasses::one(OperationClass::Metadata)
+                    .union(OperationClasses::one(OperationClass::ExistingWrite)),
+            ),
+            None => None,
+        },
+        // A delete effect is either a plain unlink or the source side of a rename.
+        crate::FileWriteKind::Delete => Some(
+            OperationClasses::one(OperationClass::Delete)
+                .union(OperationClasses::one(OperationClass::RenameSource)),
+        ),
+        crate::FileWriteKind::RenameDestination => {
+            Some(OperationClasses::one(OperationClass::RenameDestination))
+        }
+    }
 }
 
 /// Set **A**: required occurrences, derived only from the ordinary effect stream.
 pub fn derive_required(effects: &[EffectRecord]) -> ManifestDerivation {
-    let mut derivation = ManifestDerivation::default();
+    let mut derivation = ManifestDerivation {
+        // The root is the process that produced the first recorded effect; capture records its
+        // credential-domain obligation at trace start.
+        credential_domain: effects.first().map(|record| record.pid),
+        ..ManifestDerivation::default()
+    };
+    // Path → the lifetime classes its current name can be bound to. A first occurrence of a path
+    // is unknown between `Created` and `External`: an `O_CREAT` write may truncate an existing
+    // file or create a new one.
+    let mut classes: BTreeMap<PathBuf, LifetimeClasses> = BTreeMap::new();
+    // A delete immediately followed by a rename destination is one rename: the destination
+    // continues the source's lifetime.
+    let mut renamed_source: Option<LifetimeClasses> = None;
     for record in effects {
-        match &record.effect {
-            // A plain `write(2)` to an already-open descriptor is not a permission decision: the
-            // opening effect carries `allows_create`, the writing effect does not. Rename and
-            // delete are decisions of their own.
-            Effect::Write(WriteEffect::File(write))
-                if matches!(
-                    write.operation,
-                    crate::FileWriteKind::RenameDestination | crate::FileWriteKind::Delete
-                ) || (write.operation == crate::FileWriteKind::CreateOrModify
-                    && write.allows_create.is_some()) =>
-            {
-                derivation
-                    .occurrences
-                    .insert(record.sequence, (record.pid, write.path.clone()));
-                derivation.umask_processes.insert(record.pid);
-                derivation.credential_domain = true;
-            }
-            Effect::Control(ControlEffect::Umask(_)) => {
+        let Effect::Write(WriteEffect::File(write)) = &record.effect else {
+            if matches!(record.effect, Effect::Control(ControlEffect::Umask(_))) {
                 derivation.umask_changes.insert(record.sequence);
             }
-            _ => {}
+            continue;
+        };
+        let Some(operations) = required_operation(write.operation, write.allows_create) else {
+            continue;
+        };
+        let known = classes.get(&write.path).copied();
+        let admissible = match write.operation {
+            // The destination continues the moved source's lifetime.
+            crate::FileWriteKind::RenameDestination => renamed_source
+                .take()
+                .unwrap_or_else(|| LifetimeClasses::one(LifetimeClass::External)),
+            // A path this execution already touched keeps its admissible classes. A first
+            // occurrence may create a new inode or modify an existing one.
+            crate::FileWriteKind::CreateOrModify if write.allows_create == Some(true) => {
+                known.unwrap_or_else(LifetimeClasses::both)
+            }
+            // A metadata change, a plain modification and a delete all act on an object that
+            // already exists, so the path cannot be created by them.
+            _ => known.unwrap_or_else(|| LifetimeClasses::one(LifetimeClass::External)),
+        };
+        derivation
+            .occurrences
+            .insert(record.sequence, (record.pid, write.path.clone()));
+        derivation.operations.insert(record.sequence, operations);
+        derivation
+            .lifetime_classes
+            .insert(record.sequence, admissible);
+        derivation.initial_umask_processes.insert(record.pid);
+        match write.operation {
+            crate::FileWriteKind::Delete => {
+                classes.remove(&write.path);
+                renamed_source = Some(admissible);
+            }
+            _ => {
+                classes.insert(write.path.clone(), admissible);
+            }
         }
     }
     derivation
@@ -482,7 +694,7 @@ pub fn derive_observed(effects: &[EffectRecord]) -> ManifestDerivation {
         match &observation.expectation {
             PermissionExpectation::InitialUmask { .. } => {
                 derivation
-                    .umask_processes
+                    .initial_umask_processes
                     .insert(observation.id.process.pid);
             }
             PermissionExpectation::UmaskChange { .. } => {
@@ -491,7 +703,7 @@ pub fn derive_observed(effects: &[EffectRecord]) -> ManifestDerivation {
                     .insert(observation.id.effect_sequence);
             }
             PermissionExpectation::CredentialDomain { .. } => {
-                derivation.credential_domain = true;
+                derivation.credential_domain = Some(observation.id.process.pid);
             }
             PermissionExpectation::FilesystemContext { .. } => {
                 derivation
@@ -503,10 +715,19 @@ pub fn derive_observed(effects: &[EffectRecord]) -> ManifestDerivation {
                     observation.id.effect_sequence,
                     (observation.id.process.pid, observation.id.path.clone()),
                 );
-                derivation
-                    .umask_processes
-                    .insert(observation.id.process.pid);
-                derivation.credential_domain = true;
+                if let Some(class) = OperationClass::of(observation.id.operation) {
+                    derivation
+                        .operations
+                        .insert(observation.id.effect_sequence, OperationClasses::one(class));
+                }
+                if let Some(lifetime) = observation.id.lifetime {
+                    derivation.lifetime_classes.insert(
+                        observation.id.effect_sequence,
+                        LifetimeClasses::one(lifetime.class()),
+                    );
+                }
+                // A process with an occurrence owes an initial-umask observation, but this set
+                // is set B's: it records what was observed, not what is required.
             }
         }
     }
@@ -519,12 +740,16 @@ pub fn derive_enforced(manifest: &ObligationManifest) -> ManifestDerivation {
     for entry in &manifest.entries {
         match &entry.expectation {
             PermissionExpectation::InitialUmask { .. } => {
-                derivation.umask_processes.insert(entry.id.process.pid);
+                derivation
+                    .initial_umask_processes
+                    .insert(entry.id.process.pid);
             }
             PermissionExpectation::UmaskChange { .. } => {
                 derivation.umask_changes.insert(entry.id.effect_sequence);
             }
-            PermissionExpectation::CredentialDomain { .. } => derivation.credential_domain = true,
+            PermissionExpectation::CredentialDomain { .. } => {
+                derivation.credential_domain = Some(entry.id.process.pid)
+            }
             PermissionExpectation::FilesystemContext { .. } => {
                 derivation.filesystem_paths.insert(entry.id.path.clone());
             }
@@ -533,8 +758,17 @@ pub fn derive_enforced(manifest: &ObligationManifest) -> ManifestDerivation {
                     entry.id.effect_sequence,
                     (entry.id.process.pid, entry.id.path.clone()),
                 );
-                derivation.umask_processes.insert(entry.id.process.pid);
-                derivation.credential_domain = true;
+                if let Some(class) = OperationClass::of(entry.id.operation) {
+                    derivation
+                        .operations
+                        .insert(entry.id.effect_sequence, OperationClasses::one(class));
+                }
+                if let Some(lifetime) = entry.id.lifetime {
+                    derivation.lifetime_classes.insert(
+                        entry.id.effect_sequence,
+                        LifetimeClasses::one(lifetime.class()),
+                    );
+                }
             }
         }
     }
@@ -550,6 +784,85 @@ pub fn observations(effects: &[EffectRecord]) -> Vec<&PermissionObservation> {
             _ => None,
         })
         .collect()
+}
+
+/// Independently reconciles the recorded logical inode lifetimes with the ordinary effect stream.
+///
+/// The ordinary stream decides which anchors can establish a lifetime and which anchors can only
+/// continue one. A recorded lifetime that names an anchor the stream never records, names a
+/// non-creation anchor as `Created`, or disagrees about the first observation of an inode is a
+/// record whose identities cannot be re-derived, so it is refused rather than trusted.
+pub fn lifetime_consistency(effects: &[EffectRecord]) -> Result<(), String> {
+    let required = derive_required(effects);
+    let mut first_anchor: BTreeMap<(u64, u64), u64> = BTreeMap::new();
+    for observation in observations(effects) {
+        if !observation.id.operation.is_file_occurrence() {
+            continue;
+        }
+        let anchor = observation.id.effect_sequence;
+        let Some(lifetime) = observation.id.lifetime else {
+            return Err(format!(
+                "permission obligation at sequence {anchor} carries no logical inode lifetime"
+            ));
+        };
+        match lifetime {
+            LifetimeId::Created { sequence } => {
+                let Some(admissible) = required.operations.get(&sequence) else {
+                    return Err(format!(
+                        "created lifetime at sequence {anchor} names an anchor with no permission decision: {sequence}"
+                    ));
+                };
+                if !admissible.contains(OperationClass::Create) {
+                    return Err(format!(
+                        "created lifetime at sequence {anchor} names a non-creation anchor: {sequence}"
+                    ));
+                }
+                if sequence > anchor {
+                    return Err(format!(
+                        "created lifetime at sequence {anchor} names a later anchor: {sequence}"
+                    ));
+                }
+                let classes = required.lifetime_classes.get(&sequence).ok_or_else(|| {
+                    format!(
+                        "created lifetime at sequence {anchor} names an anchor with no lifetime: {sequence}"
+                    )
+                })?;
+                if !classes.contains(LifetimeClass::Created) {
+                    return Err(format!(
+                        "created lifetime at sequence {anchor} names an anchor that cannot create: {sequence}"
+                    ));
+                }
+            }
+            LifetimeId::External {
+                dev,
+                ino,
+                first_sequence,
+            } => {
+                let Some(classes) = required.lifetime_classes.get(&first_sequence) else {
+                    return Err(format!(
+                        "external lifetime at sequence {anchor} names an anchor with no permission decision: {first_sequence}"
+                    ));
+                };
+                if !classes.contains(LifetimeClass::External) {
+                    return Err(format!(
+                        "external lifetime at sequence {anchor} names an anchor that cannot be external: {first_sequence}"
+                    ));
+                }
+                if first_sequence > anchor {
+                    return Err(format!(
+                        "external lifetime at sequence {anchor} names a later anchor: {first_sequence}"
+                    ));
+                }
+                let first = first_anchor.entry((dev, ino)).or_insert(anchor);
+                if *first != first_sequence {
+                    return Err(format!(
+                        "external lifetime at sequence {anchor} names {first_sequence} as the first observation of inode {dev}:{ino}, but the stream's first is {first}"
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The last permission observation for each path, used to anchor output artifacts.
@@ -587,7 +900,7 @@ mod tests {
             effect: Effect::Read(crate::ReadEffect::Permission(PermissionObservation::new(
                 sequence,
                 ProcessIdentity { pid, start_time: 7 },
-                None,
+                Some(LifetimeId::Created { sequence }),
                 PathBuf::from(path),
                 PermissionExpectation::Creation {
                     umask: 0o022,
@@ -625,7 +938,152 @@ mod tests {
     #[test]
     fn ordinary_and_observed_occurrences_reconcile() {
         let effects = vec![write(4, 11, "out"), observation(4, 11, "out")];
-        assert_eq!(derive_required(&effects), derive_observed(&effects));
+        let required = derive_required(&effects);
+        let observed = derive_observed(&effects);
+        assert_eq!(required.occurrences, observed.occurrences);
+        // Set A names the process that owes an initial-umask observation; set B names only what
+        // was observed. This stream records no `InitialUmask`, so B is empty here.
+        assert!(required.initial_umask_processes.contains(&11));
+        assert!(observed.initial_umask_processes.is_empty());
+        // The ordinary stream cannot tell a create from a truncation of an existing file for the
+        // first occurrence of a path, so it admits both classes; the observation names one.
+        assert!(required.lifetime_classes[&4].contains(LifetimeClass::Created));
+        assert_eq!(
+            observed.lifetime_classes[&4],
+            LifetimeClasses::one(LifetimeClass::Created)
+        );
+        assert!(required.operations[&4].contains(OperationClass::Create));
+        assert_eq!(
+            observed.operations[&4],
+            OperationClasses::one(OperationClass::Create)
+        );
+        assert!(lifetime_consistency(&effects).is_ok());
+    }
+
+    #[test]
+    fn created_lifetime_must_name_a_creation_anchor() {
+        let mut effects = vec![write(4, 11, "out")];
+        let mut observation_record = observation(4, 11, "out");
+        if let Effect::Read(crate::ReadEffect::Permission(observation)) =
+            &mut observation_record.effect
+        {
+            observation.id.lifetime = Some(LifetimeId::Created { sequence: 9 });
+        }
+        effects.push(observation_record);
+        let reason = lifetime_consistency(&effects).unwrap_err();
+        assert!(reason.contains("no permission decision"), "{reason}");
+    }
+
+    #[test]
+    fn external_lifetime_must_name_the_first_observation_of_its_inode() {
+        // Two truncating opens of a pre-existing file: both anchors admit an external lifetime.
+        let mut first = observation(4, 11, "out");
+        let mut second = observation(6, 11, "out");
+        for record in [&mut first, &mut second] {
+            if let Effect::Read(crate::ReadEffect::Permission(observation)) = &mut record.effect {
+                observation.expectation = PermissionExpectation::ExistingWrite {
+                    prestate: PathState::Absent,
+                    parent: ParentContext {
+                        dev: 1,
+                        ino: 2,
+                        uid: 3,
+                        gid: 4,
+                        mode: 0o755,
+                        setgid: false,
+                        sticky: false,
+                        default_acl: false,
+                        access_acl: false,
+                        immutable: false,
+                        append_only: false,
+                    },
+                    access: AccessMode::Write,
+                    credential: Hash::from(blake3::hash(b"c")),
+                };
+                observation.id.operation = ObligationKind::ExistingWrite;
+                observation.id.lifetime = Some(LifetimeId::External {
+                    dev: 8,
+                    ino: 9,
+                    first_sequence: 4,
+                });
+            }
+        }
+        // The second observation claims to be the first record of that inode: refused.
+        if let Effect::Read(crate::ReadEffect::Permission(observation)) = &mut second.effect {
+            observation.id.lifetime = Some(LifetimeId::External {
+                dev: 8,
+                ino: 9,
+                first_sequence: 6,
+            });
+        }
+        let effects = vec![
+            write(4, 11, "out"),
+            first.clone(),
+            write(6, 11, "out"),
+            second.clone(),
+        ];
+        let reason = lifetime_consistency(&effects).unwrap_err();
+        assert!(reason.contains("first observation"), "{reason}");
+        if let Effect::Read(crate::ReadEffect::Permission(observation)) = &mut second.effect {
+            observation.id.lifetime = Some(LifetimeId::External {
+                dev: 8,
+                ino: 9,
+                first_sequence: 4,
+            });
+        }
+        let effects = vec![write(4, 11, "out"), first, write(6, 11, "out"), second];
+        assert!(lifetime_consistency(&effects).is_ok());
+    }
+
+    #[test]
+    fn a_rename_continues_the_moved_lifetime() {
+        let mut effects = vec![write(1, 11, "a")];
+        effects.push(EffectRecord {
+            sequence: 2,
+            pid: 11,
+            effect: Effect::Write(WriteEffect::File(FileWrite {
+                path: PathBuf::from("a"),
+                operation: crate::FileWriteKind::Delete,
+                allows_create: None,
+            })),
+        });
+        effects.push(EffectRecord {
+            sequence: 3,
+            pid: 11,
+            effect: Effect::Write(WriteEffect::File(FileWrite {
+                path: PathBuf::from("b"),
+                operation: crate::FileWriteKind::RenameDestination,
+                allows_create: Some(true),
+            })),
+        });
+        let required = derive_required(&effects);
+        // The source was first touched by an `O_CREAT` write, so the stream can only establish
+        // that it is the lifetime this execution created or continued; the destination must
+        // inherit exactly that set rather than becoming a fresh external inode.
+        assert!(required.lifetime_classes[&2].contains(LifetimeClass::Created));
+        assert!(required.lifetime_classes[&3].contains(LifetimeClass::Created));
+        assert_eq!(required.lifetime_classes[&2], required.lifetime_classes[&3]);
+        assert!(required.operations[&2].contains(OperationClass::RenameSource));
+        assert!(required.operations[&3].contains(OperationClass::RenameDestination));
+    }
+
+    #[test]
+    fn a_metadata_change_is_its_own_operation_class() {
+        let mut effects = vec![write(4, 11, "out")];
+        effects.push(EffectRecord {
+            sequence: 5,
+            pid: 11,
+            effect: Effect::Write(WriteEffect::File(FileWrite {
+                path: PathBuf::from("out"),
+                operation: crate::FileWriteKind::CreateOrModify,
+                allows_create: Some(false),
+            })),
+        });
+        let required = derive_required(&effects);
+        // A non-creating write is a metadata change or an existing-file write; it can never be a
+        // creation, and the observation must name one of the two.
+        assert!(required.operations[&5].contains(OperationClass::Metadata));
+        assert!(required.operations[&5].contains(OperationClass::ExistingWrite));
+        assert!(!required.operations[&5].contains(OperationClass::Create));
     }
 
     #[test]
@@ -644,7 +1102,10 @@ mod tests {
         // the opening effect, and the second record has no permission observation.
         let effects = vec![write(4, 11, "out"), observation(4, 11, "out")];
         assert_eq!(derive_required(&effects).occurrences.len(), 1);
-        assert_eq!(derive_required(&effects), derive_observed(&effects));
+        assert_eq!(
+            derive_required(&effects).occurrences,
+            derive_observed(&effects).occurrences
+        );
     }
 
     #[test]

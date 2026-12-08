@@ -6224,3 +6224,61 @@ fn application_stack_entropy_is_never_admitted_by_a_contract() {
     }
     eprintln!("RESULT application-stack-entropy PASS");
 }
+
+/// Revision 3, B1: a successful creation and a failed existing-file open are different executions.
+///
+/// The recorded run created `output.txt` on an absent name and then made it read-only, so the
+/// artifact's mode is `0444`. On the warm run the destination exists with exactly that metadata,
+/// which is the state the creation produced. Admitting it would restore an output while a repeat
+/// `O_WRONLY|O_CREAT|O_TRUNC` fails with `EACCES`; the guard must refuse and the native outcome
+/// (exit 3, unchanged file) must be preserved.
+#[test]
+fn a_created_output_the_recorded_open_could_not_write_is_not_reused() {
+    use std::os::unix::fs::PermissionsExt;
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let output = temporary.path().join("output.txt");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        "create_then_readonly",
+        temporary.path().to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    let cold: Value = serde_json::from_slice(&cold.stdout).unwrap();
+    assert_eq!(cold["classification"], "Guarded", "{cold}");
+    assert_eq!(cold["exit_code"], 0, "{cold}");
+    assert_eq!(fs::read(&output).unwrap(), b"readonly\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o444,
+        "{cold}"
+    );
+
+    let warm = invoke(&cache, &args, None);
+    let report: Value = serde_json::from_slice(&warm.stdout).unwrap();
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination the recorded open could not write must not be served: {report}"
+    );
+    assert_ne!(report["cache_decision"], "Reused", "{report}");
+    assert_eq!(
+        report["exit_code"], 3,
+        "the native failed-open outcome must be preserved: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"readonly\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o444
+    );
+    eprintln!("RESULT create-then-readonly PASS");
+}

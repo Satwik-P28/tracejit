@@ -1236,7 +1236,7 @@ fn store_outcome(
         // for a confirmed absence, so a bind mount or an id-mapped mount over the output is
         // observed rather than hidden behind the parent.
         match tracejit_guards::filesystem_identity(path) {
-            Some(identity) if tracejit_guards::supported_filesystem(&identity) => {
+            Ok(identity) if tracejit_guards::supported_filesystem(&identity) => {
                 let process = tracejit_effects::ProcessIdentity {
                     pid: std::process::id(),
                     start_time: 0,
@@ -1256,17 +1256,17 @@ fn store_outcome(
                 });
                 next_sequence += 1;
             }
-            Some(identity) => {
+            Ok(identity) => {
                 classification.class = DeterminismClass::Unknown;
                 classification.reasons.push(format!(
                     "output filesystem type {:#x} is outside the supported allowlist",
                     identity.f_type
                 ));
             }
-            None => {
+            Err(detail) => {
                 classification.class = DeterminismClass::Unknown;
                 classification.reasons.push(format!(
-                    "output filesystem identity is unreadable: {}",
+                    "output filesystem identity is unresolved for {}: {detail}",
                     path.display()
                 ));
             }
@@ -1325,6 +1325,28 @@ fn store_outcome(
     // the mode the restore publishes must equal the mode the creation produced; otherwise a live
     // destination of the same external class would restore a mode the command cannot produce.
     bind_creation_post_state(&mut outcome.trace.effects, &outputs);
+    // A created output whose metadata a repeat truncation cannot establish is not equivalent to
+    // the recorded execution: an unprivileged `O_TRUNC` clears set-user-ID/set-group-ID bits, so
+    // the second run would leave a different mode than the artifact publishes. Refuse the record
+    // at capture instead of admitting one the guard must reject at every reuse.
+    for observation in tracejit_effects::observations(&outcome.trace.effects) {
+        let tracejit_effects::PermissionExpectation::Creation { produced, .. } =
+            &observation.expectation
+        else {
+            continue;
+        };
+        if let tracejit_effects::PathState::Regular { mode, .. }
+        | tracejit_effects::PathState::Directory { mode, .. } = produced
+        {
+            if mode & 0o6000 != 0 {
+                classification.class = DeterminismClass::Unknown;
+                classification.reasons.push(format!(
+                    "created output {} carries set-user-ID/set-group-ID bits, which a repeat truncation cannot establish",
+                    observation.path.display()
+                ));
+            }
+        }
+    }
     let manifest = build_permission_manifest(&outcome.trace.effects);
     let output_paths: BTreeSet<PathBuf> = output_map.keys().cloned().collect();
     if let Some(reason) = permission_completeness(&outcome.trace.effects, &manifest, &output_paths)
@@ -2235,19 +2257,117 @@ fn permission_completeness(
             observed.umask_changes, enforced.umask_changes
         ));
     }
+    // Initial-umask obligations are reconciled in both directions: every process that performs a
+    // permission decision owes one (A ⊆ B), and the record may not carry one the observations do
+    // not name (B == C). A per-process set derived only from the occurrence map let a record drop
+    // an initial-umask observation together with its entry and guard.
     if let Some(pid) = required
-        .umask_processes
+        .initial_umask_processes
         .iter()
-        .find(|pid| !observed.umask_processes.contains(pid))
+        .find(|pid| !observed.initial_umask_processes.contains(pid))
     {
         return Some(format!(
             "permission completeness: process {pid} has no initial-umask obligation"
         ));
     }
-    if !observed.credential_domain || !enforced.credential_domain {
+    if observed.initial_umask_processes != enforced.initial_umask_processes {
+        return Some(format!(
+            "permission completeness: {} observed initial-umask processes but {} enforced",
+            observed.initial_umask_processes.len(),
+            enforced.initial_umask_processes.len()
+        ));
+    }
+    // The credential-domain obligation belongs to the trace root, exactly once, in all three
+    // derivations. A boolean let a record drop it entirely or attach it to a child.
+    if required.credential_domain.is_none()
+        || required.credential_domain != observed.credential_domain
+        || observed.credential_domain != enforced.credential_domain
+    {
+        return Some(format!(
+            "permission completeness: credential-domain obligation is {:?} in the effect stream, {:?} in the observations and {:?} in the manifest",
+            required.credential_domain, observed.credential_domain, enforced.credential_domain
+        ));
+    }
+    // Operation identities are reconciled per anchor: the kind an observation names must be one
+    // the ordinary effect permits, and the manifest must name exactly that kind.
+    let classes = [
+        tracejit_effects::OperationClass::Create,
+        tracejit_effects::OperationClass::ExistingWrite,
+        tracejit_effects::OperationClass::Delete,
+        tracejit_effects::OperationClass::RenameSource,
+        tracejit_effects::OperationClass::RenameDestination,
+        tracejit_effects::OperationClass::Metadata,
+    ];
+    for (anchor, observed_classes) in &observed.operations {
+        let Some(admissible) = required.operations.get(anchor) else {
+            return Some(format!(
+                "permission completeness: operation at sequence {anchor} has no ordinary effect"
+            ));
+        };
+        for class in classes {
+            if observed_classes.contains(class) && !admissible.contains(class) {
+                return Some(format!(
+                    "permission completeness: operation {class:?} at sequence {anchor} is not what the ordinary effect permits"
+                ));
+            }
+        }
+    }
+    if observed.operations != enforced.operations {
         return Some(
-            "permission completeness: no credential-domain obligation was recorded".into(),
+            "permission completeness: the manifest does not carry exactly the recorded operation identities"
+                .into(),
         );
+    }
+    // Logical inode lifetimes are reconciled per anchor, and every file occurrence must carry one.
+    for observation in tracejit_effects::observations(effects) {
+        if observation.id.operation.is_file_occurrence() && observation.id.lifetime.is_none() {
+            return Some(format!(
+                "permission completeness: obligation at sequence {} carries no logical inode lifetime",
+                observation.id.effect_sequence
+            ));
+        }
+    }
+    for (anchor, observed_classes) in &observed.lifetime_classes {
+        let Some(admissible) = required.lifetime_classes.get(anchor) else {
+            return Some(format!(
+                "permission completeness: lifetime at sequence {anchor} has no ordinary effect"
+            ));
+        };
+        if observed_classes.contains(tracejit_effects::LifetimeClass::Created)
+            && !admissible.contains(tracejit_effects::LifetimeClass::Created)
+        {
+            return Some(format!(
+                "permission completeness: sequence {anchor} carries a created lifetime but the ordinary effect cannot create"
+            ));
+        }
+        if observed_classes.contains(tracejit_effects::LifetimeClass::External)
+            && !admissible.contains(tracejit_effects::LifetimeClass::External)
+        {
+            return Some(format!(
+                "permission completeness: sequence {anchor} carries an external lifetime but the ordinary effect can only create"
+            ));
+        }
+    }
+    if observed.lifetime_classes != enforced.lifetime_classes {
+        return Some(
+            "permission completeness: the manifest does not carry exactly the recorded lifetimes"
+                .into(),
+        );
+    }
+    if let Err(reason) = tracejit_effects::lifetime_consistency(effects) {
+        return Some(format!("permission completeness: {reason}"));
+    }
+    for observation in tracejit_effects::observations(effects) {
+        if let tracejit_effects::PermissionExpectation::Metadata { outcome, .. } =
+            &observation.expectation
+        {
+            if !outcome.succeeded() {
+                return Some(format!(
+                    "permission completeness: metadata obligation at sequence {} has no captured success ({outcome:?})",
+                    observation.id.effect_sequence
+                ));
+            }
+        }
     }
     // Anchors alone are not enough: the entry for each anchor must carry exactly the expectation
     // the observation recorded, and neither side may contain a duplicate.
@@ -2391,6 +2511,16 @@ fn artifact_correspondence(
                 output.path.display()
             ));
         }
+        // Exact origin-lifetime correspondence: the artifact's final lifetime must be the
+        // lifetime of the occurrence that anchors it, not merely some anchored lifetime.
+        if entry.id.lifetime != Some(permission.final_lifetime) {
+            return Err(format!(
+                "output permission anchor lifetime {:?} does not match the artifact lifetime {:?}: {}; retracing",
+                entry.id.lifetime,
+                permission.final_lifetime,
+                output.path.display()
+            ));
+        }
         // Exact artifact-to-obligation correspondence: the occurrence's expectation must establish
         // the metadata the artifact restores. A mismatch means the record's guard and its restore
         // describe different outcomes.
@@ -2440,9 +2570,15 @@ fn artifact_correspondence(
                     ));
                 }
             }
-            (PermissionExpectation::Metadata { .. }, OutputKind::File) => {
+            (PermissionExpectation::Metadata { outcome, .. }, OutputKind::File) => {
                 // The metadata occurrence records the pre-state it changed; the requested mode is
-                // the outcome. Nothing to compare against the artifact here.
+                // the outcome, so only a captured success establishes it.
+                if !outcome.succeeded() {
+                    return Err(format!(
+                        "output metadata obligation has no captured success ({outcome:?}): {}; retracing",
+                        output.path.display()
+                    ));
+                }
             }
             (expectation, kind) => {
                 return Err(format!(
@@ -2646,13 +2782,64 @@ mod permission_admission_tests {
         assert!(reason.contains("ordinary write occurrences"), "{reason}");
     }
 
-    #[test]
-    fn a_manifest_payload_that_disagrees_with_the_observation_is_detected() {
+    /// One complete permission stream: the root's initial mask, its credential domain and one
+    /// creation whose ordinary effect is recorded next to its observation.
+    fn complete_stream() -> (Vec<tracejit_effects::EffectRecord>, ObligationManifest) {
         use tracejit_effects::{PermissionObservation, ReadEffect};
-        let entry = creation("out.bin", 5);
+        let process = ProcessIdentity {
+            pid: 11,
+            start_time: 7,
+        };
+        let entry = creation("out.bin", 3);
+        let initial = ManifestEntry {
+            id: ObligationId {
+                effect_sequence: 1,
+                process,
+                lifetime: None,
+                operation: ObligationKind::InitialUmask,
+                path: PathBuf::from("/proc/self/status"),
+            },
+            expectation: PermissionExpectation::InitialUmask {
+                inherited: 0o022,
+                parent: None,
+                fork_sequence: None,
+            },
+        };
+        let credential = ManifestEntry {
+            id: ObligationId {
+                effect_sequence: 2,
+                process,
+                lifetime: None,
+                operation: ObligationKind::CredentialDomain,
+                path: PathBuf::from("/proc/self/status"),
+            },
+            expectation: PermissionExpectation::CredentialDomain {
+                domain: tracejit_effects::CredentialDomain {
+                    digest: Hash::from(blake3::hash(b"digest")),
+                    extra: String::new(),
+                    user_ns: 1,
+                    uid_map: "0 0 1".into(),
+                    gid_map: "0 0 1".into(),
+                    lsm_label: "unconfined".into(),
+                },
+            },
+        };
+        let observation = |entry: &ManifestEntry| tracejit_effects::EffectRecord {
+            sequence: entry.id.effect_sequence + 100,
+            pid: entry.id.process.pid,
+            effect: Effect::Read(ReadEffect::Permission(PermissionObservation::new(
+                entry.id.effect_sequence,
+                entry.id.process,
+                entry.id.lifetime,
+                entry.id.path.clone(),
+                entry.expectation.clone(),
+            ))),
+        };
         let effects = vec![
+            observation(&initial),
+            observation(&credential),
             tracejit_effects::EffectRecord {
-                sequence: 5,
+                sequence: 3,
                 pid: 11,
                 effect: Effect::Write(WriteEffect::File(tracejit_effects::FileWrite {
                     path: PathBuf::from("out.bin"),
@@ -2660,31 +2847,245 @@ mod permission_admission_tests {
                     allows_create: Some(true),
                 })),
             },
+            observation(&entry),
+        ];
+        (
+            effects,
+            ObligationManifest::new(vec![initial, credential, entry]),
+        )
+    }
+
+    fn without_observation(
+        effects: &[tracejit_effects::EffectRecord],
+        manifest: &ObligationManifest,
+        kind: ObligationKind,
+    ) -> (Vec<tracejit_effects::EffectRecord>, ObligationManifest) {
+        let effects = effects
+            .iter()
+            .filter(|record| match &record.effect {
+                Effect::Read(ReadEffect::Permission(observation)) => {
+                    observation.id.operation != kind
+                }
+                _ => true,
+            })
+            .cloned()
+            .collect();
+        let manifest = ObligationManifest::new(
+            manifest
+                .entries
+                .iter()
+                .filter(|entry| entry.id.operation != kind)
+                .cloned()
+                .collect(),
+        );
+        (effects, manifest)
+    }
+
+    #[test]
+    fn a_complete_stream_admits() {
+        let (effects, manifest) = complete_stream();
+        assert!(
+            permission_completeness(&effects, &manifest, &BTreeSet::new()).is_none(),
+            "{:?}",
+            permission_completeness(&effects, &manifest, &BTreeSet::new())
+        );
+    }
+
+    #[test]
+    fn dropping_the_initial_umask_observation_with_its_entry_and_guard_is_detected() {
+        // The guard for this entry is compiled from the manifest, so dropping the observation, its
+        // entry and its guard together is exactly the state this check must reject.
+        let (effects, manifest) = complete_stream();
+        let (effects, manifest) =
+            without_observation(&effects, &manifest, ObligationKind::InitialUmask);
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a dropped initial-umask obligation must be refused");
+        assert!(reason.contains("initial-umask"), "{reason}");
+    }
+
+    #[test]
+    fn dropping_the_credential_domain_observation_with_its_entry_and_guard_is_detected() {
+        let (effects, manifest) = complete_stream();
+        let (effects, manifest) =
+            without_observation(&effects, &manifest, ObligationKind::CredentialDomain);
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a dropped credential-domain obligation must be refused");
+        assert!(reason.contains("credential-domain"), "{reason}");
+    }
+
+    #[test]
+    fn dropping_the_creation_observation_with_its_entry_and_guard_is_detected() {
+        let (effects, manifest) = complete_stream();
+        let (effects, manifest) = without_observation(&effects, &manifest, ObligationKind::Create);
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a dropped creation obligation must be refused");
+        assert!(
+            reason.contains("ordinary write occurrences")
+                || reason.contains("operation identities"),
+            "{reason}"
+        );
+    }
+
+    #[test]
+    fn a_lifetime_that_contradicts_the_effect_stream_is_detected() {
+        let (mut effects, mut manifest) = complete_stream();
+        // Claim the creation continues the inode of the initial-umask record, which is not an
+        // occurrence at all. Both sets agree with each other, so only the independent lifetime
+        // reconciliation can catch it.
+        let bogus = Some(tracejit_effects::LifetimeId::Created { sequence: 1 });
+        for entry in &mut manifest.entries {
+            if entry.id.operation == ObligationKind::Create {
+                entry.id.lifetime = bogus;
+            }
+        }
+        for record in &mut effects {
+            if let Effect::Read(ReadEffect::Permission(observation)) = &mut record.effect {
+                if observation.id.operation == ObligationKind::Create {
+                    observation.id.lifetime = bogus;
+                }
+            }
+        }
+        let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a lifetime that contradicts the effect stream must be refused");
+        assert!(reason.contains("lifetime"), "{reason}");
+    }
+
+    #[test]
+    fn a_metadata_outcome_that_is_not_a_captured_success_is_refused() {
+        use tracejit_effects::{PermissionObservation, ReadEffect};
+        // A metadata-write effect, recorded with the outcome its syscall returned.
+        let process = ProcessIdentity {
+            pid: 11,
+            start_time: 7,
+        };
+        let expectation = PermissionExpectation::Metadata {
+            operation: tracejit_effects::MetadataOperation::Chmod,
+            requested: 0o600,
+            target: PathState::Regular {
+                dev: 1,
+                ino: 2,
+                mode: 0o644,
+                uid: 3,
+                gid: 4,
+                nlink: 1,
+            },
+            credential: Hash::from(blake3::hash(b"credential")),
+            outcome: tracejit_effects::MetadataOutcome::Failed { errno: libc::EPERM },
+        };
+        let entry = ManifestEntry {
+            id: ObligationId {
+                effect_sequence: 3,
+                process,
+                lifetime: Some(tracejit_effects::LifetimeId::External {
+                    dev: 9,
+                    ino: 10,
+                    first_sequence: 3,
+                }),
+                operation: ObligationKind::Metadata,
+                path: PathBuf::from("out.bin"),
+            },
+            expectation,
+        };
+        let initial = ManifestEntry {
+            id: ObligationId {
+                effect_sequence: 1,
+                process,
+                lifetime: None,
+                operation: ObligationKind::InitialUmask,
+                path: PathBuf::from("/proc/self/status"),
+            },
+            expectation: PermissionExpectation::InitialUmask {
+                inherited: 0o022,
+                parent: None,
+                fork_sequence: None,
+            },
+        };
+        let credential = ManifestEntry {
+            id: ObligationId {
+                effect_sequence: 2,
+                process,
+                lifetime: None,
+                operation: ObligationKind::CredentialDomain,
+                path: PathBuf::from("/proc/self/status"),
+            },
+            expectation: PermissionExpectation::CredentialDomain {
+                domain: tracejit_effects::CredentialDomain {
+                    digest: Hash::from(blake3::hash(b"digest")),
+                    extra: String::new(),
+                    user_ns: 1,
+                    uid_map: "0 0 1".into(),
+                    gid_map: "0 0 1".into(),
+                    lsm_label: "unconfined".into(),
+                },
+            },
+        };
+        let effects = vec![
             tracejit_effects::EffectRecord {
-                sequence: 6,
+                sequence: 101,
                 pid: 11,
                 effect: Effect::Read(ReadEffect::Permission(PermissionObservation::new(
-                    5,
+                    1,
+                    initial.id.process,
+                    None,
+                    initial.id.path.clone(),
+                    initial.expectation.clone(),
+                ))),
+            },
+            tracejit_effects::EffectRecord {
+                sequence: 102,
+                pid: 11,
+                effect: Effect::Read(ReadEffect::Permission(PermissionObservation::new(
+                    2,
+                    credential.id.process,
+                    None,
+                    credential.id.path.clone(),
+                    credential.expectation.clone(),
+                ))),
+            },
+            tracejit_effects::EffectRecord {
+                sequence: 3,
+                pid: 11,
+                effect: Effect::Write(WriteEffect::File(tracejit_effects::FileWrite {
+                    path: PathBuf::from("out.bin"),
+                    operation: FileWriteKind::CreateOrModify,
+                    allows_create: Some(false),
+                })),
+            },
+            tracejit_effects::EffectRecord {
+                sequence: 103,
+                pid: 11,
+                effect: Effect::Read(ReadEffect::Permission(PermissionObservation::new(
+                    3,
                     entry.id.process,
                     entry.id.lifetime,
-                    PathBuf::from("out.bin"),
+                    entry.id.path.clone(),
                     entry.expectation.clone(),
                 ))),
             },
         ];
-        let mut tampered = entry.clone();
-        if let PermissionExpectation::Creation { produced, .. } = &mut tampered.expectation {
-            *produced = PathState::Regular {
-                dev: 1,
-                ino: 2,
-                mode: 0o600,
-                uid: 3,
-                gid: 4,
-                nlink: 1,
-            };
-        }
-        let manifest = ObligationManifest::new(vec![tampered]);
+        let manifest = ObligationManifest::new(vec![initial, credential, entry]);
         let reason = permission_completeness(&effects, &manifest, &BTreeSet::new())
+            .expect("a failed metadata outcome must be refused");
+        assert!(reason.contains("captured success"), "{reason}");
+    }
+
+    #[test]
+    fn a_manifest_payload_that_disagrees_with_the_observation_is_detected() {
+        let (effects, manifest) = complete_stream();
+        let mut tampered = manifest;
+        for entry in &mut tampered.entries {
+            if let PermissionExpectation::Creation { produced, .. } = &mut entry.expectation {
+                *produced = PathState::Regular {
+                    dev: 1,
+                    ino: 2,
+                    mode: 0o600,
+                    uid: 3,
+                    gid: 4,
+                    nlink: 1,
+                };
+            }
+        }
+        let reason = permission_completeness(&effects, &tampered, &BTreeSet::new())
             .expect("a payload mismatch must be refused");
         assert!(
             reason.contains("does not carry the recorded observations"),

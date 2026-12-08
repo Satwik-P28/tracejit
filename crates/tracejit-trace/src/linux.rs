@@ -146,6 +146,8 @@ enum PendingSyscall {
         mode: u32,
         before_hash: Option<tracejit_effects::Hash>,
         before_fingerprint: Option<tracejit_effects::FileFingerprint>,
+        /// Entry-time mask, parent and credential context for a write-capable open.
+        entry: Option<OpenEntryContext>,
     },
     Metadata {
         path: PathBuf,
@@ -190,6 +192,8 @@ enum PendingSyscall {
         path: PathBuf,
         /// The `mode` argument requested for the new directory.
         mode: u32,
+        /// Entry-time mask, parent and credential context.
+        entry: Option<OpenEntryContext>,
     },
     Dup {
         source: i32,
@@ -348,20 +352,102 @@ enum NetworkOperation {
     Write(&'static str),
 }
 
+/// The pathname → logical-lifetime association, validated by inode identity (P0-F1).
+///
+/// A name is associated with a lifetime only while it still names the inode that association was
+/// made for. Without the stored identity, a path that was unlinked and re-created between two
+/// observations would return the previous object's lifetime, binding two different inodes to one
+/// identity. An association whose identity no longer matches is discarded and the name is
+/// resolved afresh; a name that now carries a retired number is refused by the caller.
+#[derive(Default)]
+struct LifetimeTable {
+    paths: HashMap<PathBuf, (tracejit_effects::LifetimeId, (u64, u64))>,
+    inodes: HashMap<(u64, u64), tracejit_effects::LifetimeId>,
+    retired: std::collections::BTreeSet<(u64, u64)>,
+}
+
+impl LifetimeTable {
+    fn existing(
+        &mut self,
+        path: &Path,
+        dev: u64,
+        ino: u64,
+        sequence: u64,
+    ) -> Option<tracejit_effects::LifetimeId> {
+        if let Some((lifetime, identity)) = self.paths.get(path).copied() {
+            if identity == (dev, ino) {
+                return Some(lifetime);
+            }
+            // The name now refers to a different object; keeping the association would attach
+            // this inode to another inode's lifetime.
+            self.paths.remove(path);
+        }
+        if self.retired.contains(&(dev, ino)) {
+            return None;
+        }
+        let lifetime = self.inodes.get(&(dev, ino)).copied().unwrap_or(
+            tracejit_effects::LifetimeId::External {
+                dev,
+                ino,
+                first_sequence: sequence,
+            },
+        );
+        self.paths
+            .insert(path.to_path_buf(), (lifetime, (dev, ino)));
+        self.inodes.entry((dev, ino)).or_insert(lifetime);
+        Some(lifetime)
+    }
+
+    /// Bind a created lifetime to the descriptor's device and inode pair, not only to its name.
+    fn created(
+        &mut self,
+        path: &Path,
+        dev: u64,
+        ino: u64,
+        sequence: u64,
+    ) -> tracejit_effects::LifetimeId {
+        let lifetime = tracejit_effects::LifetimeId::Created { sequence };
+        self.paths
+            .insert(path.to_path_buf(), (lifetime, (dev, ino)));
+        if !self.retired.contains(&(dev, ino)) {
+            self.inodes.insert((dev, ino), lifetime);
+        }
+        lifetime
+    }
+
+    fn close(&mut self, path: &Path) {
+        self.paths.remove(path);
+    }
+
+    fn rename(&mut self, from: &Path, to: &Path) {
+        if let Some(association) = self.paths.remove(from) {
+            self.paths.insert(to.to_path_buf(), association);
+        } else {
+            self.paths.remove(to);
+        }
+    }
+
+    fn retire(&mut self, dev: u64, ino: u64) {
+        self.retired.insert((dev, ino));
+    }
+
+    fn is_retired(&self, dev: u64, ino: u64) -> bool {
+        self.retired.contains(&(dev, ino))
+    }
+
+    fn inode_lifetime(&self, dev: u64, ino: u64) -> Option<tracejit_effects::LifetimeId> {
+        self.inodes.get(&(dev, ino)).copied()
+    }
+}
+
 struct Collector {
     sequence: u64,
     effects: Vec<EffectRecord>,
     dependencies: Vec<DependencyEdge>,
     pipes: HashMap<u64, PipeRecord>,
     next_pipe: u64,
-    /// Logical inode lifetimes keyed by the current pathname (P0-F1).
-    path_lifetimes: HashMap<PathBuf, tracejit_effects::LifetimeId>,
-    /// Logical inode lifetimes keyed by raw identity, used to keep descriptor/rename operations
-    /// attached to the inode they actually name.
-    inode_lifetimes: HashMap<(u64, u64), tracejit_effects::LifetimeId>,
-    /// Inodes this execution removed. A later file that reports the same `(st_dev, st_ino)` is a
-    /// recycled number, not the recorded lifetime, and reuse is refused rather than guessed.
-    retired_inodes: std::collections::BTreeSet<(u64, u64)>,
+    /// Logical inode lifetimes, keyed by name and by raw identity (P0-F1).
+    lifetimes: LifetimeTable,
 }
 
 /// What the tracer observed crossing one internal pipe.
@@ -812,9 +898,7 @@ pub(super) fn trace_command(request: TraceRequest) -> Result<TraceOutcome, Trace
         dependencies: Vec::new(),
         pipes: HashMap::new(),
         next_pipe: 0,
-        path_lifetimes: HashMap::new(),
-        inode_lifetimes: HashMap::new(),
-        retired_inodes: std::collections::BTreeSet::new(),
+        lifetimes: LifetimeTable::default(),
     };
     record_process_start(root_pid, None, &mut collector);
     for fd in extra_inherited_fds {
@@ -1576,14 +1660,20 @@ fn decode_entry(
         libc::SYS_execveat => PendingSyscall::ExecAttempt {
             path: resolve_path(pid, state, args[0] as i32, args[1])?,
         },
-        libc::SYS_mkdir => PendingSyscall::CreateDirectory {
-            path: resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
-            mode: args[1] as u32,
-        },
-        libc::SYS_mkdirat => PendingSyscall::CreateDirectory {
-            path: resolve_path(pid, state, args[0] as i32, args[1])?,
-            mode: args[2] as u32,
-        },
+        libc::SYS_mkdir | libc::SYS_mkdirat => {
+            let (dirfd, address, mode) = if number == libc::SYS_mkdir {
+                (libc::AT_FDCWD, args[0], args[1] as u32)
+            } else {
+                (args[0] as i32, args[1], args[2] as u32)
+            };
+            let path = resolve_path(pid, state, dirfd, address)?;
+            let entry = open_entry_context(pid, &path, libc::O_CREAT | libc::O_DIRECTORY);
+            PendingSyscall::CreateDirectory {
+                path,
+                mode,
+                entry,
+            }
+        }
         libc::SYS_fchdir => state
             .fds
             .get(&(args[0] as i32))
@@ -2501,12 +2591,14 @@ fn open_pending(
         &path,
         &format!("syscall={number} flags={flags:#x} dirfd={dirfd}"),
     );
+    let entry = open_entry_context(pid, &path, flags);
     Ok(PendingSyscall::Open {
         before_hash: path.is_file().then(|| hash_file(&path).ok()).flatten(),
         before_fingerprint: fingerprint(&path).ok(),
         path,
         flags,
         mode,
+        entry,
     })
 }
 
@@ -2584,6 +2676,7 @@ fn complete_syscall(
             mode,
             before_hash,
             before_fingerprint,
+            entry,
         } => {
             let fd = result as i32;
             state.enumerations.remove(&fd);
@@ -2688,6 +2781,7 @@ fn complete_syscall(
                     flags,
                     mode,
                     preexisting.as_ref(),
+                    entry,
                     anchor,
                     collector,
                 );
@@ -2843,7 +2937,7 @@ fn complete_syscall(
             collector.push(pid, Effect::Control(ControlEffect::Chdir(path)));
         }
         PendingSyscall::ExecAttempt { .. } => {}
-        PendingSyscall::CreateDirectory { path, mode } => {
+        PendingSyscall::CreateDirectory { path, mode, entry } => {
             let anchor = collector.sequence;
             collector.push(
                 pid,
@@ -2853,7 +2947,7 @@ fn complete_syscall(
                     allows_create: Some(true),
                 })),
             );
-            record_directory_creation(pid, &path, mode, anchor, collector);
+            record_directory_creation(pid, &path, mode, entry, anchor, collector);
         }
         PendingSyscall::MetadataWrite {
             path,
@@ -2869,7 +2963,17 @@ fn complete_syscall(
                     allows_create: Some(false),
                 })),
             );
-            record_metadata_permission(pid, &path, change, target, anchor, collector);
+            // The syscall's own exit status is the outcome that establishes the requested
+            // metadata. A failed request leaves the recorded obligation describing an operation
+            // that never happened, so it is captured and admission refuses it.
+            let outcome = if result == 0 {
+                tracejit_effects::MetadataOutcome::Succeeded
+            } else {
+                tracejit_effects::MetadataOutcome::Failed {
+                    errno: (-result) as i32,
+                }
+            };
+            record_metadata_permission(pid, &path, change, target, outcome, anchor, collector);
         }
         PendingSyscall::Umask { previous, set } => {
             let returned = result as u32 & 0o777;
@@ -4929,9 +5033,7 @@ mod tests {
 
     fn collector() -> Collector {
         Collector {
-            path_lifetimes: HashMap::new(),
-            inode_lifetimes: HashMap::new(),
-            retired_inodes: std::collections::BTreeSet::new(),
+            lifetimes: LifetimeTable::default(),
             sequence: 0,
             effects: Vec::new(),
             dependencies: Vec::new(),
@@ -5142,6 +5244,7 @@ mod tests {
                 mode: 0o666,
                 before_hash: None,
                 before_fingerprint: None,
+                entry: None,
             },
             7,
             &mut collector(),
@@ -5664,9 +5767,7 @@ mod phase3d_tests {
             dependencies: Vec::new(),
             pipes: HashMap::new(),
             next_pipe: 0,
-            path_lifetimes: HashMap::new(),
-            inode_lifetimes: HashMap::new(),
-            retired_inodes: std::collections::BTreeSet::new(),
+            lifetimes: LifetimeTable::default(),
         };
         let path = Path::new("out.bin");
         assert!(collector.lifetime_existing(path, 7, 9, 1).is_some());
@@ -5713,44 +5814,29 @@ impl Collector {
         ino: u64,
         sequence: u64,
     ) -> Option<tracejit_effects::LifetimeId> {
-        if let Some(lifetime) = self.path_lifetimes.get(path) {
-            return Some(*lifetime);
-        }
-        if self.retired_inodes.contains(&(dev, ino)) {
-            return None;
-        }
-        let lifetime = self.inode_lifetimes.get(&(dev, ino)).copied().unwrap_or(
-            tracejit_effects::LifetimeId::External {
-                dev,
-                ino,
-                first_sequence: sequence,
-            },
-        );
-        self.path_lifetimes.insert(path.to_path_buf(), lifetime);
-        self.inode_lifetimes.entry((dev, ino)).or_insert(lifetime);
-        Some(lifetime)
+        self.lifetimes.existing(path, dev, ino, sequence)
     }
 
-    fn lifetime_created(&mut self, path: &Path, sequence: u64) -> tracejit_effects::LifetimeId {
-        let lifetime = tracejit_effects::LifetimeId::Created { sequence };
-        self.path_lifetimes.insert(path.to_path_buf(), lifetime);
-        lifetime
+    fn lifetime_created(
+        &mut self,
+        path: &Path,
+        dev: u64,
+        ino: u64,
+        sequence: u64,
+    ) -> tracejit_effects::LifetimeId {
+        self.lifetimes.created(path, dev, ino, sequence)
     }
 
     fn lifetime_close(&mut self, path: &Path) {
-        self.path_lifetimes.remove(path);
+        self.lifetimes.close(path);
     }
 
     fn retire(&mut self, dev: u64, ino: u64) {
-        self.retired_inodes.insert((dev, ino));
+        self.lifetimes.retire(dev, ino);
     }
 
     fn lifetime_rename(&mut self, from: &Path, to: &Path) {
-        if let Some(lifetime) = self.path_lifetimes.remove(from) {
-            self.path_lifetimes.insert(to.to_path_buf(), lifetime);
-        } else {
-            self.path_lifetimes.remove(to);
-        }
+        self.lifetimes.rename(from, to);
     }
 }
 
@@ -6025,18 +6111,46 @@ fn push_observation(
     path: &Path,
     expectation: tracejit_effects::PermissionExpectation,
 ) {
-    collector.push(
+    push_observation_with_kind(
+        collector,
         pid,
-        Effect::Read(ReadEffect::Permission(
-            tracejit_effects::PermissionObservation::new(
-                anchor,
-                process,
-                lifetime,
-                path.to_path_buf(),
-                expectation,
-            ),
-        )),
+        anchor,
+        process,
+        lifetime,
+        path,
+        expectation,
+        None,
     );
+}
+
+/// Push one observation, optionally overriding the operation its expectation implies.
+///
+/// A rename is one expectation with two occurrences: the source side is anchored to the ordinary
+/// delete effect and the destination side to the ordinary rename effect. Both must carry their
+/// own operation identity, or the destination occurrence is recorded as a second `RenameSource`
+/// and the operation reconciliation cannot tell the two anchors apart.
+#[allow(clippy::too_many_arguments)]
+fn push_observation_with_kind(
+    collector: &mut Collector,
+    pid: Pid,
+    anchor: u64,
+    process: tracejit_effects::ProcessIdentity,
+    lifetime: Option<tracejit_effects::LifetimeId>,
+    path: &Path,
+    expectation: tracejit_effects::PermissionExpectation,
+    operation: Option<tracejit_effects::ObligationKind>,
+) {
+    let mut observation = tracejit_effects::PermissionObservation::new(
+        anchor,
+        process,
+        lifetime,
+        path.to_path_buf(),
+        expectation,
+    );
+    if let Some(operation) = operation {
+        observation.id.operation = operation;
+    }
+    collector.push(pid, Effect::Read(ReadEffect::Permission(observation)));
 }
 
 fn push_permission_refusal(
@@ -6124,6 +6238,31 @@ fn supported_parent(parent: &tracejit_effects::ParentContext) -> Result<(), Stri
     Ok(())
 }
 
+/// The permission context of a write-capable syscall, captured at its **entry** stop.
+///
+/// `umask(2)`, the credential set and the parent directory are all inputs to the operation. They
+/// are sampled while the syscall is stopped at entry, so the values recorded are the values the
+/// call actually used, and they are re-checked at exit: a mask, credential set or parent that
+/// changed while the call was in flight makes the observation unattributable and is a refusal.
+#[derive(Clone, Debug)]
+struct OpenEntryContext {
+    umask: u32,
+    parent: tracejit_effects::ParentContext,
+    domain: tracejit_effects::CredentialDomain,
+}
+
+fn open_entry_context(pid: Pid, path: &Path, flags: i32) -> Option<OpenEntryContext> {
+    if flags & (libc::O_WRONLY | libc::O_RDWR | libc::O_CREAT | libc::O_TRUNC) == 0 {
+        return None;
+    }
+    let raw = pid.as_raw() as u32;
+    Some(OpenEntryContext {
+        umask: process_umask(raw)?,
+        parent: parent_context(path).ok()?,
+        domain: credential_domain(raw)?,
+    })
+}
+
 /// The inode a tracee descriptor actually names, read through `/proc/<pid>/fd/<fd>`.
 ///
 /// The magic link follows to the inode even after the name is unlinked, so comparing it with the
@@ -6131,6 +6270,38 @@ fn supported_parent(parent: &tracejit_effects::ParentContext) -> Result<(), Stri
 fn descriptor_identity(pid: Pid, fd: i32) -> Option<(u64, u64)> {
     let metadata = fs::metadata(format!("/proc/{}/fd/{fd}", pid.as_raw())).ok()?;
     Some((metadata.dev(), metadata.ino()))
+}
+
+/// The state of the inode a tracee descriptor names, read through the descriptor itself.
+///
+/// A created lifetime is bound to this `(device, inode)` pair rather than to the pathname that
+/// happened to be passed in: the write went to the descriptor, and only the descriptor's identity
+/// can prove which inode that was.
+fn state_from_descriptor(pid: Pid, fd: i32) -> Option<tracejit_effects::PathState> {
+    use std::os::unix::fs::MetadataExt;
+    use tracejit_effects::PathState;
+    let metadata = fs::metadata(format!("/proc/{}/fd/{fd}", pid.as_raw())).ok()?;
+    let mode = metadata.mode() & 0o7777;
+    if metadata.file_type().is_file() {
+        Some(PathState::Regular {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+            nlink: metadata.nlink(),
+        })
+    } else if metadata.is_dir() {
+        Some(PathState::Directory {
+            dev: metadata.dev(),
+            ino: metadata.ino(),
+            mode,
+            uid: metadata.uid(),
+            gid: metadata.gid(),
+        })
+    } else {
+        None
+    }
 }
 
 fn state_identity(state: &tracejit_effects::PathState) -> Option<(u64, u64)> {
@@ -6149,37 +6320,64 @@ fn record_open_permission(
     flags: i32,
     mode: u32,
     preexisting: Option<&tracejit_effects::FileFingerprint>,
+    entry: Option<OpenEntryContext>,
     anchor: u64,
     collector: &mut Collector,
 ) {
     use tracejit_effects::{PathState, PermissionExpectation};
     let raw = pid.as_raw() as u32;
     let process = tracee_identity(raw);
-    let Some(domain) = credential_domain(raw) else {
+    let Some(entry) = entry else {
         push_permission_refusal(
             pid,
             collector,
             None,
-            "permission credential domain is unreadable".into(),
+            "the entry-time permission context of a write-capable open is unreadable".into(),
         );
         return;
     };
-    let Some(umask) = process_umask(raw) else {
+    let umask = entry.umask;
+    let domain = entry.domain;
+    let parent = entry.parent;
+    // Exit consistency: the inputs the entry stop sampled must still be the inputs at the exit
+    // stop, or the observation cannot be attributed to those values.
+    if process_umask(raw) != Some(umask) {
         push_permission_refusal(
             pid,
             collector,
             None,
-            "the creating process umask is unreadable".into(),
+            "the process umask changed while a write-capable open was in flight".into(),
         );
         return;
-    };
-    let parent = match parent_context(path) {
-        Ok(parent) => parent,
+    }
+    if credential_identity(raw) != Some(domain.digest) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "the credential identity changed while a write-capable open was in flight".into(),
+        );
+        return;
+    }
+    match parent_context(path) {
+        Ok(exit_parent) if exit_parent == parent => {}
+        Ok(_) => {
+            push_permission_refusal(
+                pid,
+                collector,
+                None,
+                format!(
+                    "the parent context of {} changed while a write-capable open was in flight",
+                    path.display()
+                ),
+            );
+            return;
+        }
         Err(detail) => {
             push_permission_refusal(pid, collector, None, detail);
             return;
         }
-    };
+    }
     if let Err(detail) = supported_parent(&parent) {
         push_permission_refusal(pid, collector, None, detail);
         return;
@@ -6207,11 +6405,22 @@ fn record_open_permission(
                 );
                 return;
             }
-            // Exit-time observation of what the creation produced, and proof that the descriptor
-            // and the name refer to that same inode. A name replaced or unlinked before the exit
-            // stop would make the recorded path and the written inode disagree.
-            let produced = probe_path_state(path);
-            if state_identity(&produced) != Some(descriptor) {
+            // Exit-time observation of what the creation produced, read from the descriptor and
+            // bound to its device and inode pair, plus proof that the name and the descriptor
+            // refer to that same inode. A name replaced or unlinked before the exit stop would
+            // make the recorded path and the written inode disagree.
+            let Some(produced) = state_from_descriptor(pid, fd) else {
+                push_permission_refusal(
+                    pid,
+                    collector,
+                    None,
+                    "the created descriptor does not resolve to a regular file or directory".into(),
+                );
+                return;
+            };
+            if state_identity(&produced) != Some(descriptor)
+                || state_identity(&probe_path_state(path)) != Some(descriptor)
+            {
                 push_permission_refusal(
                     pid,
                     collector,
@@ -6223,7 +6432,7 @@ fn record_open_permission(
                 );
                 return;
             }
-            let lifetime = collector.lifetime_created(path, anchor);
+            let lifetime = collector.lifetime_created(path, descriptor.0, descriptor.1, anchor);
             push_observation(
                 collector,
                 pid,
@@ -6302,6 +6511,7 @@ fn record_metadata_permission(
     path: &Path,
     change: MetadataChange,
     target: tracejit_effects::PathState,
+    outcome: tracejit_effects::MetadataOutcome,
     anchor: u64,
     collector: &mut Collector,
 ) {
@@ -6369,12 +6579,14 @@ fn record_metadata_permission(
             requested: mode,
             target,
             credential: domain.digest,
+            outcome,
         },
         MetadataChange::ChownGid { gid } => PermissionExpectation::Metadata {
             operation: MetadataOperation::ChownGid,
             requested: gid,
             target,
             credential: domain.digest,
+            outcome,
         },
     };
     push_observation(collector, pid, anchor, process, lifetime, path, expectation);
@@ -6452,7 +6664,7 @@ fn record_delete_permission(
         );
         return;
     }
-    if collector.retired_inodes.contains(&(dev, ino)) {
+    if collector.lifetimes.is_retired(dev, ino) {
         push_permission_refusal(
             pid,
             collector,
@@ -6465,9 +6677,8 @@ fn record_delete_permission(
         return;
     }
     let lifetime = collector
-        .inode_lifetimes
-        .get(&(dev, ino))
-        .copied()
+        .lifetimes
+        .inode_lifetime(dev, ino)
         .unwrap_or(LifetimeId::External {
             dev,
             ino,
@@ -6634,6 +6845,13 @@ fn record_rename_permission(
         destination_path: to.to_path_buf(),
         destination_parent,
         credential,
+        // A source this execution created is authorized by that creation: the entry the fresh
+        // execution will move is the one it just created under the recorded credential domain.
+        // Any other source is an external pre-state whose metadata must still match.
+        internal_source: match lifetime {
+            tracejit_effects::LifetimeId::Created { sequence } => Some(sequence),
+            tracejit_effects::LifetimeId::External { .. } => None,
+        },
     };
     // The source-side occurrence is anchored to the ordinary Delete effect, the destination-side
     // one to the ordinary RenameDestination effect. Both carry the same expectation.
@@ -6646,7 +6864,7 @@ fn record_rename_permission(
         from,
         expectation.clone(),
     );
-    push_observation(
+    push_observation_with_kind(
         collector,
         pid,
         destination_anchor,
@@ -6654,6 +6872,7 @@ fn record_rename_permission(
         Some(lifetime),
         to,
         expectation,
+        Some(tracejit_effects::ObligationKind::RenameDestination),
     );
     collector.lifetime_rename(from, to);
 }
@@ -6662,42 +6881,79 @@ fn record_directory_creation(
     pid: Pid,
     path: &Path,
     mode: u32,
+    entry: Option<OpenEntryContext>,
     anchor: u64,
     collector: &mut Collector,
 ) {
     use tracejit_effects::{PathState, PermissionExpectation};
     let raw = pid.as_raw() as u32;
     let process = tracee_identity(raw);
-    let Some(domain) = credential_domain(raw) else {
+    let Some(entry) = entry else {
         push_permission_refusal(
             pid,
             collector,
             None,
-            "permission credential domain is unreadable".into(),
+            "the entry-time permission context of mkdir is unreadable".into(),
         );
         return;
     };
-    let Some(umask) = process_umask(raw) else {
+    let umask = entry.umask;
+    let domain = entry.domain;
+    let parent = entry.parent;
+    if process_umask(raw) != Some(umask) {
         push_permission_refusal(
             pid,
             collector,
             None,
-            "the creating process umask is unreadable".into(),
+            "the process umask changed while mkdir was in flight".into(),
         );
         return;
-    };
-    let parent = match parent_context(path) {
-        Ok(parent) => parent,
+    }
+    if credential_identity(raw) != Some(domain.digest) {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            "the credential identity changed while mkdir was in flight".into(),
+        );
+        return;
+    }
+    match parent_context(path) {
+        Ok(exit_parent) if exit_parent == parent => {}
+        Ok(_) => {
+            push_permission_refusal(
+                pid,
+                collector,
+                None,
+                format!(
+                    "the parent context of {} changed while mkdir was in flight",
+                    path.display()
+                ),
+            );
+            return;
+        }
         Err(detail) => {
             push_permission_refusal(pid, collector, None, detail);
             return;
         }
-    };
+    }
     if let Err(detail) = supported_parent(&parent) {
         push_permission_refusal(pid, collector, None, detail);
         return;
     }
     let produced = probe_path_state(path);
+    let Some((dev, ino)) = state_identity(&produced) else {
+        push_permission_refusal(
+            pid,
+            collector,
+            None,
+            format!(
+                "the created directory {} has no observable inode",
+                path.display()
+            ),
+        );
+        return;
+    };
     if !matches!(produced, PathState::Directory { .. }) {
         push_permission_refusal(
             pid,
@@ -6710,7 +6966,7 @@ fn record_directory_creation(
         );
         return;
     }
-    let lifetime = collector.lifetime_created(path, anchor);
+    let lifetime = collector.lifetime_created(path, dev, ino, anchor);
     push_observation(
         collector,
         pid,
@@ -6810,6 +7066,88 @@ fn record_process_start(pid: Pid, parent: Option<Pid>, collector: &mut Collector
             None,
             Path::new("/proc/self/status"),
             PermissionExpectation::CredentialDomain { domain },
+        );
+    }
+}
+
+#[cfg(test)]
+mod lifetime_table_tests {
+    use super::LifetimeTable;
+    use std::path::Path;
+    use tracejit_effects::LifetimeId;
+
+    /// An association is returned only while the name still names the inode it was made for.
+    /// Otherwise a name that was replaced would hand a new inode the previous one's lifetime.
+    #[test]
+    fn an_already_associated_path_is_revalidated_against_its_inode() {
+        let mut table = LifetimeTable::default();
+        let path = Path::new("work/out.bin");
+        let first = table.existing(path, 8, 100, 4).unwrap();
+        assert_eq!(
+            first,
+            LifetimeId::External {
+                dev: 8,
+                ino: 100,
+                first_sequence: 4
+            }
+        );
+        assert_eq!(table.existing(path, 8, 100, 9), Some(first));
+        let replaced = table.existing(path, 8, 200, 12).unwrap();
+        assert_ne!(replaced, first);
+        assert_eq!(
+            replaced,
+            LifetimeId::External {
+                dev: 8,
+                ino: 200,
+                first_sequence: 12
+            }
+        );
+        assert_eq!(table.inode_lifetime(8, 200), Some(replaced));
+        // The original inode keeps its own lifetime for a second name.
+        assert_eq!(table.inode_lifetime(8, 100), Some(first));
+    }
+
+    /// A recycled inode number never inherits the retired lifetime, deterministically testable
+    /// here without depending on the filesystem's allocator.
+    #[test]
+    fn a_retired_inode_number_is_refused_for_every_name() {
+        let mut table = LifetimeTable::default();
+        table.retire(8, 100);
+        assert_eq!(table.existing(Path::new("work/a"), 8, 100, 7), None);
+        assert_eq!(table.existing(Path::new("work/b"), 8, 100, 8), None);
+        assert!(table.existing(Path::new("work/c"), 8, 101, 9).is_some());
+    }
+
+    #[test]
+    fn a_created_lifetime_is_bound_to_the_descriptor_identity() {
+        let mut table = LifetimeTable::default();
+        let lifetime = table.created(Path::new("work/out"), 8, 300, 5);
+        assert_eq!(lifetime, LifetimeId::Created { sequence: 5 });
+        assert_eq!(table.inode_lifetime(8, 300), Some(lifetime));
+        // A different inode at the same name is a different lifetime, not the created one.
+        assert_eq!(
+            table.existing(Path::new("work/out"), 8, 301, 6),
+            Some(LifetimeId::External {
+                dev: 8,
+                ino: 301,
+                first_sequence: 6
+            })
+        );
+    }
+
+    #[test]
+    fn a_rename_moves_the_association_and_closing_forgets_it() {
+        let mut table = LifetimeTable::default();
+        let lifetime = table.created(Path::new("work/a"), 8, 400, 5);
+        table.rename(Path::new("work/a"), Path::new("work/b"));
+        assert_eq!(
+            table.existing(Path::new("work/b"), 8, 400, 6),
+            Some(lifetime)
+        );
+        table.close(Path::new("work/b"));
+        assert_eq!(
+            table.existing(Path::new("work/b"), 8, 400, 7),
+            Some(lifetime)
         );
     }
 }

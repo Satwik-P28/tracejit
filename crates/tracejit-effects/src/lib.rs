@@ -4,9 +4,10 @@ mod refinement;
 mod registry;
 
 pub use permission::{
-    derive_enforced, derive_observed, derive_required, final_observations, observations,
-    AccessMode, CredentialDomain, FilesystemIdentity, LifetimeId, ManifestDerivation,
-    ManifestEntry, MetadataOperation, ObligationId, ObligationKind, ObligationManifest,
+    derive_enforced, derive_observed, derive_required, final_observations, lifetime_consistency,
+    observations, AccessMode, CredentialDomain, FilesystemIdentity, LifetimeClass, LifetimeClasses,
+    LifetimeId, ManifestDerivation, ManifestEntry, MetadataOperation, MetadataOutcome,
+    ObligationId, ObligationKind, ObligationManifest, OperationClass, OperationClasses,
     ParentContext, PathState, PermissionArtifact, PermissionExpectation, PermissionObservation,
     ProcessIdentity,
 };
