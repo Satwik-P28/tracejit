@@ -1,0 +1,179 @@
+# TJ-R001: permission-state correctness contract — preregistered protocol
+
+Status: **frozen before any measurement.** This document, `MODEL.md` and the two programs in
+`model/` are committed together, before the model is run and before the native sample is taken.
+The commit that introduces them is the freeze point. The commit that follows contains only
+evidence, the report and the decision.
+
+| Item | Value |
+| --- | --- |
+| Assignment | TJ-R001, independent reviewer |
+| Repository | `Satwik-P28/tracejit` |
+| Base | `main` at `2dd1272` (PR #79 base) |
+| Branch | `research/tj-r001-permission-contract` |
+| PR #79 | read only. Not modified, not merged, not approved by this work |
+| Production code | not touched; no crate built, no `tracejit` binary run |
+| Corrected binary | **blocked** until PR #79 is independently approved; no build attempted |
+| Unit of work | `research/tj-r001/` only |
+
+## 1. Question
+
+What is the **minimal sufficient observation contract** on permission state such that reuse of a
+Linux command's recorded observation is sound and deterministic, given an explicit quiescent-state
+assumption?
+
+The question is not "which fields does PR #79 guard". It is: for the bounded operational model in
+`MODEL.md`, which permission-state observations are *necessary* (a pair of states that the contract
+cannot separate produces different native observations) and which are *sufficient* (no such pair
+exists)? A contract is minimal when it is the coarsest sound contract, and it is *sound for a
+session* only when it is also stable under the modelled operations.
+
+## 2. Scope and exclusions
+
+Included (reviewer framing): file modes `0600`, `0644`, `0664`, `0755`; umasks `0000`, `0022`,
+`0077`; destination states missing / existing / replaced; parent process and forked child; the
+operations create, open, chmod, rename, unlink; descriptor states open / duplicated / closed;
+one supported local filesystem; one stable credential.
+
+Excluded by declaration, not by silence:
+
+| Exclusion | Consequence in this study |
+| --- | --- |
+| External concurrent mutation | The quiescent assumption of contract §11.1; the model has no writer other than the command |
+| ACLs, capabilities, inode flags, SELinux labels | Not modelled. Their refusal obligations are outside the bounded model; no claim is made about them |
+| Multiple credentials / ownership change | Credential variation is not in the state space, so no witness for `CredentialDomain` can exist here (see `REPORT.md` §5) |
+| Multiple filesystems, overlayfs copy-up | The model's parent and destination are on one `ext2/3` volume; the native sample records `f_type` |
+| Timing, atime/mtime, content bytes | Not observations in this model; only mode, existence and syscall outcome are |
+| Special bits (`setuid`, `setgid`, sticky, setuid-clearing on write) | Not varied. Excluded from the state space; not claimed |
+
+## 3. Bounded model and evaluation budget
+
+Defined in `MODEL.md` §2. Concrete bounds, frozen here:
+
+| Quantity | Value |
+| --- | --- |
+| Parent mode values | `0755`, `0775`, `0555` |
+| Umask values | `0000`, `0022`, `0077` |
+| Destination values | absent, `0600`, `0644`, `0664`, `0755` |
+| Process tree shapes | `parent`, `fork_same`, `fork_new` (child sets `077` after fork) |
+| Inherited descriptor states | `none`, `inh`, `inh_dup`, `inh_closed` (descriptor on the destination) |
+| States | **540** = 3 × 3 × 5 × 3 × 4 |
+| Sequences | **18** (11 single operations, 7 two-operation sequences; `MODEL.md` §2.3) |
+| Model evaluations | `540 × 18 = 9,720` |
+| Evaluation cap | **10,000** — the program aborts if the matrix would exceed it |
+| CPU cap | **2 hours** — measured wall clock of the two programs |
+| Native sample | at most **48** fixed runs; the exact list is frozen in `model/native_probe.py` before it runs |
+
+Budget accounting rule, fixed in advance: one **model-state/sequence evaluation** is one execution
+of the native model for one `(state, sequence)` pair. Contract projections, equivalence-class
+comparisons, ablation comparisons, stability checks and witness minimisation are pure functions of
+that matrix; they consume no further evaluation budget. The native sample is counted separately and
+is not a model evaluation.
+
+## 4. Hypotheses (stated so one observation disproves each)
+
+| Id | Hypothesis | Disproved by |
+| --- | --- | --- |
+| H1 | A contract on *identity alone* is unsound for permission state | One pair of identity-equal states, differing only in permission state, with different observations |
+| H2 | Recording the inherited umask alone makes the contract sound | An unsound pair after adding `umask` |
+| H3 | Recording the destination's existence class alone makes the contract sound | An unsound pair after adding the class |
+| H4 | A flat contract over the exact full permission state is sound | An unsound pair that survives the full state |
+| H5 | A flat contract over the exact full permission state is **not minimal** | At least one pair it separates that has equal observations for every bounded sequence (positive reuse control) |
+| H6 | Necessity of an observation class is a property of the class alone (a static field list per command) | A class whose necessity changes with the state but not the sequence |
+| H7 | The coarsest bounded observation equivalence is stable under the modelled operations | A pair in one class whose successors after one modelled operation land in different classes |
+| H8 | The model's mode and access arithmetic matches this kernel | A native run in the fixed sample whose outcome differs from the model's prediction |
+
+Each hypothesis is reported as `supported` or `refuted` with the evidence that decided it. A
+refuted hypothesis is a result, not a defect: H5 and H6 refutations are the intended contribution.
+
+## 5. Contracts evaluated
+
+`MODEL.md` §3 gives the definitions. The fixed candidate list, frozen before measurement:
+
+| Id | Key (what must be equal for reuse) | Purpose |
+| --- | --- | --- |
+| `K0_identity_only` | no permission field | current `main` identity; H1 |
+| `K1_umask_only` | inherited umask | P0-H4 minimal fix; H2 |
+| `K2_dest_class` | destination absent/present | old `OutputPrestate`; H3 |
+| `K3_pr79_flat_no_fd` | parent mode, umask, tree, exact destination state | PR #79 shape, without descriptor state |
+| `K4_full_state` | `K3` plus inherited descriptor state | H4, H5 |
+| `K5_access_class` | parent **access decision** + umask + tree + exact destination + descriptor | tests whether exact parent mode is needed |
+| `K6_dest_access` | exact parent + umask + tree + destination **access class** + descriptor | tests whether exact destination mode is needed |
+| `Kstar_bounded` | signature of all 26 observations | computed; coarsest sound equivalence on the bounded set |
+| `Kstar_stable` | fixed point of `Kstar_bounded` under the operation transitions | H7; the contract a session needs |
+| `A1`–`A7` | `K4` with one class ablated | necessity witnesses per class |
+| `Kcond` | per-state dimension set proven necessary **at that state** | H6; conditional obligation contract |
+
+## 6. Ablations and necessity witnesses
+
+For each external dimension `d ∈ {umask, parent_mode, destination_mode, destination_presence,
+tree_shape, descriptor_state}` and each ablation `A1`–`A7`, the program:
+
+1. counts unordered state pairs that the ablated key merges and whose observations differ for at
+   least one sequence. A non-zero count is an **unsoundness witness**; the pair is a counterexample.
+2. minimises the witness: greedily move `s1` toward `s2` one field at a time while the key stays
+   equal and an observation difference remains; then delete operations from the front and the back
+   of the sequence while the difference remains. The recorded witness is the minimal pair and the
+   shortest sequence found by that deterministic procedure.
+3. records, for every dimension and sequence, whether the dimension is necessary (some pair
+   differing only in that dimension differs on that sequence) and whether that necessity is uniform
+   over the whole state space. A dimension necessary for some states and not others, on one
+   sequence, refutes H6.
+
+Ablation `A4` (destination mode replaced by presence class) and `A2` (parent mode removed) are
+expected to be unsound. `A3` (exact parent mode replaced by its access decision) is expected to be
+sound, because the modelled operations ask the kernel only for write+search on the parent.
+`A6` (descriptor state removed) is expected to be unsound and is the ablation that contradicts
+`K3_pr79_flat_no_fd`.
+
+## 7. Positive reuse controls
+
+A negative-only result ("refuse everything") cannot pass. The program reports, for every contract
+and every sequence, the number of state pairs it merges whose observations are equal on **every**
+bounded sequence (globally safe merges) and on **that** sequence (locally safe merges). A contract
+that merges nothing has zero over-refusal and is reported as maximally refusing, not as minimal.
+The following positive controls are fixed in advance and must merge:
+
+| Control | Pair that must merge | Why it is sound |
+| --- | --- | --- |
+| `PC1` | parent `0755` vs `0775`, all else equal | the command runs as the directory owner; owner bits decide, so every access outcome is identical |
+| `PC2` | destination `0644` vs `0664` under a sequence that `chmod`s to `0600` | the pre-state mode is overwritten before any observation |
+| `PC3` | umask `0022` vs `0077` under a sequence whose creations use a `0600` literal | no literal bit is masked away; the emitted mode is `0600` in both |
+| `PC4` | descriptor `inh` vs `none` under `close_then_create` | the command closes the descriptor before any use |
+| `PC5` | destination `0644` vs `0600` under `rename_over` | the destination inode is replaced; its mode never reaches an observation |
+
+Each control is verified by direct evaluation, not by assumption. A control that fails to merge is
+reported as a contract defect, never silently dropped.
+
+## 8. Native sample
+
+`model/native_probe.py` runs at most 48 fixed native executions as ordinary child processes in a directory
+on the workspace volume (`ext2/3`, recorded). It does not load, build or invoke TraceJIT. Each run
+sets the umask, creates the destination state, performs one of five fixed sequences and records
+`(ret, errno, final mode, final existence, filesystem type, kernel release)`. The model's
+predictions are compared to those records. Any mismatch is a model-fidelity failure and is reported
+with the run.
+
+The sample is deliberately small and fixed: it validates arithmetic (mode masking, access
+decisions, truncation preserving mode, rename replacing mode), not a population. It is not a
+benchmark and no performance number is produced or claimed.
+
+## 9. Decision rule (fixed before measurement)
+
+TJ-R001 returns exactly one of:
+
+| Decision | Condition |
+| --- | --- |
+| **FEASIBLE** | `Kstar_stable` is sound (0 unsound pairs over 9,720 evaluations); at least one nontrivial merge exists (positive controls 5/5); each of the six dimensions has either a necessity witness or an explicit assumption-carried justification; and the native sample matches every run |
+| **FEASIBLE, NARROWED** | the above, except one or more dimensions has no witness and cannot be justified from the contract; the decision names the narrowed scope |
+| **NOT FEASIBLE** | no stable sound contract below the full state exists, or the native sample disagrees with the model, or the corrected-binary gate cannot be honoured |
+
+The decision must also name what a production implementation would have to change to use the
+minimal contract, **without** changing PR #79 and without touching production code here. That is a
+design statement, not a patch.
+
+## 10. What this study does not do
+
+No performance measurement. No optimisation. No production or guard change. No corrected-binary
+test (blocked). No merge, no self-approval, no modification of PR #79. The study stops after the
+feasibility decision.
