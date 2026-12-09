@@ -6114,7 +6114,11 @@ fn credential_domain(pid: u32) -> Option<tracejit_effects::CredentialDomain> {
     let digest = credential_identity(pid)?;
     let directory = pid.to_string();
     let status = fs::read_to_string(format!("/proc/{directory}/status")).ok()?;
-    let extra = ["CapBnd:", "NoNewPrivs:"]
+    // The supervisor sets `NoNewPrivs` before exec when it installs the enforcement policy, so a
+    // captured tracee carries `1` and a later comparison in the supervisor carries `0`. The field
+    // is not an inherited credential; it only restricts, and an exec that changes the effective
+    // capabilities is refused by the digest.
+    let extra = ["CapBnd:"]
         .iter()
         .filter_map(|key| status.lines().find(|line| line.starts_with(key)))
         .collect::<Vec<_>>()

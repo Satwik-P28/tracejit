@@ -360,9 +360,13 @@ pub struct FilesystemIdentity {
 /// The credential context in which a permission operation was performed.
 ///
 /// `digest` is `tracejit_guards::credential_identity`'s seven-key digest. `extra` carries
-/// `CapBnd:` and `NoNewPrivs:` so an exec-time privilege gain is represented. `user_ns`,
-/// `uid_map`, `gid_map` and `lsm_label` make the supported domain an evaluated predicate rather
-/// than an assumption.
+/// `CapBnd:` so an exec-time privilege gain is represented. `user_ns`, `uid_map`, `gid_map` and
+/// `lsm_label` make the supported domain an evaluated predicate rather than an assumption.
+///
+/// `NoNewPrivs` is not part of the domain. The supervisor sets it before exec when it installs the
+/// enforcement policy, so a recorded tracee shows `1` and the comparison in the supervisor shows
+/// `0`; keeping it would refuse every PROVEN record. It is not an inherited credential, it only
+/// restricts, and an exec that changes the effective capabilities is refused by the digest.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct CredentialDomain {
     pub digest: Hash,

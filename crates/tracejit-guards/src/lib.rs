@@ -111,7 +111,7 @@ pub enum Guard {
         changes: Vec<UmaskChangeRecord>,
         creations: Vec<UmaskCreation>,
     },
-    /// The supported credential domain: digest, `CapBnd`/`NoNewPrivs`, user namespace, id maps
+    /// The supported credential domain: digest, `CapBnd`, user namespace, id maps
     /// and LSM label.
     CredentialDomain {
         expected: tracejit_effects::CredentialDomain,
