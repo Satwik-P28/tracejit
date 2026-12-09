@@ -3364,8 +3364,22 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             ],
             None,
         );
+        let stored = std::fs::read_dir(&cache)
+            .map(|entries| entries.filter_map(|entry| entry.ok()).count())
+            .unwrap_or(0);
         panic!(
-            "the record was not reused: {reused}\nplain report:\n{}",
+            "the record was not reused: {reused}\n\
+             discovery: kind={} classification={} cache_decision={} eligible={}\n\
+             enforced: kind={} classification={} cache_decision={} eligible={}\n\
+             cache entries: {stored}\nplain report:\n{}",
+            discovery["kind"],
+            discovery["classification"],
+            discovery["cache_decision"],
+            discovery["eligible_for_reuse"],
+            enforced["kind"],
+            enforced["classification"],
+            enforced["cache_decision"],
+            enforced["eligible_for_reuse"],
             stderr_of(&plain)
         );
     }
