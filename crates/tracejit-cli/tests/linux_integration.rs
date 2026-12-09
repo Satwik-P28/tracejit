@@ -3489,13 +3489,24 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             })
             .unwrap_or_default();
         records.sort();
-        let report = stderr_of(&plain)
+        let plain_stderr = stderr_of(&plain);
+        let decision = plain_stderr
             .lines()
-            .filter(|line| !line.starts_with("lookup "))
+            .find(|line| line.starts_with("decision "))
+            .map(str::to_owned)
+            .unwrap_or_else(|| "decision       unavailable".to_owned());
+        let report = plain_stderr
+            .lines()
+            .filter(|line| {
+                !["lookup ", "candidate", "decision "]
+                    .iter()
+                    .any(|prefix| line.starts_with(prefix))
+            })
             .collect::<Vec<_>>()
             .join("\n");
         panic!(
             "the record was not reused\n\
+             {}\n\
              identity diff: {}\n\
              discovery id={} decision={} eligible={}\n\
              enforced  id={} decision={} eligible={}\n\
@@ -3504,6 +3515,7 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              third key: {}\n\
              stored keys: {}\n\
              records: {}\n\nplain report:\n{}",
+            decision,
             identity_diff(
                 enforced_identity.as_deref().unwrap_or(""),
                 third_identity.as_deref().unwrap_or("")
