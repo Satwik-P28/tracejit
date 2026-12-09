@@ -1,294 +1,262 @@
-"""Cumulative end-to-end cost accounting for TJ-E001 revision 1.2.0.
+"""Cumulative end-to-end cost accounting for TJ-E001 revision 1.3.0.
 
-Rule (PROTOCOL.md section 3): the measured total of a sequence is
-    T_i(N) = A_i + sum_{k=1..N} t_i,k
-with t_i,k the full wall clock of one invocation, including every cost that
-invocation actually incurred. Component timings explain the total; they never
-replace it. Oracle and measurement cost is excluded from T_i.
+Review items E001-B3, E001-B8 and E001-B12:
 
-Outcome taxonomy (section 11): verified_hit, guard_miss, conservative_refusal,
-ineligible, missing_tool, harness_failure, incorrect_hit.
+* Every total is computed from raw invocation records. There is no scalar
+  native baseline and no modelled invocation.
+* The replicate unit is the independently initialised paired trial. The
+  reported estimate is the median over trials, with a 95% percentile interval
+  from a paired bootstrap over trials with a fixed seed.
+* Missing or duplicate trials make the estimate incomplete. Nothing is filled
+  in or imputed.
 
-The primary population aggregate is a ratio of total costs over the complete
-registered population with equal frozen demand weights q_i = 1. Missing
-baseline cost, missing_tool and harness_failure cannot enter it silently: they
-mark the primary result INCOMPLETE and only a measured-subset secondary
-estimate is exposed.
+T_i(N) = A_i + sum t_i,k for the tracejit arm.
+B_i(N) = A_i + sum t_i,k for the strict-native arm.
+S_net(N) = sum_i q_i * B_i(N) / sum_i q_i * T_i(N), q_i = 1.
 """
 
 from __future__ import annotations
 
+import math
+import random
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
+from .model import REPETITIONS, TRIALS, TrialRecord
+
 NOT_OBSERVED = "NOT OBSERVED THROUGH 100"
-
-OUTCOMES = frozenset(
-    {
-        "verified_hit",
-        "guard_miss",
-        "conservative_refusal",
-        "ineligible",
-        "missing_tool",
-        "harness_failure",
-        "incorrect_hit",
-    }
-)
-
-# Outcomes that make a measurement unusable for the primary aggregate.
-UNUSABLE_OUTCOMES = frozenset({"missing_tool", "harness_failure"})
-
-# Every production cost component the protocol records. A component may be
-# zero, but it must be named if it is charged.
-PRODUCTION_COMPONENTS = (
-    "cache_creation",
-    "recording",
-    "lookup",
-    "guard_validation",
-    "restoration",
-    "fallback",
-    "delivery",
-    "contract_preparation",
-    "persistent_storage",
-)
-
-COMPONENT_TOLERANCE_S = 1e-9
+BOOTSTRAP_RESAMPLES = 10000
+BOOTSTRAP_SEED = 20261209
+INTERVAL_LEVEL = 0.95
 
 
 class AccountingError(ValueError):
-    """The record violates a frozen accounting rule."""
+    """The records violate a frozen accounting rule."""
 
 
 @dataclass(frozen=True)
-class Invocation:
-    """One measured invocation of a workload under one arm."""
-
-    seconds: float
-    outcome: str
-    components: Dict[str, float] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        if self.outcome not in OUTCOMES:
-            raise AccountingError("unknown outcome: %r" % (self.outcome,))
-        if not isinstance(self.seconds, (int, float)) or self.seconds <= 0:
-            raise AccountingError("invocation time must be positive")
-        total = 0.0
-        for name, value in self.components.items():
-            if name not in PRODUCTION_COMPONENTS:
-                raise AccountingError("unknown production component: %r" % (name,))
-            if not isinstance(value, (int, float)) or value < 0:
-                raise AccountingError("component seconds must be non-negative")
-            total += value
-        if total > self.seconds + COMPONENT_TOLERANCE_S:
-            raise AccountingError(
-                "components sum to %.9f s, above the measured total %.9f s"
-                % (total, self.seconds)
-            )
-
-
-@dataclass
-class WorkloadSequence:
-    """All measured invocations of one registered specification."""
-
-    spec_id: str
-    family: str
-    contract: str
-    eligible: bool
-    baseline_native_s: Optional[float]
-    setup_s: float = 0.0
-    q: float = 1.0
-    invocations: List[Invocation] = field(default_factory=list)
-
-    def __post_init__(self) -> None:
-        if self.q != 1.0:
-            raise AccountingError(
-                "demand weight is frozen at q_i = 1 for the primary estimand"
-            )
-        if self.setup_s < 0:
-            raise AccountingError("setup cost must be non-negative")
-        if self.baseline_native_s is not None and self.baseline_native_s <= 0:
-            raise AccountingError("baseline native cost must be positive")
-
-    def require_invocations(self, n: int) -> None:
-        if len(self.invocations) < n:
-            raise AccountingError(
-                "%s has %d invocations, %d required"
-                % (self.spec_id, len(self.invocations), n)
-            )
-
-    def assertions_for(self, excluded_component: str) -> None:
-        """Reject records that smuggle an excluded cost into production time."""
-        for inv in self.invocations:
-            if excluded_component in inv.components:
-                raise AccountingError(
-                    "oracle or measurement cost must not be charged as %r"
-                    % (excluded_component,)
-                )
-
-
-def cumulative_cost(sequence: WorkloadSequence, n: int) -> float:
-    """T_i(N) = A_i + sum_{k=1..N} t_i,k. Measured, never modelled."""
-    sequence.require_invocations(n)
-    return sequence.setup_s + sum(inv.seconds for inv in sequence.invocations[:n])
-
-
-def baseline_cost(sequence: WorkloadSequence, n: int) -> float:
-    """B_i(N) = N * baseline_native_i."""
-    if sequence.baseline_native_s is None:
-        raise AccountingError("missing baseline cost for %s" % sequence.spec_id)
-    return n * sequence.baseline_native_s
-
-
-def reject_oracle_time(sequence: WorkloadSequence) -> None:
-    sequence.assertions_for("oracle")
-    sequence.assertions_for("measurement")
-    if "oracle" in sequence.__dict__:
-        raise AccountingError("oracle cost must never be stored on the record")
-
-
-def _usable(sequence: WorkloadSequence, n: int) -> bool:
-    if sequence.baseline_native_s is None:
-        return False
-    if len(sequence.invocations) < n:
-        return False
-    return all(inv.outcome not in UNUSABLE_OUTCOMES for inv in sequence.invocations[:n])
-
-
-def total_costs(sequences: Sequence[WorkloadSequence], n: int) -> Tuple[float, float]:
-    """(B_total(N), T_total(N)) over a set of usable workloads."""
-    b_total = 0.0
-    t_total = 0.0
-    for seq in sequences:
-        b_total += seq.q * baseline_cost(seq, n)
-        t_total += seq.q * cumulative_cost(seq, n)
-    return b_total, t_total
-
-
-@dataclass
-class AggregateResult:
+class Estimate:
     n: int
-    primary_status: str
+    complete: bool
+    problems: Tuple[str, ...]
+    trials: int
     s_net: Optional[float]
+    s_net_lower: Optional[float]
+    s_net_upper: Optional[float]
+    s_net_by_trial: Tuple[float, ...]
     s_cond: Optional[float]
     p_eligible: Optional[float]
     smax_eligible: Optional[float]
     workload_count: int
-    covered_count: int
     eligible_count: int
-    missing_baseline_ids: List[str]
-    unusable_ids: List[str]
-    secondary_s_net: Optional[float] = None
-    secondary_coverage: Optional[str] = None
+    baseline_total_ns: Optional[int] = None
+    controlled_total_ns: Optional[int] = None
+    guard_cost_ns: int = 0
+
+    @property
+    def interval(self) -> Optional[Tuple[float, float]]:
+        if self.s_net_lower is None or self.s_net_upper is None:
+            return None
+        return (self.s_net_lower, self.s_net_upper)
 
 
-def _subset_estimates(covered: Sequence[WorkloadSequence], n: int) -> Dict[str, object]:
-    b_total, t_total = total_costs(covered, n)
-    eligible = [seq for seq in covered if seq.eligible]
-    s_cond = None
-    if eligible:
-        s_cond = sum(
-            baseline_cost(seq, n) / cumulative_cost(seq, n) for seq in eligible
-        ) / len(eligible)
-    p_eligible = b_total and (
-        sum(seq.q * baseline_cost(seq, n) for seq in eligible) / b_total
-    )
+def _median(values: Sequence[float]) -> float:
+    ordered = sorted(values)
+    count = len(ordered)
+    if count == 0:
+        raise AccountingError("median of an empty sample")
+    middle = count // 2
+    if count % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2.0
+
+
+def percentile(sorted_values: Sequence[float], fraction: float) -> float:
+    if not sorted_values:
+        raise AccountingError("percentile of an empty sample")
+    if not 0.0 <= fraction <= 1.0:
+        raise AccountingError("fraction must be in [0, 1]")
+    position = (len(sorted_values) - 1) * fraction
+    lower = int(math.floor(position))
+    upper = int(math.ceil(position))
+    if lower == upper:
+        return sorted_values[lower]
+    weight = position - lower
+    return sorted_values[lower] * (1.0 - weight) + sorted_values[upper] * weight
+
+
+def bootstrap_interval(values: Sequence[float], *, resamples: int = BOOTSTRAP_RESAMPLES,
+                       seed: int = BOOTSTRAP_SEED,
+                       level: float = INTERVAL_LEVEL) -> Tuple[float, float]:
+    """Paired bootstrap over trial-level replicates."""
+    if len(values) < 2:
+        raise AccountingError("an interval needs at least two independent trials")
+    if resamples <= 0:
+        raise AccountingError("resamples must be positive")
+    rng = random.Random(seed)
+    count = len(values)
+    samples = []
+    for _ in range(resamples):
+        total = 0.0
+        for _ in range(count):
+            total += values[rng.randrange(count)]
+        samples.append(total / count)
+    samples.sort()
+    tail = (1.0 - level) / 2.0
+    return percentile(samples, tail), percentile(samples, 1.0 - tail)
+
+
+def _index(records: Sequence[TrialRecord], n: int) -> Dict[Tuple[str, int], TrialRecord]:
+    grouped: Dict[Tuple[str, int], TrialRecord] = {}
+    problems: List[str] = []
+    for record in records:
+        if record.n != n:
+            continue
+        key = (record.workload_id, record.trial)
+        if key in grouped:
+            problems.append("duplicate trial record %s n=%d trial=%d" % (key[0], n, key[1]))
+        grouped[key] = record
+    if problems:
+        raise AccountingError("; ".join(problems))
+    return grouped
+
+
+def estimate(records: Sequence[TrialRecord], n: int, *,
+             expected_trials: int = TRIALS) -> Estimate:
+    """Trial-level population estimate at one registered repetition count."""
+    if n not in REPETITIONS:
+        raise AccountingError("unregistered repetition count: %r" % (n,))
+    grouped = _index(records, n)
+    if not grouped:
+        return Estimate(n, False, ("no records at N=%d" % n,), 0, None, None, None,
+                        (), None, None, None, 0, 0)
+    ids = sorted({spec_id for spec_id, _ in grouped})
+    problems: List[str] = []
+    for spec_id in ids:
+        trials = {trial for (record_id, trial) in grouped if record_id == spec_id}
+        missing = set(range(expected_trials)) - trials
+        extra = trials - set(range(expected_trials))
+        if missing:
+            problems.append("%s: missing trials %s" % (spec_id, sorted(missing)))
+        if extra:
+            problems.append("%s: unregistered trials %s" % (spec_id, sorted(extra)))
+    if problems:
+        return Estimate(n, False, tuple(problems), 0, None, None, None, (), None,
+                        None, None, len(ids), 0)
+
+    per_trial: List[Dict[str, float]] = []
+    for trial in range(expected_trials):
+        baseline_total = 0
+        controlled_total = 0
+        eligible_baseline = 0
+        s_cond_values: List[float] = []
+        eligible_count = 0
+        guard_cost = 0
+        for spec_id in ids:
+            record = grouped[(spec_id, trial)]
+            if not record.clean:
+                problems.append("%s: unusable outcome at trial %d" % (spec_id, trial))
+            baseline = record.baseline_cost_ns
+            controlled = record.controlled_cost_ns
+            if controlled <= 0:
+                problems.append("%s: non-positive controlled cost at trial %d"
+                                % (spec_id, trial))
+            baseline_total += baseline
+            controlled_total += controlled
+            eligible = record.tracejit[0].eligible
+            if eligible is None:
+                problems.append("%s: eligibility is not recorded" % spec_id)
+                eligible = False
+            if eligible:
+                eligible_count += 1
+                eligible_baseline += baseline
+                s_cond_values.append(baseline / controlled)
+            guard_cost += sum(item.guard_cost_ns for item in record.tracejit)
+        if controlled_total <= 0:
+            problems.append("trial %d has no positive controlled cost" % trial)
+            continue
+        s_net = baseline_total / controlled_total
+        s_cond = sum(s_cond_values) / len(s_cond_values) if s_cond_values else None
+        per_trial.append({
+            "s_net": s_net,
+            "baseline_total": float(baseline_total),
+            "controlled_total": float(controlled_total),
+            "eligible_count": float(eligible_count),
+            "guard_cost": float(guard_cost),
+            "s_cond": s_cond,
+            "eligible_baseline": float(eligible_baseline),
+        })
+    if problems:
+        return Estimate(n, False, tuple(problems), 0, None, None, None, (), None,
+                        None, None, len(ids), 0)
+
+    s_net_values = [item["s_net"] for item in per_trial]
+    lower, upper = bootstrap_interval(s_net_values)
+    median = _median(s_net_values)
+    lower, upper = min(lower, median), max(upper, median)
+    baseline_total = int(_median([item["baseline_total"] for item in per_trial]))
+    controlled_total = int(_median([item["controlled_total"] for item in per_trial]))
+    eligible_count = int(per_trial[0]["eligible_count"])
+    guard_cost = int(_median([item["guard_cost"] for item in per_trial]))
+    cond_values = [item["s_cond"] for item in per_trial if item["s_cond"] is not None]
+    s_cond = _median(cond_values) if cond_values else None
+    eligible_baseline = per_trial[0]["eligible_baseline"]
+    p_eligible = eligible_baseline / baseline_total if baseline_total else None
     smax_eligible = None
     if p_eligible is not None and 0.0 <= p_eligible < 1.0:
         smax_eligible = 1.0 / (1.0 - p_eligible)
-    return {
-        "s_net": b_total / t_total,
-        "s_cond": s_cond,
-        "p_eligible": p_eligible,
-        "smax_eligible": smax_eligible,
-        "eligible_count": len(eligible),
-    }
-
-
-def aggregate(sequences: Sequence[WorkloadSequence], n: int) -> AggregateResult:
-    """Primary whole-population net aggregate, or INCOMPLETE with a subset."""
-    if n not in REPETITIONS:
-        raise AccountingError("repetition count %r is not registered" % (n,))
-    if not sequences:
-        raise AccountingError("empty population")
-
-    missing_baseline = [s.spec_id for s in sequences if s.baseline_native_s is None]
-    unusable = [s.spec_id for s in sequences if not _usable(s, n)]
-    covered = [s for s in sequences if _usable(s, n)]
-    complete = not missing_baseline and not unusable
-
-    if complete:
-        est = _subset_estimates(covered, n)
-        return AggregateResult(
-            n=n,
-            primary_status="COMPLETE",
-            s_net=est["s_net"],
-            s_cond=est["s_cond"],
-            p_eligible=est["p_eligible"],
-            smax_eligible=est["smax_eligible"],
-            workload_count=len(sequences),
-            covered_count=len(covered),
-            eligible_count=est["eligible_count"],
-            missing_baseline_ids=[],
-            unusable_ids=[],
-        )
-
-    secondary = _subset_estimates(covered, n) if covered else None
-    return AggregateResult(
+    return Estimate(
         n=n,
-        primary_status="INCOMPLETE",
-        s_net=None,
-        s_cond=None,
-        p_eligible=None,
-        smax_eligible=None,
-        workload_count=len(sequences),
-        covered_count=len(covered),
-        eligible_count=sum(1 for seq in covered if seq.eligible),
-        missing_baseline_ids=missing_baseline,
-        unusable_ids=unusable,
-        secondary_s_net=secondary["s_net"] if secondary else None,
-        secondary_coverage=(
-            "%d of %d workloads measured" % (len(covered), len(sequences))
-            if secondary
-            else "0 of %d workloads measured" % len(sequences)
-        ),
+        complete=True,
+        problems=(),
+        trials=expected_trials,
+        s_net=median,
+        s_net_lower=lower,
+        s_net_upper=upper,
+        s_net_by_trial=tuple(s_net_values),
+        s_cond=s_cond,
+        p_eligible=p_eligible,
+        smax_eligible=smax_eligible,
+        workload_count=len(ids),
+        eligible_count=eligible_count,
+        baseline_total_ns=baseline_total,
+        controlled_total_ns=controlled_total,
+        guard_cost_ns=guard_cost,
     )
 
 
-def smax_guard(total_current_s: float, removable_guard_s: float) -> float:
-    """Smax,guard = T_current / (T_current - G), measured G only."""
-    if total_current_s <= 0:
+def smax_guard(total_current_ns: int, removable_guard_ns: int) -> float:
+    """Smax,guard = T_current / (T_current - G) from measured values only."""
+    if total_current_ns <= 0:
         raise AccountingError("total current cost must be positive")
-    if removable_guard_s < 0 or removable_guard_s >= total_current_s:
-        raise AccountingError("removable guard cost must satisfy 0 <= G < T_current")
-    return total_current_s / (total_current_s - removable_guard_s)
+    if removable_guard_ns < 0 or removable_guard_ns >= total_current_ns:
+        raise AccountingError("G must satisfy 0 <= G < T_current")
+    return total_current_ns / (total_current_ns - removable_guard_ns)
 
 
-@dataclass
+@dataclass(frozen=True)
 class BreakEvenResult:
     value: Optional[int]
     status: str
-    s_net_by_n: Dict[int, float]
+    s_net_by_n: Mapping[int, float]
 
 
-def break_even(sequences: Sequence[WorkloadSequence]) -> BreakEvenResult:
-    """Smallest registered N with S_net(N) >= 1.0, from cumulative costs."""
+def break_even(estimates: Mapping[int, Estimate]) -> BreakEvenResult:
+    """Smallest registered N with measured S_net >= 1.0, complete coverage only."""
     by_n: Dict[int, float] = {}
     for n in REPETITIONS:
-        result = aggregate(sequences, n)
-        if result.primary_status != "COMPLETE":
-            raise AccountingError(
-                "break-even requires complete coverage; %d of %d measured at N=%d"
-                % (result.covered_count, result.workload_count, n)
-            )
-        assert result.s_net is not None
+        if n not in estimates:
+            raise AccountingError("no estimate at N=%d" % n)
+        result = estimates[n]
+        if not result.complete:
+            raise AccountingError("break-even requires complete coverage at N=%d" % n)
         by_n[n] = result.s_net
         if result.s_net >= 1.0:
             return BreakEvenResult(value=n, status="OBSERVED", s_net_by_n=by_n)
     return BreakEvenResult(value=None, status=NOT_OBSERVED, s_net_by_n=by_n)
 
 
-@dataclass
+@dataclass(frozen=True)
 class ExtrapolatedBreakEven:
     value: Optional[float]
     label: str
@@ -297,14 +265,9 @@ class ExtrapolatedBreakEven:
 
 
 def extrapolated_break_even(
-    measured: Dict[int, Tuple[float, float]], justification: str
+    measured: Mapping[int, Tuple[float, float]], justification: str
 ) -> ExtrapolatedBreakEven:
-    """A labelled extrapolation. Never reported as an observed break-even.
-
-    `measured` maps N -> (B_total, T_total) from cumulative measurements.
-    A linear fit T(N) = a + b*N and B(N) = c*N is used; the result is valid
-    only when c > b. The justification must be non-empty and is stored.
-    """
+    """A labelled extrapolation. Never reported as an observed break-even."""
     if not justification or not justification.strip():
         raise AccountingError("an extrapolation requires a written justification")
     points = sorted(measured.items())
@@ -324,23 +287,14 @@ def extrapolated_break_even(
     b = sum((n - mean_n) * (t - mean_t) for n, t in zip(ns, ts)) / denom
     a = mean_t - b * mean_n
     if c <= b:
-        return ExtrapolatedBreakEven(
-            value=None,
-            label="EXTRAPOLATED",
-            method="linear fit T(N)=a+b*N, B(N)=c*N; c<=b so no crossing",
-            justification=justification,
-        )
+        return ExtrapolatedBreakEven(None, "EXTRAPOLATED",
+                                     "linear fit T(N)=a+b*N, B(N)=c*N; c<=b so no crossing",
+                                     justification)
     value = a / (c - b)
     if value <= max(REPETITIONS):
         return ExtrapolatedBreakEven(
-            value=None,
-            label="EXTRAPOLATED",
-            method="fit crossing at or below 100 was not observed; not extrapolated",
-            justification=justification,
-        )
-    return ExtrapolatedBreakEven(
-        value=value,
-        label="EXTRAPOLATED",
-        method="linear fit T(N)=a+b*N, B(N)=c*N; crossing a/(c-b)",
-        justification=justification,
-    )
+            None, "EXTRAPOLATED",
+            "fit crossing at or below 100 was not observed; not extrapolated", justification)
+    return ExtrapolatedBreakEven(value, "EXTRAPOLATED",
+                                 "linear fit T(N)=a+b*N, B(N)=c*N; crossing a/(c-b)",
+                                 justification)

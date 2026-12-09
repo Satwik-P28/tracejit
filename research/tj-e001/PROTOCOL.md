@@ -1,10 +1,12 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
-Status: **preregistered, execution not cleared** (revision 1.2.0, 2026-12-09). This file,
-`protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed before the
-pilot runs. `STATE.md` records that no measurement has been taken. A change of any registered
-parameter is an amendment in §15; a measurement taken under an earlier amendment is superseded and
-never edited.
+Status: **preregistered, implementation complete, execution not cleared** (revision 1.3.0,
+2026-12-09). This file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/`
+are committed before the pilot runs. `STATE.md` records that no measurement has been taken.
+Revision 1.3.0 completes the executable implementation required by review items E001-B3, E001-B4,
+E001-B7, E001-B8, E001-B9, E001-B10 and E001-B12. It authorises no execution. A change of any
+registered parameter is an amendment in §15; a measurement taken under an earlier amendment is
+superseded and never edited.
 
 | | |
 | --- | --- |
@@ -16,7 +18,7 @@ never edited.
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.2.0 must pass independent re-review of the protocol, the harness and the verifier tests; then a 20-workload pilot at `N = 5` needs new clearance; then an independent pilot evidence audit; then the 180 extension specifications |
+| Execution | **not authorised.** Revision 1.3.0 must pass an independent executable implementation review on the new head with complete artifact hashes; then a 20-workload pilot at `N = 5` needs new clearance; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
 not authorise guard optimisation, admission weakening, contract changes or a performance claim. A
@@ -64,13 +66,21 @@ cannot be instantiated independently (for example, a runtime build for which no 
 exists), the exact audited equivalence procedure must be written into `harness/runner.py` before the
 pilot and cited in the evidence; an unmatched native baseline is **never** substituted silently.
 
+**Registered mixed-contract policy.** The primary estimand is the frozen-mix combined estimate over
+all three contract strata, in the registered proportions (140 native, 40 compiler-runtime-v1, 20
+allocator-entropy-v1). A claimed hit is compared only with a fresh execution under its own
+contract. Cross-contract substitution is prohibited. Each stratum is reported separately, and the
+combined estimate is valid only when every stratum is complete and valid; an incomplete stratum
+makes the primary result INCOMPLETE. The policy is recorded in `protocol.json` and in
+`harness/runner.py` (`MIXED_CONTRACT_POLICY`).
+
 `E001-096`, `E001-097` and `E001-098` invoke Python or Node under the `native` contract on purpose:
 they test the common case where no audited runtime contract is available, so their reproducible
 number is the conservative refusal. That rationale is recorded in `population.json`. A workload
 refused under its contract is never moved to another contract after the refusal.
 
-Each contract is reported separately. A combined estimate is permitted only under an explicitly
-frozen mixed deployment policy recorded in `protocol.json` before execution; none is registered now.
+Each contract is reported separately. A combined estimate is permitted only under the frozen mixed
+deployment policy registered in this revision. No other mix is registered.
 
 ## 3. Measured quantities
 
@@ -93,6 +103,11 @@ fallback native execution, output delivery, contract preparation and persistent 
 Component timings are recorded to explain the total and to compute the guard ceiling. They never
 replace the measured total.
 
+The native baseline is not a scalar estimate. Every invocation of every arm is a raw record, and
+`B_i(N)` is computed from the strict-native invocation records of the same paired trial and the
+same repetition count. `T_i(N)` is computed from the controlled invocation records of that trial.
+No baseline value is entered by hand, copied from another trial or modelled.
+
 | Field | Definition |
 | --- | --- |
 | `trial_id`, `workload_id`, `invocation_index`, `arm`, `N` | identity of one invocation |
@@ -106,6 +121,7 @@ replace the measured total.
 | `oracle` | oracle result for this execution, including unresolved observations |
 | `experiment_cost_ns` | experiment-only oracle and measurement cost, **excluded** from `T_i` |
 | `host_fingerprint`, `raw_sample_index` | provenance of the sample |
+| `permission_metadata` | the required stdout, stderr, exit-status and entry permission fields; a missing field is invalid, never a default |
 | `demand_weight` | `q_i`, frozen before execution; `1` for every workload (equal demand, primary estimand) |
 
 Frozen treatment of each cost. These rules are fixed and may not be revised after a result is seen:
@@ -231,8 +247,21 @@ after outcomes are seen. A workload that loses money is a result, not an exclusi
 
 ## 7. Population, inputs and provenance
 
+**Approved scope for TJ-E001 only.** "TJ-E001 is a prospective, fixed-population synthetic workload
+economics census of 200 registered command specifications across ten descriptive workload families.
+Three specifications incorporate a pinned public zlib artifact; the remaining specifications use
+constructed inputs. The study estimates end-to-end reuse economics under equal specification demand,
+registered execution contracts, and a pinned production implementation and host environment. It does
+not estimate the distribution of real-world developer workloads, public CI/build coverage,
+production adoption economics, or universal TraceJIT performance. The 20-workload pilot is a
+feasibility and measurement-integrity gate. The remaining 180 specifications are an
+unseen-specification extension, not an independent family-disjoint confirmation population.
+Independent review has approved this narrower scope for TJ-E001 only. The broader public CI/build
+evaluation requirement in issue #76 remains outstanding."
+
 The population is `population.json`: exactly **200** distinct safe command/workload instances in
-**10** descriptive families of 20, fixed before any execution, with equal demand weights.
+**10** descriptive families of 20, fixed before any execution, with equal demand weights. The
+population is **diverse by construction, not representative by demonstrated sampling**.
 
 **Inputs are executable specifications, not prose.** `corpus/generators.py` freezes the generator
 implementation, the exact distributions, the source revisions, the preparation commands and the
@@ -244,13 +273,39 @@ workload, so the generator code is the registered artifact. Every specification 
 expected manifest entries.
 
 **Provenance.** `corpus/provenance.json` maps each family to the public workload sources and the
-historical TraceJIT censuses it draws on (for example `docs/COMPARISONS.md`,
-`docs/audits/PHASE2_CENSUS_DELTA.md`, `benchmarks/releases/v0.2.0-beta.1/census/census.json` and the
-workload classes registered by `research/tj-r001/`). The study is a **synthetic workload census**
-unless a workload is backed by a pinned public artifact with a recorded SHA-256. It does **not**
-claim coverage of public CI/build scripts, and that scope narrowing is itself subject to approval at
-re-review. The three zlib 1.3.1-backed specifications are the only currently pinned public
-artifacts; the provenance file says so per family.
+historical TraceJIT censuses it draws on (for example `docs/COMPARISONS.md`, `docs/audits/PHASE2_CENSUS_DELTA.md`,
+`benchmarks/releases/v0.2.0-beta.1/census/census.json` and the workload classes registered by
+`research/tj-r001/`). The study is a **synthetic workload census** unless a workload is backed by a
+pinned public artifact with a recorded SHA-256. It does **not** claim coverage of public CI/build
+scripts. The three zlib 1.3.1-backed specifications are the only pinned public artifacts; the
+provenance file says so per family.
+
+### 7.1 Input creation, verification and command fixtures
+
+Manifest creation and manifest verification are separate operations. `corpus/prepare.py prepare`
+regenerates or materialises every input into a clean isolated directory. `corpus/prepare.py verify`
+compares the actual bytes and relevant metadata with the committed expected manifest. Verification
+**fails on any discrepancy** and never regenerates the expected hashes to accommodate one.
+
+Every registered command has a frozen command-to-fixture mapping in `corpus/command-map.json`, and
+`corpus/validate.py` statically checks all 200 mappings against `population.json` and
+`corpus/input-manifest.json`. It confirms that every read exists in that specification's frozen
+input, every path-like token is a declared read, write or literal argument, every write parent
+exists or is declared created, every program is in the pinned toolchain and every derived recipe
+resolves. No command is executed by this check.
+
+The 21 derived-fixture specifications are materialised through the frozen recipes in
+`corpus/generators.py` by `corpus/prepare.py build-derived`. The untimed preparation compiles
+objects, an archive, a shared object and an executable from the frozen generated C sources. Their
+hashes, sizes, source provenance and toolchain fingerprint are committed in
+`corpus/derived-manifest.json`. Preparation commands are setup, not experimental invocations. A
+derived binary without a registered hash is not acceptable at execution clearance.
+
+The pinned zlib 1.3.1 archive is verified by SHA-256 before use. Its two layouts (archive for
+`E001-069`, flat source tree for `E001-102` and `E001-109`) and every extracted file are recorded in
+`corpus/pinned-artifacts.json` and in the input manifest. The 958 generated entries of revision
+1.2.0 are replaced by the complete revision 1.3.0 manifest; generated input bytes stay outside Git
+because every byte is verifiable from the committed manifest.
 
 **Confirmation units.** The 20 pilot specifications span all 10 families, so the remaining 180 are
 an **UNSEEN-SPECIFICATION EXTENSION**, not a family-disjoint confirmation set. No family-disjoint
@@ -286,9 +341,11 @@ Other population rules, frozen:
 | Binary | production revision, build flags and SHA-256 recorded at run start; the tested binary is built from the pinned base, not from this branch |
 | Host | CPU model and count, kernel, filesystem and mount options, runtime and tool versions, `TMPDIR` filesystem; recorded in `environment.json` |
 | Clock | `CLOCK_MONOTONIC` per invocation; boundaries are arm invocation to process reap; resolution 1 ns, reported in µs |
-| Trials | **10** independently initialised paired trials per workload and repetition count; **32** for short guard-profile controls whose timing noise warrants finer measurement |
+| Trials | **10** independently initialised paired trials per workload and repetition count; **32** for short guard-profile controls whose timing noise warrants finer measurement. A decision needs exactly 10 complete trials |
 | Randomisation | fixed seed `20261209`; per-trial arm order and workload order produced by a registered permutation algorithm (seeded Fisher–Yates) |
 | Cache state | empty per trial; one cache root per trial and arm; no cache is shared between arms |
+| Environment | kernel, machine, CPU model and count, filesystem and `TMPDIR` filesystem, runtime and tool versions, and the tested binary SHA-256 are recorded in an environment pin whose fingerprint is stored in every raw record |
+| Clearance | a registered clearance grant names the scope, revision, workload set and repetition set. A pilot grant admits only the 20 pilot workloads at `N = 5`. An extension workload or `N = 100` under pilot clearance is denied. No grant is registered in revision 1.3.0 |
 | Pre-state | the registered input tree is materialised, hashed, and restored from the manifest before each arm; relevant metadata is restored, not only outputs |
 | Timeouts | 300 s per invocation and 3600 s per workload-trial; a timeout is a retained outcome, not a retry |
 | Retries | **none** for outcome-bearing failures; at most one re-attempt is allowed for a recorded host-level infrastructure fault (for example `ENOSPC`), and the failed attempt is retained |
@@ -311,7 +368,9 @@ the pilot clearance that authorises it.
 * any other effectually observable output the applicable contract declares.
 
 The comparison is exact. A required observation that cannot be read makes the result **unresolved**,
-which is not a pass.
+which is not a pass. Permission metadata is required on both sides: if the oracle observation or the
+delivered observation lacks a required mode, owner or group field, the result is unresolved, not a
+pass.
 
 Mutating workloads must start every arm from equivalent relevant pre-states. Resetting only outputs
 is inadequate. This explicitly covers `E001-031` (moving an existing input file), `E001-035`
@@ -412,8 +471,8 @@ correctness contract, and neither outcome authorises production work.
 
 Execution-authorisation sequence, in order:
 
-1. Revision 1.2.0 is re-reviewed across the protocol, the executable harness and the verifier tests.
-   It does **not** clear execution.
+1. Revision 1.3.0 passes an independent executable implementation review on the new head, with
+   complete artifact hashes. It does **not** clear execution.
 2. New clearance for a 20-workload pilot at `N = 5`.
 3. Independent audit of the pilot evidence.
 4. Only then, the remaining 180 extension specifications.
@@ -426,8 +485,8 @@ count is a small sample; the interval reflects that. Recording overhead is measu
 may change with any implementation change. `S_net` uses equal demand weights (`q_i = 1`) over a
 synthetic-census population; an independently sourced demand distribution would change it, and none
 is available before execution. `p_eligible` and both ceilings are host-, build- and
-population-specific. The population is representative by construction only, not by sampling. The
-180 extension specifications are not a family-disjoint confirmation set. Competitor availability
+population-specific. The population is diverse by construction, not representative by demonstrated
+sampling. The 180 extension specifications are not a family-disjoint confirmation set. Competitor availability
 (Firebuild) may be absent; absence is reported, not imputed.
 
 ## 15. Amendments
@@ -461,3 +520,23 @@ and an independent guard-ceiling threshold replace the old support/refute text.
 
 No measurement exists at any revision, so nothing is superseded. The population ids, families,
 contracts, counts and repetition counts are unchanged.
+
+**A-3 (2026-12-09, revision 1.3.0).** Implementation-completion revision authorised by the
+implementation review. (a) E001-B3: the scalar native baseline is replaced by raw paired
+invocation records; every total is computed from the strict-native and controlled records of the
+same trial. (b) E001-B4: all command-to-fixture mappings are repaired and statically validated
+against the frozen population and input manifest; complete input metadata is frozen; derived
+toolchain fixtures are materialised through the frozen preparation recipes and their hashes, sizes,
+source provenance and toolchain fingerprint are committed; the pinned zlib archive is verified by
+SHA-256 and its layouts are recorded. Manifest creation and verification are separated, and
+verification fails on discrepancies instead of regenerating expected hashes. (c) E001-B7: the
+contract-matched fresh arm is implemented, and the mixed-contract policy is registered. (d) E001-B8:
+the runner, environment pin, deterministic scheduler, timing collector and independent verifier are
+complete. (e) E001-B9: complete observation capture, required-field validation and concrete
+correctness controls are implemented; missing permission metadata is unresolved. (f) E001-B10:
+exact registered coverage and the canonical outcome taxonomy are enforced; missing, duplicate and
+unregistered records are rejected. (g) E001-B12: the decision takes one validated evidence object
+built from raw records, with trial-level uncertainty; a caller-supplied interval is rejected. The
+approval scope text in §7 is the reviewer-approved wording for this study only. No measurement
+exists, so nothing is superseded. No population id, family, contract, count, demand weight or pilot
+membership changed.

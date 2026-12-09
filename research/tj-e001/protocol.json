@@ -1,8 +1,8 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.2.0",
-  "status": "preregistered-execution-not-cleared",
+  "revision": "1.3.0",
+  "status": "preregistered-implementation-complete-execution-not-cleared",
   "frozen_at": "2026-12-09",
   "branch": "research/tj-e001-eligibility-weighted-economics",
   "issue": "Satwik-P28/tracejit#76",
@@ -15,19 +15,18 @@
   "admission_weakened": false,
   "guard_optimisation_performed": false,
   "execution_performed": false,
+  "pilot_executed": false,
+  "full_execution_performed": false,
   "historical_evidence_modified": false,
   "paid_resources": false,
   "privileged_infrastructure": false,
   "scheduled_workflow_change": false,
-  "hashes": {
-    "protocol_sha256": "90ae5b8eabf08f5761fe2eca076b1b6c1b803c90b00b37610d2b971a70986dbc",
-    "population_sha256": "6ae4772d9d94821bccbfe6f12b221565fd77109eb5e738c18bf65b4a0cbcfbd4",
-    "generators_sha256": "432e7a42e4eb5b8f65dc6e9ed10778578a3d252d90242f3c5a5b4cb55325a574",
-    "input_manifest_sha256": "7aabd867a396f8e9cac59a68dd054059fa8e6df769d021ed2511debdbfa9ded1",
-    "runner_sha256": "5634319d418cfcca340da4e2a2aa1b02a72ac827b2c8b295645822f0169df501",
-    "accounting_sha256": "468517b198b23c64c9cb6e6248e75a5727d05d30d2a3f78960b4d93ce7dc7216",
-    "oracle_sha256": "03558da15327e9b09e1fa8933e62b79fe30b43847dbb6f0018e3be7098b4ed00",
-    "decision_sha256": "496a5ae8a421afdfccb9701361379460f091492555ddb94baecab371fa5cb561"
+  "scope": {
+    "approved_for": "TJ-E001 only",
+    "representative_by_sampling": false,
+    "diverse_by_construction": true,
+    "text": "TJ-E001 is a prospective, fixed-population synthetic workload economics census of 200 registered command specifications across ten descriptive workload families. Three specifications incorporate a pinned public zlib artifact; the remaining specifications use constructed inputs. The study estimates end-to-end reuse economics under equal specification demand, registered execution contracts, and a pinned production implementation and host environment. It does not estimate the distribution of real-world developer workloads, public CI/build coverage, production adoption economics, or universal TraceJIT performance. The 20-workload pilot is a feasibility and measurement-integrity gate. The remaining 180 specifications are an unseen-specification extension, not an independent family-disjoint confirmation population. Independent review has approved this narrower scope for TJ-E001 only. The broader public CI/build evaluation requirement in issue #76 remains outstanding.",
+    "issue_76_public_ci_requirement": "outstanding"
   },
   "counts": {
     "specs_total": 200,
@@ -64,7 +63,7 @@
   "cost_model": {
     "cumulative": "T_i(N) = A_i + sum_{k=1..N} t_i,k",
     "t_k": "full measured wall-clock cost of invocation k, including cache creation, record, lookup, validation, restoration, fallback, delivery, contract preparation and persistent storage",
-    "baseline": "B_i(N) = measured total cost of N fresh strict-native executions",
+    "baseline": "B_i(N) = A_i + sum of t_i,k from the strict-native raw invocation records of the same paired trial; no scalar baseline and no modelled invocation",
     "production_vs_experiment": "experiment-only oracle and measurement cost is measured as experiment_cost_ns and excluded from T_i",
     "mixed_outcomes": "one sequence may mix verified_reuse, guard_miss, conservative_refusal and ineligible_command across its N invocations",
     "break_even": "smallest N with measured T_i(N) <= B_i(N); population break-even is the smallest N with measured S_net(N) >= 1.0",
@@ -74,13 +73,74 @@
   "trials": {
     "independent_trials_per_arm": 10,
     "guard_profile_trials": 32,
+    "decision_requires_exactly_trials": 10,
     "randomisation_seed": 20261209,
     "ordering_algorithm": "seeded Fisher-Yates permutation of arm order and workload order per trial",
     "bootstrap_resamples": 10000,
+    "bootstrap_unit": "paired trial-level replicates",
     "cache_state": "empty per trial; one cache root per trial and arm; no cache shared between arms",
     "timeout_per_invocation_s": 300,
     "timeout_per_workload_trial_s": 3600,
-    "retries": "none for outcome-bearing failures; at most one re-attempt for a recorded host-level infrastructure fault, failed attempt retained"
+    "retries": "none for outcome-bearing failures; at most one re-attempt for a recorded host-level infrastructure fault, failed attempt retained",
+    "environment_pin": "kernel, machine, CPU model and count, filesystem and TMPDIR filesystem, runtime and tool versions, tested binary SHA-256; fingerprint stored in every raw record",
+    "clearance_scopes": {
+      "pilot": {
+        "workloads": 20,
+        "repetitions": [
+          5
+        ],
+        "denies_extension_workloads": true,
+        "denies_other_repetition_counts": true
+      },
+      "full": {
+        "workloads": 200,
+        "repetitions": [
+          1,
+          2,
+          5,
+          10,
+          100
+        ]
+      },
+      "registered_grant_in_this_revision": false
+    }
+  },
+  "raw_records": {
+    "schema_version": 1,
+    "arms": [
+      "native",
+      "fresh",
+      "tracejit"
+    ],
+    "unit": "one TrialRecord per workload, repetition count and independent trial; one InvocationRecord per invocation per arm",
+    "baseline_arm_outcome": "native_reference",
+    "engine_outcome_classes": [
+      "verified_reuse",
+      "guard_miss",
+      "conservative_refusal",
+      "ineligible_command",
+      "missing_tool",
+      "harness_failure",
+      "incorrect_hit"
+    ],
+    "required_permission_fields": [
+      "stdout",
+      "stderr",
+      "exit_status",
+      "entries"
+    ],
+    "required_cost_components": [
+      "cache_creation",
+      "recording",
+      "lookup",
+      "guard_validation",
+      "restoration",
+      "fallback",
+      "delivery",
+      "contract_preparation",
+      "persistent_storage"
+    ],
+    "validation": "missing required fields, non-integer or nonfinite timings, incomplete components, unknown outcomes, unregistered contracts and inconsistent reuse claims are rejected"
   },
   "metrics": [
     "t_k_ns",
@@ -99,6 +159,8 @@
     "storage_ns",
     "guard_cost_ns",
     "experiment_cost_ns",
+    "permission_metadata",
+    "host_fingerprint",
     "demand_weight",
     "net_speedup",
     "conditional_speedup",
@@ -109,8 +171,9 @@
   ],
   "formulas": {
     "cumulative_cost": "T_i(N) = A_i + sum_{k=1..N} t_i,k",
-    "net_native": "B_i(N) = N native executions measured under the strict-native arm",
+    "net_native": "B_i(N) = A_i + sum_{k=1..N} t_i,k from the strict-native raw records",
     "net_speedup": "S_net(N) = sum_i q_i * B_i(N) / sum_i q_i * T_i(N), q_i = 1 (equal demand, primary)",
+    "estimator": "median over 10 independent paired trials; 95% percentile interval by paired bootstrap over trials with seed 20261209",
     "conditional_speedup": "S_cond(N) = mean over eligible i of B_i(N) / T_i(N) (diagnostic only)",
     "break_even": "smallest N with measured T_i(N) <= B_i(N)",
     "population_break_even": "smallest N with measured S_net(N) >= 1.0",
@@ -143,7 +206,8 @@
     "affirmative": "lower bound of the 95% interval on S_net(10) above 1.1",
     "strong_negative": "upper bound of the 95% interval on S_net(10) below 1.0",
     "guard_ceiling": 1.1,
-    "interval_scope": "measurement uncertainty on the fixed corpus only"
+    "interval_scope": "measurement uncertainty on the fixed corpus only",
+    "decision_input": "one validated Evidence object derived from raw records; a caller-supplied interval is rejected"
   },
   "acceptance_gate": [
     "all 20 registered pilot workloads accounted for",
@@ -173,15 +237,141 @@
     "hit_verification": "a Firebuild hit must pass the same applicable oracle",
     "unavailable": "COMPETITOR UNAVAILABLE; no superiority claim"
   },
+  "mixed_contract_policy": {
+    "primary": "frozen-mix combined estimate over all three contract strata",
+    "match_rule": "a claimed hit is verified only against a fresh execution under its own contract",
+    "cross_contract_substitution": false,
+    "strata_reported_separately": true,
+    "combined_estimate_requires": "every contract stratum complete and valid",
+    "incomplete_stratum_result": "INCOMPLETE",
+    "contracts": [
+      "native",
+      "allocator-entropy-v1",
+      "compiler-runtime-v1"
+    ],
+    "registered_mix": {
+      "native": 140,
+      "compiler-runtime-v1": 40,
+      "allocator-entropy-v1": 20
+    }
+  },
+  "input_verification": {
+    "creation_and_verification_separate": true,
+    "verification_regenerates_expected_hashes": false,
+    "verification_fails_on_discrepancy": true,
+    "command_map": "corpus/command-map.json",
+    "static_validation": "corpus/validate.py validate",
+    "generated_shapes": 76,
+    "manifest_entry_count": 2859,
+    "manifest_file_count": 2670,
+    "manifest_dir_count": 189,
+    "manifest_total_bytes": 39415338,
+    "derived_fixtures": {
+      "count": 6,
+      "manifest": "corpus/derived-manifest.json",
+      "materialised_by": "corpus/prepare.py build-derived",
+      "records": "hashes, sizes, source provenance and toolchain fingerprint",
+      "binaries_committed": false,
+      "derived_binary_without_registered_hash_acceptable": false,
+      "preparation_is_experimental_invocation": false
+    },
+    "pinned_artifacts": {
+      "manifest": "corpus/pinned-artifacts.json",
+      "artifact": "zlib-1.3.1.tar.gz",
+      "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+      "layouts": [
+        "archive",
+        "source_flat"
+      ],
+      "specs": [
+        "E001-069",
+        "E001-102",
+        "E001-109"
+      ]
+    }
+  },
+  "implementation": {
+    "revision": "1.3.0",
+    "review_items": {
+      "E001-B3": "raw paired invocation records replace the scalar native baseline",
+      "E001-B4": "all command-to-fixture mappings repaired and statically validated; complete input metadata and derived hashes frozen",
+      "E001-B7": "contract-matched fresh execution implemented and mixed-contract policy registered",
+      "E001-B8": "runner, environment pin, deterministic scheduler, timing collector and independent verifier complete",
+      "E001-B9": "complete observation capture, required-field validation and concrete correctness controls",
+      "E001-B10": "exact registered coverage and the canonical outcome taxonomy enforced",
+      "E001-B12": "trial-level uncertainty estimation and evidence-derived decisions"
+    },
+    "modules": {
+      "harness/model.py": "raw records and validation",
+      "harness/registry.py": "population, exact coverage and contract enforcement",
+      "harness/timing.py": "monotonic timing and nonfinite rejection",
+      "harness/environment.py": "host and toolchain pin",
+      "harness/runner.py": "clearance scopes, deterministic schedule, fresh arm, raw record output",
+      "harness/accounting.py": "trial-level totals and paired bootstrap",
+      "harness/oracle.py": "output equivalence, permission metadata and pre-states",
+      "harness/decision.py": "evidence-derived seven-state decision",
+      "harness/verifier.py": "independent evidence reconstruction",
+      "corpus/prepare.py": "input materialisation and verification",
+      "corpus/validate.py": "static command-to-fixture validation"
+    },
+    "tests": {
+      "count": 107,
+      "framework": "python3 stdlib unittest",
+      "executes_economic_workload": false,
+      "adversarial_results": [
+        "missing workload gives incomplete or rejected",
+        "duplicate successful workload is rejected",
+        "missing independent trial gives incomplete",
+        "changed registered contract is rejected",
+        "missing permission metadata on both sides gives unresolved",
+        "engine reuse with a failed oracle gives a correctness failure",
+        "missing fallback observation gives incomplete or rejected",
+        "changed fixture contents gives a hash verification failure",
+        "caller-supplied interval is rejected",
+        "nonfinite timing values are rejected",
+        "extension workload under pilot clearance is denied",
+        "N = 100 under pilot clearance is denied"
+      ]
+    },
+    "static_verification": {
+      "inputs_materialised": true,
+      "inputs_verified_against_manifest": true,
+      "command_map_validated": true,
+      "derived_fixtures_materialised": true,
+      "experimental_execution": false
+    }
+  },
   "authorisation": {
     "execution_authorised": false,
-    "revision_1_2_0_clears_execution": false,
+    "revision_1_3_0_clears_execution": false,
+    "registered_clearance_grant": false,
     "sequence": [
-      "independent re-review of protocol, harness and verifier tests",
+      "independent executable implementation review of revision 1.3.0 on the new head with complete artifact hashes",
       "new clearance for the 20-workload pilot at N = 5",
       "independent pilot evidence audit",
       "remaining 180 extension specifications"
     ]
+  },
+  "hashes": {
+    "protocol_md_sha256": "753bd3fa94ad2239a3f7a412a2b7642b760a6316c3337556fe48e54440f4c51d",
+    "population_sha256": "6233e9b7f055e7997ea901b4c1d91efb178a89f4fe7e8e920750f6f295bbed3f",
+    "generators_sha256": "ece79a1285c8fba3e5b974289282c2a588ae8009f1878d6778e0b740800373b1",
+    "prepare_sha256": "7845500ab9fa03b7da3f4ff0dc6ce87718b22cc5fbf2ba4b21f7e17f08ce5903",
+    "validate_sha256": "1f562c02b9fd1ee2da62b477566b9daee94b2d09b3bce2075471f0025cb8898f",
+    "command_map_sha256": "72a2a021244bf533b34e64701cc58dfc8af22edf3fe649ad381217381998c9e9",
+    "input_manifest_sha256": "e7f0bc37c4ea9d709531b3e21438a23966d51b7ca411344d58299351712b299b",
+    "derived_manifest_sha256": "e2f2ed542d6e785d87e177529d96852ef94dc6db377e98acfa72fa8b3cd7070c",
+    "pinned_artifacts_sha256": "2ec92a818f32afc38eda51dbc23303799e74d5f9c6c937fb77542c74f3461da0",
+    "model_sha256": "eb75f48e35fdaa17c89de13b63d7254a89f4e6bbaea48367a1f6c79526bd69f4",
+    "registry_sha256": "a576ea53d7ba06fad928c574acde3ebe4c9afd28388988b5e4db326382a22d1a",
+    "timing_sha256": "e5042c3c8e1effb5151973068674d73f23bdde3d7ea34571a05f6ad52d036d17",
+    "environment_sha256": "9016055249b54f754546f2a813671670b7cec5bc451ce7e0b3090b86fab24a78",
+    "runner_sha256": "c72e56e7fa5988d316c7a02590e088daf7a92557fd4c27a818c4bab27e2ff294",
+    "accounting_sha256": "89994b51685200ae90d5b14dabf325114e00073c0549ba5c5e9a9c3890684f86",
+    "oracle_sha256": "22e0352673df484d066ba287e9423347c83df14692b5719327e7f313d35b1aba",
+    "decision_sha256": "8e0904de018b6440b0e01c87a2fb86175438211fc8610534d92cf4fc206a4954",
+    "verifier_sha256": "5b7bcc67d5840036e14b017f6e08054dd851a4bcc4c7890b6efcd27e05db5d13",
+    "tests_sha256": "1bc59682999ca22f152d30ffcc7a5198d5ccc50c83bd12c00312605a0bfb208d"
   },
   "amendments": [
     {
@@ -216,6 +406,25 @@
       "supersedes_measurements": false,
       "population_changed": false,
       "population_ids_changed": false
+    },
+    {
+      "id": "A-3",
+      "revision": "1.3.0",
+      "date": "2026-12-09",
+      "review_items": [
+        "E001-B3",
+        "E001-B4",
+        "E001-B7",
+        "E001-B8",
+        "E001-B9",
+        "E001-B10",
+        "E001-B12"
+      ],
+      "change": "Implementation-completion revision. Raw paired invocation records replace the scalar native baseline. All command-to-fixture mappings are repaired and statically validated. Complete input metadata is frozen, manifest creation is separated from verification, and verification fails on discrepancies. Derived toolchain fixtures are materialised through the frozen recipes and their hashes, sizes, source provenance and toolchain fingerprint are committed. The pinned zlib archive is verified and its layouts are recorded. Contract-matched fresh execution and the mixed-contract policy are registered. The runner, environment pin, deterministic scheduler, timing collector and independent verifier are complete. Complete observation capture, required-field validation and concrete controls are implemented. Exact registered coverage and the canonical outcome taxonomy are enforced. Trial-level uncertainty and evidence-derived decisions replace caller-supplied intervals. The reviewer-approved scope wording is recorded. No population id, family, contract, count, demand weight or pilot membership changed.",
+      "supersedes_measurements": false,
+      "population_changed": false,
+      "population_ids_changed": false,
+      "execution_authorised": false
     }
   ],
   "prohibitions": [
@@ -230,6 +439,8 @@
     "no workload run before clearance",
     "no reordering, replacement or reclassification of the 180 extension specifications",
     "no contract switching after a refusal",
+    "no regeneration of expected input hashes during verification",
+    "no derived binary without a registered hash",
     "no paid resources",
     "no privileged infrastructure",
     "no scheduled-workflow change",

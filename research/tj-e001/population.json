@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.2.0",
+  "revision": "1.3.0",
   "frozen_at": "2026-12-09",
   "frozen_before_execution": true,
   "population_note": "Fixed before any execution. No specification was selected, ordered or dropped by observed eligibility, reuse or timing. Inputs are frozen by generator implementation, not by seed alone.",
@@ -473,7 +473,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "app"
+          "recipe": "app_dst"
         }
       }
     },
@@ -1071,7 +1071,7 @@
         "params": {
           "seed": 20261226
         },
-        "empty_dirs": [
+        "dirs": [
           "extracted"
         ]
       }
@@ -1119,7 +1119,10 @@
         "shape": "zip_fixture",
         "params": {
           "seed": 20261226
-        }
+        },
+        "dirs": [
+          "extracted"
+        ]
       }
     },
     {
@@ -1149,8 +1152,12 @@
         "shape": "pinned",
         "params": {
           "artifact": "zlib-1.3.1.tar.gz",
-          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
-        }
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+          "layout": "archive"
+        },
+        "dirs": [
+          "zlib-src"
+        ]
       }
     },
     {
@@ -1196,7 +1203,10 @@
         "shape": "zip_fixture",
         "params": {
           "seed": 20261226
-        }
+        },
+        "dirs": [
+          "out"
+        ]
       }
     },
     {
@@ -1242,7 +1252,10 @@
         "shape": "zip_fixture",
         "params": {
           "seed": 20261226
-        }
+        },
+        "dirs": [
+          "out2"
+        ]
       }
     },
     {
@@ -1321,7 +1334,7 @@
           "seed": 20261216,
           "files": 400
         },
-        "empty_dirs": [
+        "dirs": [
           "copy"
         ]
       }
@@ -1491,7 +1504,7 @@
       "family": "data-json",
       "stratum": "light",
       "contract": "native",
-      "command": "jq '@csv' rows.json",
+      "command": "jq -r '.[] | [.id, .name, .amount] | @csv' rows.json",
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": true,
       "input": {
@@ -1590,7 +1603,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "rows_script",
+        "shape": "rows_js_script",
         "params": {
           "seed": 20261227,
           "count": 3000
@@ -1606,7 +1619,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "rows_script",
+        "shape": "rows_summary_script",
         "params": {
           "seed": 20261227,
           "count": 3000
@@ -1672,9 +1685,9 @@
       "input": {
         "shape": "pinned",
         "params": {
-          "artifact": "zlib-1.3.1",
-          "member": "crc32.c",
-          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+          "artifact": "zlib-1.3.1.tar.gz",
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+          "layout": "source_flat"
         }
       }
     },
@@ -1785,9 +1798,9 @@
       "input": {
         "shape": "pinned",
         "params": {
-          "artifact": "zlib-1.3.1",
-          "member": "deflate.c",
-          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+          "artifact": "zlib-1.3.1.tar.gz",
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+          "layout": "source_flat"
         }
       }
     },
@@ -1978,7 +1991,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "objects:main+util"
+          "recipe": "objects_main_util"
         }
       }
     },
@@ -2023,7 +2036,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "objects:main+util"
+          "recipe": "objects_main_util"
         }
       }
     },
@@ -2038,7 +2051,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "objects:main+util"
+          "recipe": "objects_main_util"
         }
       }
     },
@@ -2068,7 +2081,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "object:util"
+          "recipe": "object_util"
         }
       }
     },
@@ -2158,7 +2171,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "object:util"
+          "recipe": "object_util"
         }
       }
     },
@@ -2203,7 +2216,7 @@
       "input": {
         "shape": "derived",
         "params": {
-          "recipe": "object:util_pic"
+          "recipe": "object_util_pic"
         }
       }
     },
@@ -2684,7 +2697,7 @@
       "family": "python-tooling",
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
-      "command": "python3 -m unittest -q tests",
+      "command": "python3 -m unittest discover -s tests -q",
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
@@ -2748,7 +2761,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": true,
       "input": {
-        "shape": "words",
+        "shape": "words_dedupe_script",
         "params": {
           "seed": 20261212,
           "count": 10000
@@ -2764,7 +2777,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "rows_json",
+        "shape": "rows_sort_script",
         "params": {
           "seed": 20261227,
           "count": 3000
@@ -2780,7 +2793,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "rows_json",
+        "shape": "rows_to_csv_script",
         "params": {
           "seed": 20261227,
           "count": 3000
@@ -2812,7 +2825,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "source_tree",
+        "shape": "tree_hash_script",
         "params": {
           "seed": 20261216,
           "files": 400
@@ -2844,7 +2857,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "csv_rows",
+        "shape": "sales_report_script",
         "params": {
           "seed": 20261211,
           "rows": 5000
@@ -2892,7 +2905,7 @@
       "sandbox": "disposable copy; outputs reset between repetitions",
       "pilot": false,
       "input": {
-        "shape": "csv_rows",
+        "shape": "sales_summary_script",
         "params": {
           "seed": 20261211,
           "rows": 5000
@@ -3097,9 +3110,10 @@
         "shape": "source_tree",
         "params": {
           "seed": 20261216,
-          "files": 400
+          "files": 400,
+          "with_copy": true
         },
-        "empty_dirs": [
+        "dirs": [
           "copy"
         ]
       }
@@ -3196,9 +3210,10 @@
         "shape": "source_tree",
         "params": {
           "seed": 20261216,
-          "files": 400
+          "files": 400,
+          "with_copy": true
         },
-        "empty_dirs": [
+        "dirs": [
           "copy"
         ]
       }
@@ -3512,5 +3527,10 @@
     },
     "note": "The pilot over-represents light workloads relative to the population. It is not a representative estimate of full-population economics and must not be reported as one.",
     "replacement_policy": "ids are preserved through revision 1.2.0; a replacement needs an independently approved specification defect before execution"
+  },
+  "input_repairs": {
+    "revision": "1.3.0",
+    "review_item": "E001-B4",
+    "change": "Canonical derived recipe names, explicit starting directories, repaired scripted-workflow input shapes, a corrected jq CSV filter, and declared pinned source layouts. No id, family, contract, count, demand weight or pilot membership changed. Input bytes changed, so the input manifest is regenerated under the new revision; no earlier measurement exists."
   }
 }

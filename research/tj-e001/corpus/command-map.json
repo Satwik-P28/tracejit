@@ -1,0 +1,2303 @@
+{
+  "study": "TJ-E001",
+  "revision": "1.3.0",
+  "note": "Frozen command-to-fixture map. Every path-like token in every registered command is a declared read, write or literal argument; every read is provided by the specification's frozen input.",
+  "commands": {
+    "E001-001": {
+      "id": "E001-001",
+      "program": "sed",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-002": {
+      "id": "E001-002",
+      "program": "sed",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-003": {
+      "id": "E001-003",
+      "program": "sed",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-004": {
+      "id": "E001-004",
+      "program": "awk",
+      "reads": [
+        "numbers.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-005": {
+      "id": "E001-005",
+      "program": "awk",
+      "reads": [
+        "sales.csv"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-006": {
+      "id": "E001-006",
+      "program": "sort",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-007": {
+      "id": "E001-007",
+      "program": "sort",
+      "reads": [
+        "numbers.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-008": {
+      "id": "E001-008",
+      "program": "sort",
+      "reads": [
+        "words.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-009": {
+      "id": "E001-009",
+      "program": "sort",
+      "reads": [
+        "sales.csv"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-010": {
+      "id": "E001-010",
+      "program": "uniq",
+      "reads": [
+        "sorted-words.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-011": {
+      "id": "E001-011",
+      "program": "cut",
+      "reads": [
+        "sales.csv"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-012": {
+      "id": "E001-012",
+      "program": "sh",
+      "reads": [
+        "words.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-013": {
+      "id": "E001-013",
+      "program": "wc",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-014": {
+      "id": "E001-014",
+      "program": "nl",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-015": {
+      "id": "E001-015",
+      "program": "head",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-016": {
+      "id": "E001-016",
+      "program": "tail",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-017": {
+      "id": "E001-017",
+      "program": "join",
+      "reads": [
+        "ids.txt",
+        "names.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-018": {
+      "id": "E001-018",
+      "program": "paste",
+      "reads": [
+        "ids.txt",
+        "names.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-019": {
+      "id": "E001-019",
+      "program": "grep",
+      "reads": [
+        "logs.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-020": {
+      "id": "E001-020",
+      "program": "fmt",
+      "reads": [
+        "paragraphs.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-021": {
+      "id": "E001-021",
+      "program": "cp",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [
+        "dst-tree"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-022": {
+      "id": "E001-022",
+      "program": "find",
+      "reads": [
+        "src-tree",
+        "stamp.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-023": {
+      "id": "E001-023",
+      "program": "du",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-024": {
+      "id": "E001-024",
+      "program": "stat",
+      "reads": [
+        "src-tree/main.c"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-025": {
+      "id": "E001-025",
+      "program": "ls",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-026": {
+      "id": "E001-026",
+      "program": "find",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-027": {
+      "id": "E001-027",
+      "program": "install",
+      "reads": [
+        "app"
+      ],
+      "writes": [
+        "dst/app"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-028": {
+      "id": "E001-028",
+      "program": "find",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-029": {
+      "id": "E001-029",
+      "program": "readlink",
+      "reads": [
+        "src-tree/link"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-030": {
+      "id": "E001-030",
+      "program": "realpath",
+      "reads": [
+        "src-tree/link"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-031": {
+      "id": "E001-031",
+      "program": "mv",
+      "reads": [
+        "build/out.bin"
+      ],
+      "writes": [
+        "build/out2.bin"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-032": {
+      "id": "E001-032",
+      "program": "cmp",
+      "reads": [
+        "a.bin",
+        "b.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-033": {
+      "id": "E001-033",
+      "program": "diff",
+      "reads": [
+        "new.txt",
+        "old.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-034": {
+      "id": "E001-034",
+      "program": "patch",
+      "reads": [
+        "fix.patch",
+        "src-tree/main.c"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-035": {
+      "id": "E001-035",
+      "program": "rm",
+      "reads": [
+        "build"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-036": {
+      "id": "E001-036",
+      "program": "ls",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-037": {
+      "id": "E001-037",
+      "program": "touch",
+      "reads": [
+        "touched.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-038": {
+      "id": "E001-038",
+      "program": "cp",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob2.bin"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-039": {
+      "id": "E001-039",
+      "program": "find",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-040": {
+      "id": "E001-040",
+      "program": "sh",
+      "reads": [
+        "data/real.txt"
+      ],
+      "writes": [
+        "out/alias.txt"
+      ],
+      "creates_dirs": [
+        "out"
+      ],
+      "arguments": [
+        "../data/real.txt"
+      ]
+    },
+    "E001-041": {
+      "id": "E001-041",
+      "program": "gzip",
+      "reads": [
+        "lines.txt"
+      ],
+      "writes": [
+        "lines.txt.gz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-042": {
+      "id": "E001-042",
+      "program": "gzip",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob.bin.gz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-043": {
+      "id": "E001-043",
+      "program": "gzip",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-044": {
+      "id": "E001-044",
+      "program": "gzip",
+      "reads": [
+        "blob.bin.gz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-045": {
+      "id": "E001-045",
+      "program": "bzip2",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob.bin.bz2"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-046": {
+      "id": "E001-046",
+      "program": "bzip2",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-047": {
+      "id": "E001-047",
+      "program": "bunzip2",
+      "reads": [
+        "blob.bin.bz2"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-048": {
+      "id": "E001-048",
+      "program": "xz",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob.bin.xz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-049": {
+      "id": "E001-049",
+      "program": "xz",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob.bin.xz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-050": {
+      "id": "E001-050",
+      "program": "xz",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob.bin.xz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-051": {
+      "id": "E001-051",
+      "program": "xz",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "blob.bin.xz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-052": {
+      "id": "E001-052",
+      "program": "xz",
+      "reads": [
+        "blob.bin.xz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-053": {
+      "id": "E001-053",
+      "program": "gzip",
+      "reads": [
+        "blob.bin.gz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-054": {
+      "id": "E001-054",
+      "program": "xz",
+      "reads": [
+        "blob.bin.xz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-055": {
+      "id": "E001-055",
+      "program": "bzip2",
+      "reads": [
+        "blob.bin.bz2"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-056": {
+      "id": "E001-056",
+      "program": "xz",
+      "reads": [
+        "blob.bin.xz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-057": {
+      "id": "E001-057",
+      "program": "gzip",
+      "reads": [
+        "blob.bin.gz"
+      ],
+      "writes": [
+        "blob.bin"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-058": {
+      "id": "E001-058",
+      "program": "bzip2",
+      "reads": [
+        "blob.bin.bz2"
+      ],
+      "writes": [
+        "blob.bin"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-059": {
+      "id": "E001-059",
+      "program": "xz",
+      "reads": [
+        "blob.bin.xz"
+      ],
+      "writes": [
+        "blob.bin"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-060": {
+      "id": "E001-060",
+      "program": "sh",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [
+        "roundtrip.bin"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-061": {
+      "id": "E001-061",
+      "program": "tar",
+      "reads": [
+        "a.txt",
+        "b.txt"
+      ],
+      "writes": [
+        "bundle.tar"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-062": {
+      "id": "E001-062",
+      "program": "tar",
+      "reads": [],
+      "writes": [
+        "bundle.tar.gz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-063": {
+      "id": "E001-063",
+      "program": "tar",
+      "reads": [
+        "bundle.tar"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-064": {
+      "id": "E001-064",
+      "program": "tar",
+      "reads": [
+        "bundle.tar"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-065": {
+      "id": "E001-065",
+      "program": "zip",
+      "reads": [
+        "a.txt",
+        "b.txt"
+      ],
+      "writes": [
+        "bundle.zip"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-066": {
+      "id": "E001-066",
+      "program": "zip",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [
+        "tree.zip"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-067": {
+      "id": "E001-067",
+      "program": "unzip",
+      "reads": [
+        "bundle.zip"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-068": {
+      "id": "E001-068",
+      "program": "unzip",
+      "reads": [
+        "bundle.zip"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-069": {
+      "id": "E001-069",
+      "program": "tar",
+      "reads": [
+        "zlib-1.3.1.tar.gz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-070": {
+      "id": "E001-070",
+      "program": "tar",
+      "reads": [],
+      "writes": [
+        "bundle.tar.xz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-071": {
+      "id": "E001-071",
+      "program": "zip",
+      "reads": [
+        "a.txt",
+        "b.txt"
+      ],
+      "writes": [
+        "bundle9.zip"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-072": {
+      "id": "E001-072",
+      "program": "unzip",
+      "reads": [
+        "bundle.zip"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-073": {
+      "id": "E001-073",
+      "program": "tar",
+      "reads": [
+        "bundle.tar.gz"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-074": {
+      "id": "E001-074",
+      "program": "zip",
+      "reads": [
+        "src-tree/a.txt",
+        "src-tree/b.txt"
+      ],
+      "writes": [
+        "bundle-j.zip"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-075": {
+      "id": "E001-075",
+      "program": "unzip",
+      "reads": [
+        "bundle.zip"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-076": {
+      "id": "E001-076",
+      "program": "tar",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [
+        "noobj.tar.gz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-077": {
+      "id": "E001-077",
+      "program": "tar",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [
+        "norm.tar"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-078": {
+      "id": "E001-078",
+      "program": "tar",
+      "reads": [
+        "bundle.tar"
+      ],
+      "writes": [
+        "a.txt"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-079": {
+      "id": "E001-079",
+      "program": "unzip",
+      "reads": [
+        "bundle.zip"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": [
+        "a.txt"
+      ]
+    },
+    "E001-080": {
+      "id": "E001-080",
+      "program": "sh",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-081": {
+      "id": "E001-081",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-082": {
+      "id": "E001-082",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-083": {
+      "id": "E001-083",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-084": {
+      "id": "E001-084",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-085": {
+      "id": "E001-085",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-086": {
+      "id": "E001-086",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-087": {
+      "id": "E001-087",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-088": {
+      "id": "E001-088",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-089": {
+      "id": "E001-089",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-090": {
+      "id": "E001-090",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-091": {
+      "id": "E001-091",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-092": {
+      "id": "E001-092",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-093": {
+      "id": "E001-093",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-094": {
+      "id": "E001-094",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-095": {
+      "id": "E001-095",
+      "program": "jq",
+      "reads": [
+        "orders.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-096": {
+      "id": "E001-096",
+      "program": "python3",
+      "reads": [
+        "sales.csv",
+        "scripts/csv_to_json.py"
+      ],
+      "writes": [
+        "report.json"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-097": {
+      "id": "E001-097",
+      "program": "node",
+      "reads": [
+        "rows.json",
+        "scripts/aggregate.js"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-098": {
+      "id": "E001-098",
+      "program": "python3",
+      "reads": [
+        "rows.json",
+        "scripts/json_summary.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-099": {
+      "id": "E001-099",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-100": {
+      "id": "E001-100",
+      "program": "jq",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-101": {
+      "id": "E001-101",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-102": {
+      "id": "E001-102",
+      "program": "gcc",
+      "reads": [
+        "crc32.c"
+      ],
+      "writes": [
+        "crc32.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-103": {
+      "id": "E001-103",
+      "program": "gcc",
+      "reads": [
+        "main.c",
+        "notes.h"
+      ],
+      "writes": [
+        "main.i"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-104": {
+      "id": "E001-104",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-o3.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-105": {
+      "id": "E001-105",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-os.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-106": {
+      "id": "E001-106",
+      "program": "gcc",
+      "reads": [
+        "main.c",
+        "include/notes.h"
+      ],
+      "writes": [
+        "main.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-107": {
+      "id": "E001-107",
+      "program": "gcc",
+      "reads": [
+        "util.c"
+      ],
+      "writes": [
+        "util.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-108": {
+      "id": "E001-108",
+      "program": "gcc",
+      "reads": [
+        "util.c"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-109": {
+      "id": "E001-109",
+      "program": "gcc",
+      "reads": [
+        "deflate.c"
+      ],
+      "writes": [
+        "deflate.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-110": {
+      "id": "E001-110",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-g.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-111": {
+      "id": "E001-111",
+      "program": "gcc",
+      "reads": [
+        "util.c"
+      ],
+      "writes": [
+        "util.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-112": {
+      "id": "E001-112",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-ndebug.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-113": {
+      "id": "E001-113",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-c11.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-114": {
+      "id": "E001-114",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small.s"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-115": {
+      "id": "E001-115",
+      "program": "gcc",
+      "reads": [
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "main.o",
+        "util.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-116": {
+      "id": "E001-116",
+      "program": "cc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-cc.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-117": {
+      "id": "E001-117",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-o1.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-118": {
+      "id": "E001-118",
+      "program": "gcc",
+      "reads": [
+        "util.c"
+      ],
+      "writes": [
+        "util-pic.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-119": {
+      "id": "E001-119",
+      "program": "gcc",
+      "reads": [
+        "small.c",
+        "small.h"
+      ],
+      "writes": [
+        "small-pg.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-120": {
+      "id": "E001-120",
+      "program": "gcc",
+      "reads": [
+        "util.c"
+      ],
+      "writes": [
+        "util-nsa.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-121": {
+      "id": "E001-121",
+      "program": "ar",
+      "reads": [
+        "main.o",
+        "util.o"
+      ],
+      "writes": [
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-122": {
+      "id": "E001-122",
+      "program": "ar",
+      "reads": [
+        "libutil.a"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-123": {
+      "id": "E001-123",
+      "program": "ar",
+      "reads": [
+        "libutil.a"
+      ],
+      "writes": [
+        "main.o",
+        "util.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-124": {
+      "id": "E001-124",
+      "program": "gcc",
+      "reads": [
+        "main.o",
+        "util.o"
+      ],
+      "writes": [
+        "app"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-125": {
+      "id": "E001-125",
+      "program": "ld",
+      "reads": [
+        "main.o",
+        "util.o"
+      ],
+      "writes": [
+        "app"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-126": {
+      "id": "E001-126",
+      "program": "strip",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-127": {
+      "id": "E001-127",
+      "program": "objcopy",
+      "reads": [
+        "util.o"
+      ],
+      "writes": [
+        "stripped.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-128": {
+      "id": "E001-128",
+      "program": "nm",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-129": {
+      "id": "E001-129",
+      "program": "readelf",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-130": {
+      "id": "E001-130",
+      "program": "readelf",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-131": {
+      "id": "E001-131",
+      "program": "readelf",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-132": {
+      "id": "E001-132",
+      "program": "objdump",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-133": {
+      "id": "E001-133",
+      "program": "objdump",
+      "reads": [
+        "util.o"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-134": {
+      "id": "E001-134",
+      "program": "size",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-135": {
+      "id": "E001-135",
+      "program": "strings",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-136": {
+      "id": "E001-136",
+      "program": "gcc",
+      "reads": [
+        "util-pic.o"
+      ],
+      "writes": [
+        "libutil.so"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-137": {
+      "id": "E001-137",
+      "program": "ar",
+      "reads": [
+        "libutil.a"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": [
+        "util.o"
+      ]
+    },
+    "E001-138": {
+      "id": "E001-138",
+      "program": "objcopy",
+      "reads": [
+        "app"
+      ],
+      "writes": [
+        "app.debug"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-139": {
+      "id": "E001-139",
+      "program": "nm",
+      "reads": [
+        "libutil.so"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-140": {
+      "id": "E001-140",
+      "program": "readelf",
+      "reads": [
+        "app"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-141": {
+      "id": "E001-141",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-142": {
+      "id": "E001-142",
+      "program": "make",
+      "reads": [
+        "Makefile"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-143": {
+      "id": "E001-143",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-144": {
+      "id": "E001-144",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-145": {
+      "id": "E001-145",
+      "program": "make",
+      "reads": [
+        "Makefile"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-146": {
+      "id": "E001-146",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-147": {
+      "id": "E001-147",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "dst/usr/local/bin/app"
+      ],
+      "creates_dirs": [
+        "dst/usr/local/bin"
+      ],
+      "arguments": []
+    },
+    "E001-148": {
+      "id": "E001-148",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-149": {
+      "id": "E001-149",
+      "program": "make",
+      "reads": [
+        "subdir/Makefile"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-150": {
+      "id": "E001-150",
+      "program": "make",
+      "reads": [
+        "alt.mk"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-151": {
+      "id": "E001-151",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-152": {
+      "id": "E001-152",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-153": {
+      "id": "E001-153",
+      "program": "make",
+      "reads": [
+        "Makefile"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-154": {
+      "id": "E001-154",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "util.c"
+      ],
+      "writes": [
+        "util.o"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-155": {
+      "id": "E001-155",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-156": {
+      "id": "E001-156",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-157": {
+      "id": "E001-157",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": [
+        "build"
+      ]
+    },
+    "E001-158": {
+      "id": "E001-158",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-159": {
+      "id": "E001-159",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "main.c",
+        "util.c"
+      ],
+      "writes": [
+        "app",
+        "main.o",
+        "util.o",
+        "libutil.a",
+        "dist.tar"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-160": {
+      "id": "E001-160",
+      "program": "make",
+      "reads": [
+        "Makefile",
+        "tests.sh"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-161": {
+      "id": "E001-161",
+      "program": "python3",
+      "reads": [
+        "modules/module.py"
+      ],
+      "writes": [
+        "modules/__pycache__"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-162": {
+      "id": "E001-162",
+      "program": "python3",
+      "reads": [
+        "pkg"
+      ],
+      "writes": [
+        "pkg/__pycache__"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-163": {
+      "id": "E001-163",
+      "program": "python3",
+      "reads": [
+        "app"
+      ],
+      "writes": [
+        "app.pyz"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-164": {
+      "id": "E001-164",
+      "program": "python3",
+      "reads": [
+        "rows.json"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-165": {
+      "id": "E001-165",
+      "program": "python3",
+      "reads": [
+        "bundle.zip"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-166": {
+      "id": "E001-166",
+      "program": "python3",
+      "reads": [
+        "bundle.tar"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-167": {
+      "id": "E001-167",
+      "program": "python3",
+      "reads": [
+        "tests"
+      ],
+      "writes": [
+        "tests/__pycache__"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-168": {
+      "id": "E001-168",
+      "program": "python3",
+      "reads": [
+        "modules/module.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-169": {
+      "id": "E001-169",
+      "program": "python3",
+      "reads": [],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-170": {
+      "id": "E001-170",
+      "program": "python3",
+      "reads": [
+        "lines.txt",
+        "scripts/wordcount.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-171": {
+      "id": "E001-171",
+      "program": "python3",
+      "reads": [
+        "scripts/dedupe.py",
+        "words.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-172": {
+      "id": "E001-172",
+      "program": "python3",
+      "reads": [
+        "rows.json",
+        "scripts/sort_json.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-173": {
+      "id": "E001-173",
+      "program": "python3",
+      "reads": [
+        "rows.json",
+        "scripts/json_to_csv.py"
+      ],
+      "writes": [
+        "out.csv"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-174": {
+      "id": "E001-174",
+      "program": "python3",
+      "reads": [
+        "modules/alpha.py",
+        "modules/beta.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-175": {
+      "id": "E001-175",
+      "program": "python3",
+      "reads": [
+        "scripts/hash_tree.py",
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-176": {
+      "id": "E001-176",
+      "program": "python3",
+      "reads": [
+        "pkg"
+      ],
+      "writes": [
+        "pkg/__pycache__"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-177": {
+      "id": "E001-177",
+      "program": "python3",
+      "reads": [
+        "sales.csv",
+        "scripts/report.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-178": {
+      "id": "E001-178",
+      "program": "python3",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [
+        "out.zip"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-179": {
+      "id": "E001-179",
+      "program": "python3",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [
+        "out.tar"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-180": {
+      "id": "E001-180",
+      "program": "python3",
+      "reads": [
+        "sales.csv",
+        "scripts/csv_summary.py"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-181": {
+      "id": "E001-181",
+      "program": "sha256sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-182": {
+      "id": "E001-182",
+      "program": "sha1sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-183": {
+      "id": "E001-183",
+      "program": "md5sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-184": {
+      "id": "E001-184",
+      "program": "b2sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-185": {
+      "id": "E001-185",
+      "program": "sha512sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-186": {
+      "id": "E001-186",
+      "program": "cksum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-187": {
+      "id": "E001-187",
+      "program": "sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-188": {
+      "id": "E001-188",
+      "program": "sha256sum",
+      "reads": [
+        "sums.txt",
+        "blob0.bin",
+        "blob1.bin",
+        "blob2.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-189": {
+      "id": "E001-189",
+      "program": "b2sum",
+      "reads": [
+        "blob.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-190": {
+      "id": "E001-190",
+      "program": "cmp",
+      "reads": [
+        "a.bin",
+        "b.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-191": {
+      "id": "E001-191",
+      "program": "diff",
+      "reads": [
+        "new.txt",
+        "old.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-192": {
+      "id": "E001-192",
+      "program": "diff",
+      "reads": [
+        "copy",
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-193": {
+      "id": "E001-193",
+      "program": "patch",
+      "reads": [
+        "fix.patch",
+        "src-tree/main.c"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-194": {
+      "id": "E001-194",
+      "program": "comm",
+      "reads": [
+        "sorted-a.txt",
+        "sorted-b.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-195": {
+      "id": "E001-195",
+      "program": "sh",
+      "reads": [
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-196": {
+      "id": "E001-196",
+      "program": "sha256sum",
+      "reads": [
+        "a.txt",
+        "b.txt",
+        "c.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-197": {
+      "id": "E001-197",
+      "program": "md5sum",
+      "reads": [
+        "sums.md5",
+        "blob0.bin",
+        "blob1.bin",
+        "blob2.bin"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-198": {
+      "id": "E001-198",
+      "program": "diff",
+      "reads": [
+        "copy",
+        "src-tree"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-199": {
+      "id": "E001-199",
+      "program": "cmp",
+      "reads": [
+        "a.txt",
+        "b.txt"
+      ],
+      "writes": [],
+      "creates_dirs": [],
+      "arguments": []
+    },
+    "E001-200": {
+      "id": "E001-200",
+      "program": "sh",
+      "reads": [
+        "blob0.bin",
+        "blob1.bin",
+        "blob2.bin"
+      ],
+      "writes": [
+        "sums.out"
+      ],
+      "creates_dirs": [],
+      "arguments": []
+    }
+  }
+}

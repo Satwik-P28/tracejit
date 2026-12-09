@@ -107,6 +107,50 @@ def prestate_digest(observation: Observation) -> str:
     return h.hexdigest()
 
 
+def capture_tree(root, *, require_metadata: bool = True) -> Observation:
+    """Capture the file tree under ``root`` as an oracle observation.
+
+    Paths are relative to ``root``. Standard streams and the exit status are
+    attached by the caller, which measures the process separately.
+    """
+    import os
+    from pathlib import Path
+
+    entries: Dict[str, Entry] = {}
+    base = Path(root)
+    for current, dirnames, filenames in os.walk(base):
+        current_path = Path(current)
+        for name in list(dirnames):
+            path = current_path / name
+            relative = path.relative_to(base).as_posix()
+            stat = path.lstat()
+            if path.is_symlink():
+                entries[relative] = Entry(kind="symlink", target=os.readlink(path),
+                                          mode=stat.st_mode & 0o777, uid=stat.st_uid,
+                                          gid=stat.st_gid)
+                dirnames.remove(name)
+            else:
+                entries[relative] = Entry(kind="dir", mode=stat.st_mode & 0o777,
+                                          uid=stat.st_uid, gid=stat.st_gid)
+        for name in filenames:
+            path = current_path / name
+            relative = path.relative_to(base).as_posix()
+            stat = path.lstat()
+            if path.is_symlink():
+                entries[relative] = Entry(kind="symlink", target=os.readlink(path),
+                                          mode=stat.st_mode & 0o777, uid=stat.st_uid,
+                                          gid=stat.st_gid)
+            else:
+                entries[relative] = Entry(kind="file", content=path.read_bytes(),
+                                          mode=stat.st_mode & 0o777, uid=stat.st_uid,
+                                          gid=stat.st_gid)
+    if require_metadata:
+        for path, entry in entries.items():
+            if entry.mode is None:
+                raise OracleError("captured entry has no permission metadata: %s" % path)
+    return Observation(entries=entries)
+
+
 def compare(
     expected: Observation,
     actual: Observation,
@@ -178,8 +222,8 @@ def compare(
                 mismatches.append(
                     "symlink target differs at %s: %r vs %r" % (path, e.target, a.target)
                 )
-            if require_metadata and e.mode is not None:
-                if a.mode is None:
+            if require_metadata:
+                if e.mode is None or a.mode is None:
                     return OracleResult(
                         status=UNRESOLVED,
                         mismatches=("missing permission metadata at %s" % path,),

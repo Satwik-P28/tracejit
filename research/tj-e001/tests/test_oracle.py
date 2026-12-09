@@ -68,8 +68,10 @@ class TestEquality(unittest.TestCase):
         self.assertEqual(result.status, FAIL)
 
     def test_symlink_target_change_fails(self):
-        expected = observation({"link": Entry(kind="symlink", target="a.txt")})
-        actual = observation({"link": Entry(kind="symlink", target="b.txt")})
+        expected = observation({"link": Entry(kind="symlink", target="a.txt", mode=0o777,
+                                               uid=1000, gid=1000)})
+        actual = observation({"link": Entry(kind="symlink", target="b.txt", mode=0o777,
+                                             uid=1000, gid=1000)})
         result = compare(expected, actual)
         self.assertEqual(result.status, FAIL)
         self.assertIn("symlink target differs", " ".join(result.mismatches))
