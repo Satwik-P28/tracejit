@@ -1,0 +1,243 @@
+{
+  "study": "TJ-R001",
+  "title": "Permission-state correctness contract: minimal sufficient observation under quiescent-state assumptions",
+  "revision": 4,
+  "model_version": "4.0.0-post-review-3",
+  "branch": "research/tj-r001-permission-contract",
+  "pr": 80,
+  "base_main": "2dd1272711e09fea79c8fa3d803bc32425c66acb",
+  "review_status": "final targeted repair of the three blocking findings of the third PR #80 review (R3-B1 to R3-B3), plus the frozen confirmation experiment; a post-review-4 integrity cleanup (R4-B1, R4-B2) changed no measurement",
+  "corrected_binary_blocked": true,
+  "binary_or_crate_built": false,
+  "pr79_modified": false,
+  "production_code_modified": false,
+  "budget": {
+    "model_evaluations": 166374,
+    "evaluation_cap": 250000,
+    "cpu_seconds": 26.661,
+    "cpu_cap_seconds": 7200,
+    "transitions_checked": 81054,
+    "out_of_domain_successors": 0,
+    "native_runs": 77,
+    "native_cap": 96
+  },
+  "native_environment": {
+    "kernel": "7.0.0-38-generic",
+    "filesystem": "ext4",
+    "unprivileged": true
+  },
+  "partition": {
+    "states": 4266,
+    "sequences": 39,
+    "kstar_bounded_classes": 646,
+    "kstar_stable_classes": 850,
+    "kstar_stable_merges": 13264,
+    "kstar_stable_unsound": 0,
+    "congruence_verified": true
+  },
+  "compiler": {
+    "false_acceptances": 0,
+    "false_refusals": 9081072,
+    "accepted_pairs": 62709147,
+    "merged_pairs": 62709147,
+    "oracle_disagreements": 0,
+    "obs_false_refusals": 71502321
+  },
+  "gates": {
+    "native_passed": true,
+    "compiler_passed": true,
+    "gate_selftest_all_cases_ok": true,
+    "gate_selftest_cases": 24
+  },
+  "decision": "FEASIBLE (bounded model only)",
+  "binding": {
+    "model_version": "4.0.0-post-review-3",
+    "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+    "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
+  },
+  "superseded": {
+    "note": "revision-1, revision-2 and revision-3 measurements were taken on models that were later corrected; they are kept and not reused",
+    "revision_1_sample": "research/tj-r001/evidence/native_sample_v1_original_40.json",
+    "revision_2_artifacts": "research/tj-r001/evidence/superseded/*_v2.json",
+    "revision_3_artifacts": "research/tj-r001/evidence/superseded/*_v3.json",
+    "revision_1_failed_control": "PC4 in evidence/model_evidence.json and evidence/witnesses.json"
+  },
+  "reproduce": [
+    "python3 research/tj-r001/model/semantics_probe.py --out research/tj-r001/evidence",
+    "python3 research/tj-r001/model/native_probe.py --out research/tj-r001/evidence",
+    "python3 research/tj-r001/model/contract_compiler.py --out research/tj-r001/evidence",
+    "python3 research/tj-r001/model/perm_model.py --out research/tj-r001/evidence",
+    "python3 research/tj-r001/model/gate_selftest.py --out research/tj-r001/evidence"
+  ],
+  "digest_note": "SHA-256 over the committed bytes; regenerate after any edit to these files.",
+  "files": [
+    {
+      "path": "research/tj-r001/PROTOCOL.md",
+      "role": "preregistered protocol plus amendments A-1, A-2 and A-3",
+      "bytes": 20545,
+      "sha256": "c33c4b66cb4e5209412ef09a434dfff92b9651f1c76ca302f4e42911c0083c9f"
+    },
+    {
+      "path": "research/tj-r001/MODEL.md",
+      "role": "state space, rules, extended observation, repaired propositions, dependency rule, limits",
+      "bytes": 21812,
+      "sha256": "9f2f79cff39c0d672a30b91a967d2350aa5485589cfca55d3e8279f2ae7dd67a"
+    },
+    {
+      "path": "research/tj-r001/REPORT.md",
+      "role": "measurements, witnesses, controls, gates, decision",
+      "bytes": 35536,
+      "sha256": "81c68c2e6ab5d1c5a0a23289c2544cd39a30eaebc6f688047bd59e33c0cb7f07"
+    },
+    {
+      "path": "research/tj-r001/PRIOR_ART.md",
+      "role": "Riker ATC'22, PR #79, P0 audit, qualified distinctions",
+      "bytes": 7510,
+      "sha256": "ecfb8cc7ee0585c3cc6bff0bb1949f5577c02e5f697d835c7444092ece3f577f"
+    },
+    {
+      "path": "research/tj-r001/REPAIR_NOTES.md",
+      "role": "review finding to change to evidence map",
+      "bytes": 13470,
+      "sha256": "b4f89b303a4f51c7b65a4c0ed6dd3d51ab533c756efabba7581020aedc69d9f3"
+    },
+    {
+      "path": "research/tj-r001/model/perm_model.py",
+      "role": "enumeration, contracts, ablations, stability, witness, recomputing gates",
+      "bytes": 93212,
+      "sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291"
+    },
+    {
+      "path": "research/tj-r001/model/oracle_model.py",
+      "role": "independent second implementation of the same rules",
+      "bytes": 6551,
+      "sha256": "63d54a4c70a18a40bbf6adbad018fb1bd262678a95ad68a71d6c15a48f790a71"
+    },
+    {
+      "path": "research/tj-r001/model/contract_compiler.py",
+      "role": "reference compiler and its evaluation",
+      "bytes": 17183,
+      "sha256": "2d08a4fdc4b1d027464a45935b171c693ab29b23760940d317ce774166e10649"
+    },
+    {
+      "path": "research/tj-r001/model/semantics_probe.py",
+      "role": "direct kernel check of the contested syscall rules",
+      "bytes": 7702,
+      "sha256": "faecb59f6326c98de4bb3e069c1c8e892e5ea64260a8c5a68e76d3cbf40cf36e"
+    },
+    {
+      "path": "research/tj-r001/model/native_probe.py",
+      "role": "77-run native fidelity sample with the witness and the R3-B1 regression",
+      "bytes": 14844,
+      "sha256": "551e7f83738da5bb799e62fbc1e55f9b87e99103cb9a1bc81a0fd833b7272fbc"
+    },
+    {
+      "path": "research/tj-r001/model/gate_selftest.py",
+      "role": "tampering test of the evidence gate",
+      "bytes": 10823,
+      "sha256": "5c4bdf07753ddd27a7cb233307d90e5fb22b08b64d2288c693603e79bc3cac26"
+    },
+    {
+      "path": "research/tj-r001/evidence/model_evidence.json",
+      "role": "contracts, ablations, dimensions, facets, controls, sessions, gates",
+      "bytes": 224870,
+      "sha256": "dd5e121b28ca33ce95e0265fe34d688fc0abdd0fe26b174e91da161ef1e7c99d"
+    },
+    {
+      "path": "research/tj-r001/evidence/witnesses.json",
+      "role": "counterexamples, failed control, stability witness",
+      "bytes": 58721,
+      "sha256": "5d4a5a00917e16059f58a3e126e2c2f106c1d38ea8d22df3f2e692bd2d669b92"
+    },
+    {
+      "path": "research/tj-r001/evidence/compiler_evidence.json",
+      "role": "compiler totals, coverage, oracle check, controls",
+      "bytes": 32841,
+      "sha256": "7b036bbbdfed5e21af1ee215cdb6feee7de4f5204a11f45b9c3d23d5d8b5d958"
+    },
+    {
+      "path": "research/tj-r001/evidence/semantics_probe.json",
+      "role": "kernel rows for the corrected rules (26 rows)",
+      "bytes": 5676,
+      "sha256": "3a6c3149a9ece26aefa7b661fa91f16f6d13972fdb21e8499444493d807cce3d"
+    },
+    {
+      "path": "research/tj-r001/evidence/native_sample.json",
+      "role": "every revision-4 native run, its prediction and identity data",
+      "bytes": 67519,
+      "sha256": "ce6da2fb5389e0aeafe469c8abb4eb4684a86a787df6391ccb401e8c8119d4f3"
+    },
+    {
+      "path": "research/tj-r001/evidence/gate_selftest.json",
+      "role": "24 gate cases: 2 accepted, 22 rejected",
+      "bytes": 8060,
+      "sha256": "f1f65ccf0a75d012e6fce47bcab7b8685f64e4907b1e79ccd086a3615df87953"
+    },
+    {
+      "path": "research/tj-r001/evidence/native_sample_v1_original_40.json",
+      "role": "revision-1 sample, kept unchanged",
+      "bytes": 24619,
+      "sha256": "ee21df834971c80cccc82594b395fb5fcda657f7dd1efa96926cd1d862645872"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/model_evidence_v2.json",
+      "role": "revision-2 model artifact, kept unchanged",
+      "bytes": 158942,
+      "sha256": "720a229a933674b06f90ba29d5f1e61f256ba4d204a696dd943d98c6c8a7f490"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/compiler_evidence_v2.json",
+      "role": "revision-2 compiler artifact, kept unchanged",
+      "bytes": 22510,
+      "sha256": "303e3abd6b4bfad963b9396b487287c13508b5be72e6c9736def22b528c6e3ed"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/native_sample_v2.json",
+      "role": "revision-2 native sample, kept unchanged",
+      "bytes": 39376,
+      "sha256": "a88ff2d08d061e4b794ef561b7fda942d6bcbf1c835cb2646c560c1cf38a22a0"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/witnesses_v2.json",
+      "role": "revision-2 witnesses, kept unchanged",
+      "bytes": 22275,
+      "sha256": "1e5929702e1d4b2b1798b2f59f193c68d9c33dcc2321b4f5faf2bda40924882d"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/model_evidence_v3.json",
+      "role": "revision-3 model artifact, kept unchanged",
+      "bytes": 221878,
+      "sha256": "f782b881afcf403b0b1ca3761703f0cc70078cb4ab9c126a562a4e4772b20573"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/compiler_evidence_v3.json",
+      "role": "revision-3 compiler artifact, kept unchanged",
+      "bytes": 32837,
+      "sha256": "78b9e2a00197689bc6c3ae0cbc4117401b2c9b377fec76a8e55f103f72222d65"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/native_sample_v3.json",
+      "role": "revision-3 native sample, kept unchanged",
+      "bytes": 66756,
+      "sha256": "52417b060aa67c20d9d7a97eea0c40cb272c94ca52390faf67a7514192ff2d80"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/witnesses_v3.json",
+      "role": "revision-3 witnesses, kept unchanged",
+      "bytes": 58801,
+      "sha256": "985a0882f6af2c9972ecefa6a09b7e7c693f27cc4281a88184083e59799e437f"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/gate_selftest_v3.json",
+      "role": "revision-3 gate self-test, kept unchanged",
+      "bytes": 5123,
+      "sha256": "00732061d6dd59b2f346206f675647c54631586abed9114db95ff6d48bf7f203"
+    },
+    {
+      "path": "research/tj-r001/evidence/superseded/semantics_probe_v3.json",
+      "role": "revision-3 kernel probe, kept unchanged",
+      "bytes": 4839,
+      "sha256": "737492e6072f9b32e6e744cfb0cc70910927f011ff717041eb9b5918222f92ca"
+    }
+  ]
+}

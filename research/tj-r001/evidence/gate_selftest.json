@@ -1,0 +1,303 @@
+{
+  "study": "TJ-R001",
+  "generated_by": "research/tj-r001/model/gate_selftest.py",
+  "model_version": "4.0.0-post-review-3",
+  "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+  "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
+  "binding": {
+    "model_version": "4.0.0-post-review-3",
+    "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+    "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
+  },
+  "cases": [
+    {
+      "case": "committed native artifact",
+      "artifact": "native",
+      "expected": "accept",
+      "observed": "accept",
+      "required_failed_check": null,
+      "failed_checks": [],
+      "ok": true
+    },
+    {
+      "case": "committed compiler artifact",
+      "artifact": "compiler",
+      "expected": "accept",
+      "observed": "accept",
+      "required_failed_check": null,
+      "failed_checks": [],
+      "ok": true
+    },
+    {
+      "case": "missing last run",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "run_count",
+        "run_identities",
+        "run_coverage",
+        "predictions_recomputed",
+        "matches_recomputed",
+        "identity_recomputed",
+        "witness_runs_present"
+      ],
+      "ok": true
+    },
+    {
+      "case": "missing middle run",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "run_count",
+        "run_identities",
+        "run_coverage",
+        "predictions_recomputed",
+        "matches_recomputed",
+        "identity_recomputed",
+        "witness_runs_present"
+      ],
+      "ok": true
+    },
+    {
+      "case": "stale model version",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "model_version"
+      ],
+      "ok": true
+    },
+    {
+      "case": "stale model source digest",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "model_source_sha256"
+      ],
+      "ok": true
+    },
+    {
+      "case": "stale analysis digest",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "analysis_digest"
+      ],
+      "ok": true
+    },
+    {
+      "case": "prediction not from the current model",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "predictions_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "forged match flag",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "matches_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "missing witness check",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "witness_identity_recomputed",
+        "witness_inode_numbers_recomputed",
+        "witness_modes",
+        "witness_separation"
+      ],
+      "ok": true
+    },
+    {
+      "case": "every second run only",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": null,
+      "failed_checks": [
+        "run_count",
+        "run_identities",
+        "run_coverage",
+        "predictions_recomputed",
+        "matches_recomputed",
+        "identity_recomputed",
+        "witness_runs_present"
+      ],
+      "ok": true
+    },
+    {
+      "case": "missing a sequence",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
+      "failed_checks": [
+        "per_sequence_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "totals inconsistent with records",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
+      "failed_checks": [
+        "per_sequence_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "missing a gate control",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "controls_recomputed",
+      "failed_checks": [
+        "controls_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "stale model version",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "model_version",
+      "failed_checks": [
+        "model_version"
+      ],
+      "ok": true
+    },
+    {
+      "case": "stale model source digest",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "model_source_sha256",
+      "failed_checks": [
+        "model_source_sha256"
+      ],
+      "ok": true
+    },
+    {
+      "case": "minimality overclaim",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "claims_qualified",
+      "failed_checks": [
+        "claims_qualified"
+      ],
+      "ok": true
+    },
+    {
+      "case": "missing counterexample control",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "controls_recomputed",
+      "failed_checks": [
+        "controls_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "fabricated C_dep pair counts (bypass A)",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
+      "failed_checks": [
+        "per_sequence_recomputed",
+        "totals_recomputed",
+        "top_totals_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "contradictory inode identity (bypass B)",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "identity_recomputed",
+      "failed_checks": [
+        "identity_recomputed",
+        "witness_identity_recomputed",
+        "witness_inode_numbers_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "contradictory inode identity and forged summary (bypass B)",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "witness_identity_recomputed",
+      "failed_checks": [
+        "identity_recomputed",
+        "witness_identity_recomputed",
+        "witness_inode_numbers_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "forged key_facts_mean (R4-B2)",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
+      "failed_checks": [
+        "per_sequence_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "zeroed obs_totals false refusals (R4-B2)",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "obs_totals_recomputed",
+      "failed_checks": [
+        "obs_totals_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "forged witness inode number (R4-B2)",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "witness_inode_numbers_recomputed",
+      "failed_checks": [
+        "witness_inode_numbers_recomputed"
+      ],
+      "ok": true
+    }
+  ],
+  "all_cases_ok": true,
+  "note": "The first two cases are the committed artifacts and must be accepted. Every other case is a mutated copy and must be rejected with a named failed check."
+}
