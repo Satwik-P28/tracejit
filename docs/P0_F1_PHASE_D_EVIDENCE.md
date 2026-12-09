@@ -1269,7 +1269,9 @@ The runtime identity used to include `target`, `dev`, `ino`, `mode`, `size` and 
 third run reported `cache MISS` with no candidate and no refusal line, and a legitimate reuse was
 blocked. The identity now depends on the content: a regular file is read through a second open of
 the link (the command's offset is untouched) and contributes its length and a BLAKE3 digest. A
-source that always yields end-of-file carries `Empty`. A non-seekable source carries
+source that always yields end-of-file carries `Empty`: `/dev/null`, and a pipe with no bytes waiting
+(`FIONREAD` reports zero), which gives the command the same immediate end-of-file. A pipe that
+already carries bytes has an unknown content. A non-seekable source carries
 `Unfingerprintable`, and a run with one refuses reuse with the reason `standard input cannot be
 fingerprinted for reuse: ...`; descriptor metadata is never used as a fallback. Every other field
 of the identity, and the rest of the lookup key, is unchanged.

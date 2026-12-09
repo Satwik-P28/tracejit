@@ -491,7 +491,17 @@ fn enumeration_error(operation: &str, error: io::Error) -> GuardError {
 /// always yields end-of-file without bytes has exactly one content: none. A non-seekable source
 /// cannot be read without consuming what the command will read, so it carries no content identity
 /// and any record that holds it is refused; descriptor metadata is never used as a fallback.
-pub fn stdin_identity_for(stdin_link: &Path) -> Result<StdinIdentity, GuardError> {
+fn pending_stdin_bytes(fd: i32) -> Result<i32, GuardError> {
+    let mut pending: libc::c_int = 0;
+    // SAFETY: FIONREAD writes one int into the provided pointer and has no other precondition.
+    let status = unsafe { libc::ioctl(fd, libc::FIONREAD, &mut pending) };
+    if status != 0 {
+        return Err(GuardError::Runtime(io::Error::last_os_error().to_string()));
+    }
+    Ok(pending)
+}
+
+pub fn stdin_identity_for(stdin_link: &Path, fd: Option<i32>) -> Result<StdinIdentity, GuardError> {
     let metadata = fs::metadata(stdin_link)
         .map_err(|error| GuardError::Runtime(format!("could not inspect stdin: {error}")))?;
     if metadata.is_file() {
@@ -514,6 +524,16 @@ pub fn stdin_identity_for(stdin_link: &Path) -> Result<StdinIdentity, GuardError
             length,
             digest: Hash::from(hasher.finalize()),
         });
+    }
+    // A pipe with no bytes waiting gives the command end-of-file immediately, exactly like
+    // `/dev/null`. Its content is still the empty stream; a later write would be a stdin read,
+    // which the classifier already records as an unmodelled effect and refuses at reuse time.
+    if let Some(fd) = fd {
+        if pending_stdin_bytes(fd).unwrap_or(0) == 0
+            && (metadata.file_type().is_fifo() || metadata.file_type().is_socket())
+        {
+            return Ok(StdinIdentity::Empty);
+        }
     }
     // `/dev/null` yields end-of-file immediately, so its content is the empty stream and it is
     // indistinguishable from an empty pipe for this purpose. The device is matched by its
@@ -551,19 +571,19 @@ mod stdin_identity_tests {
         let b = second.path().join("b.bin");
         fs::write(&a, b"payload one\n").unwrap();
         fs::write(&b, b"payload one\n").unwrap();
-        let left = stdin_identity_for(&a).unwrap();
+        let left = stdin_identity_for(&a, None).unwrap();
         // Identical bytes in two different files, with different inodes and times, are one input.
-        assert_eq!(left, stdin_identity_for(&b).unwrap());
+        assert_eq!(left, stdin_identity_for(&b, None).unwrap());
         // Different bytes are a different input, so a record for one can never serve the other.
         fs::write(&b, b"payload two\n").unwrap();
-        assert_ne!(left, stdin_identity_for(&b).unwrap());
+        assert_ne!(left, stdin_identity_for(&b, None).unwrap());
         // A non-seekable source carries no content identity and is refused, never matched on
         // descriptor metadata.
         let fifo = first.path().join("fifo");
         let path = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
         // SAFETY: the path is a valid NUL-terminated string and mkfifo has no other precondition.
         assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
-        match stdin_identity_for(&fifo).unwrap() {
+        match stdin_identity_for(&fifo, None).unwrap() {
             StdinIdentity::Unfingerprintable { reason } => {
                 assert!(reason.contains("not a regular file"), "{reason}");
             }
@@ -571,7 +591,7 @@ mod stdin_identity_tests {
         }
         // `/dev/null` has exactly one content: none.
         assert_eq!(
-            stdin_identity_for(Path::new("/dev/null")).unwrap(),
+            stdin_identity_for(Path::new("/dev/null"), None).unwrap(),
             StdinIdentity::Empty
         );
     }
@@ -617,7 +637,7 @@ pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
         let stdin_link = Path::new("/proc/self/fd/0");
         #[cfg(not(target_os = "linux"))]
         let stdin_link = Path::new("/dev/fd/0");
-        let stdin = stdin_identity_for(stdin_link)?;
+        let stdin = stdin_identity_for(stdin_link, Some(libc::STDIN_FILENO))?;
         Ok(RuntimeIdentity {
             os: field(&info.sysname),
             architecture: field(&info.machine),

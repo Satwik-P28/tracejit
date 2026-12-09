@@ -3313,21 +3313,35 @@ fn a_standard_input_that_cannot_be_fingerprinted_is_never_reused() {
         "plain_file_read",
         temporary.path().to_str().unwrap(),
     ];
+    // The pipe carries bytes, so the command's input content is unknown to the identity.
     let run = || {
-        let mut command = tracejit_command();
-        command
+        let mut child = tracejit_command()
             .args(with_admission(&args))
             .env("TRACEJIT_CACHE_DIR", &cache)
             .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
             .stdin(Stdio::piped())
-            .output()
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .as_mut()
             .unwrap()
+            .write_all(b"pending input\n")
+            .unwrap();
+        drop(child.stdin.take());
+        child.wait_with_output().unwrap()
     };
     let first = run();
     assert!(first.status.success(), "{}", stderr_of(&first));
     let second = run();
     assert!(second.status.success(), "{}", stderr_of(&second));
-    let report = stderr_of(&second);
+    let report = format!(
+        "{}{}",
+        stderr_of(&second),
+        String::from_utf8_lossy(&second.stdout)
+    );
     assert!(!report.contains("Reused"), "{report}");
     assert!(
         report.contains("standard input cannot be fingerprinted"),
