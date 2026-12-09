@@ -1,8 +1,8 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.1.0",
-  "status": "preregistered-execution-pending",
+  "revision": "1.2.0",
+  "status": "preregistered-execution-not-cleared",
   "frozen_at": "2026-12-09",
   "branch": "research/tj-e001-eligibility-weighted-economics",
   "issue": "Satwik-P28/tracejit#76",
@@ -20,19 +20,39 @@
   "privileged_infrastructure": false,
   "scheduled_workflow_change": false,
   "hashes": {
-    "protocol_sha256": "f683b4d7d401ba596a813ad852b18bc542958b4be4b81b4e6e3c627211466df3",
-    "population_sha256": "8861c6792e70640d2a206f1a21221963bd8bdbc82160c8e7b7b48a5f002f08b3"
+    "protocol_sha256": "90ae5b8eabf08f5761fe2eca076b1b6c1b803c90b00b37610d2b971a70986dbc",
+    "population_sha256": "6ae4772d9d94821bccbfe6f12b221565fd77109eb5e738c18bf65b4a0cbcfbd4",
+    "generators_sha256": "432e7a42e4eb5b8f65dc6e9ed10778578a3d252d90242f3c5a5b4cb55325a574",
+    "input_manifest_sha256": "7aabd867a396f8e9cac59a68dd054059fa8e6df769d021ed2511debdbfa9ded1",
+    "runner_sha256": "5634319d418cfcca340da4e2a2aa1b02a72ac827b2c8b295645822f0169df501",
+    "accounting_sha256": "468517b198b23c64c9cb6e6248e75a5727d05d30d2a3f78960b4d93ce7dc7216",
+    "oracle_sha256": "03558da15327e9b09e1fa8933e62b79fe30b43847dbb6f0018e3be7098b4ed00",
+    "decision_sha256": "496a5ae8a421afdfccb9701361379460f091492555ddb94baecab371fa5cb561"
   },
   "counts": {
     "specs_total": 200,
     "specs_pilot": 20,
     "families": 10,
     "per_family": 20,
+    "extension_specs": 180,
     "contracts": {
       "native": 140,
       "compiler-runtime-v1": 40,
       "allocator-entropy-v1": 20
     }
+  },
+  "confirmation_unit": {
+    "label": "unseen-specification-extension",
+    "family_disjoint_claim": false,
+    "note": "The 20 pilot specifications span all 10 families, so the 180 remaining specifications are an unseen-specification extension. A family-disjoint claim requires genuinely unseen families or a separately frozen independent-runner evaluation.",
+    "discovery_may_use_confirmation_outcomes": false
+  },
+  "pilot": {
+    "count": 20,
+    "repetitions": 5,
+    "selection": "positions 1 and 11 of each family of 20 (ids E001-001..E001-191)",
+    "representative_of_full_population": false,
+    "frozen_ids": true
   },
   "repetition_counts": [
     1,
@@ -41,18 +61,44 @@
     10,
     100
   ],
+  "cost_model": {
+    "cumulative": "T_i(N) = A_i + sum_{k=1..N} t_i,k",
+    "t_k": "full measured wall-clock cost of invocation k, including cache creation, record, lookup, validation, restoration, fallback, delivery, contract preparation and persistent storage",
+    "baseline": "B_i(N) = measured total cost of N fresh strict-native executions",
+    "production_vs_experiment": "experiment-only oracle and measurement cost is measured as experiment_cost_ns and excluded from T_i",
+    "mixed_outcomes": "one sequence may mix verified_reuse, guard_miss, conservative_refusal and ineligible_command across its N invocations",
+    "break_even": "smallest N with measured T_i(N) <= B_i(N); population break-even is the smallest N with measured S_net(N) >= 1.0",
+    "not_observed": "NOT OBSERVED THROUGH 100",
+    "extrapolation": "reported separately, labelled extrapolated, never used in a decision state"
+  },
+  "trials": {
+    "independent_trials_per_arm": 10,
+    "guard_profile_trials": 32,
+    "randomisation_seed": 20261209,
+    "ordering_algorithm": "seeded Fisher-Yates permutation of arm order and workload order per trial",
+    "bootstrap_resamples": 10000,
+    "cache_state": "empty per trial; one cache root per trial and arm; no cache shared between arms",
+    "timeout_per_invocation_s": 300,
+    "timeout_per_workload_trial_s": 3600,
+    "retries": "none for outcome-bearing failures; at most one re-attempt for a recorded host-level infrastructure fault, failed attempt retained"
+  },
   "metrics": [
-    "native_s",
+    "t_k_ns",
+    "a_ns",
+    "outcome",
     "eligible",
     "reused",
-    "recording_s",
-    "hit_verify_s",
-    "restore_s",
-    "miss_s",
-    "refusal_s",
-    "end_to_end_s",
-    "net_cost",
-    "speedup",
+    "cache_create_ns",
+    "record_ns",
+    "lookup_ns",
+    "validate_ns",
+    "restore_ns",
+    "fallback_ns",
+    "deliver_ns",
+    "contract_prep_ns",
+    "storage_ns",
+    "guard_cost_ns",
+    "experiment_cost_ns",
     "demand_weight",
     "net_speedup",
     "conditional_speedup",
@@ -62,41 +108,82 @@
     "smax_guard"
   ],
   "formulas": {
-    "net_native": "B_i(N) = N * C_native_i",
-    "net_tracejit": "T_i(N) = measured total TraceJIT cost at the observed outcome (reuse, miss, refusal or ineligible)",
+    "cumulative_cost": "T_i(N) = A_i + sum_{k=1..N} t_i,k",
+    "net_native": "B_i(N) = N native executions measured under the strict-native arm",
     "net_speedup": "S_net(N) = sum_i q_i * B_i(N) / sum_i q_i * T_i(N), q_i = 1 (equal demand, primary)",
     "conditional_speedup": "S_cond(N) = mean over eligible i of B_i(N) / T_i(N) (diagnostic only)",
-    "break_even": "N*_i = ceil((C_setup + C_record + C_native_i - C_hit) / (C_native_i - C_hit))",
-    "population_break_even": "smallest N with S_net(N) >= 1.0",
+    "break_even": "smallest N with measured T_i(N) <= B_i(N)",
+    "population_break_even": "smallest N with measured S_net(N) >= 1.0",
     "p_eligible": "p_eligible = sum_i q_i * e_i * B_i(N) / sum_i q_i * B_i(N)",
     "smax_eligible": "Smax,eligible = 1 / (1 - p_eligible)",
     "smax_guard": "Smax,guard = T_current / (T_current - G), G = measured removable synchronous guard cost"
   },
-  "pilot_gate": {
-    "repetitions": 5,
-    "max_workloads": 20,
-    "stop_if": [
-      "no verified hit under the applicable contract",
-      "full-population net speedup S_net below 1.0 at N = 5",
-      "any incorrect hit or unexplained oracle disagreement",
-      "paired timing unusable from host instability"
+  "outcome_classes": [
+    "verified_reuse",
+    "guard_miss",
+    "conservative_refusal",
+    "ineligible_command",
+    "missing_tool",
+    "harness_failure",
+    "incorrect_hit"
+  ],
+  "decision_states": [
+    "CORRECTNESS FAILURE",
+    "INCOMPLETE",
+    "PILOT STOP",
+    "ECONOMICALLY NEGATIVE",
+    "MARGINAL or INCONCLUSIVE",
+    "VIABLE, GUARD HEADROOM INSUFFICIENT",
+    "SUPPORTS FURTHER RESEARCH"
+  ],
+  "thresholds": {
+    "primary_speedup": 1.1,
+    "primary_at_n": 10,
+    "interval": 0.95,
+    "affirmative": "lower bound of the 95% interval on S_net(10) above 1.1",
+    "strong_negative": "upper bound of the 95% interval on S_net(10) below 1.0",
+    "guard_ceiling": 1.1,
+    "interval_scope": "measurement uncertainty on the fixed corpus only"
+  },
+  "acceptance_gate": [
+    "all 20 registered pilot workloads accounted for",
+    "all required paired timing observations present",
+    "zero incorrect hits and zero unresolved oracle disagreements",
+    "100 percent of claimed reuses independently verified",
+    "genuine read-only and output-producing positive reuse controls pass",
+    "dependency-invalidating negative controls produce correct fresh execution or refusal",
+    "corrected full-pilot net speedup S_net at N = 5 at least 1.00x",
+    "host stability and timing validity criteria pass",
+    "independent verifier reconstructs all totals from original observations",
+    "no production, contract, admission or guard change and zero spend"
+  ],
+  "competitor_policy": {
+    "native_rerun": "mandatory",
+    "firebuild": "conditional secondary comparison, not a prerequisite",
+    "freeze_before_execution": [
+      "version",
+      "configuration",
+      "observation contract",
+      "output verification",
+      "cache preparation",
+      "invocation scope",
+      "supported-workload criteria",
+      "resource requirements"
+    ],
+    "hit_verification": "a Firebuild hit must pass the same applicable oracle",
+    "unavailable": "COMPETITOR UNAVAILABLE; no superiority claim"
+  },
+  "authorisation": {
+    "execution_authorised": false,
+    "revision_1_2_0_clears_execution": false,
+    "sequence": [
+      "independent re-review of protocol, harness and verifier tests",
+      "new clearance for the 20-workload pilot at N = 5",
+      "independent pilot evidence audit",
+      "remaining 180 extension specifications"
     ]
   },
-  "prohibitions": [
-    "no production, admission, guard or contract change",
-    "no admission weakening",
-    "no guard optimisation",
-    "no population conditioning on eligibility",
-    "no filtering of refusals, misses or negative results",
-    "no speed claim on selected hits alone",
-    "no reuse of holdouts",
-    "no paid resources",
-    "no privileged infrastructure",
-    "no scheduled-workflow change",
-    "no force-push",
-    "no self-approval"
-  ],
-  "protocol_amendments": [
+  "amendments": [
     {
       "id": "A-1",
       "revision": "1.1.0",
@@ -108,6 +195,45 @@
       "change": "Headline aggregate is the ratio of total costs over the complete registered population with equal frozen demand weights (S_net); the eligible-only mean is a labelled conditional diagnostic. The single overhead-derived ceiling is replaced by Smax,eligible from p_eligible and Smax,guard from measured removable guard cost G.",
       "supersedes_measurements": false,
       "population_changed": false
+    },
+    {
+      "id": "A-2",
+      "revision": "1.2.0",
+      "date": "2026-12-09",
+      "review_items": [
+        "E001-B3",
+        "E001-B4",
+        "E001-B5",
+        "E001-B6",
+        "E001-B7",
+        "E001-B8",
+        "E001-B9",
+        "E001-B10",
+        "E001-B11",
+        "E001-B12"
+      ],
+      "change": "Cumulative measured cost with production and experiment cost separated; executable frozen inputs with provenance; unseen-specification extension instead of a family-disjoint set; frozen pilot rationale; three baseline arms with preserved contract-verifier semantics; frozen runner, seed, trials, timeouts and estimator; executable oracle with equivalent pre-states and specified controls; missing-tool and harness-failure accounting; frozen competitor criteria; seven decision states with a 95% interval rule and an independent guard ceiling.",
+      "supersedes_measurements": false,
+      "population_changed": false,
+      "population_ids_changed": false
     }
+  ],
+  "prohibitions": [
+    "no production, admission, guard or contract change",
+    "no admission weakening",
+    "no guard optimisation",
+    "no population conditioning on eligibility",
+    "no filtering of refusals, misses or negative results",
+    "no speed claim on selected hits alone",
+    "no reuse of holdouts",
+    "no family-disjoint claim from this population",
+    "no workload run before clearance",
+    "no reordering, replacement or reclassification of the 180 extension specifications",
+    "no contract switching after a refusal",
+    "no paid resources",
+    "no privileged infrastructure",
+    "no scheduled-workflow change",
+    "no force-push",
+    "no self-approval"
   ]
 }

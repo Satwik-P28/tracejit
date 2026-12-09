@@ -1,10 +1,10 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.0.0",
+  "revision": "1.2.0",
   "frozen_at": "2026-12-09",
   "frozen_before_execution": true,
-  "population_note": "Fixed before any execution. No specification was selected, ordered or dropped by observed eligibility, reuse or timing.",
+  "population_note": "Fixed before any execution. No specification was selected, ordered or dropped by observed eligibility, reuse or timing. Inputs are frozen by generator implementation, not by seed alone.",
   "counts": {
     "total": 200,
     "pilot": 20,
@@ -42,9 +42,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sed -n '1,5000p' lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-002",
@@ -52,9 +59,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sed 's/alpha/beta/g' lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-003",
@@ -62,9 +76,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sed -E 's/([0-9]+)/[\\1]/g' lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-004",
@@ -72,9 +93,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "awk '{s+=$1} END {print s}' numbers.txt",
-      "inputs": "numbers.txt (20k integers, generated, seed 20261210)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "integers",
+        "params": {
+          "seed": 20261210,
+          "count": 20000
+        }
+      }
     },
     {
       "id": "E001-005",
@@ -82,9 +109,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "awk -F, '{c[$1]++} END {for (k in c) print k, c[k]}' sales.csv",
-      "inputs": "sales.csv (5000 rows, generated, seed 20261211)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "csv_rows",
+        "params": {
+          "seed": 20261211,
+          "rows": 5000
+        }
+      }
     },
     {
       "id": "E001-006",
@@ -92,9 +125,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "sort lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-007",
@@ -102,9 +142,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "sort -n numbers.txt",
-      "inputs": "numbers.txt (20k integers, generated, seed 20261210)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "integers",
+        "params": {
+          "seed": 20261210,
+          "count": 20000
+        }
+      }
     },
     {
       "id": "E001-008",
@@ -112,9 +158,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "sort -u words.txt",
-      "inputs": "words.txt (10k words, generated, seed 20261212)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "words",
+        "params": {
+          "seed": 20261212,
+          "count": 10000
+        }
+      }
     },
     {
       "id": "E001-009",
@@ -122,9 +174,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "sort -k2,2 -k1,1n sales.csv",
-      "inputs": "sales.csv (5000 rows, generated, seed 20261211)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "csv_rows",
+        "params": {
+          "seed": 20261211,
+          "rows": 5000
+        }
+      }
     },
     {
       "id": "E001-010",
@@ -132,9 +190,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "uniq -c sorted-words.txt",
-      "inputs": "sorted-words.txt (10k lines, generated, seed 20261212)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "words_sorted",
+        "params": {
+          "seed": 20261212,
+          "count": 10000
+        }
+      }
     },
     {
       "id": "E001-011",
@@ -142,9 +206,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "cut -d, -f1,3 sales.csv",
-      "inputs": "sales.csv (5000 rows, generated, seed 20261211)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "csv_rows",
+        "params": {
+          "seed": 20261211,
+          "rows": 5000
+        }
+      }
     },
     {
       "id": "E001-012",
@@ -152,9 +222,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "sh -c \"tr '[:lower:]' '[:upper:]' < words.txt\"",
-      "inputs": "words.txt (10k words, generated, seed 20261212)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "words",
+        "params": {
+          "seed": 20261212,
+          "count": 10000
+        }
+      }
     },
     {
       "id": "E001-013",
@@ -162,9 +238,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "wc -l -w -c lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-014",
@@ -172,9 +255,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "nl -ba lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-015",
@@ -182,9 +272,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "head -n 1000 lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-016",
@@ -192,9 +289,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "tail -n 1000 lines.txt",
-      "inputs": "lines.txt (20k lines, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-017",
@@ -202,9 +306,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "join -1 1 -2 1 ids.txt names.txt",
-      "inputs": "ids.txt, names.txt (5k sorted rows, generated, seed 20261213)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "ids_names",
+        "params": {
+          "seed": 20261213,
+          "rows": 5000,
+          "ordered": true
+        }
+      }
     },
     {
       "id": "E001-018",
@@ -212,9 +323,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "paste ids.txt names.txt",
-      "inputs": "ids.txt, names.txt (5k rows, generated, seed 20261213)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "ids_names",
+        "params": {
+          "seed": 20261213,
+          "rows": 5000,
+          "ordered": false
+        }
+      }
     },
     {
       "id": "E001-019",
@@ -222,9 +340,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "grep -c '^error' logs.txt",
-      "inputs": "logs.txt (40k lines, generated, seed 20261214)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "logs",
+        "params": {
+          "seed": 20261214,
+          "lines": 40000
+        }
+      }
     },
     {
       "id": "E001-020",
@@ -232,9 +356,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "fmt -w 72 paragraphs.txt",
-      "inputs": "paragraphs.txt (2k paragraphs, generated, seed 20261215)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "paragraphs",
+        "params": {
+          "seed": 20261215,
+          "count": 2000
+        }
+      }
     },
     {
       "id": "E001-021",
@@ -242,9 +372,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "cp -a src-tree dst-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-022",
@@ -252,9 +388,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "find src-tree -name '*.c' -newer stamp.txt",
-      "inputs": "src-tree, stamp.txt (generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-023",
@@ -262,9 +404,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "du -sb src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-024",
@@ -272,9 +420,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "stat -c '%n %s %a' src-tree/main.c",
-      "inputs": "src-tree/main.c (generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-025",
@@ -282,9 +436,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "ls -laR src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-026",
@@ -292,9 +452,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "find src-tree -type f -size +1M",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-027",
@@ -302,9 +468,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "install -m 0755 app dst/app",
-      "inputs": "app (prebuilt binary, generated, seed 20261217)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-028",
@@ -312,9 +483,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "find src-tree -type d -empty",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-029",
@@ -322,9 +499,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "readlink -f src-tree/link",
-      "inputs": "src-tree/link (symlink, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-030",
@@ -332,9 +515,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "realpath src-tree/link",
-      "inputs": "src-tree/link (symlink, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-031",
@@ -342,9 +531,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "mv build/out.bin build/out2.bin",
-      "inputs": "build/out.bin (generated, seed 20261218)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "build_tree",
+        "params": {
+          "seed": 20261218
+        }
+      }
     },
     {
       "id": "E001-032",
@@ -352,9 +546,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "cmp a.bin b.bin",
-      "inputs": "a.bin, b.bin (1 MiB each, generated, seed 20261219)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_pair",
+        "params": {
+          "seed": 20261219,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-033",
@@ -362,9 +562,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "diff -u old.txt new.txt",
-      "inputs": "old.txt, new.txt (2k lines, generated, seed 20261220)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "text_pair",
+        "params": {
+          "seed": 20261220,
+          "lines": 2000
+        }
+      }
     },
     {
       "id": "E001-034",
@@ -372,9 +578,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "patch -p1 -i fix.patch",
-      "inputs": "src-tree copy + fix.patch (generated, seed 20261221)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tree_patch",
+        "params": {
+          "seed": 20261221
+        }
+      }
     },
     {
       "id": "E001-035",
@@ -382,9 +593,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "rm -rf build",
-      "inputs": "build/ (generated tree, seed 20261218)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "build_tree",
+        "params": {
+          "seed": 20261218
+        }
+      }
     },
     {
       "id": "E001-036",
@@ -392,9 +608,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "ls -l --time-style=+%s src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-037",
@@ -402,9 +624,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "touch -d @1700000000 touched.txt",
-      "inputs": "touched.txt (generated, seed 20261222)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "touched",
+        "params": {
+          "seed": 20261222
+        }
+      }
     },
     {
       "id": "E001-038",
@@ -412,9 +639,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "cp --reflink=auto blob.bin blob2.bin",
-      "inputs": "blob.bin (8 MiB, generated, seed 20261223)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261223,
+          "size": 8388608,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-039",
@@ -422,9 +656,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "find src-tree -type f -exec chmod 0644 {} +",
-      "inputs": "src-tree copy (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-040",
@@ -432,9 +672,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "sh -c \"mkdir -p out && ln -s ../data/real.txt out/alias.txt\"",
-      "inputs": "data/real.txt (generated, seed 20261224)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "real_txt",
+        "params": {
+          "seed": 20261224,
+          "lines": 500
+        }
+      }
     },
     {
       "id": "E001-041",
@@ -442,9 +688,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "gzip -6 -n lines.txt",
-      "inputs": "lines.txt (256 KiB text, generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "text_lines",
+        "params": {
+          "seed": 20261209,
+          "lines": 4096,
+          "width": 8
+        }
+      }
     },
     {
       "id": "E001-042",
@@ -452,9 +705,16 @@
       "stratum": "heavy",
       "contract": "native",
       "command": "gzip -9 -k -f blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-043",
@@ -462,9 +722,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "gzip -1 -c blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-044",
@@ -472,9 +739,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "gzip -dc blob.bin.gz",
-      "inputs": "blob.bin.gz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_gz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-045",
@@ -482,9 +755,16 @@
       "stratum": "heavy",
       "contract": "native",
       "command": "bzip2 -9 -k -f blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-046",
@@ -492,9 +772,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "bzip2 -1 -c blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-047",
@@ -502,9 +789,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "bunzip2 -c blob.bin.bz2",
-      "inputs": "blob.bin.bz2 (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_bz2",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-048",
@@ -512,9 +805,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "xz -0 -k -f blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-049",
@@ -522,9 +822,16 @@
       "stratum": "heavy",
       "contract": "native",
       "command": "xz -6 -k -f blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-050",
@@ -532,9 +839,16 @@
       "stratum": "heavy",
       "contract": "native",
       "command": "xz -9e -k -f blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-051",
@@ -542,9 +856,16 @@
       "stratum": "heavy",
       "contract": "native",
       "command": "xz -T1 -3 -k -f blob.bin",
-      "inputs": "blob.bin (1 MiB incompressible, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": true
+        }
+      }
     },
     {
       "id": "E001-052",
@@ -552,9 +873,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "xz -dc blob.bin.xz",
-      "inputs": "blob.bin.xz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_xz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-053",
@@ -562,9 +889,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "gzip -l blob.bin.gz",
-      "inputs": "blob.bin.gz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_gz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-054",
@@ -572,9 +905,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "xz -l blob.bin.xz",
-      "inputs": "blob.bin.xz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_xz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-055",
@@ -582,9 +921,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "bzip2 -t blob.bin.bz2",
-      "inputs": "blob.bin.bz2 (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_bz2",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-056",
@@ -592,9 +937,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "xz -t blob.bin.xz",
-      "inputs": "blob.bin.xz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_xz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-057",
@@ -602,9 +953,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "gzip -d -k -f blob.bin.gz",
-      "inputs": "blob.bin.gz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_gz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-058",
@@ -612,9 +969,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "bzip2 -d -k -f blob.bin.bz2",
-      "inputs": "blob.bin.bz2 (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_bz2",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-059",
@@ -622,9 +985,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "xz -d -k -f blob.bin.xz",
-      "inputs": "blob.bin.xz (pinned fixture, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_xz",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-060",
@@ -632,9 +1001,16 @@
       "stratum": "medium",
       "contract": "native",
       "command": "sh -c 'gzip -c blob.bin | gzip -dc > roundtrip.bin'",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-061",
@@ -642,9 +1018,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "tar -cf bundle.tar a.txt b.txt",
-      "inputs": "a.txt, b.txt (generated, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "two_texts",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-062",
@@ -652,9 +1033,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "tar -czf bundle.tar.gz .",
-      "inputs": "tree of 400 files (generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-063",
@@ -662,9 +1049,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "tar -tf bundle.tar",
-      "inputs": "bundle.tar (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tar_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-064",
@@ -672,9 +1064,17 @@
       "stratum": "light",
       "contract": "native",
       "command": "tar -xf bundle.tar -C extracted",
-      "inputs": "bundle.tar + empty extracted/ (seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tar_fixture",
+        "params": {
+          "seed": 20261226
+        },
+        "empty_dirs": [
+          "extracted"
+        ]
+      }
     },
     {
       "id": "E001-065",
@@ -682,9 +1082,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "zip -X bundle.zip a.txt b.txt",
-      "inputs": "a.txt, b.txt (generated, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "two_texts",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-066",
@@ -692,9 +1097,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "zip -r -X tree.zip src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-067",
@@ -702,9 +1113,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "unzip -o bundle.zip -d extracted",
-      "inputs": "bundle.zip (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "zip_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-068",
@@ -712,9 +1128,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "unzip -l bundle.zip",
-      "inputs": "bundle.zip (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "zip_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-069",
@@ -722,9 +1143,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "tar --strip-components=1 -xzf zlib-1.3.1.tar.gz -C zlib-src",
-      "inputs": "zlib 1.3.1 archive, sha256 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "pinned",
+        "params": {
+          "artifact": "zlib-1.3.1.tar.gz",
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+        }
+      }
     },
     {
       "id": "E001-070",
@@ -732,9 +1159,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "tar -cJf bundle.tar.xz .",
-      "inputs": "tree of 400 files (generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-071",
@@ -742,9 +1175,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "zip -9 -X bundle9.zip a.txt b.txt",
-      "inputs": "a.txt, b.txt (generated, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "two_texts",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-072",
@@ -752,9 +1190,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "unzip -q bundle.zip -d out",
-      "inputs": "bundle.zip (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "zip_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-073",
@@ -762,9 +1205,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "tar -tvf bundle.tar.gz",
-      "inputs": "bundle.tar.gz (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tgz_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-074",
@@ -772,9 +1220,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "zip -j bundle-j.zip src-tree/a.txt src-tree/b.txt",
-      "inputs": "src-tree entries (generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-075",
@@ -782,9 +1236,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "unzip -d out2 bundle.zip",
-      "inputs": "bundle.zip (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "zip_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-076",
@@ -792,9 +1251,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "tar --exclude='*.o' -czf noobj.tar.gz src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-077",
@@ -802,9 +1267,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf norm.tar src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-078",
@@ -812,9 +1283,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "tar -xf bundle.tar a.txt",
-      "inputs": "bundle.tar (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tar_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-079",
@@ -822,9 +1298,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "unzip -p bundle.zip a.txt",
-      "inputs": "bundle.zip (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "zip_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-080",
@@ -832,9 +1313,18 @@
       "stratum": "medium",
       "contract": "native",
       "command": "sh -c 'tar -cf - src-tree | tar -xf - -C copy'",
-      "inputs": "src-tree + empty copy/ (generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        },
+        "empty_dirs": [
+          "copy"
+        ]
+      }
     },
     {
       "id": "E001-081",
@@ -842,9 +1332,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq '[.[].amount] | add' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-082",
@@ -852,9 +1348,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'map(select(.active)) | length' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-083",
@@ -862,9 +1364,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq -r '.[] | .id' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-084",
@@ -872,9 +1380,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "jq 'group_by(.region) | map({region: .[0].region, n: length})' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-085",
@@ -882,9 +1396,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "jq -s 'add | length' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-086",
@@ -892,9 +1412,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "jq 'sort_by(.amount) | reverse' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-087",
@@ -902,9 +1428,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'keys' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-088",
@@ -912,9 +1444,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'to_entries | map({key: .key, size: (.value|length)})' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-089",
@@ -922,9 +1460,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "jq 'unique_by(.id)' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-090",
@@ -932,9 +1476,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'reduce .[] as $r (0; . + $r.amount)' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-091",
@@ -942,9 +1492,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq '@csv' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-092",
@@ -952,9 +1508,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq --arg r eu 'map(select(.region == $r))' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-093",
@@ -962,9 +1524,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'length' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-094",
@@ -972,9 +1540,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'add | .amount' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-095",
@@ -982,9 +1556,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "jq '.items | map(.price * .qty) | add' orders.json",
-      "inputs": "orders.json (1500 records, generated, seed 20261228)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "orders_json",
+        "params": {
+          "seed": 20261228,
+          "count": 1500
+        }
+      }
     },
     {
       "id": "E001-096",
@@ -992,9 +1572,14 @@
       "stratum": "medium",
       "contract": "native",
       "command": "python3 scripts/csv_to_json.py sales.csv report.json",
-      "inputs": "sales.csv + script (generated, seed 20261211)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "sales_script",
+        "params": {
+          "seed": 20261211
+        }
+      }
     },
     {
       "id": "E001-097",
@@ -1002,9 +1587,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "node scripts/aggregate.js rows.json",
-      "inputs": "rows.json + script (generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_script",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-098",
@@ -1012,9 +1603,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "python3 scripts/json_summary.py rows.json",
-      "inputs": "rows.json + script (generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_script",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-099",
@@ -1022,9 +1619,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq -c '.[] | {id, amount}' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-100",
@@ -1032,9 +1635,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "jq 'map(.amount) | max' rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-101",
@@ -1042,9 +1651,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 -c small.c -o small.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-102",
@@ -1052,9 +1667,16 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O0 -c crc32.c -o crc32.o",
-      "inputs": "zlib 1.3.1 crc32.c, sha256 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "pinned",
+        "params": {
+          "artifact": "zlib-1.3.1",
+          "member": "crc32.c",
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+        }
+      }
     },
     {
       "id": "E001-103",
@@ -1062,9 +1684,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -E main.c -o main.i",
-      "inputs": "main.c + private include dir (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "private_include"
+        }
+      }
     },
     {
       "id": "E001-104",
@@ -1072,9 +1700,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O3 -c small.c -o small-o3.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-105",
@@ -1082,9 +1716,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -Os -c small.c -o small-os.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-106",
@@ -1092,9 +1732,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 -I include -c main.c -o main.o",
-      "inputs": "main.c, include/ (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "include"
+        }
+      }
     },
     {
       "id": "E001-107",
@@ -1102,9 +1748,15 @@
       "stratum": "heavy",
       "contract": "compiler-runtime-v1",
       "command": "gcc -fanalyzer -c util.c -o util.o",
-      "inputs": "util.c (generated, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261230,
+          "variant": "util_only"
+        }
+      }
     },
     {
       "id": "E001-108",
@@ -1112,9 +1764,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -fsyntax-only -Wall -Wextra -Werror util.c",
-      "inputs": "util.c (generated, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261230,
+          "variant": "util_only"
+        }
+      }
     },
     {
       "id": "E001-109",
@@ -1122,9 +1780,16 @@
       "stratum": "heavy",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 -c deflate.c -o deflate.o",
-      "inputs": "zlib 1.3.1 deflate.c, sha256 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "pinned",
+        "params": {
+          "artifact": "zlib-1.3.1",
+          "member": "deflate.c",
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+        }
+      }
     },
     {
       "id": "E001-110",
@@ -1132,9 +1797,15 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "gcc -g -O0 -c small.c -o small-g.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-111",
@@ -1142,9 +1813,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -Wall -Wextra -Werror -O2 -c util.c -o util.o",
-      "inputs": "util.c (generated, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261230,
+          "variant": "util_only"
+        }
+      }
     },
     {
       "id": "E001-112",
@@ -1152,9 +1829,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -DNDEBUG -O2 -c small.c -o small-ndebug.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-113",
@@ -1162,9 +1845,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -std=c11 -O2 -c small.c -o small-c11.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-114",
@@ -1172,9 +1861,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 -S small.c -o small.s",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-115",
@@ -1182,9 +1877,15 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 -c main.c util.c",
-      "inputs": "main.c, util.c (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "all"
+        }
+      }
     },
     {
       "id": "E001-116",
@@ -1192,9 +1893,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "cc -O2 -c small.c -o small-cc.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-117",
@@ -1202,9 +1909,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O1 -c small.c -o small-o1.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-118",
@@ -1212,9 +1925,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -fPIC -O2 -c util.c -o util-pic.o",
-      "inputs": "util.c (generated, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261230,
+          "variant": "util_only"
+        }
+      }
     },
     {
       "id": "E001-119",
@@ -1222,9 +1941,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -pg -O2 -c small.c -o small-pg.o",
-      "inputs": "small.c + headers (generated, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261229,
+          "variant": "small"
+        }
+      }
     },
     {
       "id": "E001-120",
@@ -1232,9 +1957,15 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 -fno-strict-aliasing -c util.c -o util-nsa.o",
-      "inputs": "util.c (generated, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "c_bundle",
+        "params": {
+          "seed": 20261230,
+          "variant": "util_only"
+        }
+      }
     },
     {
       "id": "E001-121",
@@ -1242,9 +1973,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "ar rcs libutil.a main.o util.o",
-      "inputs": "main.o, util.o (prebuilt, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "objects:main+util"
+        }
+      }
     },
     {
       "id": "E001-122",
@@ -1252,9 +1988,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "ar t libutil.a",
-      "inputs": "libutil.a (pinned fixture, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "archive"
+        }
+      }
     },
     {
       "id": "E001-123",
@@ -1262,9 +2003,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "ar x libutil.a",
-      "inputs": "libutil.a (pinned fixture, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "archive"
+        }
+      }
     },
     {
       "id": "E001-124",
@@ -1272,9 +2018,14 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "gcc -O2 main.o util.o -o app",
-      "inputs": "main.o, util.o (prebuilt, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "objects:main+util"
+        }
+      }
     },
     {
       "id": "E001-125",
@@ -1282,9 +2033,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "ld -o app main.o util.o",
-      "inputs": "main.o, util.o (prebuilt, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "objects:main+util"
+        }
+      }
     },
     {
       "id": "E001-126",
@@ -1292,9 +2048,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "strip --strip-unneeded app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-127",
@@ -1302,9 +2063,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "objcopy --strip-unneeded util.o stripped.o",
-      "inputs": "util.o (prebuilt, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "object:util"
+        }
+      }
     },
     {
       "id": "E001-128",
@@ -1312,9 +2078,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "nm --defined-only app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-129",
@@ -1322,9 +2093,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "readelf -h app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-130",
@@ -1332,9 +2108,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "readelf -S app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-131",
@@ -1342,9 +2123,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "readelf -s app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-132",
@@ -1352,9 +2138,14 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "objdump -d app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-133",
@@ -1362,9 +2153,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "objdump -h util.o",
-      "inputs": "util.o (prebuilt, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "object:util"
+        }
+      }
     },
     {
       "id": "E001-134",
@@ -1372,9 +2168,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "size app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-135",
@@ -1382,9 +2183,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "strings -n 4 app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-136",
@@ -1392,9 +2198,14 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "gcc -shared -fPIC -o libutil.so util-pic.o",
-      "inputs": "util-pic.o (prebuilt, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "object:util_pic"
+        }
+      }
     },
     {
       "id": "E001-137",
@@ -1402,9 +2213,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "ar d libutil.a util.o",
-      "inputs": "libutil.a copy (pinned fixture, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "archive"
+        }
+      }
     },
     {
       "id": "E001-138",
@@ -1412,9 +2228,14 @@
       "stratum": "medium",
       "contract": "compiler-runtime-v1",
       "command": "objcopy --only-keep-debug app app.debug",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-139",
@@ -1422,9 +2243,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "nm -D libutil.so",
-      "inputs": "libutil.so (prebuilt, seed 20261230)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "shared"
+        }
+      }
     },
     {
       "id": "E001-140",
@@ -1432,9 +2258,14 @@
       "stratum": "light",
       "contract": "compiler-runtime-v1",
       "command": "readelf -d app",
-      "inputs": "app (prebuilt binary, seed 20261229)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "derived",
+        "params": {
+          "recipe": "app"
+        }
+      }
     },
     {
       "id": "E001-141",
@@ -1442,9 +2273,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-142",
@@ -1452,9 +2289,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "make clean",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-143",
@@ -1462,9 +2305,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make all",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-144",
@@ -1472,9 +2321,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -j2 build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-145",
@@ -1482,9 +2337,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "make -n build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-146",
@@ -1492,9 +2353,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -B build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-147",
@@ -1502,9 +2369,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "make install DESTDIR=dst",
-      "inputs": "project tree + Makefile + dst/ (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "dst"
+        }
+      }
     },
     {
       "id": "E001-148",
@@ -1512,9 +2385,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make CFLAGS=-O2 all",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-149",
@@ -1522,9 +2401,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -C subdir build",
-      "inputs": "project tree with subdir/ (generated, seed 20261232)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261232,
+          "variant": "subdir"
+        }
+      }
     },
     {
       "id": "E001-150",
@@ -1532,9 +2417,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -f alt.mk build",
-      "inputs": "project tree + alt.mk (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "altmk"
+        }
+      }
     },
     {
       "id": "E001-151",
@@ -1542,9 +2433,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -k all",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-152",
@@ -1552,9 +2449,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -s build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-153",
@@ -1562,9 +2465,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "make --question build",
-      "inputs": "project tree with outputs present (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "outputs"
+        }
+      }
     },
     {
       "id": "E001-154",
@@ -1572,9 +2481,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "make util.o",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-155",
@@ -1582,9 +2497,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "make libutil.a",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-156",
@@ -1592,9 +2513,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make V=1 build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-157",
@@ -1602,9 +2529,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make -j1 build",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-158",
@@ -1612,9 +2545,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make rebuild",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-159",
@@ -1622,9 +2561,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make dist",
-      "inputs": "project tree + Makefile (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "plain"
+        }
+      }
     },
     {
       "id": "E001-160",
@@ -1632,9 +2577,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "make test",
-      "inputs": "project tree + Makefile + test suite (generated, seed 20261231)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "project_tree",
+        "params": {
+          "seed": 20261231,
+          "variant": "tests"
+        }
+      }
     },
     {
       "id": "E001-161",
@@ -1642,9 +2593,14 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m py_compile modules/module.py",
-      "inputs": "modules/module.py (generated, seed 20261233)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "py_single_module",
+        "params": {
+          "seed": 20261233
+        }
+      }
     },
     {
       "id": "E001-162",
@@ -1652,9 +2608,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m compileall -q pkg",
-      "inputs": "pkg/ (24 modules, generated, seed 20261234)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "py_modules",
+        "params": {
+          "seed": 20261234,
+          "count": 24
+        }
+      }
     },
     {
       "id": "E001-163",
@@ -1662,9 +2624,14 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m zipapp app -o app.pyz",
-      "inputs": "app/ package (generated, seed 20261235)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "py_app",
+        "params": {
+          "seed": 20261235
+        }
+      }
     },
     {
       "id": "E001-164",
@@ -1672,9 +2639,15 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m json.tool rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-165",
@@ -1682,9 +2655,14 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m zipfile -l bundle.zip",
-      "inputs": "bundle.zip (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "zip_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-166",
@@ -1692,9 +2670,14 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m tarfile -l bundle.tar",
-      "inputs": "bundle.tar (pinned fixture, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tar_fixture",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-167",
@@ -1702,9 +2685,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m unittest -q tests",
-      "inputs": "tests/ (12 deterministic tests, generated, seed 20261236)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "py_tests",
+        "params": {
+          "seed": 20261236,
+          "count": 12
+        }
+      }
     },
     {
       "id": "E001-168",
@@ -1712,9 +2701,14 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m doctest modules/module.py",
-      "inputs": "modules/module.py (generated, seed 20261233)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "py_single_module",
+        "params": {
+          "seed": 20261233
+        }
+      }
     },
     {
       "id": "E001-169",
@@ -1722,9 +2716,12 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m calendar 2026",
-      "inputs": "none (stdlib, deterministic)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "none",
+        "params": {}
+      }
     },
     {
       "id": "E001-170",
@@ -1732,9 +2729,15 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/wordcount.py lines.txt",
-      "inputs": "lines.txt + script (generated, seed 20261209)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "lines_script",
+        "params": {
+          "seed": 20261209,
+          "lines": 20000
+        }
+      }
     },
     {
       "id": "E001-171",
@@ -1742,9 +2745,15 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/dedupe.py words.txt",
-      "inputs": "words.txt (10k words, seed 20261212)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "words",
+        "params": {
+          "seed": 20261212,
+          "count": 10000
+        }
+      }
     },
     {
       "id": "E001-172",
@@ -1752,9 +2761,15 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/sort_json.py rows.json",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-173",
@@ -1762,9 +2777,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/json_to_csv.py rows.json out.csv",
-      "inputs": "rows.json (3000 records, generated, seed 20261227)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "rows_json",
+        "params": {
+          "seed": 20261227,
+          "count": 3000
+        }
+      }
     },
     {
       "id": "E001-174",
@@ -1772,9 +2793,15 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m py_compile modules/alpha.py modules/beta.py",
-      "inputs": "modules/alpha.py, modules/beta.py (generated, seed 20261233)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "py_module_pair",
+        "params": {
+          "seed": 20261233,
+          "count": 2
+        }
+      }
     },
     {
       "id": "E001-175",
@@ -1782,9 +2809,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/hash_tree.py src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-176",
@@ -1792,9 +2825,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m compileall -q -f pkg",
-      "inputs": "pkg/ (24 modules, generated, seed 20261234)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "py_modules",
+        "params": {
+          "seed": 20261234,
+          "count": 24
+        }
+      }
     },
     {
       "id": "E001-177",
@@ -1802,9 +2841,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/report.py sales.csv",
-      "inputs": "sales.csv (5000 rows, generated, seed 20261211)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "csv_rows",
+        "params": {
+          "seed": 20261211,
+          "rows": 5000
+        }
+      }
     },
     {
       "id": "E001-178",
@@ -1812,9 +2857,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m zipfile -c out.zip src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-179",
@@ -1822,9 +2873,15 @@
       "stratum": "medium",
       "contract": "allocator-entropy-v1",
       "command": "python3 -m tarfile -c out.tar src-tree",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-180",
@@ -1832,9 +2889,15 @@
       "stratum": "light",
       "contract": "allocator-entropy-v1",
       "command": "python3 scripts/csv_summary.py sales.csv",
-      "inputs": "sales.csv (5000 rows, generated, seed 20261211)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "csv_rows",
+        "params": {
+          "seed": 20261211,
+          "rows": 5000
+        }
+      }
     },
     {
       "id": "E001-181",
@@ -1842,9 +2905,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sha256sum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-182",
@@ -1852,9 +2922,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sha1sum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-183",
@@ -1862,9 +2939,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "md5sum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-184",
@@ -1872,9 +2956,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "b2sum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-185",
@@ -1882,9 +2973,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sha512sum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-186",
@@ -1892,9 +2990,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "cksum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-187",
@@ -1902,9 +3007,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "sum blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-188",
@@ -1912,9 +3024,17 @@
       "stratum": "light",
       "contract": "native",
       "command": "sha256sum -c sums.txt",
-      "inputs": "blob fixture set + sums.txt (generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_set",
+        "params": {
+          "seed": 20261225,
+          "count": 3,
+          "size": 1048576,
+          "sums": "sha256"
+        }
+      }
     },
     {
       "id": "E001-189",
@@ -1922,9 +3042,16 @@
       "stratum": "light",
       "contract": "native",
       "command": "b2sum -l 256 blob.bin",
-      "inputs": "blob.bin (1 MiB, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob",
+        "params": {
+          "seed": 20261225,
+          "size": 1048576,
+          "incompressible": false
+        }
+      }
     },
     {
       "id": "E001-190",
@@ -1932,9 +3059,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "cmp -l a.bin b.bin",
-      "inputs": "a.bin, b.bin (1 MiB each, generated, seed 20261219)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_pair",
+        "params": {
+          "seed": 20261219,
+          "size": 1048576
+        }
+      }
     },
     {
       "id": "E001-191",
@@ -1942,9 +3075,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "diff -q old.txt new.txt",
-      "inputs": "old.txt, new.txt (2k lines, generated, seed 20261220)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": true
+      "pilot": true,
+      "input": {
+        "shape": "text_pair",
+        "params": {
+          "seed": 20261220,
+          "lines": 2000
+        }
+      }
     },
     {
       "id": "E001-192",
@@ -1952,9 +3091,18 @@
       "stratum": "medium",
       "contract": "native",
       "command": "diff -r src-tree copy",
-      "inputs": "src-tree and copy/ (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        },
+        "empty_dirs": [
+          "copy"
+        ]
+      }
     },
     {
       "id": "E001-193",
@@ -1962,9 +3110,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "patch --dry-run -p1 -i fix.patch",
-      "inputs": "src-tree copy + fix.patch (generated, seed 20261221)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "tree_patch",
+        "params": {
+          "seed": 20261221
+        }
+      }
     },
     {
       "id": "E001-194",
@@ -1972,9 +3125,15 @@
       "stratum": "light",
       "contract": "native",
       "command": "comm sorted-a.txt sorted-b.txt",
-      "inputs": "sorted-a.txt, sorted-b.txt (10k sorted lines, seed 20261237)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "sorted_pair",
+        "params": {
+          "seed": 20261237,
+          "lines": 10000
+        }
+      }
     },
     {
       "id": "E001-195",
@@ -1982,9 +3141,15 @@
       "stratum": "medium",
       "contract": "native",
       "command": "sh -c 'find src-tree -type f -print0 | sort -z | xargs -0 sha256sum'",
-      "inputs": "src-tree (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        }
+      }
     },
     {
       "id": "E001-196",
@@ -1992,9 +3157,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "sha256sum a.txt b.txt c.txt",
-      "inputs": "a.txt, b.txt, c.txt (generated, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "triple_text",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-197",
@@ -2002,9 +3172,17 @@
       "stratum": "light",
       "contract": "native",
       "command": "md5sum -c sums.md5",
-      "inputs": "blob fixture set + sums.md5 (generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_set",
+        "params": {
+          "seed": 20261225,
+          "count": 3,
+          "size": 1048576,
+          "sums": "md5"
+        }
+      }
     },
     {
       "id": "E001-198",
@@ -2012,9 +3190,18 @@
       "stratum": "medium",
       "contract": "native",
       "command": "diff -u -r src-tree copy",
-      "inputs": "src-tree and copy/ (400 files, generated, seed 20261216)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "source_tree",
+        "params": {
+          "seed": 20261216,
+          "files": 400
+        },
+        "empty_dirs": [
+          "copy"
+        ]
+      }
     },
     {
       "id": "E001-199",
@@ -2022,9 +3209,14 @@
       "stratum": "light",
       "contract": "native",
       "command": "cmp a.txt b.txt",
-      "inputs": "a.txt, b.txt (generated, seed 20261226)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "two_texts",
+        "params": {
+          "seed": 20261226
+        }
+      }
     },
     {
       "id": "E001-200",
@@ -2032,9 +3224,293 @@
       "stratum": "light",
       "contract": "native",
       "command": "sh -c 'sha256sum *.bin > sums.out'",
-      "inputs": "blob fixtures (1 MiB each, generated, seed 20261225)",
       "sandbox": "disposable copy; outputs reset between repetitions",
-      "pilot": false
+      "pilot": false,
+      "input": {
+        "shape": "blob_set",
+        "params": {
+          "seed": 20261225,
+          "count": 3,
+          "size": 1048576,
+          "sums": ""
+        }
+      }
     }
-  ]
+  ],
+  "generators": {
+    "module": "corpus/generators.py",
+    "manifest": "corpus/input-manifest.json",
+    "provenance": "corpus/provenance.json",
+    "note": "Inputs are frozen by the generator implementation and its exact arguments, not by a seed number alone. Every spec names a shape, its parameters and any empty initial directories; corpus/input-manifest.json holds the SHA-256 of every materialised file."
+  },
+  "pilot": {
+    "ids": [
+      "E001-001",
+      "E001-011",
+      "E001-021",
+      "E001-031",
+      "E001-041",
+      "E001-051",
+      "E001-061",
+      "E001-071",
+      "E001-081",
+      "E001-091",
+      "E001-101",
+      "E001-111",
+      "E001-121",
+      "E001-131",
+      "E001-141",
+      "E001-151",
+      "E001-161",
+      "E001-171",
+      "E001-181",
+      "E001-191"
+    ],
+    "count": 20,
+    "selection_rule": "positions 1 and 11 within each family of 20 (ids ending 01 and 11)",
+    "reproducible": true,
+    "frozen": true,
+    "representative_of_full_population": false
+  },
+  "extension": {
+    "ids": [
+      "E001-002",
+      "E001-003",
+      "E001-004",
+      "E001-005",
+      "E001-006",
+      "E001-007",
+      "E001-008",
+      "E001-009",
+      "E001-010",
+      "E001-012",
+      "E001-013",
+      "E001-014",
+      "E001-015",
+      "E001-016",
+      "E001-017",
+      "E001-018",
+      "E001-019",
+      "E001-020",
+      "E001-022",
+      "E001-023",
+      "E001-024",
+      "E001-025",
+      "E001-026",
+      "E001-027",
+      "E001-028",
+      "E001-029",
+      "E001-030",
+      "E001-032",
+      "E001-033",
+      "E001-034",
+      "E001-035",
+      "E001-036",
+      "E001-037",
+      "E001-038",
+      "E001-039",
+      "E001-040",
+      "E001-042",
+      "E001-043",
+      "E001-044",
+      "E001-045",
+      "E001-046",
+      "E001-047",
+      "E001-048",
+      "E001-049",
+      "E001-050",
+      "E001-052",
+      "E001-053",
+      "E001-054",
+      "E001-055",
+      "E001-056",
+      "E001-057",
+      "E001-058",
+      "E001-059",
+      "E001-060",
+      "E001-062",
+      "E001-063",
+      "E001-064",
+      "E001-065",
+      "E001-066",
+      "E001-067",
+      "E001-068",
+      "E001-069",
+      "E001-070",
+      "E001-072",
+      "E001-073",
+      "E001-074",
+      "E001-075",
+      "E001-076",
+      "E001-077",
+      "E001-078",
+      "E001-079",
+      "E001-080",
+      "E001-082",
+      "E001-083",
+      "E001-084",
+      "E001-085",
+      "E001-086",
+      "E001-087",
+      "E001-088",
+      "E001-089",
+      "E001-090",
+      "E001-092",
+      "E001-093",
+      "E001-094",
+      "E001-095",
+      "E001-096",
+      "E001-097",
+      "E001-098",
+      "E001-099",
+      "E001-100",
+      "E001-102",
+      "E001-103",
+      "E001-104",
+      "E001-105",
+      "E001-106",
+      "E001-107",
+      "E001-108",
+      "E001-109",
+      "E001-110",
+      "E001-112",
+      "E001-113",
+      "E001-114",
+      "E001-115",
+      "E001-116",
+      "E001-117",
+      "E001-118",
+      "E001-119",
+      "E001-120",
+      "E001-122",
+      "E001-123",
+      "E001-124",
+      "E001-125",
+      "E001-126",
+      "E001-127",
+      "E001-128",
+      "E001-129",
+      "E001-130",
+      "E001-132",
+      "E001-133",
+      "E001-134",
+      "E001-135",
+      "E001-136",
+      "E001-137",
+      "E001-138",
+      "E001-139",
+      "E001-140",
+      "E001-142",
+      "E001-143",
+      "E001-144",
+      "E001-145",
+      "E001-146",
+      "E001-147",
+      "E001-148",
+      "E001-149",
+      "E001-150",
+      "E001-152",
+      "E001-153",
+      "E001-154",
+      "E001-155",
+      "E001-156",
+      "E001-157",
+      "E001-158",
+      "E001-159",
+      "E001-160",
+      "E001-162",
+      "E001-163",
+      "E001-164",
+      "E001-165",
+      "E001-166",
+      "E001-167",
+      "E001-168",
+      "E001-169",
+      "E001-170",
+      "E001-172",
+      "E001-173",
+      "E001-174",
+      "E001-175",
+      "E001-176",
+      "E001-177",
+      "E001-178",
+      "E001-179",
+      "E001-180",
+      "E001-182",
+      "E001-183",
+      "E001-184",
+      "E001-185",
+      "E001-186",
+      "E001-187",
+      "E001-188",
+      "E001-189",
+      "E001-190",
+      "E001-192",
+      "E001-193",
+      "E001-194",
+      "E001-195",
+      "E001-196",
+      "E001-197",
+      "E001-198",
+      "E001-199",
+      "E001-200"
+    ],
+    "count": 180,
+    "label": "unseen-specification extension",
+    "family_disjoint_confirmation": false,
+    "note": "All ten families appear in the pilot, so no remaining specification belongs to an entirely unseen family. These 180 are an unseen-specification extension, not a family-disjoint confirmation set."
+  },
+  "confirmation_units": {
+    "family_disjoint": false,
+    "route": "separately registered independent runner evaluation",
+    "discovery_or_optimisation_uses_confirmation": false,
+    "note": "No family-disjoint confirmation units are registered in revision 1.2.0; a family-disjoint claim needs new families or an independent runner, registered before use."
+  },
+  "selection_rationale": {
+    "rule": "first and eleventh specification of each family; fixed before any execution",
+    "frozen_ids": [
+      "E001-001",
+      "E001-011",
+      "E001-021",
+      "E001-031",
+      "E001-041",
+      "E001-051",
+      "E001-061",
+      "E001-071",
+      "E001-081",
+      "E001-091",
+      "E001-101",
+      "E001-111",
+      "E001-121",
+      "E001-131",
+      "E001-141",
+      "E001-151",
+      "E001-161",
+      "E001-171",
+      "E001-181",
+      "E001-191"
+    ],
+    "pilot_vs_population_strata": {
+      "light": {
+        "pilot": 15,
+        "pilot_pct": 75.0,
+        "population": 131,
+        "population_pct": 65.5
+      },
+      "medium": {
+        "pilot": 4,
+        "pilot_pct": 20.0,
+        "population": 62,
+        "population_pct": 31.0
+      },
+      "heavy": {
+        "pilot": 1,
+        "pilot_pct": 5.0,
+        "population": 7,
+        "population_pct": 3.5
+      }
+    },
+    "note": "The pilot over-represents light workloads relative to the population. It is not a representative estimate of full-population economics and must not be reported as one.",
+    "replacement_policy": "ids are preserved through revision 1.2.0; a replacement needs an independently approved specification defect before execution"
+  }
 }
