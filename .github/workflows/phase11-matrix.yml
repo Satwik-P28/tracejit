@@ -74,12 +74,43 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Debug tests
         if: matrix.profile == 'debug'
-        run: cargo test --locked --workspace --no-fail-fast
+        run: |
+          set -u
+          log=$(mktemp)
+          set +e
+          cargo test --locked --workspace --no-fail-fast >"$log" 2>&1
+          status=$?
+          set -e
+          cat "$log"
+          if [ "$status" -ne 0 ]; then
+            summary=$(grep -n -E -A 25 '^---- .* stdout ----|^thread .* panicked|^test .* FAILED$|^failures:$' "$log" 2>/dev/null | tail -c 3900 || true)
+            if [ -z "$summary" ]; then
+              summary=$(tail -c 3900 "$log")
+            fi
+            summary=$(printf '%s' "$summary" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=Tests failed::${summary}"
+            exit "$status"
+          fi
       - name: Release build and tests
         if: matrix.profile == 'release'
         run: |
+          set -u
           cargo build --locked --workspace --release
-          cargo test --locked --workspace --release --no-fail-fast
+          log=$(mktemp)
+          set +e
+          cargo test --locked --workspace --release --no-fail-fast >"$log" 2>&1
+          status=$?
+          set -e
+          cat "$log"
+          if [ "$status" -ne 0 ]; then
+            summary=$(grep -n -E -A 25 '^---- .* stdout ----|^thread .* panicked|^test .* FAILED$|^failures:$' "$log" 2>/dev/null | tail -c 3900 || true)
+            if [ -z "$summary" ]; then
+              summary=$(tail -c 3900 "$log")
+            fi
+            summary=$(printf '%s' "$summary" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=Tests failed::${summary}"
+            exit "$status"
+          fi
       - name: Corrective-release reuse fixtures opt in explicitly
         # These fixtures exercise the reuse path, so they must state the policy. If a future change
         # makes reuse the default again, this step still passes — which is why the *separate*
