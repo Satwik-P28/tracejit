@@ -2,10 +2,16 @@
 
 These helpers construct records in memory. They never execute a workload, a
 benchmark or the production binary.
+
+Revision 1.3.2: every observation carries a structured manifest that
+reconstructs its seven registered digests. A mutated digest without a matching
+manifest is therefore visible to the verifier as missing evidence, which is the
+intended behaviour.
 """
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence
@@ -13,6 +19,7 @@ from typing import Iterable, List, Optional, Sequence
 STUDY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY_ROOT))
 
+from harness import evidence  # noqa: E402
 from harness.model import (  # noqa: E402
     PRODUCTION_COMPONENTS,
     UNRESOLVED_SHA,
@@ -20,6 +27,7 @@ from harness.model import (  # noqa: E402
     TrialRecord,
 )
 from harness.registry import load_population  # noqa: E402
+from harness.runner import arm_order  # noqa: E402
 
 POPULATION = load_population()
 _DIGESTS = {spec_id: POPULATION.fixture_digest(spec_id) for spec_id in POPULATION.ids}
@@ -31,27 +39,75 @@ TREE = "e" * 64
 MODE = "f" * 64
 OUTPUT_TREE = "1" * 64
 OUTPUT_MODE = "2" * 64
+MTIME = 1_700_000_000_000_000_000
+UID = 1000
+GID = 1000
+OUTPUT_PATH = "output.txt"
+
+_MANIFESTS: dict = {}
+
+
+def _entry(path, kind, content=None, target=None, mode=0o644, mtime=MTIME):
+    return {
+        "path": path,
+        "kind": kind,
+        "content_sha256": (hashlib.sha256(content).hexdigest()
+                           if content is not None else None),
+        "target": target,
+        "mode": mode,
+        "uid": UID,
+        "gid": GID,
+        "mtime_ns": mtime,
+    }
+
+
+def _key(record: dict) -> tuple:
+    return tuple(sorted((name, value) for name, value in record.items()))
+
+
+def manifest(*, stdout: bytes = b"", stderr: bytes = b"", exit_status: int = 0,
+             entries=None, include_output: bool = False) -> dict:
+    if entries is None:
+        entries = [_entry(".", "dir", mode=0o755),
+                   _entry("lines.txt", "file", b"line 1\nline 2\n")]
+        if include_output:
+            entries.append(_entry(OUTPUT_PATH, "file", stdout or b"output\n"))
+    return {
+        "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
+        "stderr_sha256": hashlib.sha256(stderr).hexdigest(),
+        "exit_status": exit_status,
+        "entries": entries,
+    }
+
+
+def observation(*, stdout: bytes = b"", stderr: bytes = b"", exit_status: int = 0,
+                tree: str = None, mode: str = None, mtime: str = None,
+                entry_count: int = None, include_output: bool = False) -> dict:
+    document = manifest(stdout=stdout, stderr=stderr, exit_status=exit_status,
+                        include_output=include_output)
+    if tree is not None or mode is not None or mtime is not None or entry_count is not None:
+        record = evidence.observation_from_manifest(document)
+        record.update({"tree_sha256": tree or record["tree_sha256"],
+                       "mode_sha256": mode or record["mode_sha256"],
+                       "mtime_sha256": mtime or record["mtime_sha256"],
+                       "entry_count": (record["entry_count"] if entry_count is None
+                                       else entry_count)})
+        _MANIFESTS[_key(record)] = {}
+        return record
+    record = evidence.observation_from_manifest(document)
+    _MANIFESTS[_key(record)] = document
+    return record
+
+
+def manifest_of(record: dict) -> dict:
+    """The structured manifest for a canonical observation, if known."""
+    return dict(_MANIFESTS.get(_key(record), {}))
 
 
 def components_for(t_ns: int) -> dict:
     values = {name: 0 for name in PRODUCTION_COMPONENTS}
     values["guard_validation"] = max(0, min(t_ns // 10, 1000))
     return values
-
-
-def observation(*, stdout: bytes = b"", stderr: bytes = b"", exit_status: int = 0,
-                tree: str = TREE, mode: str = MODE, mtime: str = "3" * 64,
-                entry_count: int = 3) -> dict:
-    import hashlib
-    return {
-        "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
-        "stderr_sha256": hashlib.sha256(stderr).hexdigest(),
-        "exit_status": exit_status,
-        "tree_sha256": tree,
-        "mode_sha256": mode,
-        "mtime_sha256": mtime,
-        "entry_count": entry_count,
-    }
 
 
 def decision_for(*, reused: bool, eligible: Optional[bool], outcome: str) -> dict:
@@ -72,13 +128,18 @@ def decision_for(*, reused: bool, eligible: Optional[bool], outcome: str) -> dic
     }
 
 
+def _arm_environment(spec_id: str) -> str:
+    return (NATIVE_ENVIRONMENT if POPULATION.contract_of(spec_id) == "native"
+            else CONTROLLED_ENVIRONMENT)
+
+
 def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int, *,
                contract: Optional[str] = None, outcome: Optional[str] = None,
                reused: bool = False, eligible: Optional[bool] = None,
                oracle_state: str = "PASS", omit_component: Optional[str] = None,
                reference: Optional[dict] = None, delivered: Optional[dict] = None,
                prestate: str = PRESTATE, reference_prestate: str = PRESTATE,
-               environment: str = ENVIRONMENT) -> InvocationRecord:
+               environment: Optional[str] = None) -> InvocationRecord:
     contract = contract or POPULATION.contract_of(spec_id)
     reference = dict(reference or observation())
     if delivered is None:
@@ -89,6 +150,10 @@ def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int
             delivered = observation(tree=UNRESOLVED_SHA)
     if oracle_state == "UNRESOLVED":
         prestate = UNRESOLVED_SHA
+    environment = environment or (
+        NATIVE_ENVIRONMENT if arm in ("native", "fresh") else _arm_environment(spec_id))
+    reference_manifest = manifest_of(reference)
+    delivered_manifest = manifest_of(delivered)
     if arm in ("native", "fresh"):
         return InvocationRecord(
             workload_id=spec_id, contract=contract, arm=arm, n=n, trial=trial, index=index,
@@ -96,6 +161,8 @@ def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int
             components_ns={}, guard_cost_ns=0, reused=False, eligible=None,
             oracle="PASS", oracle_mismatches=(),
             observation=reference, reference_observation=reference,
+            observation_manifest=reference_manifest,
+            reference_observation_manifest=reference_manifest,
             prestate_sha256=PRESTATE, reference_prestate_sha256=PRESTATE,
             engine_decision={},
             fixture_sha256=_DIGESTS[spec_id], environment_sha256=environment)
@@ -113,9 +180,12 @@ def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int
         components_ns=comps, guard_cost_ns=comps.get("guard_validation", 0),
         reused=reused, eligible=eligible,
         oracle=oracle_state,
-        oracle_mismatches=(("stdout differs",) if oracle_state == "FAIL" else ()),
+        oracle_mismatches=((("stdout differs",) if oracle_state == "FAIL"
+                            else ()) if oracle_state != "PASS" else ()),
         engine_decision=engine_decision,
         observation=delivered, reference_observation=reference,
+        observation_manifest=delivered_manifest,
+        reference_observation_manifest=reference_manifest,
         prestate_sha256=prestate, reference_prestate_sha256=reference_prestate,
         fixture_sha256=_DIGESTS[spec_id], environment_sha256=environment)
 
@@ -133,26 +203,26 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *, baseline_ns: int = 
         outcome = "verified_reuse" if eligible else "conservative_refusal"
     reference = observation()
     native = tuple(invocation(spec_id, "native", n, trial, index, baseline_each,
-                              environment=ENVIRONMENT)
+                              environment=NATIVE_ENVIRONMENT)
                    for index in range(n))
     fresh = tuple(invocation(spec_id, "fresh", n, trial, index, baseline_each,
-                             environment=ENVIRONMENT)
+                             environment=_arm_environment(spec_id))
                   for index in range(n))
     tracejit = tuple(
         invocation(spec_id, "tracejit", n, trial, index, controlled_each,
                    outcome=outcome, reused=(outcome == "verified_reuse"),
                    eligible=eligible, omit_component=omit_component,
                    reference=reference,
-                   environment=ENVIRONMENT)
+                   environment=_arm_environment(spec_id))
         for index in range(n))
     return TrialRecord(
         workload_id=spec_id, contract=POPULATION.contract_of(spec_id), n=n, trial=trial,
         fixture_sha256=_DIGESTS[spec_id], environment_sha256=ENVIRONMENT,
         native_setup_ns=setup_ns, tracejit_setup_ns=setup_ns, fresh_setup_ns=setup_ns,
         native=native, fresh=fresh, tracejit=tracejit,
-        arm_order=("fresh", "native", "tracejit"),
+        arm_order=arm_order(spec_id, n, trial),
         native_environment_sha256=NATIVE_ENVIRONMENT,
-        controlled_environment_sha256=CONTROLLED_ENVIRONMENT)
+        controlled_environment_sha256=_arm_environment(spec_id))
 
 
 def make_population_records(*, n: int = 10, trials: int = 10, eligible_speed: float = 5.0,
@@ -177,15 +247,48 @@ def as_dicts(records: Sequence[TrialRecord]) -> list:
     return [record.to_dict() for record in records]
 
 
+def _control_observation(*, stdout: bytes = b"", include_output: bool = False) -> dict:
+    return observation(stdout=stdout, include_output=include_output)
+
+
 def controls(*, pass_all: bool = True) -> list:
     rows = []
     for kind in ("forced_hit_readonly", "forced_hit_output",
                  "forced_miss_read", "forced_miss_output"):
-        reused = kind.startswith("forced_hit") if pass_all else kind.startswith("forced_miss")
-        rows.append({"kind": kind, "name": kind, "reused": reused,
-                     "oracle": "PASS", "ok": pass_all, "reason": "synthetic control"})
+        output_kind = kind.endswith("output")
+        miss = kind.startswith("forced_miss")
+        reference = _control_observation(stdout=(b"mutated\n" if miss else b"rebuilt\n"),
+                                         include_output=output_kind)
+        premutation = (_control_observation(stdout=b"original\n",
+                                            include_output=output_kind)
+                       if miss else None)
+        reused = not miss if pass_all else miss
+        rows.append({
+            "kind": kind,
+            "name": kind,
+            "command": ["sed"],
+            "mutated": ["lines.txt"] if miss else [],
+            "output_path": OUTPUT_PATH if output_kind else None,
+            "observed_dependencies": ["lines.txt"],
+            "dependency_source": "production-record",
+            "first": {"reused": False, "observation": reference,
+                      "observation_manifest": manifest_of(reference)},
+            "second": {"reused": reused, "observation": reference,
+                       "observation_manifest": manifest_of(reference)},
+            "reference": {"observation": reference,
+                          "observation_manifest": manifest_of(reference)},
+            "premutation_reference": (
+                {"observation": premutation, "observation_manifest": manifest_of(premutation)}
+                if premutation is not None else None),
+            "reuse_prestate_sha256": PRESTATE,
+            "reference_prestate_sha256": PRESTATE,
+            "reuse_prestate_paths": [".", "lines.txt"],
+        })
     return rows
 
 
 def host_stability(*, stable: bool = True, drift: float = 0.01) -> dict:
-    return {"stable": stable, "drift_ratio": drift, "samples": 3}
+    baseline = 10_000_000
+    last = int(baseline * (1.4 if not stable else (1.0 + drift)))
+    return {"timings_ns": [baseline, baseline, last],
+            "probe": "synthetic non-economic probe"}

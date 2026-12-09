@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 from . import environment as host
+from . import evidence
 from . import grant as grants
 from .adapter import (AdapterError, InfrastructureFault, InstrumentationUnavailable,
                       ProductionAdapter, SubprocessInvoker)
@@ -189,6 +190,7 @@ class EvidenceWriter:
         self.run_path = self.directory / "run.json"
         if self.header_path.exists():
             raise ExperimentError("run header already exists; refusing to overwrite it")
+        self.blobs = evidence.BlobStore(self.directory / "blobs")
         self.header = dict(header)
         self.header_path.write_text(json.dumps(self.header, indent=2, sort_keys=True) + "\n")
         os.chmod(self.header_path, 0o444)
@@ -253,6 +255,7 @@ class ExperimentRequest:
     invoker: object = None
     adapter_factory: object = None
     stability: object = None
+    environment_override: object = None
 
 
 @dataclass(frozen=True)
@@ -310,6 +313,19 @@ def _require_fresh_reference_procedures(population: Population,
             "no implemented fresh-reference procedure for: %s" % ", ".join(missing[:5]))
 
 
+def _require_approved_instrumentation(instrumentation) -> None:
+    """Deny execution unless the exact implementation is approved."""
+    approved = approved_guard_procedures()
+    procedure = getattr(instrumentation, "procedure_id", "UNREGISTERED")
+    identity = instrumentation_identity(instrumentation)
+    if approved.get(procedure) != identity:
+        raise InstrumentationUnavailable(
+            "guard instrumentation procedure %r is not approved at implementation %s"
+            % (procedure, identity))
+    if not callable(getattr(instrumentation, "components", None)):
+        raise InstrumentationUnavailable("approved instrumentation has no component source")
+
+
 def _frozen_environment(output_dir: Path) -> dict:
     home = Path(output_dir) / "home"
     home.mkdir(parents=True, exist_ok=True)
@@ -328,6 +344,10 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
     _prepare_import()
     import prepare
 
+    if request.environment_override is not None:
+        raise ExperimentError(
+            "a caller-supplied environment override is not accepted; the approved "
+            "environment pin is the only source")
     if request.scope_kind not in ("pilot", "full"):
         raise ExperimentError("unregistered scope: %r" % (request.scope_kind,))
     if request.output_dir.exists() and any(request.output_dir.iterdir()):
@@ -365,15 +385,7 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
     if problems:
         raise ExperimentError("input preflight failed: %s" % "; ".join(problems[:10]))
 
-    approved = approved_guard_procedures()
-    procedure = getattr(request.instrumentation, "procedure_id", "UNREGISTERED")
-    identity = instrumentation_identity(request.instrumentation)
-    if approved.get(procedure) != identity:
-        raise InstrumentationUnavailable(
-            "guard instrumentation procedure %r is not approved at implementation %s"
-            % (procedure, identity))
-    if not callable(getattr(request.instrumentation, "components", None)):
-        raise InstrumentationUnavailable("approved instrumentation has no component source")
+    _require_approved_instrumentation(request.instrumentation)
 
     if issued.test_mode:
         if request.invoker is None or request.adapter_factory is None:
@@ -422,15 +434,17 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
             environment=pin.to_dict(),
             base_env=base_env,
             timeout_s=300.0,
+            blob_store=writer.blobs,
         )
         writer.controls(controls)
         run_schedule(
             schedule, population=committed, input_root=request.input_root,
-            environment_pin={"fingerprint": pin.fingerprint, **pin.to_dict()},
+            environment_pin={"fingerprint": pin.fingerprint,
+                             "base_env": base_env, **pin.to_dict()},
             work_root=Path(request.output_dir) / "work", invoker=invoker,
             adapter_factory=factory, instrumentation=request.instrumentation,
-            approved_procedures=approved, writer=writer, stability=stability,
-            base_env=base_env, grant=issued,
+            approved_procedures=approved_guard_procedures(), writer=writer,
+            stability=stability, grant=issued,
         )
         writer.host(stability.to_dict())
         writer.complete(scope=issued.kind, aborted=False)

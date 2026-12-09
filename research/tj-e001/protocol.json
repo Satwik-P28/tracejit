@@ -106,7 +106,7 @@
     }
   },
   "raw_records": {
-    "schema_version": 1,
+    "schema_version": 3,
     "arms": [
       "native",
       "fresh",
@@ -140,7 +140,13 @@
       "contract_preparation",
       "persistent_storage"
     ],
-    "validation": "missing required fields, non-integer or nonfinite timings, incomplete components, unknown outcomes, unregistered contracts and inconsistent reuse claims are rejected"
+    "validation": "missing required fields, non-integer or nonfinite timings, incomplete components, unknown outcomes, unregistered contracts and inconsistent reuse claims are rejected",
+    "observation_evidence": {
+      "manifest": "structured path, kind, content digest, target, mode, uid, gid and mtime for every entry",
+      "blobs": "content-addressed originals under the run output directory",
+      "verifier": "reconstructs the seven observation digests from the manifest before comparing",
+      "cross_record_binding": "tracejit reference equals the fresh-arm observation at the same coordinate"
+    }
   },
   "metrics": [
     "t_k_ns",
@@ -339,9 +345,9 @@
       "E001-B4": "manifest authoring separated from read-only execution preflight; bytes and all registered metadata verified; unexpected configurations rejected; preflight runs before any experimental subprocess",
       "E001-B7": "frozen sh -c or direct argv per specification; exact contract-matched fresh reference procedures registered per contract (unimplemented contracts refuse execution); explicit Always admission labelled; instrumentation proposal only",
       "E001-B8": "independently issued grant bound to the reviewed commit, tree, artifact digests, environment, binary and schedule; one frozen entry point; incremental durable evidence; host drift gate; implemented retries; containing-mount lookup",
-      "E001-B9": "pristine pre-state restored before every invocation; actual oracle status and original digests preserved; incorrect hit recorded as such; four concrete executable controls registered outside the economic pilot",
-      "E001-B10": "observation digests let the verifier recompute correctness; failed and incomplete trials preserved and excluded; verifier returns a reconstructed decision",
-      "E001-B12": "median bootstrap of the median without widening; separate pilot evidence and gate; verifier-issued evidence only; inclusive 1.10 threshold; zero guard cost gives 1.00; sustained break-even"
+      "E001-B9": "output control uses a registered shell and an absent-output pre-state; mutation changes a selected line; controls compare delivered command bytes; observed dependencies come from the production explain record",
+      "E001-B10": "manifest and blob reconstruction; explicit cross-record fresh-reference binding; approved environment and exact arm permutation; controls and host reconstructed from original observations",
+      "E001-B12": "correctness priority preserved across malformed evidence; pilot consumes reconstructed controls and host evidence; frozen reporting estimand at one aggregation level per quantity"
     },
     "modules": {
       "harness/model.py": "observation-based raw records, derived oracle state and independent setup fields",
@@ -361,7 +367,7 @@
       "harness/controls.py": "four concrete registered correctness controls"
     },
     "tests": {
-      "count": 228,
+      "count": 242,
       "framework": "python3 stdlib unittest",
       "executes_economic_workload": false,
       "adversarial_results": [
@@ -377,7 +383,8 @@
         "nonfinite timing values are rejected",
         "test-mode grant cannot activate the production adapter",
         "extension workload or N = 100 under a pilot grant is denied"
-      ]
+      ],
+      "mandatory_regression_revision": "1.3.2"
     },
     "static_verification": {
       "inputs_materialised": true,
@@ -462,6 +469,43 @@
         "status": "unimplemented",
         "reason": "No fresh execution reproduces the compiler-runtime contract without the engine; an environment override is not a substitute."
       }
+    },
+    "reporting": {
+      "module": "harness/reporting.py",
+      "eligibility": "execution-time weighted inside one trial; median over trials; changes between trials reported",
+      "conditional_speedup": "median over eligible workloads inside one trial; median over trials",
+      "guard_headroom": "per-trial T/(T-G); median over trials; zero G gives 1.0",
+      "strata": "one ratio per contract and family per trial; median over trials",
+      "break_even": "requires a complete estimate at every registered N",
+      "mixed_levels": false
+    },
+    "instrumentation": {
+      "feasibility_matrix": "INSTRUMENTATION-FEASIBILITY.md",
+      "approved_procedures": {},
+      "exact_components_supported": [
+        "guard_validation"
+      ],
+      "unsupported_exact_components": [
+        "recording",
+        "fallback",
+        "contract_preparation",
+        "persistent_storage"
+      ],
+      "synthetic_values": false,
+      "zeros_for_unmeasured": false,
+      "amendment_applied": false
+    },
+    "pinned_host": {
+      "evidence": "PINNED-HOST-PREPARATION.md",
+      "status": "UNPINNED",
+      "reverified_in_this_session": false,
+      "reason": "materialised inputs, derived build and pinned artifact do not survive"
+    },
+    "controls_evidence": {
+      "delivered_output": "production report captured bytes",
+      "observed_dependencies": "pinned CLI explain record",
+      "premutation_reference": true,
+      "reconstructed_by_verifier": true
     }
   },
   "authorisation": {
@@ -476,7 +520,7 @@
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "b5cf14f69d85a6283cd4cb2c2984d91e73395b61abe1edeac6e2401ac371edea",
+    "protocol_md_sha256": "1da6075e4b30b5f22dcfc2dfd5048cabb5b12a169b0e03f14f6286742b37c568",
     "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
     "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
     "prepare_sha256": "24e765a50dec0a0968f84559d2e41fd94ab6c7a8aa22a661df72026e292ccbdc",
@@ -485,21 +529,21 @@
     "input_manifest_sha256": "f2ef98b0d16548084408b79e5fe185d50f967bdadac981cd318b579ceef47ba7",
     "derived_manifest_sha256": "92fedf31b2d9c611da4d78a4083803d5c71a9e103fdb2b9067a7f82bd827262e",
     "pinned_artifacts_sha256": "3533b62867da147d2f803b40eeeaa4a61d665d28e87ebdc4530f27c0eee25f71",
-    "adapter_sha256": "7b2252501338e855ea0b7b47f28c0d9c41e92569417783a7f95df6d7813a7d82",
+    "adapter_sha256": "220ce4315599a5c6c0490f803507d791ae0c3b572b6cf81c4ad913eb5afdf9e5",
     "grant_sha256": "4555b29763e6ea07ac18e30a50ec9b2b16e3ad02d22f7de9948b65069f103e20",
-    "experiment_sha256": "7fa326de7cf9e7b10a4a9dc51c06c8c573de376b6c46fe6e9560b1acacf719bb",
-    "controls_sha256": "8e12b30aa9f519ddd8cba56ee37a8c1e096db6c9eedbfe91af83bc96d624127a",
+    "experiment_sha256": "081781835d0b6af11e2d68cf517bcccda6b406b798224b5d53209583015f1cb5",
+    "controls_sha256": "a77e81bf08cd5d1f4d98b0a8a49fd99c33a9cc09b881def85c4886fa415deaac",
     "approved_environment_sha256": "e97f7be1d7778faf3a3619081f900c5e7e65a8303345ef1dbd12b545b7a3d409",
-    "model_sha256": "4267ba345cc655174373b43770483341f0300cac922de199959cdf4d77bcc40e",
+    "model_sha256": "9bb4e876eb4b2cf477d0d86b9a5dae3d24c450c608c7ae36c2b35c5f250a9f14",
     "registry_sha256": "92cdfeb923df0c14f1a2c2398df0e13f22961d3ca5042aba3f7608c5192b1731",
     "timing_sha256": "e5042c3c8e1effb5151973068674d73f23bdde3d7ea34571a05f6ad52d036d17",
     "environment_sha256": "d0e21f0da91d46c0ab671081b0a7b2bf37cc554ae92d3c4c02c219d4befe5b46",
-    "runner_sha256": "704a1a1c7f963556ec3599a98c2aa8ce2d55cb84a0c6566ff8638d4e46a34818",
+    "runner_sha256": "552d96bb0fdba00475fb23cd985adbb069e7c0ec9ce5fb25c662c4a73b2d5cfe",
     "accounting_sha256": "07cc9a953a06068cc61840201c90cca479d0559649d5a09f91fc8a7d94ddc612",
     "oracle_sha256": "a145861bf40e12cf71f24f9d715b37bcca491d0d54bcab8c869477248f4769ae",
     "decision_sha256": "5b5a4b8e34cf06ca9243519e5ea87b13e3e8ec206614f0d4a89a0f09689d35ec",
-    "verifier_sha256": "dc79eb106066c9b7c6601b4ab451334b7fe7e656b7629f22aa6f0a1571b0efa7",
-    "tests_sha256": "e0b6e09307879cf7f47572bc7618107efe7c4867f3340c44e5346899f9ddb293"
+    "verifier_sha256": "65de15385d7205e1fdc09669e8ab0ec723298a2b37da0e09ff20abbf7633a51c",
+    "tests_sha256": "b917417f6b3455c7f83fde6a30d830a387f09ed32e4dacf27694e7e9fb978052"
   },
   "amendments": [
     {

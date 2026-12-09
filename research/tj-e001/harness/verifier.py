@@ -1,34 +1,38 @@
-"""Independent evidence verifier for TJ-E001 revision 1.3.1 (E001-B10).
+"""Independent evidence verifier for TJ-E001 revision 1.3.2 (E001-B10, B12).
 
 The verifier reads raw JSONL records and reconstructs every quantity with its
-own code. It does not import ``accounting`` and it does not trust the runner's
-claimed oracle state.
+own code. It does not import ``accounting`` or ``runner`` and it does not trust
+a runner-claimed oracle state.
 
 It checks, independently:
 
 * the schema, integer nanosecond fields and finite values;
-* exact registered coverage, with no missing workload, duplicate coordinate or
-  unregistered workload;
-* that every nested invocation belongs to its containing workload, contract,
-  repetition count, trial and index;
+* exact registered coverage and the exact registered arm order;
+* that every nested invocation belongs to its containing trial;
+* that a tracejit invocation's embedded fresh reference is the observation
+  actually recorded by the fresh-arm invocation at the same coordinate;
+* that every observation manifest reconstructs the recorded observation, and,
+  when a blob store is supplied, that the original bytes match their digests;
+* that the trial environment is the independently approved fingerprint and
+  that each arm ran under its recorded arm environment;
 * the delivered and reference observations, and recomputes PASS, FAIL or
   UNRESOLVED from their digests and pre-state digests;
-* that the recorded oracle state, mismatches and reuse claim agree with the
-  recomputed state;
-* the actual production engine decision, its reuse and eligibility flags;
-* the native and controlled environments, which must differ for a non-native
-  contract;
-* the production component capture and the guard-cost attribution rule;
-* the registered controls and host-stability results;
-* trial-level totals, the median statistic and its paired median bootstrap;
-* a complete decision for the full study or a separate pilot gate.
+* the production engine decision, reuse, eligibility and guard attribution;
+* the registered controls and host stability from their original observations,
+  not from stored summaries;
+* trial-level totals and the complete reporting estimand, including
+  execution-time-weighted eligibility, eligibility changes between trials,
+  conditional speedup, guard headroom, per-contract and per-family aggregates
+  and, when every N is supplied, sustained break-even.
 
-Failed and incomplete trials are preserved under ``excluded`` with a reason.
-They never contribute to an economic sample. Nothing is repaired.
+Correctness has absolute priority. An established incorrect hit is preserved
+even when the economic sample is malformed, and the returned decision stays
+CORRECTNESS FAILURE.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
@@ -36,7 +40,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
+from . import evidence, reporting
 from .decision import (
+    CORRECTNESS_FAILURE,
     ControlObservation,
     Decision,
     DecisionError,
@@ -66,8 +72,9 @@ from .registry import Population
 
 RESAMPLES = 10000
 SEED = 20261209
+RANDOMISATION_SEED = 20261209
 LEVEL = 0.95
-SCHEMA = 2
+SCHEMA = 3
 HOST_DRIFT_LIMIT = 0.10
 FULL_N = 10
 
@@ -86,6 +93,8 @@ class VerificationReport:
     excluded: Tuple[str, ...]
     pilot_evidence: Optional[PilotEvidence] = None
     totals: Mapping[str, object] = field(default_factory=dict)
+    incorrect_hits: Tuple[str, ...] = ()
+    reporting: Mapping[str, object] = field(default_factory=dict)
 
     def require_ok(self) -> None:
         if not self.ok:
@@ -135,6 +144,16 @@ def _median_interval(values: Sequence[float]) -> Tuple[float, float]:
     return _percentile(samples, tail), _percentile(samples, 1 - tail)
 
 
+def _registered_arm_order(workload_id: str, n: int, trial: int) -> Tuple[str, ...]:
+    """Local copy of the frozen permutation. The verifier does not call the runner."""
+    seed = "%s:%s:%s:%s" % (RANDOMISATION_SEED, workload_id, n, trial)
+    digest = hashlib.sha256(seed.encode()).digest()
+    rng = random.Random(int.from_bytes(digest, "big"))
+    items = ["fresh", "native", "tracejit"]
+    rng.shuffle(items)
+    return tuple(items)
+
+
 def load_records(path) -> List[dict]:
     records = []
     for number, line in enumerate(Path(path).read_text().splitlines(), start=1):
@@ -154,7 +173,8 @@ def load_records(path) -> List[dict]:
     return records
 
 
-def _check_observation(value, name: str, problems: List[str]) -> bool:
+def _check_observation(value, manifest, name: str, problems: List[str],
+                       blobs=None) -> bool:
     if not isinstance(value, dict):
         problems.append("%s is not an observation mapping" % name)
         return False
@@ -173,6 +193,21 @@ def _check_observation(value, name: str, problems: List[str]) -> bool:
             or value["entry_count"] < 0:
         problems.append("%s.entry_count is not a non-negative integer" % name)
         return False
+    if not isinstance(manifest, Mapping) or not manifest:
+        if evidence.is_resolved(value):
+            problems.append("%s has no structured observation manifest" % name)
+        return True
+    try:
+        rebuilt = evidence.observation_from_manifest(manifest)
+    except evidence.EvidenceError as error:
+        problems.append("%s manifest is malformed: %s" % (name, error))
+        return False
+    if rebuilt != dict(value):
+        problems.append("%s manifest contradicts the recomputed observation" % name)
+        return False
+    if blobs is not None:
+        problems.extend("%s: %s" % (name, problem)
+                        for problem in evidence.verify_blobs(manifest, blobs))
     return True
 
 
@@ -205,7 +240,8 @@ def _check_engine_decision(value, *, reused, eligible, label: str,
 
 def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, trial: int,
                       arm: str, index: int, problems: List[str],
-                      flags: set) -> None:
+                      flags: set, incorrect: set, expected_environment: str,
+                      fresh: Optional[Mapping] = None, blobs=None) -> None:
     label = "%s/%s/%s/n=%d/t=%d/i=%d" % (workload_id, arm, contract, n, trial, index)
     if not isinstance(invocation, dict):
         problems.append("%s: invocation is not an object" % label)
@@ -216,6 +252,9 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
         if invocation.get(field_name) != expected:
             problems.append("%s: invocation is bound to %s=%r, expected %r"
                             % (label, field_name, invocation.get(field_name), expected))
+    if expected_environment and invocation.get("environment_sha256") != expected_environment:
+        problems.append("%s: arm environment digest does not match the recorded arm"
+                        % label)
     try:
         _finite_int(invocation.get("t_ns"), "t_ns")
     except VerificationError as error:
@@ -230,8 +269,12 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
 
     observation = invocation.get("observation")
     reference = invocation.get("reference_observation")
-    observation_ok = _check_observation(observation, label + " observation", problems)
-    reference_ok = _check_observation(reference, label + " reference", problems)
+    observation_ok = _check_observation(
+        observation, invocation.get("observation_manifest"),
+        label + " observation", problems, blobs)
+    reference_ok = _check_observation(
+        reference, invocation.get("reference_observation_manifest"),
+        label + " reference", problems, blobs)
     prestate = invocation.get("prestate_sha256")
     reference_prestate = invocation.get("reference_prestate_sha256")
     if not _is_sha(prestate):
@@ -279,6 +322,21 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
         if outcome == "harness_failure":
             flags.add("unusable")
         return
+
+    if fresh is not None:
+        if reference != fresh.get("observation"):
+            problems.append(
+                "%s: embedded fresh reference does not equal the fresh-arm observation "
+                "at the same coordinate" % label)
+        if invocation.get("reference_observation_manifest") != fresh.get(
+                "observation_manifest"):
+            problems.append(
+                "%s: embedded fresh reference manifest does not equal the fresh arm"
+                % label)
+        if reference_prestate != fresh.get("prestate_sha256"):
+            problems.append(
+                "%s: embedded reference pre-state does not equal the fresh-arm pre-state"
+                % label)
 
     if outcome not in ("verified_reuse", "guard_miss", "conservative_refusal",
                        "ineligible_command", "missing_tool", "harness_failure",
@@ -339,6 +397,10 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
         flags.add("incorrect_hit")
         if recomputed != "FAIL":
             problems.append("%s: incorrect hit without a failing observation" % label)
+        else:
+            incorrect.add(workload_id)
+    if recomputed == "FAIL" and reused and outcome == "incorrect_hit":
+        incorrect.add(workload_id)
     if outcome in UNUSABLE_OUTCOMES:
         flags.add("unusable")
     if outcome == "guard_miss" and "fallback" not in components:
@@ -347,65 +409,122 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
         problems.append("%s: ineligible command recorded as eligible" % label)
 
 
-def _reconstruct_controls(controls, problems: List[str]):
+def _control_observation(item, problems: List[str], blobs=None):
+    """Rebuild one control result from its original observations."""
+    if not isinstance(item, Mapping):
+        problems.append("control result is not an object")
+        return None
+    kind = item.get("kind")
+    if kind not in REQUIRED_CONTROLS:
+        problems.append("unregistered control kind %r" % (kind,))
+        return None
+    second = item.get("second") or {}
+    reference = item.get("reference") or {}
+    prestate = item.get("reuse_prestate_sha256")
+    reference_prestate = item.get("reference_prestate_sha256")
+    if not (_check_observation(second.get("observation"),
+                               second.get("observation_manifest"),
+                               "control %s delivered" % kind, problems, blobs)
+            and _check_observation(reference.get("observation"),
+                                   reference.get("observation_manifest"),
+                                   "control %s reference" % kind, problems, blobs)):
+        return None
+    if not _is_sha(prestate) or not _is_sha(reference_prestate):
+        problems.append("control %s has no pre-state digests" % kind)
+        return None
+    oracle_state = _recompute_oracle(second["observation"], reference["observation"],
+                                     prestate, reference_prestate)
+    reused = item.get("second", {}).get("reused")
+    if not isinstance(reused, bool):
+        problems.append("control %s has no boolean reuse flag" % kind)
+        return None
+    expected_reuse = not kind.startswith("forced_miss")
+    ok = reused == expected_reuse and oracle_state == "PASS"
+    reasons = []
+    if reused != expected_reuse:
+        reasons.append("reuse flag %r != %r" % (reused, expected_reuse))
+    if oracle_state != "PASS":
+        reasons.append("reconstructed observation is %s" % oracle_state)
+    mutated = item.get("mutated") or []
+    observed = item.get("observed_dependencies")
+    if kind.startswith("forced_miss"):
+        if not mutated:
+            reasons.append("no dependency was mutated")
+        if not isinstance(observed, list):
+            reasons.append("observed dependencies were not recorded")
+        elif not set(mutated) <= set(observed):
+            reasons.append("mutated dependency is not in the production record")
+        premutation = item.get("premutation_reference") or {}
+        pre_observation = premutation.get("observation") or {}
+        if not _is_sha(pre_observation.get("stdout_sha256")) \
+                or pre_observation.get("stdout_sha256") == reference["observation"].get(
+                    "stdout_sha256"):
+            reasons.append("the mutation did not change the selected output")
+    output_path = item.get("output_path")
+    if output_path:
+        delivered_paths = evidence.manifest_paths(second["observation_manifest"])
+        reference_paths = evidence.manifest_paths(reference["observation_manifest"])
+        if output_path not in delivered_paths or output_path not in reference_paths:
+            reasons.append("%s was not created and restored" % output_path)
+        if output_path in (item.get("reuse_prestate_paths") or []):
+            reasons.append("%s existed in the registered pre-state" % output_path)
+    if reasons:
+        ok = False
+    try:
+        return ControlObservation(
+            kind=kind,
+            name=item.get("name") or kind,
+            reused=reused,
+            ok=ok,
+            oracle=oracle_state,
+            reason="; ".join(reasons) if reasons else "control evidence reconstructed",
+        )
+    except DecisionError as error:
+        problems.append("control %s is not usable: %s" % (kind, error))
+        return None
+
+
+def _reconstruct_controls(controls, problems: List[str], blobs=None):
     observations: List[ControlObservation] = []
     if controls is None:
         return observations, ["control results were not supplied"]
     seen = set()
     for item in controls:
-        if not isinstance(item, Mapping):
-            problems.append("control result is not an object")
+        observation = _control_observation(item, problems, blobs)
+        if observation is None:
             continue
-        kind = item.get("kind")
-        if kind not in REQUIRED_CONTROLS:
-            problems.append("unregistered control kind %r" % (kind,))
+        if observation.kind in seen:
+            problems.append("duplicate control result %r" % (observation.kind,))
             continue
-        if kind in seen:
-            problems.append("duplicate control result %r" % (kind,))
-            continue
-        seen.add(kind)
-        try:
-            observation = ControlObservation(
-                kind=kind,
-                name=item.get("name"),
-                reused=item.get("reused"),
-                ok=item.get("ok"),
-                oracle=item.get("oracle", "UNRESOLVED"),
-                reason=item.get("reason"),
-            )
-        except DecisionError as error:
-            problems.append("control %s is not usable: %s" % (kind, error))
-            continue
+        seen.add(observation.kind)
         observations.append(observation)
     missing = ["missing control %s" % kind for kind in REQUIRED_CONTROLS if kind not in seen]
     return observations, missing
 
 
 def _reconstruct_host(host_stability, problems: List[str]):
+    """Recompute drift and stability from the original probe timings."""
     if not isinstance(host_stability, Mapping):
         return True, None, ["host stability results were not supplied"]
-    stable = host_stability.get("stable")
-    drift = host_stability.get("drift_ratio")
-    samples = host_stability.get("samples")
-    if not isinstance(stable, bool):
-        problems.append("host stability flag is not boolean")
+    timings = host_stability.get("timings_ns")
+    if not isinstance(timings, list) or len(timings) < 2:
+        problems.append("host stability has fewer than two original probe timings")
         return True, None, ["host stability result is malformed"]
-    if isinstance(drift, bool) or not isinstance(drift, (int, float)) \
-            or not math.isfinite(drift) or drift < 0:
-        problems.append("host drift ratio is not a finite non-negative number")
-        return stable, None, ["host stability result is malformed"]
-    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 2:
-        problems.append("host stability needs at least two probe samples")
-        return stable, float(drift), ["host stability result is malformed"]
-    if drift > HOST_DRIFT_LIMIT and stable:
-        problems.append("host drift %.6f exceeds %.2f but is recorded as stable"
-                        % (drift, HOST_DRIFT_LIMIT))
-    return stable, float(drift), []
+    for value in timings:
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            problems.append("host stability has a non-positive probe timing")
+            return True, None, ["host stability result is malformed"]
+    baseline = timings[0]
+    drift = max(abs(value - baseline) for value in timings) / baseline
+    stable = drift <= HOST_DRIFT_LIMIT
+    return stable, drift, []
 
 
 def verify(records: Sequence[dict], population: Population, *, scope: str = "full",
            n: Optional[int] = None, expected_trials: int = TRIALS,
-           controls=None, host_stability=None) -> VerificationReport:
+           controls=None, host_stability=None,
+           expected_environment: Optional[str] = None,
+           blobs=None, estimates_by_n=None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if n is None:
@@ -421,6 +540,12 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
     excluded: List[str] = []
     per_trial: Dict[Tuple[str, int], dict] = {}
     blocked: Dict[Tuple[str, int], set] = {}
+    established_incorrect: set = set()
+
+    if expected_environment is None:
+        problems.append("the approved environment fingerprint was not supplied")
+    elif not _is_sha(expected_environment):
+        problems.append("the approved environment fingerprint is not a SHA-256 digest")
 
     for record in records:
         if not isinstance(record, dict):
@@ -429,9 +554,14 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         record_n = record.get("n")
         if record_n != n:
             workload = record.get("workload_id")
-            trial = record.get("trial")
-            excluded.append("%s: record at N=%r is outside the verified N=%d sample"
-                            % (workload, record_n, n))
+            if scope == "pilot":
+                problems.append(
+                    "%s: record at N=%r rejects the whole pilot submission"
+                    % (workload, record_n))
+            else:
+                excluded.append(
+                    "%s: record at N=%r is outside the verified N=%d sample"
+                    % (workload, record_n, n))
             continue
         workload = record.get("workload_id")
         if not isinstance(workload, str) or workload not in population.ids:
@@ -468,8 +598,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             expected_digest = None
         if expected_digest is not None and record.get("fixture_sha256") != expected_digest:
             problems.append("%s: fixture digest does not match the frozen manifest" % label)
-        if not _is_sha(record.get("environment_sha256")):
-            problems.append("%s: environment digest is missing" % label)
+        if record.get("environment_sha256") != expected_environment:
+            problems.append("%s: environment digest is not the approved fingerprint" % label)
         native_environment = record.get("native_environment_sha256")
         controlled_environment = record.get("controlled_environment_sha256")
         if not _is_sha(native_environment):
@@ -479,10 +609,15 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         if contract in CONTRACTS and contract != "native" \
                 and native_environment == controlled_environment:
             problems.append("%s: controlled arm ran with the native environment" % label)
+        if contract == "native" and native_environment != controlled_environment:
+            problems.append("%s: a native contract has two different arm environments" % label)
         if record.get("setup_method") != "independent-sequence-setup-span":
             problems.append("%s: sequence setup is not an independent span" % label)
-        if sorted(record.get("arm_order") or []) != ["fresh", "native", "tracejit"]:
-            problems.append("%s: arm order is not a registered permutation" % label)
+        order = record.get("arm_order")
+        expected_order = list(_registered_arm_order(workload, n, trial))
+        if order != expected_order:
+            problems.append("%s: arm order %r is not the registered permutation %r"
+                            % (label, order, expected_order))
         for name in ("native_setup_ns", "tracejit_setup_ns", "fresh_setup_ns"):
             try:
                 _finite_int(record.get(name), name)
@@ -495,15 +630,27 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             problems.append("%s: %s" % (label, error))
 
         flags: set = set()
+        arms = {}
         for arm in ("native", "fresh", "tracejit"):
             arm_records = record.get(arm)
             if not isinstance(arm_records, list) or len(arm_records) != n:
                 problems.append("%s: %s arm does not contain %d invocations" % (label, arm, n))
                 continue
-            for index, invocation in enumerate(arm_records):
+            arms[arm] = arm_records
+        for arm in ("native", "fresh", "tracejit"):
+            if arm not in arms:
+                continue
+            arm_environment = (native_environment if arm == "native"
+                               else controlled_environment)
+            for index, invocation in enumerate(arms[arm]):
+                fresh = arms.get("fresh")[index] if (
+                    arm == "tracejit" and index < len(arms.get("fresh", ()))) else None
                 _check_invocation(invocation, workload_id=workload, contract=contract,
                                   n=n, trial=trial, arm=arm, index=index,
-                                  problems=problems, flags=flags)
+                                  problems=problems, flags=flags,
+                                  incorrect=established_incorrect,
+                                  expected_environment=arm_environment,
+                                  fresh=fresh, blobs=blobs)
         if flags:
             blocked.setdefault(key, set()).update(flags)
 
@@ -523,12 +670,14 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         excluded.append("%s: trial %d excluded from the economic sample: %s"
                         % (workload, trial, ", ".join(sorted(reasons))))
 
+    incorrect = sorted(established_incorrect)
+    correctness = (Decision(CORRECTNESS_FAILURE,
+                            "established incorrect hit(s): %s" % ", ".join(incorrect))
+                   if incorrect else None)
     if problems:
-        return VerificationReport(False, tuple(problems), False, None, None,
-                                  tuple(excluded))
+        return VerificationReport(False, tuple(problems), False, None, correctness,
+                                  tuple(excluded), incorrect_hits=tuple(incorrect))
 
-    incorrect = sorted({workload for (workload, _), reasons in blocked.items()
-                        if "incorrect_hit" in reasons})
     unresolved = sorted({workload for (workload, _), reasons in blocked.items()
                          if "unresolved" in reasons})
     unusable = sorted({workload for (workload, _), reasons in blocked.items()
@@ -539,76 +688,114 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         incomplete.append("%d trial(s) excluded from the economic sample"
                           % len(blocked_trials))
 
-    s_net_values: List[float] = []
-    controlled_total = 0
+    strata_names = tuple("contract:%s" % name for name in CONTRACTS) + tuple(
+        "family:%s" % name for name in sorted({population.family_of(item)
+                                               for item in expected_ids}))
+    rows = []
     guard_total = 0
+    controlled_total = 0
     for trial in range(expected_trials):
         if trial in blocked_trials:
             continue
-        baseline_total = 0
-        trial_controlled = 0
+        baseline = 0
+        controlled = 0
+        eligible_baseline = 0
         trial_guard = 0
+        conditional: List[float] = []
+        strata: Dict[str, List[int]] = {name: [0, 0] for name in strata_names}
         for workload in expected_ids:
             record = per_trial[(workload, trial)]
-            baseline_total += _finite_int(record.get("native_setup_ns"), "native_setup_ns")
-            trial_controlled += _finite_int(record.get("tracejit_setup_ns"),
-                                            "tracejit_setup_ns")
+            baseline += _finite_int(record.get("native_setup_ns"), "native_setup_ns")
+            controlled += _finite_int(record.get("tracejit_setup_ns"),
+                                      "tracejit_setup_ns")
             for invocation in record["native"]:
-                baseline_total += _finite_int(invocation.get("t_ns"), "t_ns")
-            for invocation in record["tracejit"]:
-                trial_controlled += _finite_int(invocation.get("t_ns"), "t_ns")
-                trial_guard += _finite_int(invocation.get("guard_cost_ns"), "guard_cost_ns")
-        if trial_controlled <= 0 or baseline_total <= 0:
+                baseline += _finite_int(invocation.get("t_ns"), "t_ns")
+            workload_baseline = _finite_int(record.get("native_setup_ns"),
+                                            "native_setup_ns") + sum(
+                _finite_int(item.get("t_ns"), "t_ns") for item in record["native"])
+            workload_controlled = _finite_int(record.get("tracejit_setup_ns"),
+                                              "tracejit_setup_ns") + sum(
+                _finite_int(item.get("t_ns"), "t_ns") for item in record["tracejit"])
+            trial_guard += sum(_finite_int(item.get("guard_cost_ns"), "guard_cost_ns")
+                               for item in record["tracejit"])
+            eligible = record["tracejit"][0].get("eligible")
+            if eligible is True:
+                eligible_baseline += workload_baseline
+                if workload_controlled > 0:
+                    conditional.append(workload_baseline / workload_controlled)
+            for name in ("contract:%s" % record.get("contract"),
+                         "family:%s" % population.family_of(workload)):
+                if name in strata:
+                    strata[name][0] += workload_baseline
+                    strata[name][1] += workload_controlled
+            controlled += sum(_finite_int(item.get("t_ns"), "t_ns")
+                              for item in record["tracejit"])
+            controlled_total += workload_controlled
+        if controlled <= 0 or baseline <= 0:
             incomplete.append("trial %d has a non-positive total" % trial)
             continue
-        s_net_values.append(baseline_total / trial_controlled)
-        controlled_total += trial_controlled
+        rows.append(reporting.trial_row(
+            baseline_total=baseline, controlled_total=controlled,
+            eligible_baseline=eligible_baseline, guard_total=trial_guard,
+            conditional=conditional,
+            strata={name: (value[0], value[1]) for name, value in strata.items()}))
         guard_total += trial_guard
 
+    report = reporting.aggregate(rows, strata_names=strata_names)
+    s_net_values = list(report["s_net_by_trial"])
     if len(s_net_values) < expected_trials:
         incomplete.append("%d of %d trials are usable" % (len(s_net_values),
                                                           expected_trials))
     coverage_complete = (not blocked_trials and not missing_ids and not missing_trials
                          and len(s_net_values) == expected_trials)
-    if not s_net_values:
-        s_net = lower = upper = 0.0
-    else:
-        s_net = _median(s_net_values)
+    s_net = report["s_net"] if report["s_net"] is not None else 0.0
+    if s_net_values:
         lower, upper = _median_interval(s_net_values)
-
-    if controlled_total > 0:
-        if guard_total == 0:
-            smax_guard = 1.0
-        elif guard_total < controlled_total:
-            smax_guard = controlled_total / (controlled_total - guard_total)
-        else:
-            smax_guard = None
-            incomplete.append("measured guard cost is not below the controlled total")
     else:
-        smax_guard = None
+        lower = upper = 0.0
+    smax_guard = report["smax_guard"]
+    if smax_guard is None:
+        incomplete.append("guard-specific ceiling is not measured")
 
     contract_strata_complete = all(
         per_trial[(workload, trial)].get("contract") == population.contract_of(workload)
         for workload in expected_ids for trial in range(expected_trials)
         if (workload, trial) in per_trial)
 
-    control_observations, missing_controls = _reconstruct_controls(controls, problems)
+    control_observations, missing_controls = _reconstruct_controls(controls, problems,
+                                                                   blobs)
     host_stable, host_drift, host_incomplete = _reconstruct_host(host_stability, problems)
     if problems:
-        return VerificationReport(False, tuple(problems), False, None, None,
-                                  tuple(excluded))
+        return VerificationReport(False, tuple(problems), coverage_complete, None,
+                                  correctness, tuple(excluded),
+                                  incorrect_hits=tuple(incorrect))
 
     control_failures = ["%s: %s" % (item.name, item.reason)
                         for item in control_observations if not item.ok]
     if not host_stable:
         control_failures.append("host stability gate failed: drift %.6f" % (host_drift or 0.0))
+    if estimates_by_n is not None:
+        report["break_even"] = reporting.break_even(estimates_by_n)
+    else:
+        report["break_even"] = reporting.break_even({})
+
+    totals = {
+        "s_net": s_net,
+        "s_net_lower": lower,
+        "s_net_upper": upper,
+        "smax_guard": smax_guard,
+        "guard_cost_ns": float(guard_total),
+        "controlled_total_ns": float(controlled_total),
+        "trials": float(len(s_net_values)),
+    }
 
     if scope == "pilot":
         if len(expected_ids) != PILOT_WORKLOADS:
             problems.append("the pilot gate needs %d registered workloads, found %d"
                             % (PILOT_WORKLOADS, len(expected_ids)))
-            return VerificationReport(False, tuple(problems), False, None, None,
-                                      tuple(excluded))
+            return VerificationReport(False, tuple(problems), False, None,
+                                      correctness, tuple(excluded),
+                                      incorrect_hits=tuple(incorrect))
         pilot_incomplete = incomplete + missing_controls + host_incomplete
         pilot = _issue_pilot(
             provenance="raw-records",
@@ -634,18 +821,12 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             decision=decide_pilot(pilot),
             excluded=tuple(excluded),
             pilot_evidence=pilot,
-            totals={
-                "s_net": s_net,
-                "s_net_lower": lower,
-                "s_net_upper": upper,
-                "smax_guard": smax_guard,
-                "guard_cost_ns": float(guard_total),
-                "controlled_total_ns": float(controlled_total),
-                "trials": float(len(s_net_values)),
-            },
+            totals=totals,
+            incorrect_hits=tuple(incorrect),
+            reporting=report,
         )
 
-    evidence = _issue_evidence(
+    net_evidence = _issue_evidence(
         provenance="raw-records",
         trials=expected_trials,
         n=n,
@@ -666,24 +847,22 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         ok=True,
         problems=(),
         coverage_complete=coverage_complete,
-        evidence=evidence,
-        decision=decide(evidence),
+        evidence=net_evidence,
+        decision=decide(net_evidence),
         excluded=tuple(excluded),
-        totals={
-            "s_net": s_net,
-            "s_net_lower": lower,
-            "s_net_upper": upper,
-            "smax_guard": smax_guard,
-            "guard_cost_ns": float(guard_total),
-            "controlled_total_ns": float(controlled_total),
-            "trials": float(len(s_net_values)),
-        },
+        totals=totals,
+        incorrect_hits=tuple(incorrect),
+        reporting=report,
     )
 
 
 def verify_file(path, population: Population, *, scope: str = "full",
                 n: Optional[int] = None, expected_trials: int = TRIALS,
-                controls=None, host_stability=None) -> VerificationReport:
+                controls=None, host_stability=None,
+                expected_environment: Optional[str] = None,
+                blobs=None, estimates_by_n=None) -> VerificationReport:
     return verify(load_records(path), population, scope=scope, n=n,
                   expected_trials=expected_trials, controls=controls,
-                  host_stability=host_stability)
+                  host_stability=host_stability,
+                  expected_environment=expected_environment, blobs=blobs,
+                  estimates_by_n=estimates_by_n)

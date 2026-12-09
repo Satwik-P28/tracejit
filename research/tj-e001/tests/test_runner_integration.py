@@ -127,7 +127,8 @@ class FakeInstrumentation:
 
 
 APPROVED = frozenset({"synthetic-g1"})
-ENVIRONMENT = {"fingerprint": "e" * 64}
+ENVIRONMENT = {"fingerprint": "e" * 64,
+               "base_env": {"PATH": os.environ.get("PATH", "")}}
 
 
 class RunnerCase(unittest.TestCase):
@@ -155,7 +156,6 @@ class RunnerCase(unittest.TestCase):
             sandbox=self.sandbox, invoker=invoker,
             adapter_factory=FakeAdapter, instrumentation=FakeInstrumentation(),
             approved_procedures=APPROVED,
-            base_env={"PATH": os.environ.get("PATH", "")},
             )
 
 
@@ -255,8 +255,7 @@ class TestInstrumentation(RunnerCase):
             input_root=self.input_root, environment_pin=ENVIRONMENT,
             sandbox=self.sandbox, invoker=FakeInvoker(self.arms, n=1),
             adapter_factory=FakeAdapter, instrumentation=instrumentation,
-            approved_procedures=approved,
-            base_env={"PATH": os.environ.get("PATH", "")})
+            approved_procedures=approved)
 
     def test_missing_instrumentation_is_refused(self):
         with self.assertRaises(InstrumentationUnavailable):

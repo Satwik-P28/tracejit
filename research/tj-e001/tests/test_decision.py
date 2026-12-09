@@ -30,34 +30,14 @@ from tests.helpers import (  # noqa: E402
     invocation,
     observation,
 )
+from tests.helpers import make_trial as _make_trial, manifest_of  # noqa: E402
 
 
 def make_trial(spec_id, trial=0, n=10, *, baseline_ns=1_000_000, speed=1.0,
                eligible=None):
-    """A valid paired trial; the shared helper mislabels the arm environment."""
-    if eligible is None:
-        eligible = speed > 1.0
-    baseline_each = max(1, baseline_ns // n)
-    controlled_each = max(1, int(baseline_ns / speed) // n)
-    outcome = "verified_reuse" if eligible else "conservative_refusal"
-    reference = observation()
-    native = tuple(invocation(spec_id, "native", n, trial, i, baseline_each)
-                   for i in range(n))
-    fresh = tuple(invocation(spec_id, "fresh", n, trial, i, baseline_each)
-                  for i in range(n))
-    tracejit = tuple(
-        invocation(spec_id, "tracejit", n, trial, i, controlled_each,
-                   outcome=outcome, reused=(outcome == "verified_reuse"),
-                   eligible=eligible, reference=reference)
-        for i in range(n))
-    return TrialRecord(
-        workload_id=spec_id, contract=POPULATION.contract_of(spec_id), n=n, trial=trial,
-        fixture_sha256=POPULATION.fixture_digest(spec_id), environment_sha256=ENVIRONMENT,
-        native_setup_ns=0, tracejit_setup_ns=0, fresh_setup_ns=0,
-        native=native, fresh=fresh, tracejit=tracejit,
-        arm_order=("fresh", "native", "tracejit"),
-        native_environment_sha256="b" * 64,
-        controlled_environment_sha256="c" * 64)
+    """One valid paired trial from the shared helper."""
+    return _make_trial(spec_id, trial=trial, n=n, baseline_ns=baseline_ns,
+                       speed=speed, eligible=eligible)
 
 
 def uniform(speed, *, n=10, baseline_ns=1100, eligible=None, workload_ids=None):
@@ -73,6 +53,7 @@ def verified(records, *, scope="full", n=10, control_rows=None, host=None):
         as_dicts(records), POPULATION, scope=scope, n=n,
         controls=control_rows if control_rows is not None else controls(),
         host_stability=host if host is not None else host_stability(),
+        expected_environment=ENVIRONMENT,
     )
 
 
@@ -91,7 +72,8 @@ class TestStates(unittest.TestCase):
                 invocation["guard_cost_ns"] = 0
                 invocation["components_ns"]["guard_validation"] = 0
         report = verify(rows, POPULATION, scope="full", n=10,
-                        controls=controls(), host_stability=host_stability())
+                        controls=controls(), host_stability=host_stability(),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.evidence.smax_guard, 1.0)
         self.assertEqual(report.decision.state, VIABLE_GUARD_INSUFFICIENT)
@@ -110,9 +92,12 @@ class TestStates(unittest.TestCase):
         }
         invocation["oracle"] = "FAIL"
         invocation["oracle_mismatches"] = ["stdout_sha256 differs"]
-        invocation["observation"] = observation(stdout=b"wrong\n")
+        wrong = observation(stdout=b"wrong\n")
+        invocation["observation"] = wrong
+        invocation["observation_manifest"] = manifest_of(wrong)
         report = verify(rows, POPULATION, scope="full", n=10,
-                        controls=controls(), host_stability=host_stability())
+                        controls=controls(), host_stability=host_stability(),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, CORRECTNESS_FAILURE)
         self.assertIn("E001-007", report.decision.reason)
@@ -133,7 +118,8 @@ class TestStates(unittest.TestCase):
         self.assertEqual(report.decision.state, MARGINAL)
 
     def test_incomplete_without_control_and_host_evidence(self):
-        report = verify(as_dicts(uniform(1.1)), POPULATION, scope="full", n=10)
+        report = verify(as_dicts(uniform(1.1)), POPULATION, scope="full", n=10,
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, INCOMPLETE)
 
@@ -141,7 +127,8 @@ class TestStates(unittest.TestCase):
         rows = as_dicts(uniform(1.1))
         rows = [item for item in rows if item["workload_id"] != "E001-200"]
         report = verify(rows, POPULATION, scope="full", n=10,
-                        controls=controls(), host_stability=host_stability())
+                        controls=controls(), host_stability=host_stability(),
+                        expected_environment=ENVIRONMENT)
         self.assertFalse(report.ok)
         self.assertTrue(any("missing workload" in problem for problem in report.problems))
 
@@ -154,7 +141,8 @@ class TestPilotGate(unittest.TestCase):
 
     def test_valid_pilot_is_separate_and_does_not_apply_economics(self):
         report = verify(as_dicts(self.pilot_rows()), POPULATION, scope="pilot", n=5,
-                        controls=controls(), host_stability=host_stability())
+                        controls=controls(), host_stability=host_stability(),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertIsNotNone(report.pilot_evidence)
         self.assertIsNone(report.evidence)
@@ -164,14 +152,16 @@ class TestPilotGate(unittest.TestCase):
     def test_failed_positive_control_stops_the_pilot(self):
         report = verify(as_dicts(self.pilot_rows()), POPULATION, scope="pilot", n=5,
                         controls=controls(pass_all=False),
-                        host_stability=host_stability())
+                        host_stability=host_stability(),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, PILOT_STOP)
 
     def test_unstable_host_stops_the_pilot(self):
         report = verify(as_dicts(self.pilot_rows()), POPULATION, scope="pilot", n=5,
                         controls=controls(),
-                        host_stability=host_stability(stable=False, drift=0.5))
+                        host_stability=host_stability(stable=False, drift=0.5),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, PILOT_STOP)
 

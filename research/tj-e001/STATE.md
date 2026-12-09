@@ -4,14 +4,36 @@
 
 The protocol (`PROTOCOL.md`, revision 1.3.2), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
-`6b727a6e`, before any experimental execution. Revision 1.3.2 is a bounded repair of the six
-remaining findings of the independent review of 1.3.1: B4.1, B4.2, B7.1, B7.3, B8.1, B8.2 and
-B8.4 are repaired. B7.2 (contract-matched fresh procedure for the two controlled contracts) and
-B8.3 (removal of every unrestricted caller override) remain blocking, and the 1.3.2 review has
-not yet run. It grants no clearance and changes no threshold.
+`6b727a6e`, before any experimental execution. Revision 1.3.2 is the bounded repair of the twelve findings of
+the two-part independent review of 1.3.1. Part one repaired B4.1, B4.2, B7.1, B7.3, B8.1, B8.2
+and B8.4. Part two repaired B9.1–B9.4, B10.1–B10.4 and B12.1–B12.3 and added the fourteen
+mandatory regression tests. B7.2 (contract-matched fresh procedure for the two controlled
+contracts) remains an honest refusal, not an implemented procedure. No 1.3.2 review has run. This
+revision grants no clearance and changes no threshold.
 
-## What revision 1.3.2 repaired
+## What revision 1.3.2 repaired (part two)
 
+- **B9.1.** The output-producing positive control registers `/bin/sh -c` explicitly and starts its
+  second invocation from the registered pre-state, where `output.txt` is absent.
+- **B9.2.** The forced-miss controls change the first selected input line, not an appended line.
+  The pre-mutation and post-mutation native references are retained and must differ.
+- **B9.3.** A control compares the command's delivered bytes from the production report, never the
+  engine JSON report.
+- **B9.4.** Observed dependency paths come from the production record returned by `explain`. When
+  the record does not name them, the control reports that and does not pass.
+- **B10.1.** The verifier checks that the embedded fresh reference of item *i* equals the fresh-arm
+  observation at the same workload, trial and index. It checks the manifest and pre-state too.
+- **B10.2.** Every observation stores a structured manifest, and original bytes go to a
+  content-addressed blob store. The verifier reconstructs the seven digests before comparing.
+- **B10.3.** The verifier binds every record to the approved environment fingerprint and checks
+  the exact registered arm permutation, not merely a permutation.
+- **B10.4.** Controls and host stability are reconstructed from their original observations and
+  probe timings, not from summaries.
+- **B12.1.** An established incorrect hit is preserved when other evidence is malformed. The
+  returned disposition stays CORRECTNESS FAILURE.
+- **B12.3.** A frozen reporting estimand reconstructs eligibility by execution-time weight inside
+  a trial, eligibility changes between trials, conditional speedup, guard headroom, per-contract
+  and per-family aggregates, and first and sustained break-even. No ratio mixes aggregation levels.
 - **B4.1.** `preflight` requires `--derived-build`. All six derived files must exist, match their
   registered hashes and metadata, and match the toolchain fingerprint and retained `build-log.json`.
   A copied fixture without a retained rebuild record fails.
@@ -113,14 +135,17 @@ its test path, which the production grant refuses but which the review requires 
 - No approved environment pin is registered; `corpus/approved-environment.json` is `UNPINNED`.
 - No guard-instrumentation procedure is approved, so a controlled economic record cannot yet be
   produced.
-- No clearance grant exists. The independent implementation review of revision 1.3.1 has not
-  happened.
+- No clearance grant exists. No independent implementation review of revision 1.3.2 has happened.
+- The instrumentation matrix finds four of the nine components unsupported exactly. No procedure
+  is approved, so a controlled economic record still cannot be produced.
+- The pinned host preparation could not be re-verified here: the materialised inputs, derived
+  build and pinned zlib artifact do not survive in this environment.
 - The generated and derived inputs are not committed. They must be materialised and preflighted on
   the pinned execution host before the pilot.
 
 ## Open items before a run
 
-1. Independent executable implementation review of revision 1.3.1 on the new head, with complete
+1. Independent executable implementation review of revision 1.3.2 on the new head, with complete
    artifact hashes.
 2. Separately reviewed research-only guard-instrumentation procedure, then registration in
    `protocol.json`.

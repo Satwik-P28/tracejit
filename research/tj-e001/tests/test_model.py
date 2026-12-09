@@ -23,36 +23,15 @@ from tests.helpers import (  # noqa: E402
     invocation,
     observation,
 )
+from tests.helpers import make_trial as _make_trial  # noqa: E402
 
 
 def build_trial(spec_id, trial=0, n=10, *, baseline_ns=1_000_000, speed=1.0,
                 eligible=None, outcome=None, omit_component=None):
-    """A valid paired trial; the shared helper mislabels the arm environment."""
-    if eligible is None:
-        eligible = speed > 1.0
-    baseline_each = max(1, baseline_ns // n)
-    controlled_each = max(1, int(baseline_ns / speed) // n)
-    if outcome is None:
-        outcome = "verified_reuse" if eligible else "conservative_refusal"
-    reference = observation()
-    native = tuple(invocation(spec_id, "native", n, trial, i, baseline_each)
-                   for i in range(n))
-    fresh = tuple(invocation(spec_id, "fresh", n, trial, i, baseline_each)
-                  for i in range(n))
-    tracejit = tuple(
-        invocation(spec_id, "tracejit", n, trial, i, controlled_each,
-                   outcome=outcome, reused=(outcome == "verified_reuse"),
-                   eligible=eligible, omit_component=omit_component,
-                   reference=reference)
-        for i in range(n))
-    return TrialRecord(
-        workload_id=spec_id, contract=POPULATION.contract_of(spec_id), n=n, trial=trial,
-        fixture_sha256=POPULATION.fixture_digest(spec_id), environment_sha256=ENVIRONMENT,
-        native_setup_ns=0, tracejit_setup_ns=0, fresh_setup_ns=0,
-        native=native, fresh=fresh, tracejit=tracejit,
-        arm_order=("fresh", "native", "tracejit"),
-        native_environment_sha256="b" * 64,
-        controlled_environment_sha256="c" * 64)
+    """One valid paired trial from the shared helper."""
+    return _make_trial(spec_id, trial=trial, n=n, baseline_ns=baseline_ns,
+                       speed=speed, eligible=eligible, outcome=outcome,
+                       omit_component=omit_component)
 
 
 class TestObservationOracle(unittest.TestCase):

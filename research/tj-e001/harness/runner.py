@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
-from . import oracle
+from . import evidence, oracle
 from .adapter import (AdapterError, EngineReport, InfrastructureFault, ProcessResult,
                       identity_inputs, native_argv, validate_components)
 from .grant import ClearanceError
@@ -322,7 +322,8 @@ def _deferred(index: int, prestate: oracle.Observation, reason: str) -> RawInvoc
 
 def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
              raws: Sequence[RawInvocation], reference: Sequence[RawInvocation],
-             fixture: str, environment: str) -> Tuple[InvocationRecord, ...]:
+             fixture: str, environment: str,
+             blob_store=None) -> Tuple[InvocationRecord, ...]:
     records = []
     for raw in raws:
         ref = reference[raw.index] if raw.index < len(reference) else None
@@ -334,6 +335,11 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
             ref_prestate = oracle.prestate_digest(ref.prestate) if not ref.failed else UNRESOLVED_SHA
         observation = oracle.observation_record(raw.observation)
         reference_record = oracle.observation_record(ref_observation)
+        observation_manifest = evidence.manifest_for(raw.observation)
+        reference_manifest = evidence.manifest_for(ref_observation)
+        if blob_store is not None:
+            evidence.store_observation(blob_store, raw.observation)
+            evidence.store_observation(blob_store, ref_observation)
         prestate = UNRESOLVED_SHA if raw.failed or raw.timed_out else oracle.prestate_digest(raw.prestate)
         state = derived_oracle_state(observation, reference_record, prestate, ref_prestate)
         mismatches = observation_mismatches(observation, reference_record) \
@@ -345,6 +351,8 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
                 workload_id=workload_id, contract=contract, arm=arm, n=n, trial=trial,
                 index=raw.index, outcome=outcome, t_ns=raw.result.duration_ns, a_ns=0,
                 observation=observation, reference_observation=reference_record,
+                observation_manifest=observation_manifest,
+                reference_observation_manifest=reference_manifest,
                 prestate_sha256=prestate, reference_prestate_sha256=ref_prestate,
                 oracle=state, oracle_mismatches=mismatches,
                 experiment_cost_ns=0, fixture_sha256=fixture,
@@ -371,6 +379,8 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
             workload_id=workload_id, contract=contract, arm=arm, n=n, trial=trial,
             index=raw.index, outcome=outcome, t_ns=raw.result.duration_ns, a_ns=0,
             observation=observation, reference_observation=reference_record,
+            observation_manifest=observation_manifest,
+            reference_observation_manifest=reference_manifest,
             prestate_sha256=prestate, reference_prestate_sha256=ref_prestate,
             components_ns=components, guard_cost_ns=guard_cost,
             reused=reused, eligible=eligible, oracle=state,
@@ -399,8 +409,7 @@ def _arm_environment(base: Mapping[str, str], *, contract: str,
 def execute_trial(entry: TrialPlan, *, population: Population, input_root, environment_pin: dict,
                   sandbox: Sandbox, invoker, adapter_factory, grant,
                   instrumentation, approved_procedures,
-                  base_env: Optional[Mapping[str, str]] = None,
-                  fault_sink=None, raw_sink=None) -> TrialRecord:
+                  fault_sink=None, raw_sink=None, blob_store=None) -> TrialRecord:
     """Run one paired trial. Clearance is checked at this boundary."""
     grant.covers(entry.workload_id, entry.n)
     spec = population.spec(entry.workload_id)
@@ -414,7 +423,11 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
     if not pristine.is_dir():
         raise RunnerError("registered input is missing: %s" % pristine)
     pristine_tree = oracle.capture_tree(pristine)
-    base = dict(base_env or os.environ)
+    # The base environment is part of the frozen pin. A caller cannot supply a
+    # per-trial override; the approved environment is the only source.
+    base = dict(environment_pin.get("base_env") or {})
+    if not base:
+        raise RunnerError("environment pin has no frozen base environment")
     tmp = sandbox.trial_root(entry.workload_id, entry.trial) / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
 
@@ -509,15 +522,18 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
         native=_records(workload_id=entry.workload_id, contract=spec.contract,
                         arm="native", n=entry.n, trial=entry.trial,
                         raws=raws["native"], reference=reference,
-                        fixture=fixture, environment=environment_digest),
+                        fixture=fixture, environment=native_digest,
+                        blob_store=blob_store),
         fresh=_records(workload_id=entry.workload_id, contract=spec.contract,
                        arm="fresh", n=entry.n, trial=entry.trial,
                        raws=raws["fresh"], reference=reference,
-                       fixture=fixture, environment=environment_digest),
+                       fixture=fixture, environment=controlled_digest,
+                       blob_store=blob_store),
         tracejit=_records(workload_id=entry.workload_id, contract=spec.contract,
                           arm="tracejit", n=entry.n, trial=entry.trial,
                           raws=raws["tracejit"], reference=reference,
-                          fixture=fixture, environment=environment_digest),
+                          fixture=fixture, environment=controlled_digest,
+                          blob_store=blob_store),
         arm_order=tuple(entry.arms),
         native_environment_sha256=native_digest,
         controlled_environment_sha256=controlled_digest,
@@ -530,7 +546,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
 def run_schedule(schedule: Sequence[TrialPlan], *, population: Population, input_root,
                  environment_pin: dict, work_root, invoker, adapter_factory,
                  instrumentation, approved_procedures, grant,
-                 writer, stability, base_env=None) -> int:
+                 writer, stability) -> int:
     """Execute a frozen schedule, persisting each trial before the next starts."""
     sandbox = Sandbox(work_root)
     written = 0
@@ -540,10 +556,10 @@ def run_schedule(schedule: Sequence[TrialPlan], *, population: Population, input
             environment_pin=environment_pin, sandbox=sandbox, invoker=invoker,
             adapter_factory=adapter_factory, grant=grant,
             instrumentation=instrumentation,
-            approved_procedures=approved_procedures, base_env=base_env,
+            approved_procedures=approved_procedures,
             fault_sink=lambda fault: writer.fault(dict(fault, workload_id=entry.workload_id,
                                                        trial=entry.trial)),
-            raw_sink=writer.raw)
+            raw_sink=writer.raw, blob_store=getattr(writer, "blobs", None))
         writer.trial(trial)
         written += 1
         stability.check()

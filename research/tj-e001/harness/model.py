@@ -27,7 +27,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Mapping, Optional, Tuple
 
-SCHEMA_VERSION = 2
+from . import evidence
+
+SCHEMA_VERSION = 3
 STUDY = "TJ-E001"
 REVISION = "1.3.2"
 
@@ -134,6 +136,29 @@ def _validate_observation(value, name: str) -> Mapping[str, object]:
     return value
 
 
+def _validate_manifest(observation: Mapping[str, object], manifest,
+                       name: str) -> None:
+    """The structured manifest must reconstruct the recorded digests.
+
+    An unresolved observation may carry no manifest. Every resolved
+    observation must carry one, so an independent verifier can recompute the
+    digests instead of trusting them.
+    """
+    if not isinstance(manifest, Mapping):
+        raise RecordError("%s manifest is not a mapping" % name)
+    if not manifest:
+        if evidence.is_resolved(observation):
+            raise RecordError("%s has no structured manifest" % name)
+        return
+    try:
+        rebuilt = evidence.observation_from_manifest(manifest)
+    except evidence.EvidenceError as error:
+        raise RecordError("%s manifest is malformed: %s" % (name, error)) from error
+    if rebuilt != dict(observation):
+        raise RecordError("%s manifest does not reconstruct the recorded observation"
+                          % name)
+
+
 def observation_holds(value: Mapping[str, object]) -> bool:
     """True when every required observation digest is present."""
     try:
@@ -208,6 +233,8 @@ class InvocationRecord:
     a_ns: int
     observation: Mapping[str, object]
     reference_observation: Mapping[str, object]
+    observation_manifest: Mapping[str, object]
+    reference_observation_manifest: Mapping[str, object]
     prestate_sha256: str
     reference_prestate_sha256: str
     components_ns: Mapping[str, int] = field(default_factory=dict)
@@ -256,6 +283,9 @@ class InvocationRecord:
         _sha(self.environment_sha256, "environment_sha256")
         _validate_observation(self.observation, "observation")
         _validate_observation(self.reference_observation, "reference_observation")
+        _validate_manifest(self.observation, self.observation_manifest, "observation")
+        _validate_manifest(self.reference_observation, self.reference_observation_manifest,
+                           "reference_observation")
         _sha(self.prestate_sha256, "prestate_sha256")
         _sha(self.reference_prestate_sha256, "reference_prestate_sha256")
         if not isinstance(self.oracle_mismatches, tuple):
@@ -386,6 +416,8 @@ class InvocationRecord:
             "experiment_cost_ns": self.experiment_cost_ns,
             "observation": dict(self.observation),
             "reference_observation": dict(self.reference_observation),
+            "observation_manifest": dict(self.observation_manifest),
+            "reference_observation_manifest": dict(self.reference_observation_manifest),
             "prestate_sha256": self.prestate_sha256,
             "reference_prestate_sha256": self.reference_prestate_sha256,
             "fixture_sha256": self.fixture_sha256,
@@ -416,6 +448,9 @@ class InvocationRecord:
                 experiment_cost_ns=data.get("experiment_cost_ns", 0),
                 observation=data["observation"],
                 reference_observation=data["reference_observation"],
+                observation_manifest=data.get("observation_manifest", {}),
+                reference_observation_manifest=data.get(
+                    "reference_observation_manifest", {}),
                 prestate_sha256=data["prestate_sha256"],
                 reference_prestate_sha256=data["reference_prestate_sha256"],
                 fixture_sha256=data.get("fixture_sha256", ""),
@@ -484,8 +519,16 @@ class TrialRecord:
                     raise RecordError("invocation indices must be consecutive from zero")
                 if record.fixture_sha256 != self.fixture_sha256:
                     raise RecordError("arm records disagree about the fixture digest")
-                if record.environment_sha256 != self.environment_sha256:
-                    raise RecordError("arm records disagree about the environment digest")
+                # ``environment_sha256`` is the independently approved pin for
+                # the trial. Each invocation carries its own arm environment,
+                # which the verifier binds to the recorded arm digest.
+                expected_environment = (self.native_environment_sha256
+                                        if arm_name == "native"
+                                        else self.controlled_environment_sha256)
+                if record.environment_sha256 != expected_environment:
+                    raise RecordError(
+                        "%s arm record carries an environment that is not its arm "
+                        "environment" % arm_name)
 
     @property
     def baseline_cost_ns(self) -> int:

@@ -635,6 +635,34 @@ the retry limit is enforced; partial observations are preserved. No population i
 contract, count, pilot membership, seed, trial count, repetition count or threshold changed. No
 measurement exists, so nothing is superseded.
 
+**A-6 (2026-12-09, revision 1.3.2, part two).** Bounded repair of B9, B10 and B12. (a) E001-B9.1:
+the output-producing positive control registers `/bin/sh -c` explicitly, because the direct adapter
+does not interpret a shell string, and restores the registered pre-state (with `output.txt` absent)
+before its second invocation. (b) E001-B9.2: the forced-miss controls replace the first selected
+input line, not an appended line. The pre-mutation and post-mutation native references are retained
+and must differ. (c) E001-B9.3: controls compare the command's delivered bytes from the production
+report, never the engine JSON report. (d) E001-B9.4: observed dependency paths are read from the
+production record returned by the pinned CLI's `explain` subcommand; when the record does not name
+them, the control records that and does not pass. (e) E001-B10.1: the verifier independently checks
+that the embedded fresh reference of item i, trial t, index k equals the fresh-arm observation at
+the same coordinate, including its manifest and pre-state digest. (f) E001-B10.2: every observation
+stores a structured manifest and the original bytes are kept in a content-addressed blob store; the
+verifier reconstructs the seven digests from the manifest before comparing them. (g) E001-B10.3:
+every record is bound to the approved environment fingerprint, each invocation to its recorded arm
+environment, and the arm order to the exact registered permutation. (h) E001-B10.4: control results
+and host stability are reconstructed from their original observations and probe timings, not from
+stored summaries. (i) E001-B12.1: an established incorrect hit is preserved even when the rest of
+the evidence is malformed, and the final disposition stays CORRECTNESS FAILURE. (j) E001-B12.2: the
+pilot gate consumes the reconstructed controls and host evidence. (k) E001-B12.3: `harness/reporting.py`
+freezes one aggregation level per quantity (trial-level eligibility and conditional speedup, median
+over trials, per-contract and per-family strata, sustained break-even only with every N) so no ratio
+mixes levels. No population id, contract, count, seed, trial count, repetition count or threshold
+changed. (l) The fourteen mandatory regression tests were added and pass. (m) The instrumentation
+feasibility matrix (`INSTRUMENTATION-FEASIBILITY.md`) finds four of nine components unsupported
+exactly; no instrumentation was executed and no amendment was applied. (n) Pinned-host preparation
+is recorded in `PINNED-HOST-PREPARATION.md`; the materialised inputs could not be re-verified here.
+No measurement exists, so nothing is superseded.
+
 **A-3 (2026-12-09, revision 1.3.0).** Implementation-completion revision authorised by the
 implementation review. (a) E001-B3: the scalar native baseline is replaced by raw paired
 invocation records; every total is computed from the strict-native and controlled records of the

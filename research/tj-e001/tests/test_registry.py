@@ -9,27 +9,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from harness.model import TrialRecord  # noqa: E402
 from harness.registry import Population, RegistryError  # noqa: E402
-from tests.helpers import ENVIRONMENT, POPULATION, invocation, observation  # noqa: E402
+from tests.helpers import POPULATION, make_trial as _make_trial  # noqa: E402
 
 
 def make_trial(spec_id, trial=0, n=10):
-    """A valid paired trial; the shared helper mislabels the arm environment."""
-    reference = observation()
-    native = tuple(invocation(spec_id, "native", n, trial, i, 100) for i in range(n))
-    fresh = tuple(invocation(spec_id, "fresh", n, trial, i, 100) for i in range(n))
-    tracejit = tuple(
-        invocation(spec_id, "tracejit", n, trial, i, 100,
-                   outcome="conservative_refusal", reused=False, eligible=False,
-                   reference=reference)
-        for i in range(n))
-    return TrialRecord(
-        workload_id=spec_id, contract=POPULATION.contract_of(spec_id), n=n, trial=trial,
-        fixture_sha256=POPULATION.fixture_digest(spec_id), environment_sha256=ENVIRONMENT,
-        native_setup_ns=0, tracejit_setup_ns=0, fresh_setup_ns=0,
-        native=native, fresh=fresh, tracejit=tracejit,
-        arm_order=("fresh", "native", "tracejit"),
-        native_environment_sha256="b" * 64,
-        controlled_environment_sha256="c" * 64)
+    """One valid paired trial from the shared helper."""
+    return _make_trial(spec_id, trial=trial, n=n)
 
 
 def pilot_records(n=5, trials=10):

@@ -76,6 +76,7 @@ class EngineReport:
     runtime_ns: int
     baseline_runtime_ns: int
     contract: Optional[str]
+    execution_id: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in ("Executed", "Reused"):
@@ -205,6 +206,7 @@ def parse_report(payload: bytes) -> EngineReport:
             runtime_ns=int(value.get("runtime_ns", 0) or 0),
             baseline_runtime_ns=int(value.get("baseline_runtime_ns", 0) or 0),
             contract=value.get("contract"),
+            execution_id=str(value.get("execution_id") or ""),
         )
     except (TypeError, ValueError) as error:
         raise InfrastructureFault("production report has a malformed field: %s" % error) from error
@@ -227,6 +229,45 @@ class ProductionAdapter:
     @staticmethod
     def parse_report(payload: bytes) -> EngineReport:
         return parse_report(payload)
+
+    def observed_dependencies(self, execution_id: str, *, cwd: str,
+                              env: Mapping[str, str],
+                              timeout_s: float = 60.0) -> Optional[list]:
+        """Read the input dependency paths from the production record.
+
+        The ``--json`` report names only a dependency count. The pinned CLI's
+        ``explain`` subcommand returns the stored record, which names every
+        observed input path. Nothing is guessed and the production code is not
+        changed. ``None`` means the record does not expose the paths.
+        """
+        if not execution_id:
+            return None
+        try:
+            completed = subprocess.run(
+                [self.binary, "explain", execution_id, "--json"],
+                cwd=cwd, env=dict(env), capture_output=True, timeout=timeout_s,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise InfrastructureFault("cannot read the production record: %s" % error)
+        if completed.returncode != 0:
+            raise InfrastructureFault(
+                "production record cannot be explained: %s"
+                % completed.stderr.decode(errors="replace").strip())
+        try:
+            record = json.loads(completed.stdout.decode())
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise InfrastructureFault("explained record is not JSON: %s" % error)
+        identity = record.get("identity") if isinstance(record, dict) else None
+        dependencies = identity.get("input_dependencies") if isinstance(identity, dict) else None
+        if not isinstance(dependencies, list):
+            return None
+        paths = []
+        for item in dependencies:
+            path = item.get("path") if isinstance(item, dict) else None
+            if isinstance(path, str) and path not in paths:
+                paths.append(path)
+        return paths
 
     def run(self, tokens, *, cwd: str, env: Mapping[str, str],
             timeout_s: float) -> ProcessResult:

@@ -37,6 +37,7 @@ from harness.grant import (  # noqa: E402
 )
 from harness.model import RecordError  # noqa: E402
 from harness.oracle import UNRESOLVED, Entry, Observation, compare  # noqa: E402
+from tests import helpers as H  # noqa: E402
 from tests.helpers import (  # noqa: E402
     POPULATION,
     controls,
@@ -56,7 +57,8 @@ class ProductionAdapterActivated(AssertionError):
 
 def verify_full(data, **kwargs):
     return verifier.verify(data, POPULATION, controls=controls(),
-                           host_stability=host_stability(), **kwargs)
+                           host_stability=host_stability(),
+                           expected_environment=ENVIRONMENT, **kwargs)
 
 
 def full_data():
@@ -114,7 +116,9 @@ class TestRecordAdversarial(unittest.TestCase):
                 item["eligible"] = True
                 item["oracle"] = "FAIL"
                 item["oracle_mismatches"] = ["stdout differs"]
-                item["observation"]["stdout_sha256"] = "b" * 64
+                wrong = H.observation(stdout=b"different\n")
+                item["observation"] = wrong
+                item["observation_manifest"] = H.manifest_of(wrong)
                 item["engine_decision"]["kind"] = "reused"
                 item["engine_decision"]["cache_decision"] = "Reused"
                 item["engine_decision"]["eligible_for_reuse"] = True
@@ -149,7 +153,7 @@ class TestRecordAdversarial(unittest.TestCase):
                 invocation("E001-001", "tracejit", 10, trial, index, 1000,
                            outcome="conservative_refusal", eligible=False,
                            oracle_state="UNRESOLVED",
-                           environment=ENVIRONMENT).to_dict()
+                           environment=H._arm_environment("E001-001")).to_dict()
                 for index in range(10)]
             data = replace_trial(data, "E001-001", trial, record)
         report = verify_full(data)

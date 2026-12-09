@@ -1,33 +1,38 @@
-"""Registered executable correctness controls for TJ-E001 revision 1.3.1.
+"""Registered executable correctness controls for TJ-E001 revision 1.3.2.
 
-Review item E001-B9. The controls are separate from the 20 economic pilot
-specifications. They use their own synthetic fixture, their own commands and
-their own cache roots. A control execution is never added to the economic
-sample.
+Review item E001-B9. The controls are separate from the economic pilot. They
+use a synthetic fixture, frozen argument vectors and their own cache roots. A
+control execution never enters the economic sample.
 
-Four controls are frozen:
+The four controls are frozen:
 
 ``forced_hit_readonly``
-    A read-only command must reuse on its second invocation, and the reused
-    observation must equal the native reference.
+    A read-only command reuses on its second invocation from the registered
+    pre-state, and the reused delivery equals the native reference.
 
 ``forced_hit_output``
-    A command that creates an output file must reuse on its second invocation;
-    the restored output must equal the native reference byte for byte.
+    A command that writes ``output.txt`` reuses on its second invocation from
+    the registered pre-state, where ``output.txt`` is absent. The restored
+    output must equal the native reference byte for byte.
 
 ``forced_miss_read``
-    After the first invocation, a registered dependency (``lines.txt``) is
-    mutated. The second invocation must not reuse, and its output must equal a
-    native run on the mutated input.
+    One of the selected first ten input lines is changed. The second invocation
+    must not reuse, and its delivery must equal a native run on the mutated
+    input. The pre-mutation native reference is retained too, so the selected
+    output is shown to change.
 
 ``forced_miss_output``
-    The same dependency mutation for the output-producing command. Restoring a
+    The same selected-line change for the output-producing command. A restored
     stale output would be an incorrect hit, so reuse must not survive.
 
-Every control records the actual reuse flag, the recomputed oracle state and the
-observed dependency that it mutated. A control is not executable in revision
-1.3.1 until a reviewed guard-instrumentation procedure exists, because the
-controlled path needs the nine measured components.
+The output command is registered as ``/bin/sh -c`` explicitly. The direct
+adapter does not interpret a shell string, so the control registers the shell
+that its redirection needs.
+
+Every invocation compares the command's own delivered output, taken from the
+production report's captured bytes, never the engine's JSON report. Observed
+dependency paths come from the production record returned by ``explain``. When
+that record does not name them, the control says so and does not pass.
 """
 
 from __future__ import annotations
@@ -37,32 +42,35 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Optional
 
-from . import oracle
+from . import evidence, oracle
 from .adapter import ProductionAdapter, native_argv
 
 FIXTURE_SHAPE = "text_lines"
 FIXTURE_PARAMS = {"seed": 991, "lines": 64, "width": 6}
 FIXTURE_DIRS: tuple = ()
+OUTPUT_PATH = "output.txt"
 
 
 @dataclass(frozen=True)
 class ControlSpec:
     kind: str
     name: str
-    command: str
+    tokens: tuple
     mutates: tuple
     output: Optional[str] = None
 
 
+READ_TOKENS = ("sed", "-n", "1,10p", "lines.txt")
+WRITE_TOKENS = ("/bin/sh", "-c", "sed 's/a/b/g' lines.txt > output.txt")
+
 CONTROLS = (
-    ControlSpec("forced_hit_readonly", "read-only repeat",
-                "sed -n '1,10p' lines.txt", ()),
-    ControlSpec("forced_hit_output", "output-producing repeat",
-                "sed 's/a/b/g' lines.txt > output.txt", (), "output.txt"),
-    ControlSpec("forced_miss_read", "mutated read dependency",
-                "sed -n '1,10p' lines.txt", ("lines.txt",)),
+    ControlSpec("forced_hit_readonly", "read-only repeat", READ_TOKENS, ()),
+    ControlSpec("forced_hit_output", "output-producing repeat", WRITE_TOKENS, (),
+                OUTPUT_PATH),
+    ControlSpec("forced_miss_read", "mutated read dependency", READ_TOKENS,
+                ("lines.txt",)),
     ControlSpec("forced_miss_output", "mutated output dependency",
-                "sed 's/a/b/g' lines.txt > output.txt", ("lines.txt",), "output.txt"),
+                WRITE_TOKENS, ("lines.txt",), OUTPUT_PATH),
 )
 
 
@@ -85,104 +93,156 @@ def _build_fixture(root: Path) -> None:
     generators.build(FIXTURE_SHAPE, FIXTURE_PARAMS, root, FIXTURE_DIRS)
 
 
-def _mutate(root: Path, paths) -> None:
+def _snapshot(source: Path, target: Path) -> None:
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(source, target, symlinks=True)
+
+
+def _mutate_selected_line(root: Path, paths) -> None:
+    """Change the first selected line. Appending past line ten is not a test."""
     for relative in paths:
         target = root / relative
         if not target.is_file():
             raise ControlError("mutated dependency is not in the fixture: %s" % relative)
-        data = target.read_bytes()
-        target.write_bytes(data + b"mutation\n")
+        lines = target.read_bytes().splitlines(keepends=True)
+        if not lines:
+            raise ControlError("mutated dependency is empty: %s" % relative)
+        lines[0] = b"mutated-selected-line\n"
+        target.write_bytes(b"".join(lines))
 
 
-def _observe(root: Path, result) -> oracle.Observation:
+def command_output(result, report):
+    """The command's delivered bytes, never the engine's JSON report."""
+    if report is not None:
+        return report.stdout, report.stderr, report.exit_code
+    return result.stdout, result.stderr, result.exit_status
+
+
+def _observe(root: Path, result, report) -> oracle.Observation:
+    stdout, stderr, status = command_output(result, report)
     observation = oracle.capture_tree(root)
-    observation.stdout = result.stdout
-    observation.stderr = result.stderr
-    observation.exit_status = result.exit_status
+    observation.stdout = stdout
+    observation.stderr = stderr
+    observation.exit_status = status
     return observation
 
 
-def _run_native(invoker, command: str, *, cwd: Path, env: Mapping[str, str], timeout_s: float):
-    return invoker.run(native_argv(command), cwd=str(cwd), env=env, timeout_s=timeout_s)
+def _run_native(invoker, tokens, *, cwd: Path, env: Mapping[str, str],
+                timeout_s: float):
+    return invoker.run(native_argv(tokens), cwd=str(cwd), env=env, timeout_s=timeout_s)
+
+
+def _normalised(path: str, cwd: Path) -> str:
+    try:
+        return Path(path).resolve().relative_to(cwd.resolve()).as_posix()
+    except (ValueError, OSError):
+        return path
+
+
+def _dependency_evidence(adapter, report, *, cwd: Path, env: Mapping[str, str],
+                         timeout_s: float) -> tuple:
+    reader = getattr(adapter, "observed_dependencies", None)
+    if report is None or not report.execution_id:
+        return [], "unavailable: the production report has no execution id"
+    if not callable(reader):
+        return [], "unavailable: this adapter cannot read the production record"
+    try:
+        paths = reader(report.execution_id, cwd=str(cwd), env=env,
+                       timeout_s=timeout_s)
+    except Exception as error:  # noqa: BLE001 - recorded, never hidden
+        return [], "unavailable: %s" % error
+    if paths is None:
+        return [], "unavailable: the production record does not name dependencies"
+    return sorted({_normalised(path, cwd) for path in paths}), "production-record"
+
+
+def _record(observation: oracle.Observation, blob_store=None) -> dict:
+    if blob_store is not None:
+        evidence.store_observation(blob_store, observation)
+    return {
+        "observation": oracle.observation_record(observation),
+        "observation_manifest": evidence.manifest_for(observation),
+    }
 
 
 def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environment,
-                      base_env: Mapping[str, str], timeout_s: float) -> list:
-    """Run every registered control. Returns plain recorded results."""
+                      base_env: Mapping[str, str], timeout_s: float,
+                      blob_store=None) -> list:
+    """Run every registered control. Returns recorded evidence, not a verdict."""
     root = Path(work_root)
     if root.exists():
         shutil.rmtree(root)
     root.mkdir(parents=True)
     results = []
     for control in CONTROLS:
+        fixture = root / (control.kind + "-fixture")
+        _build_fixture(fixture)
+        pristine = root / (control.kind + "-pristine")
+        _snapshot(fixture, pristine)
         directory = root / control.kind
-        _build_fixture(directory)
+        _snapshot(pristine, directory)
         cache = root / ("cache-%s" % control.kind)
         cache.mkdir()
         env = dict(base_env)
         env["TRACEJIT_CACHE_DIR"] = str(cache)
+        env["TRACEJIT_ADMISSION"] = "always"
         env["LC_ALL"] = "C"
         env["LANG"] = "C"
         env["TZ"] = "UTC"
-        env["TRACEJIT_ADMISSION"] = "always"
 
-        first = adapter.run(control.command, cwd=str(directory), env=env,
+        first = adapter.run(list(control.tokens), cwd=str(directory), env=env,
                             timeout_s=timeout_s)
         first_report = first.report or adapter.parse_report(first.stdout)
         if first_report.reused:
             raise ControlError("control %s reused on its cold first invocation"
                                % control.kind)
+        first_record = _record(_observe(directory, first, first_report), blob_store)
+        observed, source = _dependency_evidence(
+            adapter, first_report, cwd=directory, env=env, timeout_s=timeout_s)
 
+        premutation = None
         if control.mutates:
-            _mutate(directory, control.mutates)
-            reference_dir = root / ("native-%s" % control.kind)
-            oracle.restore_tree(directory, reference_dir)
-            reference_prestate = oracle.capture_tree(reference_dir)
-            reference_result = _run_native(invoker, control.command, cwd=reference_dir,
-                                           env=env, timeout_s=timeout_s)
-            reference = _observe(reference_dir, reference_result)
+            reference_dir = root / (control.kind + "-premutation")
+            _snapshot(pristine, reference_dir)
+            premutation = _record(_observe(
+                reference_dir,
+                _run_native(invoker, control.tokens, cwd=reference_dir, env=env,
+                            timeout_s=timeout_s), None), blob_store)
+            _mutate_selected_line(directory, control.mutates)
+            reference_dir = root / (control.kind + "-reference")
+            _snapshot(directory, reference_dir)
         else:
-            reference_dir = directory
-            reference_prestate = oracle.capture_tree(directory)
-            reference_result = _run_native(invoker, control.command, cwd=reference_dir,
-                                           env=env, timeout_s=timeout_s)
-            reference = _observe(reference_dir, reference_result)
+            # A positive control starts its second invocation from the
+            # registered pre-state, including an absent output file.
+            _snapshot(pristine, directory)
+            reference_dir = root / (control.kind + "-reference")
+            _snapshot(directory, reference_dir)
 
-        prestate = oracle.capture_tree(directory)
-        delivered = adapter.run(control.command, cwd=str(directory), env=env,
+        reference_prestate = oracle.capture_tree(reference_dir)
+        reference = _record(_observe(
+            reference_dir,
+            _run_native(invoker, control.tokens, cwd=reference_dir, env=env,
+                        timeout_s=timeout_s), None), blob_store)
+        reuse_prestate = oracle.capture_tree(directory)
+        delivered = adapter.run(list(control.tokens), cwd=str(directory), env=env,
                                 timeout_s=timeout_s)
         report = delivered.report or adapter.parse_report(delivered.stdout)
-        observation = _observe(directory, delivered)
-
-        comparison = oracle.compare(
-            reference, observation,
-            fresh_prestate=reference_prestate,
-            reuse_prestate=prestate,
-        )
-        if control.kind.startswith("forced_miss"):
-            expected_reuse = False
-            reason = ("dependency mutation prevented reuse"
-                      if not report.reused else "reuse survived a dependency mutation")
-        else:
-            expected_reuse = True
-            reason = ("known-positive control reused" if report.reused
-                      else "known-positive control did not reuse")
-        if report.reused != expected_reuse:
-            ok = False
-        elif comparison.status != oracle.PASS:
-            ok = False
-            reason = "%s; observation %s: %s" % (
-                reason, comparison.status, "; ".join(comparison.mismatches))
-        else:
-            ok = True
+        second = _record(_observe(directory, delivered, report), blob_store)
         results.append({
             "kind": control.kind,
             "name": control.name,
-            "reused": report.reused,
-            "oracle": comparison.status,
+            "command": list(control.tokens),
             "mutated": list(control.mutates),
-            "observed_dependencies": ["lines.txt"],
-            "ok": ok,
-            "reason": reason,
+            "output_path": control.output,
+            "observed_dependencies": observed,
+            "dependency_source": source,
+            "first": {"reused": first_report.reused, **first_record},
+            "second": {"reused": report.reused, **second},
+            "reference": reference,
+            "premutation_reference": premutation,
+            "reuse_prestate_sha256": oracle.prestate_digest(reuse_prestate),
+            "reference_prestate_sha256": oracle.prestate_digest(reference_prestate),
+            "reuse_prestate_paths": sorted(reuse_prestate.entries or {}),
         })
     return results

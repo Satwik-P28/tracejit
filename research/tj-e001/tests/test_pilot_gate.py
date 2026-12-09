@@ -12,8 +12,9 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from harness import accounting, verifier  # noqa: E402
+from harness import accounting, evidence, verifier  # noqa: E402
 from harness.accounting import Estimate, NOT_OBSERVED, NOT_SUSTAINED, OBSERVED  # noqa: E402
+from harness.runner import arm_order  # noqa: E402
 from harness.decision import (  # noqa: E402
     CORRECTNESS_FAILURE,
     INCOMPLETE,
@@ -41,18 +42,45 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def observation(**overrides) -> dict:
-    values = {
-        "stdout_sha256": sha("stdout"),
-        "stderr_sha256": sha(""),
-        "exit_status": 0,
-        "tree_sha256": sha("tree"),
-        "mode_sha256": sha("mode"),
-        "mtime_sha256": sha("mtime"),
-        "entry_count": 2,
+MANIFESTS: dict = {}
+
+
+def _key(record: dict) -> tuple:
+    return tuple(sorted(record.items()))
+
+
+def observation(*, stdout: bytes = b"stdout", stderr: bytes = b"",
+                exit_status: int = 0, include_output: bool = False,
+                **overrides) -> dict:
+    entries = [
+        {"path": ".", "kind": "dir", "content_sha256": None, "target": None,
+         "mode": 0o755, "uid": 1000, "gid": 1000, "mtime_ns": 1},
+        {"path": "lines.txt", "kind": "file",
+         "content_sha256": sha("line"), "target": None, "mode": 0o644,
+         "uid": 1000, "gid": 1000, "mtime_ns": 1},
+    ]
+    if include_output:
+        entries.append(
+            {"path": "output.txt", "kind": "file",
+             "content_sha256": sha(stdout.decode()), "target": None,
+             "mode": 0o644, "uid": 1000, "gid": 1000, "mtime_ns": 1})
+    manifest = {
+        "stdout_sha256": sha(stdout.decode()),
+        "stderr_sha256": sha(stderr.decode()),
+        "exit_status": exit_status,
+        "entries": entries,
     }
-    values.update(overrides)
+    values = evidence.observation_from_manifest(manifest)
+    if overrides:
+        values.update(overrides)
+        MANIFESTS[_key(values)] = {}
+    else:
+        MANIFESTS[_key(values)] = manifest
     return values
+
+
+def manifest_of(record: dict) -> dict:
+    return dict(MANIFESTS.get(_key(record), {}))
 
 
 def components(guard: int = 0) -> dict:
@@ -103,10 +131,12 @@ def trial_record(workload_id: str, trial: int, *, n: int = 5,
             "experiment_cost_ns": 0,
             "observation": reference,
             "reference_observation": reference,
+            "observation_manifest": manifest_of(reference),
+            "reference_observation_manifest": manifest_of(reference),
             "prestate_sha256": prestate,
             "reference_prestate_sha256": prestate,
             "fixture_sha256": fixture,
-            "environment_sha256": native_env,
+            "environment_sha256": native_env if arm == "native" else controlled_env,
             "retry": 0,
         }
 
@@ -144,6 +174,8 @@ def trial_record(workload_id: str, trial: int, *, n: int = 5,
             "experiment_cost_ns": 0,
             "observation": delivered,
             "reference_observation": reference,
+            "observation_manifest": manifest_of(delivered),
+            "reference_observation_manifest": manifest_of(reference),
             "prestate_sha256": prestate,
             "reference_prestate_sha256": prestate,
             "fixture_sha256": fixture,
@@ -165,7 +197,7 @@ def trial_record(workload_id: str, trial: int, *, n: int = 5,
         "tracejit_setup_ns": 0,
         "fresh_setup_ns": 0,
         "setup_method": SETUP_METHOD,
-        "arm_order": ["fresh", "native", "tracejit"],
+        "arm_order": list(arm_order(workload_id, n, trial)),
         "native_environment_sha256": native_env,
         "controlled_environment_sha256": controlled_env,
         "retries": 0,
@@ -181,23 +213,40 @@ def pilot_records(**overrides):
 
 
 def control_results():
-    return [
-        {"kind": "forced_hit_readonly", "name": "CTRL-RO", "reused": True,
-         "ok": True, "oracle": "PASS",
-         "reason": "known-positive read-only control reused"},
-        {"kind": "forced_hit_output", "name": "CTRL-OUT", "reused": True,
-         "ok": True, "oracle": "PASS",
-         "reason": "known-positive output control reused"},
-        {"kind": "forced_miss_read", "name": "CTRL-MISS-READ", "reused": False,
-         "ok": True, "oracle": "PASS",
-         "reason": "invalidated input prevented reuse"},
-        {"kind": "forced_miss_output", "name": "CTRL-MISS-OUT", "reused": False,
-         "ok": True, "oracle": "PASS",
-         "reason": "invalidated output dependency prevented reuse"},
-    ]
+    rows = []
+    for kind in ("forced_hit_readonly", "forced_hit_output",
+                 "forced_miss_read", "forced_miss_output"):
+        miss = kind.startswith("forced_miss")
+        output_kind = kind.endswith("output")
+        reference = observation(stdout=(b"mutated" if miss else b"rebuilt"),
+                                include_output=output_kind)
+        premutation = (observation(stdout=b"original", include_output=output_kind)
+                       if miss else None)
+        rows.append({
+            "kind": kind, "name": "CTRL-" + kind,
+            "mutated": ["lines.txt"] if miss else [],
+            "output_path": "output.txt" if output_kind else None,
+            "observed_dependencies": ["lines.txt"],
+            "dependency_source": "production-record",
+            "first": {"reused": False, "observation": reference,
+                      "observation_manifest": manifest_of(reference)},
+            "second": {"reused": not miss, "observation": reference,
+                       "observation_manifest": manifest_of(reference)},
+            "reference": {"observation": reference,
+                          "observation_manifest": manifest_of(reference)},
+            "premutation_reference": (
+                {"observation": premutation,
+                 "observation_manifest": manifest_of(premutation)}
+                if premutation is not None else None),
+            "reuse_prestate_sha256": sha("prestate"),
+            "reference_prestate_sha256": sha("prestate"),
+            "reuse_prestate_paths": [".", "lines.txt"],
+        })
+    return rows
 
 
-HOST_STABLE = {"stable": True, "drift_ratio": 0.01, "samples": 11}
+HOST_STABLE = {"timings_ns": [10_000_000] * 10 + [10_100_000],
+               "probe": "synthetic non-economic probe"}
 
 
 def estimate(n, s_net):
@@ -210,7 +259,8 @@ def estimate(n, s_net):
 class TestPilotGate(unittest.TestCase):
     def test_valid_pilot_verifies_and_passes_the_gate(self):
         report = verifier.verify(pilot_records(), POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertTrue(report.ok, report.problems)
         self.assertIsNotNone(report.pilot_evidence)
         self.assertEqual(report.pilot_evidence.workload_count, 20)
@@ -221,24 +271,27 @@ class TestPilotGate(unittest.TestCase):
 
     def test_failed_positive_control_stops_the_pilot(self):
         controls = control_results()
-        controls[0].update(reused=False, ok=False, reason="did not reuse")
+        controls[0]["second"]["reused"] = False
         report = verifier.verify(pilot_records(), POPULATION, scope="pilot", n=5,
-                                 controls=controls, host_stability=HOST_STABLE)
+                                 controls=controls, host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, PILOT_STOP)
 
     def test_unstable_host_stops_the_pilot(self):
         report = verifier.verify(pilot_records(), POPULATION, scope="pilot", n=5,
                                  controls=control_results(),
-                                 host_stability={"stable": False, "drift_ratio": 0.30,
-                                                 "samples": 11})
+                                 host_stability={"timings_ns": [10_000_000] * 10 + [13_000_000],
+                                                 "probe": "synthetic"},
+                                 expected_environment=NATIVE_ENV)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, PILOT_STOP)
 
     def test_missing_control_is_incomplete(self):
         report = verifier.verify(pilot_records(), POPULATION, scope="pilot", n=5,
                                  controls=control_results()[:2],
-                                 host_stability=HOST_STABLE)
+                                 host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, INCOMPLETE)
 
@@ -251,11 +304,12 @@ class TestCorrectnessReconstruction(unittest.TestCase):
 
     def test_recomputed_incorrect_hit_is_a_correctness_failure(self):
         bad = trial_record(PILOT_IDS[0], 0,
-                           delivered=observation(stdout_sha256=sha("wrong")),
+                           delivered=observation(stdout=b"wrong"),
                            outcome="incorrect_hit", reused=True, claimed="FAIL")
         records = self._replace(pilot_records(), PILOT_IDS[0], 0, bad)
         report = verifier.verify(records, POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, CORRECTNESS_FAILURE)
         self.assertIn(PILOT_IDS[0], report.pilot_evidence.incorrect_hits)
@@ -267,7 +321,8 @@ class TestCorrectnessReconstruction(unittest.TestCase):
                            claimed="PASS")
         records = self._replace(pilot_records(), PILOT_IDS[1], 0, bad)
         report = verifier.verify(records, POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertFalse(report.ok)
         self.assertTrue(any("recomputed" in problem for problem in report.problems))
 
@@ -275,7 +330,8 @@ class TestCorrectnessReconstruction(unittest.TestCase):
         records = pilot_records()
         records[0]["tracejit"][0]["workload_id"] = PILOT_IDS[2]
         report = verifier.verify(records, POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertFalse(report.ok)
         self.assertTrue(any("bound to workload_id" in problem for problem in report.problems))
 
@@ -289,7 +345,8 @@ class TestCorrectnessReconstruction(unittest.TestCase):
             pilot_records(), workload, 0,
             trial_record(workload, 0, controlled_environment=NATIVE_ENV))
         report = verifier.verify(records, POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertFalse(report.ok)
         self.assertTrue(any("native environment" in problem for problem in report.problems))
 
@@ -297,15 +354,18 @@ class TestCorrectnessReconstruction(unittest.TestCase):
         records = pilot_records()
         records.append(trial_record(PILOT_IDS[0], 0, n=10))
         report = verifier.verify(records, POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
-        self.assertTrue(report.ok, report.problems)
-        self.assertTrue(any("N=10" in item for item in report.excluded))
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
+        self.assertFalse(report.ok)
+        self.assertTrue(any("rejects the whole pilot submission" in problem
+                            for problem in report.problems))
 
     def test_missing_trial_is_rejected(self):
         records = pilot_records()
         records.remove(records[3])
         report = verifier.verify(records, POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertFalse(report.ok)
         self.assertTrue(any("missing independent trial" in problem
                             for problem in report.problems))
@@ -332,7 +392,8 @@ class TestStatistics(unittest.TestCase):
     def test_zero_guard_cost_gives_exactly_one(self):
         self.assertEqual(accounting.guard_ceiling(1000, 0), 1.0)
         report = verifier.verify(pilot_records(guard=0), POPULATION, scope="pilot", n=5,
-                                 controls=control_results(), host_stability=HOST_STABLE)
+                                 controls=control_results(), host_stability=HOST_STABLE,
+                                 expected_environment=NATIVE_ENV)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.totals["smax_guard"], 1.0)
 

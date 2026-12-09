@@ -48,28 +48,30 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *,
     reference = H.observation()
     native = native or tuple(
         H.invocation(spec_id, "native", n, trial, index, baseline_each,
-                     environment=ENVIRONMENT)
+                     environment=NATIVE_ENVIRONMENT)
         for index in range(n))
     fresh = tuple(
         H.invocation(spec_id, "fresh", n, trial, index, baseline_each,
-                     environment=ENVIRONMENT)
+                     environment=H._arm_environment(spec_id))
         for index in range(n))
     if tracejit is None:
         tracejit = tuple(
             H.invocation(spec_id, "tracejit", n, trial, index, controlled_each,
                          outcome=outcome, reused=(outcome == "verified_reuse"),
                          eligible=eligible, omit_component=omit_component,
-                         reference=reference, environment=ENVIRONMENT)
+                         reference=reference,
+                         environment=H._arm_environment(spec_id))
             for index in range(n))
+    from harness.runner import arm_order
     return TrialRecord(
         workload_id=spec_id, contract=POPULATION.contract_of(spec_id), n=n,
         trial=trial, fixture_sha256=H._DIGESTS[spec_id],
         environment_sha256=ENVIRONMENT,
         native_setup_ns=setup_ns, tracejit_setup_ns=setup_ns,
         fresh_setup_ns=setup_ns, native=native, fresh=fresh, tracejit=tracejit,
-        arm_order=("fresh", "native", "tracejit"),
+        arm_order=arm_order(spec_id, n, trial),
         native_environment_sha256=NATIVE_ENVIRONMENT,
-        controlled_environment_sha256=CONTROLLED_ENVIRONMENT)
+        controlled_environment_sha256=H._arm_environment(spec_id))
 
 
 def population_records(*, n=10, trials=10, eligible_speed=5.0):
@@ -96,7 +98,7 @@ class TestFullStudyVerifier(unittest.TestCase):
     def verify(self, data=None, **kwargs):
         return verify(data if data is not None else self.data, POPULATION,
                       controls=controls(), host_stability=host_stability(),
-                      **kwargs)
+                      expected_environment=ENVIRONMENT, **kwargs)
 
     def test_complete_evidence_verifies_with_a_decision(self):
         report = self.verify()
@@ -164,7 +166,9 @@ class TestFullStudyVerifier(unittest.TestCase):
                 invocation["eligible"] = True
                 invocation["oracle"] = "FAIL"
                 invocation["oracle_mismatches"] = ["stdout differs"]
-                invocation["observation"]["stdout_sha256"] = "b" * 64
+                wrong = H.observation(stdout=b"different\n")
+                invocation["observation"] = wrong
+                invocation["observation_manifest"] = H.manifest_of(wrong)
                 invocation["engine_decision"]["kind"] = "reused"
                 invocation["engine_decision"]["cache_decision"] = "Reused"
                 invocation["engine_decision"]["eligible_for_reuse"] = True
@@ -181,7 +185,8 @@ class TestFullStudyVerifier(unittest.TestCase):
         tracejit = tuple(
             H.invocation("E001-001", "tracejit", 10, 0, index, 1000,
                          outcome="harness_failure", eligible=None,
-                         oracle_state="UNRESOLVED", environment=ENVIRONMENT)
+                         oracle_state="UNRESOLVED",
+                         environment=H._arm_environment("E001-001"))
             for index in range(10))
         data.append(make_trial("E001-001", trial=0, n=10, eligible=True,
                                tracejit=tracejit).to_dict())
@@ -202,7 +207,8 @@ class TestFullStudyVerifier(unittest.TestCase):
 
     def test_missing_controls_make_the_evidence_incomplete(self):
         report = verify(self.data, POPULATION, controls=None,
-                        host_stability=host_stability())
+                        host_stability=host_stability(),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, INCOMPLETE)
         self.assertTrue(any("control" in reason
@@ -210,7 +216,8 @@ class TestFullStudyVerifier(unittest.TestCase):
 
     def test_unstable_host_is_a_pilot_stop(self):
         report = verify(self.data, POPULATION, controls=controls(),
-                        host_stability=host_stability(stable=False, drift=0.4))
+                        host_stability=host_stability(stable=False, drift=0.4),
+                        expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)
         self.assertTrue(any("host stability" in reason
                             for reason in report.evidence.pilot_gate_failures))
@@ -233,7 +240,8 @@ class TestPilotGate(unittest.TestCase):
     def verify(self, data=None):
         return verify(data if data is not None else self.data, POPULATION,
                       scope="pilot", n=5, controls=controls(),
-                      host_stability=host_stability())
+                      host_stability=host_stability(),
+                      expected_environment=ENVIRONMENT)
 
     def test_valid_twenty_workload_pilot_passes(self):
         report = self.verify()
@@ -259,7 +267,9 @@ class TestPilotGate(unittest.TestCase):
             invocation["eligible"] = True
             invocation["oracle"] = "FAIL"
             invocation["oracle_mismatches"] = ["stdout differs"]
-            invocation["observation"]["stdout_sha256"] = "b" * 64
+            wrong = H.observation(stdout=b"different\n")
+            invocation["observation"] = wrong
+            invocation["observation_manifest"] = H.manifest_of(wrong)
             invocation["engine_decision"]["kind"] = "reused"
             invocation["engine_decision"]["cache_decision"] = "Reused"
             invocation["engine_decision"]["eligible_for_reuse"] = True
