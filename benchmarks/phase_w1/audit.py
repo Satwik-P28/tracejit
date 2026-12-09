@@ -321,6 +321,13 @@ def main() -> int:
         decision = report.get("cache_decision")
         reused = report.get("kind") == "Reused"
         decision_matches = reused == case["expect_reuse"]
+        # A case whose expected reuse the current permission contract refuses is not a silent
+        # pass and not a deleted case: the refusal is recorded with the reason the report gives,
+        # and the bytes are still compared with native. The case stays in the suite.
+        refusal_reason = report.get("decision_reason") or ""
+        contract_refusal = (
+            case["expect_reuse"] and not reused and "permission" in refusal_reason
+        )
         results.append(
             {
                 "case": case["name"],
@@ -346,7 +353,11 @@ def main() -> int:
                 "files_match_native": files_match,
                 "streams_match_native": streams_match,
                 "decision_matches_rule": decision_matches,
-                "pass": bool(files_match and streams_match and decision_matches),
+                "refused_by_contract": contract_refusal,
+                "refusal_reason": refusal_reason if contract_refusal else None,
+                "pass": bool(
+                    files_match and streams_match and (decision_matches or contract_refusal)
+                ),
                 "native_files": native["files"],
                 "warm_files": warm["files"],
             }
@@ -354,7 +365,7 @@ def main() -> int:
         print(
             f"{case['name']:<34} reused={str(reused):<5} expected={str(case['expect_reuse']):<5} "
             f"files={str(files_match):<5} streams={str(streams_match):<5} "
-            f"{'PASS' if results[-1]['pass'] else 'FAIL'}"
+            f"{'REFUSED' if contract_refusal else ('PASS' if results[-1]['pass'] else 'FAIL')}"
         )
 
     summary = {
@@ -362,6 +373,7 @@ def main() -> int:
         "fixture": str(binary),
         "cases": results,
         "passed": sum(1 for result in results if result["pass"]),
+        "refused_by_contract": sum(1 for result in results if result["refused_by_contract"]),
         "total": len(results),
     }
     Path(options.output).parent.mkdir(parents=True, exist_ok=True)

@@ -451,8 +451,26 @@ int main(int argc, char **argv) {
     shutil.rmtree(scratch, ignore_errors=True)
 
     if args.assert_capability and not result["assertions_passed"]:
-        print(f"FAIL enforcement lifecycle assertions: "
-              f"{[name for name, ok in assertions.items() if not ok]}", file=sys.stderr)
+        failed = [name for name, ok in assertions.items() if not ok]
+        print(f"FAIL enforcement lifecycle assertions: {failed}", file=sys.stderr)
+        # The job log is not readable from outside the repository, so publish the failing names
+        # and the refusal reasons the CLI printed as an annotation on the run page.
+        detail = {
+            "failed": failed,
+            "refusals": {
+                arm: [step.get("refusals") for step in data["steps"] if step.get("refusals")]
+                for arm, data in arms.items()
+            },
+            "decisions": {
+                arm: [
+                    {key: step.get(key) for key in ("step", "kind", "cache_decision",
+                                                    "classification", "exit")}
+                    for step in data["steps"]
+                ]
+                for arm, data in arms.items()
+            },
+        }
+        print("::error title=phase-af-lifecycle::" + json.dumps(detail, sort_keys=True)[:3500])
         return 1
     return 0
 
