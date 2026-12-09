@@ -1,6 +1,6 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.0",
+  "revision": "1.3.1",
   "kind": "derived-toolchain-fixtures",
   "toolchain": {
     "environment": {
@@ -20,26 +20,31 @@
     "main.c": {
       "sha256": "361a51afd2be62164b9ed0622852dee330370ea06e6bf1bcfbec02eb21bbfeb2",
       "bytes": 100,
+      "mode": 420,
       "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
     },
     "notes.h": {
       "sha256": "2d6786999bac15ff95e272a74d348b4441fb4fa10c3fedd7a4f813c7eec829db",
       "bytes": 30,
+      "mode": 420,
       "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
     },
     "small.c": {
       "sha256": "5d894a63509382e972494544dd10cb2b9a06b9507761a6c06cdc2dd71299b8af",
       "bytes": 121,
+      "mode": 420,
       "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
     },
     "small.h": {
       "sha256": "2b35a7e4ba98424bb0285947fdb4960f941d0954f02e1eb654ed189169fa121e",
       "bytes": 68,
+      "mode": 420,
       "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
     },
     "util.c": {
       "sha256": "f3a73098f4d46a99a7185b897412a4605c60d7ba3292eb71734aae4cf3a0ef15",
       "bytes": 36,
+      "mode": 420,
       "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
     }
   },
@@ -222,12 +227,17 @@
       "bytes": 1664,
       "sha256": "cfd352f68e9375c7d0c4f693e31395b66aae3bc219dfb769d321dd9d43cc16aa",
       "mode": "0644",
+      "mode_bits": 420,
+      "uid": 263745097,
+      "gid": 1001,
+      "mtime_ns": 1704067200000000000,
       "provenance": {
         "recipe": "object_main",
         "sources": {
           "main.c": {
             "sha256": "361a51afd2be62164b9ed0622852dee330370ea06e6bf1bcfbec02eb21bbfeb2",
             "bytes": 100,
+            "mode": 420,
             "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
           }
         },
@@ -254,12 +264,17 @@
       "bytes": 1216,
       "sha256": "a7108f2ed27ba26783d383b5022445a5c238452bd1ba783fd20c09e71fcd40fe",
       "mode": "0644",
+      "mode_bits": 420,
+      "uid": 263745097,
+      "gid": 1001,
+      "mtime_ns": 1704067200000000000,
       "provenance": {
         "recipe": "object_util",
         "sources": {
           "util.c": {
             "sha256": "f3a73098f4d46a99a7185b897412a4605c60d7ba3292eb71734aae4cf3a0ef15",
             "bytes": 36,
+            "mode": 420,
             "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
           }
         },
@@ -287,12 +302,17 @@
       "bytes": 1216,
       "sha256": "a7108f2ed27ba26783d383b5022445a5c238452bd1ba783fd20c09e71fcd40fe",
       "mode": "0644",
+      "mode_bits": 420,
+      "uid": 263745097,
+      "gid": 1001,
+      "mtime_ns": 1704067200000000000,
       "provenance": {
         "recipe": "object_util_pic",
         "sources": {
           "util.c": {
             "sha256": "f3a73098f4d46a99a7185b897412a4605c60d7ba3292eb71734aae4cf3a0ef15",
             "bytes": 36,
+            "mode": 420,
             "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
           }
         },
@@ -320,17 +340,23 @@
       "bytes": 16032,
       "sha256": "36998ea20e433b7cd7d931c664710d0a0efa6e029c5d90e9ed00e9577c19bc74",
       "mode": "0755",
+      "mode_bits": 493,
+      "uid": 263745097,
+      "gid": 1001,
+      "mtime_ns": 1704067200000000000,
       "provenance": {
         "recipe": "app",
         "sources": {
           "main.c": {
             "sha256": "361a51afd2be62164b9ed0622852dee330370ea06e6bf1bcfbec02eb21bbfeb2",
             "bytes": 100,
+            "mode": 420,
             "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
           },
           "util.c": {
             "sha256": "f3a73098f4d46a99a7185b897412a4605c60d7ba3292eb71734aae4cf3a0ef15",
             "bytes": 36,
+            "mode": 420,
             "source": "corpus/generators.py:c_bundle(seed=20261229,variant=all)"
           }
         },
@@ -357,6 +383,10 @@
       "bytes": 3096,
       "sha256": "42cb3e497bd33c1d8012c7a1424b7e1cc63e1fa321b6f43508f4077836c6ec67",
       "mode": "0644",
+      "mode_bits": 420,
+      "uid": 263745097,
+      "gid": 1001,
+      "mtime_ns": 1704067200000000000,
       "provenance": {
         "recipe": "archive",
         "sources": {},
@@ -382,6 +412,10 @@
       "bytes": 15112,
       "sha256": "0f7281afd5a65cfd964bb13ce631648cfac41ddcac2ee6934e67a51dbbd76886",
       "mode": "0755",
+      "mode_bits": 493,
+      "uid": 263745097,
+      "gid": 1001,
+      "mtime_ns": 1704067200000000000,
       "provenance": {
         "recipe": "shared",
         "sources": {},
@@ -391,5 +425,5 @@
       }
     }
   },
-  "note": "Hashes, sizes, source provenance and the toolchain fingerprint of the fixtures used by derived-input specifications. Preparation commands are setup, not experimental invocations."
+  "note": "Hashes, sizes, modes, ownership, fixed modification times, source provenance and the toolchain fingerprint of the fixtures used by derived-input specifications. Preparation commands are setup, not experimental invocations."
 }

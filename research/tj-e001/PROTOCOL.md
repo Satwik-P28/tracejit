@@ -1,10 +1,11 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
-Status: **preregistered, implementation complete, execution not cleared** (revision 1.3.0,
+Status: **preregistered, implementation complete, execution not cleared** (revision 1.3.1,
 2026-12-09). This file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/`
 are committed before the pilot runs. `STATE.md` records that no measurement has been taken.
-Revision 1.3.0 completes the executable implementation required by review items E001-B3, E001-B4,
-E001-B7, E001-B8, E001-B9, E001-B10 and E001-B12. It authorises no execution. A change of any
+Revision 1.3.1 repairs the seven blocking findings of the independent implementation review of
+1.3.0: E001-B3, E001-B4, E001-B7, E001-B8, E001-B9, E001-B10 and E001-B12. It authorises no
+execution. A change of any
 registered parameter is an amendment in §15; a measurement taken under an earlier amendment is
 superseded and never edited.
 
@@ -18,7 +19,7 @@ superseded and never edited.
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.3.0 must pass an independent executable implementation review on the new head with complete artifact hashes; then a 20-workload pilot at `N = 5` needs new clearance; then an independent pilot evidence audit; then the 180 extension specifications |
+| Execution | **not authorised.** Revision 1.3.1 must pass an independent executable implementation review on the new head with complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
 not authorise guard optimisation, admission weakening, contract changes or a performance claim. A
@@ -95,10 +96,14 @@ T_i(N) = A_i + sum_{k=1..N} t_i,k
 ```
 
 `A_i` is the measured sequence-level cost not attributable to one invocation (session start, cache
-directory creation or attachment, contract preparation). `t_i,k` is the full wall-clock time of
-invocation `k`, from the moment the arm is invoked to the moment its process is reaped, including
-every cost actually incurred: cache creation, record write, lookup, guard validation, restoration,
-fallback native execution, output delivery, contract preparation and persistent storage writes.
+directory creation or attachment, contract preparation). It is measured by its own monotonic span
+around arm initialisation and is stored once per arm in the trial record. It is **never** copied
+from the first invocation's duration, and the first invocation is never charged to both `A_i` and
+`t_i,1`. `t_i,k` is the full wall-clock time of invocation `k`, from the moment the arm is invoked
+to the moment its process is reaped, including every cost actually incurred: cache creation, record
+write, lookup, guard validation, restoration, fallback native execution, output delivery, contract
+preparation and persistent storage writes. If a setup step is already inside an invocation's
+measured duration, its separately charged value is zero.
 
 Component timings are recorded to explain the total and to compute the guard ceiling. They never
 replace the measured total.
@@ -112,7 +117,7 @@ No baseline value is entered by hand, copied from another trial or modelled.
 | --- | --- |
 | `trial_id`, `workload_id`, `invocation_index`, `arm`, `N` | identity of one invocation |
 | `t_k_ns` | full wall-clock time of invocation `k` (CLOCK_MONOTONIC, ns) |
-| `a_ns` | sequence-level cost `A_i` for this trial |
+| `native_setup_ns`, `tracejit_setup_ns`, `fresh_setup_ns` | independently measured sequence-level cost `A_i`, once per arm per trial |
 | `outcome` | one of the seven outcome classes in §6 |
 | `eligible` | boolean. The engine can in principle reuse this workload at this pinned build: supported command and class `GUARDED` or `PROVEN`. Frozen from the contract and the classification, never from timing |
 | `reused` | boolean. Engine decision `Reused` and delivery passed the oracle |
@@ -121,7 +126,10 @@ No baseline value is entered by hand, copied from another trial or modelled.
 | `oracle` | oracle result for this execution, including unresolved observations |
 | `experiment_cost_ns` | experiment-only oracle and measurement cost, **excluded** from `T_i` |
 | `host_fingerprint`, `raw_sample_index` | provenance of the sample |
-| `permission_metadata` | the required stdout, stderr, exit-status and entry permission fields; a missing field is invalid, never a default |
+| `observation`, `reference_observation` | SHA-256 of the delivered and fresh-reference stdout, stderr and complete file tree, plus SHA-256 of the complete mode/owner/group metadata and the entry count; a missing digest is UNRESOLVED, never a default |
+| `prestate_sha256`, `reference_prestate_sha256` | digest of the restored pre-state seen by the delivered and fresh-reference invocation |
+| `oracle`, `oracle_mismatches` | state recomputed from the stored digests, with the exact differing fields; a claimed state that contradicts the digests is rejected |
+| `engine_decision` | the actual production decision: kind, cache decision, reason, classification and eligibility |
 | `demand_weight` | `q_i`, frozen before execution; `1` for every workload (equal demand, primary estimand) |
 
 Frozen treatment of each cost. These rules are fixed and may not be revised after a result is seen:
@@ -177,8 +185,10 @@ for the economic decision, and is never reported without the eligible share of w
 baseline cost. No aggregate is ever computed on selected hits alone.
 
 Break-even is derived from cumulative measured cost first. Per workload, `N*_i` is the smallest `N`
-whose measured `T_i(N)` is no greater than `B_i(N)`. The population break-even is the smallest `N`
-at which measured `S_net(N) >= 1.0`. If no break-even is observed by `N = 100`, the result is
+whose measured `T_i(N)` is no greater than `B_i(N)`. The population break-even is **sustained**: it
+is the smallest `N` at which measured `S_net(N) >= 1.0` holds at that `N` and at every larger
+registered `N`. A crossing that is reversed at a larger `N` is reported as **NOT SUSTAINED THROUGH
+100**, never as an observed break-even. If no crossing is observed by `N = 100`, the result is
 reported as **NOT OBSERVED THROUGH 100**. A break-even inferred from a fitted cost model is reported
 separately, labelled **extrapolated**, with its model, fit and justification; it never replaces the
 measured result and never enters the decision states.
@@ -282,17 +292,25 @@ provenance file says so per family.
 
 ### 7.1 Input creation, verification and command fixtures
 
-Manifest creation and manifest verification are separate operations. `corpus/prepare.py prepare`
-regenerates or materialises every input into a clean isolated directory. `corpus/prepare.py verify`
-compares the actual bytes and relevant metadata with the committed expected manifest. Verification
-**fails on any discrepancy** and never regenerates the expected hashes to accommodate one.
+Manifest authoring and execution preflight are separate operations with separate modes.
+`corpus/prepare.py author --root <dir> --out <path>` is the authoring mode: it materialises every
+registered input and writes a candidate manifest to the path the author names. `corpus/prepare.py
+preflight --root <dir>` is the execution mode: it takes no manifest path, loads the committed
+manifests from fixed paths inside the study tree, and compares every entry's kind, bytes, SHA-256,
+mode, owner uid, owner gid, modification time and symlink target. Preflight is strictly read-only
+and **fails on any discrepancy**: a changed byte, size, mode, owner, timestamp, symlink target, an
+unexpected file within a configuration or an unexpected configuration root. It never writes,
+regenerates or repairs a manifest or a hash. The execution entry point runs preflight before any
+experimental subprocess.
 
 Every registered command has a frozen command-to-fixture mapping in `corpus/command-map.json`, and
 `corpus/validate.py` statically checks all 200 mappings against `population.json` and
 `corpus/input-manifest.json`. It confirms that every read exists in that specification's frozen
 input, every path-like token is a declared read, write or literal argument, every write parent
 exists or is declared created, every program is in the pinned toolchain and every derived recipe
-resolves. No command is executed by this check.
+resolves. No command is executed by this check. This is a **static mapping validation only**. It
+does not prove command semantics, Makefile target validity, script behaviour or executable success,
+and it is not a claim that the 200 workloads are operationally valid before they have executed.
 
 The 21 derived-fixture specifications are materialised through the frozen recipes in
 `corpus/generators.py` by `corpus/prepare.py build-derived`. The untimed preparation compiles
@@ -303,9 +321,12 @@ derived binary without a registered hash is not acceptable at execution clearanc
 
 The pinned zlib 1.3.1 archive is verified by SHA-256 before use. Its two layouts (archive for
 `E001-069`, flat source tree for `E001-102` and `E001-109`) and every extracted file are recorded in
-`corpus/pinned-artifacts.json` and in the input manifest. The 958 generated entries of revision
-1.2.0 are replaced by the complete revision 1.3.0 manifest; generated input bytes stay outside Git
-because every byte is verifiable from the committed manifest.
+`corpus/pinned-artifacts.json` and in the input manifest. The complete revision 1.3.1 manifest covers
+**76 input configurations** and **3,048 filesystem entries**: 2,854 regular files, 5 symlinks and
+189 directories, with 39,415,338 registered regular-file bytes. The 958-entry revision 1.2.0
+manifest and the repaired manifest are different fixture definitions; the larger count alone is not
+a completeness proof. Generated input bytes stay outside Git because every byte is verifiable from
+the committed manifest.
 
 **Confirmation units.** The 20 pilot specifications span all 10 families, so the remaining 180 are
 an **UNSEEN-SPECIFICATION EXTENSION**, not a family-disjoint confirmation set. No family-disjoint
@@ -343,13 +364,15 @@ Other population rules, frozen:
 | Clock | `CLOCK_MONOTONIC` per invocation; boundaries are arm invocation to process reap; resolution 1 ns, reported in µs |
 | Trials | **10** independently initialised paired trials per workload and repetition count; **32** for short guard-profile controls whose timing noise warrants finer measurement. A decision needs exactly 10 complete trials |
 | Randomisation | fixed seed `20261209`; per-trial arm order and workload order produced by a registered permutation algorithm (seeded Fisher–Yates) |
-| Cache state | empty per trial; one cache root per trial and arm; no cache is shared between arms |
+| Cache state | one empty cache root per trial and arm, created by the runner, retained across the repetitions of that arm, removed at the end of the trial; no cache is shared between arms or trials |
 | Environment | kernel, machine, CPU model and count, filesystem and `TMPDIR` filesystem, runtime and tool versions, and the tested binary SHA-256 are recorded in an environment pin whose fingerprint is stored in every raw record |
-| Clearance | a registered clearance grant names the scope, revision, workload set and repetition set. A pilot grant admits only the 20 pilot workloads at `N = 5`. An extension workload or `N = 100` under pilot clearance is denied. No grant is registered in revision 1.3.0 |
-| Pre-state | the registered input tree is materialised, hashed, and restored from the manifest before each arm; relevant metadata is restored, not only outputs |
+| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. No grant is registered in revision 1.3.1 |
+| Pre-state | the registered pristine input is restored from the committed manifest before **every** invocation, so repetition 2 of a mutating workload sees the same pre-state as repetition 1, while the arm's cache is retained across repetitions |
+| Host gate | a fixed 1 MiB non-economic probe is measured before the schedule and after every trial; a drift above 10 % stops the run and retains the evidence |
+| Persistence | every completed trial is appended and flushed to disk before the next trial starts; infrastructure faults, controls, host stability and an abort record are written separately |
 | Timeouts | 300 s per invocation and 3600 s per workload-trial; a timeout is a retained outcome, not a retry |
 | Retries | **none** for outcome-bearing failures; at most one re-attempt is allowed for a recorded host-level infrastructure fault (for example `ENOSPC`), and the failed attempt is retained |
-| Estimator | per trial, `S_net` is the ratio of total measured costs; the reported estimate is the median over the 10 paired trials, with a 95 % interval from a paired bootstrap over trials (10 000 resamples, seed `20261209`) |
+| Estimator | per trial, `S_net` is the ratio of total measured costs; the reported estimate is the **median** over the 10 paired trials, with a 95 % interval from a paired bootstrap that resamples trials and recomputes the median on every resample (10 000 resamples, seed `20261209`). The interval is never widened towards the point estimate |
 | Failures | every failure and incomplete record is retained; none is dropped, imputed or replaced |
 
 A cumulative prefix of one 100-invocation sequence is used only where that is the estimand, which is
@@ -357,6 +380,15 @@ A cumulative prefix of one 100-invocation sequence is used only where that is th
 parameters may not be switched after a result is seen. Any departure must be justified, frozen and
 recorded as an amendment before execution. The runner refuses to run unless `protocol.json` records
 the pilot clearance that authorises it.
+
+**Guard-component measurement is unavailable in this revision.** The unchanged production CLI
+exposes aggregate phase timings and, only when `TRACEJIT_PHASE_TIMING_PATH` is set, an aggregate
+guard profile. It does not expose the nine protocol components. The adapter therefore refuses to
+invent them: an economic controlled record requires an approved research-only instrumentation
+procedure, and `protocol.json` registers none. The missing measurement is recorded as a blocking
+prerequisite. A proposed procedure is a separate, reviewed research-only patch that reads the
+production guard profile and maps each registered component to its own measured counter; it is
+**not** authorised here, and no phase value may be relabelled as a protocol component.
 
 ## 9. Oracle, controls and pre-states
 
@@ -376,15 +408,31 @@ Mutating workloads must start every arm from equivalent relevant pre-states. Res
 is inadequate. This explicitly covers `E001-031` (moving an existing input file), `E001-035`
 (recursively deleting a directory), `E001-039` (changing file permissions), `E001-126` (modifying a
 binary in place) and `E001-137` (removing a member from an archive): the harness restores the
-registered pre-state, including the affected input, before each fresh arm and before each reuse arm.
+registered pristine input before **every invocation** of every arm, and captures the pre-state after
+that restore. The pre-state digest is stored on the invocation record. The intended engine cache is
+kept across repetitions; only the working tree is restored.
+
+The runner preserves the actual comparison result. It never rewrites an oracle state. A reused
+delivery whose stored observation differs from the fresh reference is recorded as `incorrect_hit`
+with `oracle=FAIL`, its exact mismatches and the original digests; a reused delivery with an
+unresolved observation is retained as `harness_failure` with the reuse claim preserved. Both block
+the economic sample instead of being discarded.
 
 Controls are specified, not assumed:
 
-* **Forced-hit controls** are known positive controls: a read-only command and an output-producing
-  command that the engine can reuse under their contract. Arbitrary unchanged workloads are not
-  required to reuse, because conservative refusal is legitimate.
-* **Forced-miss controls** mutate a genuinely observed dependency in a way that makes reuse invalid;
-  changing an irrelevant input does not satisfy the requirement.
+Controls are registered separately from the 20 economic pilot specifications and use their own
+synthetic fixture and cache roots. A control execution is never an economic sample.
+
+* **`forced_hit_readonly`** — `sed -n '1,10p' lines.txt` must reuse on its second invocation, and the
+  reused observation must equal the native reference. Arbitrary unchanged workloads are not required
+  to reuse, because conservative refusal is legitimate.
+* **`forced_hit_output`** — `sed 's/a/b/g' lines.txt > output.txt` must reuse on its second
+  invocation, and the restored output must equal the native reference byte for byte and in metadata.
+* **`forced_miss_read`** — after the first invocation, the registered observed dependency
+  `lines.txt` is mutated. The second invocation must not reuse, and its output must equal a native run
+  on the mutated input.
+* **`forced_miss_output`** — the same dependency mutation for the output-producing command. A stale
+  restored output is an incorrect hit; reuse must not survive.
 
 Any incorrect hit, missing required oracle observation or unexplained contract discrepancy blocks
 economic approval. Performance cannot compensate for a correctness failure.
@@ -416,10 +464,16 @@ runs at `N = 5` only. These conditions are mandatory and none of them itself gra
 5. Genuine read-only and output-producing positive reuse controls pass.
 6. Dependency-invalidating negative controls produce correct fresh execution or refusal.
 7. Corrected full-pilot net speedup `S_net(N)` at `N = 5` is at least 1.00×.
-8. The frozen host stability and timing validity criteria pass (a native-arm drift above 10 % between
-   arms makes the trial invalid).
-9. An independent verifier reconstructs all totals from the original observations.
+8. The frozen host stability and timing validity criteria pass (a probe drift above 10 % makes the
+   trial invalid and stops the run).
+9. An independent verifier reconstructs every total and every oracle state from the stored original
+   observations, the pre-state digests and the actual engine decisions.
 10. No production, contract, admission or guard change was made, and spend is zero.
+
+The pilot gate is evaluated by a **separate** pilot evidence object (`PilotEvidence`, 20 workloads,
+`N = 5`, exactly 10 trials) and a separate evaluator (`decide_pilot`). It does not construct the
+full-study evidence object and does not apply the full-study economic threshold. A complete, valid
+pilot at `N = 5` therefore has a defined result.
 
 There is **no minimum number of eligible workloads** beyond the positive controls: low eligibility is
 one of the outcomes this experiment exists to expose. A pilot that fails any condition is reported as
@@ -448,15 +502,18 @@ Thresholds, frozen:
 
 * The primary practical-benefit threshold is **1.10× on `S_net` at `N = 10`**.
 * An affirmative economic conclusion requires the **lower bound** of the 95 % measurement-uncertainty
-  interval on `S_net(10)` to clear 1.10×. A strong negative conclusion requires the **upper bound** to
-  fall below 1.0×. Intermediate results are MARGINAL or INCONCLUSIVE.
+  interval on `S_net(10)` to be at least 1.10× (inclusive). A strong negative conclusion requires the
+  **upper bound** to fall below 1.0×. Intermediate results are MARGINAL or INCONCLUSIVE.
 * The interval quantifies measurement uncertainty on the fixed corpus only. It is not a confidence
   statement about all real-world workloads.
 * The guard-specific ceiling `Smax,guard` must independently support at least 1.10× improvement over
   current TraceJIT execution cost before guard-order research is justified. Net benefit alone is not
-  enough; guard headroom alone is not enough either.
+  enough; guard headroom alone is not enough either. Zero measured guard cost gives a ceiling of
+  exactly 1.00×, which is reported as such and never as an undefined value.
 
-`S_cond` is reported beside these but never decides. A positive result is permission to submit
+`S_cond` is reported beside these but never decides. The decisive quantities are derived only from
+the verifier's independently reconstructed evidence. A caller cannot supply an interval, a median, a
+ceiling or a coverage flag. A positive result is permission to submit
 another research proposal, not permission to implement optimisation. Neither outcome changes the
 correctness contract, and neither outcome authorises production work.
 
@@ -471,7 +528,7 @@ correctness contract, and neither outcome authorises production work.
 
 Execution-authorisation sequence, in order:
 
-1. Revision 1.3.0 passes an independent executable implementation review on the new head, with
+1. Revision 1.3.1 passes an independent executable implementation review on the new head, with
    complete artifact hashes. It does **not** clear execution.
 2. New clearance for a 20-workload pilot at `N = 5`.
 3. Independent audit of the pilot evidence.
@@ -520,6 +577,35 @@ and an independent guard-ceiling threshold replace the old support/refute text.
 
 No measurement exists at any revision, so nothing is superseded. The population ids, families,
 contracts, counts and repetition counts are unchanged.
+
+**A-4 (2026-12-09, revision 1.3.1).** Review repairs. (a) E001-B3: sequence setup is measured by
+its own span and is never taken from the first invocation's duration; sustained break-even replaces
+the first local crossing; an integration test reconstructs exact arm totals from known invocation
+durations. (b) E001-B4: manifest authoring and read-only execution preflight are separate modes;
+preflight loads the committed manifests by fixed path and verifies bytes and all registered
+metadata, including mode, owner, group and modification time; unexpected configurations and files
+fail; the runner runs preflight before any experimental subprocess. The complete manifest covers 76
+configurations and 3,048 filesystem entries. The command-map claim is limited to static mapping
+validation. (c) E001-B7: a production-compatible adapter uses `run --json --contract … -- command
+arg…`, preserves argument boundaries, separates command output from engine diagnostics, and keeps
+separate native and controlled environments. The nine guard components are not exposed by the
+unchanged CLI; no procedure is approved, so no component is fabricated and a reviewed research-only
+instrumentation procedure is proposed separately. (d) E001-B8: an independently issued grant file
+bound to the reviewed commit, tree, artifact digests, environment fingerprint, binary digest and
+schedule replaces in-process registration; one frozen entry point constructs the environment,
+preflight, sandbox, cache, schedule and adapter; trial evidence is persisted incrementally and an
+abort record is retained; the 10 % host probe is enforced; infrastructure retries are implemented;
+the filesystem lookup finds the containing mount. (e) E001-B9: the pristine input is restored before
+every invocation, the actual oracle status and original digests are preserved, an incorrect hit is
+recorded as such, and the four controls are concrete executable read-only, output-producing and
+dependency-invalidating controls registered outside the economic pilot. (f) E001-B10: the evidence
+stores stdout, stderr, tree and permission digests plus pre-state digests, so the verifier recomputes
+correctness instead of trusting a claimed PASS; failed and incomplete trials are preserved and
+excluded from the economic sample; the verifier returns a reconstructed decision. (g) E001-B12: the
+medians are bootstrapped as medians; a separate pilot evidence and gate evaluator exists; evidence
+is issued only by the verifier; the affirmative threshold is inclusive; zero guard cost gives 1.00;
+break-even is sustained. No population id, family, contract, count, demand weight, pilot membership
+or threshold changed. No measurement exists, so nothing is superseded.
 
 **A-3 (2026-12-09, revision 1.3.0).** Implementation-completion revision authorised by the
 implementation review. (a) E001-B3: the scalar native baseline is replaced by raw paired

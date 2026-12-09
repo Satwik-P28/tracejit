@@ -1,4 +1,4 @@
-"""TJ-E001 frozen corpus generators, revision 1.3.0.
+"""TJ-E001 frozen corpus generators, revision 1.3.1.
 
 Deterministic input materialisation for the registered population. The input
 bytes are frozen by this implementation and its arguments, not by a seed number
@@ -38,8 +38,15 @@ import zipfile
 from pathlib import Path
 
 STUDY = "TJ-E001"
-MANIFEST_FORMAT_VERSION = 2
+MANIFEST_FORMAT_VERSION = 3
 INPUT_ROOT_DEFAULT = "/tmp/tj-e001-inputs"
+
+# One fixed timestamp for every generated entry, so a rebuild reproduces the
+# registered metadata as well as the registered bytes.
+FIXED_MTIME_NS = 1_704_067_200 * 1_000_000_000
+FILE_MODE = 0o644
+DIR_MODE = 0o755
+SYMLINK_MODE = 0o777
 
 _LOWER = "abcdefghijklmnopqrstuvwxyz"
 _SYLLABLES = [a + b for a in "bcdfghjklmnprstvwz" for b in "aeiou"]
@@ -65,6 +72,27 @@ def _text(seed: int, lines: int, width: int) -> bytes:
 
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def owner() -> tuple:
+    """The pinned execution-host user. Ownership is registered, never chowned."""
+    return os.getuid(), os.getgid()
+
+
+def computed_metadata(kind: str) -> dict:
+    """Metadata a generated entry of ``kind`` is registered and built with."""
+    if kind not in ("file", "dir", "symlink"):
+        raise ValueError("unregistered entry kind: %r" % (kind,))
+    uid, gid = owner()
+    mode = {"file": FILE_MODE, "dir": DIR_MODE, "symlink": SYMLINK_MODE}[kind]
+    return {"mode": mode, "uid": uid, "gid": gid, "mtime_ns": FIXED_MTIME_NS}
+
+
+def actual_metadata(path, kind: str) -> dict:
+    """Registered metadata read from an existing entry."""
+    stat = os.lstat(path)
+    return {"mode": stat.st_mode & 0o777, "uid": stat.st_uid, "gid": stat.st_gid,
+            "mtime_ns": stat.st_mtime_ns}
 
 
 # --------------------------------------------------------------------------- #
@@ -752,7 +780,8 @@ def with_parent_dirs(entries: list) -> list:
         for index in range(1, len(parts) + 1):
             parent = "/".join(parts[:index])
             if parent and parent not in known:
-                known[parent] = {"path": parent, "kind": "dir", "bytes": 0, "sha256": None}
+                known[parent] = {"path": parent, "kind": "dir", "bytes": 0, "sha256": None,
+                                 **computed_metadata("dir")}
     return [known[path] for path in sorted(known)]
 
 
@@ -765,20 +794,47 @@ def compute_entries(declared: dict) -> list:
     if shape not in GENERATORS:
         raise KeyError("unregistered generator shape: %s" % shape)
     files = GENERATORS[shape](**params)
-    entries = [{"path": rel, "kind": "dir", "bytes": 0, "sha256": None}
+    entries = [{"path": rel, "kind": "dir", "bytes": 0, "sha256": None,
+                **computed_metadata("dir")}
                for rel in sorted(declared.get("dirs", ()))]
     for rel, data in sorted(files.items()):
         if rel in SYMLINKS:
             entries.append({"path": rel, "kind": "symlink", "target": SYMLINKS[rel],
-                            "bytes": 0, "sha256": _sha(SYMLINKS[rel].encode())})
+                            "bytes": 0, "sha256": _sha(SYMLINKS[rel].encode()),
+                            **computed_metadata("symlink")})
         else:
             entries.append({"path": rel, "kind": "file", "bytes": len(data),
-                            "sha256": _sha(data)})
+                            "sha256": _sha(data), **computed_metadata("file")})
     return with_parent_dirs(entries)
 
 
+def _apply_metadata(root: Path, entry: dict) -> None:
+    """Apply the registered metadata so a rebuild reproduces the manifest."""
+    path = root / entry["path"]
+    kind = entry["kind"]
+    if kind == "dir":
+        return
+    if kind == "file":
+        os.chmod(path, entry["mode"])
+        os.utime(path, ns=(entry["mtime_ns"], entry["mtime_ns"]))
+        return
+    try:
+        os.utime(path, ns=(entry["mtime_ns"], entry["mtime_ns"]), follow_symlinks=False)
+    except (NotImplementedError, PermissionError):
+        # The kernel sets symlink ownership; mode and mtime are best effort.
+        pass
+
+
+def _apply_directory_metadata(root: Path, entries: list) -> None:
+    directories = [entry for entry in entries if entry["kind"] == "dir"]
+    for entry in sorted(directories, key=lambda item: item["path"].count("/"), reverse=True):
+        path = root / entry["path"]
+        os.chmod(path, entry["mode"])
+        os.utime(path, ns=(entry["mtime_ns"], entry["mtime_ns"]))
+
+
 def build(shape: str, params: dict, root: Path, dirs=()) -> list:
-    """Materialise one shape into ``root``; return manifest entries."""
+    """Materialise one shape into ``root``; return its registered entries."""
     root = Path(root)
     if shape in DERIVED or shape in ("derived", "pinned"):
         raise ValueError("%s is not a generated shape" % shape)
@@ -786,10 +842,10 @@ def build(shape: str, params: dict, root: Path, dirs=()) -> list:
     files = fn(**params)
     if not isinstance(files, dict):
         raise TypeError(shape)
-    entries = []
-    for rel in sorted(dirs or ()):
-        (root / rel).mkdir(parents=True, exist_ok=True)
-        entries.append({"path": rel, "kind": "dir", "bytes": 0, "sha256": None})
+    entries = compute_entries({"shape": shape, "params": params, "dirs": list(dirs or ())})
+    for entry in entries:
+        if entry["kind"] == "dir":
+            (root / entry["path"]).mkdir(parents=True, exist_ok=True)
     for rel, data in sorted(files.items()):
         target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -798,11 +854,11 @@ def build(shape: str, params: dict, root: Path, dirs=()) -> list:
             if target.is_symlink() or target.exists():
                 target.unlink()
             os.symlink(link, target)
-            entries.append({"path": rel, "kind": "symlink", "target": link,
-                            "bytes": 0, "sha256": _sha(link.encode())})
             continue
         target.write_bytes(data)
-        entries.append({"path": rel, "kind": "file", "bytes": len(data), "sha256": _sha(data)})
+    for entry in entries:
+        _apply_metadata(root, entry)
+    _apply_directory_metadata(root, entries)
     return entries
 
 
@@ -810,41 +866,53 @@ def manifest_for(population: dict, root: str = INPUT_ROOT_DEFAULT) -> dict:
     """Expected manifest. Pure computation: no bytes are written."""
     manifest = {
         "study": STUDY,
+        "revision": "1.3.1",
         "format_version": MANIFEST_FORMAT_VERSION,
-        "generated_by": "corpus/generators.py via corpus/prepare.py",
+        "generated_by": "corpus/generators.py via corpus/prepare.py author",
         "generator_sha256": _sha(Path(__file__).read_bytes()),
-        "input_root": root,
         "frozen_before_execution": True,
         "note": ("Inputs are frozen by this implementation and its arguments, not by a seed "
                  "number alone. Verification compares actual bytes and metadata with this "
                  "manifest and never regenerates the expected hashes."),
         "shapes": {},
         "derived": {"manifest": "corpus/derived-manifest.json", "recipes": sorted(DERIVED)},
-        "pinned": {"manifest": "corpus/pinned.json"},
-        "entry_count": 0,
-        "dir_count": 0,
-        "total_bytes": 0,
+        "pinned": {"manifest": "corpus/pinned-artifacts.json"},
     }
     for key, declared in spec_inputs(population).items():
         shape = declared["shape"]
         record = {"shape": shape, "params": declared.get("params", {}),
                   "dirs": sorted(declared.get("dirs", ())), "root": root_name(key)}
-        if shape == "derived":
-            recipe = declared["params"]["recipe"]
-            recipe = DERIVED_ALIASES.get(recipe, recipe)
-            record["recipe"] = recipe
-            record["files"] = []
-            manifest["shapes"][key] = record
-            continue
-        if shape == "pinned":
-            record["files"] = []
-            manifest["shapes"][key] = record
-            continue
-        record["files"] = with_parent_dirs(compute_entries(declared))
+        record["files"] = []
         manifest["shapes"][key] = record
-        manifest["entry_count"] += sum(1 for e in record["files"] if e["kind"] != "dir")
-        manifest["dir_count"] += sum(1 for e in record["files"] if e["kind"] == "dir")
-        manifest["total_bytes"] += sum(e["bytes"] for e in record["files"])
+        if shape in ("derived", "pinned"):
+            if shape == "derived":
+                recipe = declared["params"]["recipe"]
+                record["recipe"] = DERIVED_ALIASES.get(recipe, recipe)
+            continue
+        record["files"] = compute_entries(declared)
+    return summarize(manifest)
+
+
+def summarize(manifest: dict) -> dict:
+    """Recompute every registered count from the manifest entries."""
+    files = symlinks = dirs = total = 0
+    for record in manifest["shapes"].values():
+        for entry in record["files"]:
+            if entry["kind"] == "file":
+                files += 1
+                total += entry["bytes"]
+            elif entry["kind"] == "symlink":
+                symlinks += 1
+            elif entry["kind"] == "dir":
+                dirs += 1
+            else:
+                raise ValueError("unregistered manifest entry kind: %r" % (entry["kind"],))
+    manifest["file_count"] = files
+    manifest["symlink_count"] = symlinks
+    manifest["dir_count"] = dirs
+    manifest["entry_count"] = files
+    manifest["filesystem_entry_count"] = files + symlinks + dirs
+    manifest["total_bytes"] = total
     return manifest
 
 
@@ -864,7 +932,9 @@ def generate(root, population: dict) -> dict:
         out.mkdir(parents=True)
         record["files"] = build(declared["shape"], declared.get("params", {}),
                                 out, declared.get("dirs", ()))
-    return manifest
+        os.chmod(out, DIR_MODE)
+        os.utime(out, ns=(FIXED_MTIME_NS, FIXED_MTIME_NS))
+    return summarize(manifest)
 
 
 def write_manifest(manifest: dict, path) -> None:
@@ -873,18 +943,15 @@ def write_manifest(manifest: dict, path) -> None:
 
 def main() -> None:
     import argparse
-    parser = argparse.ArgumentParser(description="TJ-E001 corpus generator")
+    parser = argparse.ArgumentParser(description="TJ-E001 corpus generator (authoring helper)")
     parser.add_argument("root", nargs="?", default=os.environ.get("TJ_E001_INPUT_ROOT", INPUT_ROOT_DEFAULT))
-    parser.add_argument("--write-expected", metavar="PATH",
-                        help="write the freshly computed manifest to PATH (never default)")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     population = json.loads((here.parent / "population.json").read_text())
     manifest = generate(args.root, population)
-    if args.write_expected:
-        write_manifest(manifest, args.write_expected)
-    print("shapes", len(manifest["shapes"]), "files", manifest["entry_count"],
-          "dirs", manifest["dir_count"], "bytes", manifest["total_bytes"])
+    print("shapes", len(manifest["shapes"]), "files", manifest["file_count"],
+          "symlinks", manifest["symlink_count"], "dirs", manifest["dir_count"],
+          "entries", manifest["filesystem_entry_count"], "bytes", manifest["total_bytes"])
 
 
 if __name__ == "__main__":

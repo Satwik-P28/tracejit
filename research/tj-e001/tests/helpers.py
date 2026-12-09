@@ -15,6 +15,7 @@ sys.path.insert(0, str(STUDY_ROOT))
 
 from harness.model import (  # noqa: E402
     PRODUCTION_COMPONENTS,
+    UNRESOLVED_SHA,
     InvocationRecord,
     TrialRecord,
 )
@@ -23,6 +24,13 @@ from harness.registry import load_population  # noqa: E402
 POPULATION = load_population()
 _DIGESTS = {spec_id: POPULATION.fixture_digest(spec_id) for spec_id in POPULATION.ids}
 ENVIRONMENT = "a" * 64
+NATIVE_ENVIRONMENT = "b" * 64
+CONTROLLED_ENVIRONMENT = "c" * 64
+PRESTATE = "d" * 64
+TREE = "e" * 64
+MODE = "f" * 64
+OUTPUT_TREE = "1" * 64
+OUTPUT_MODE = "2" * 64
 
 
 def components_for(t_ns: int) -> dict:
@@ -31,41 +39,89 @@ def components_for(t_ns: int) -> dict:
     return values
 
 
-def permission() -> dict:
-    return {"stdout": 1, "stderr": 1, "exit_status": 1, "entries": 1}
+def observation(*, stdout: bytes = b"", stderr: bytes = b"", exit_status: int = 0,
+                tree: str = TREE, mode: str = MODE, entry_count: int = 3) -> dict:
+    import hashlib
+    return {
+        "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
+        "stderr_sha256": hashlib.sha256(stderr).hexdigest(),
+        "exit_status": exit_status,
+        "tree_sha256": tree,
+        "mode_sha256": mode,
+        "entry_count": entry_count,
+    }
+
+
+def decision_for(*, reused: bool, eligible: Optional[bool], outcome: str) -> dict:
+    if outcome == "ineligible_command":
+        cache = "Ineligible"
+    elif outcome == "guard_miss":
+        cache = "Deoptimized"
+    elif reused:
+        cache = "Reused"
+    else:
+        cache = "Executed"
+    return {
+        "kind": "reused" if reused else "executed",
+        "cache_decision": cache,
+        "decision_reason": "synthetic",
+        "classification": "PROVEN" if eligible else "UNKNOWN",
+        "eligible_for_reuse": bool(eligible),
+    }
 
 
 def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int, *,
                contract: Optional[str] = None, outcome: Optional[str] = None,
                reused: bool = False, eligible: Optional[bool] = None,
-               oracle_state: str = "PASS", permission_metadata: Optional[dict] = None,
-               omit_component: Optional[str] = None) -> InvocationRecord:
+               oracle_state: str = "PASS", omit_component: Optional[str] = None,
+               reference: Optional[dict] = None, delivered: Optional[dict] = None,
+               prestate: str = PRESTATE, reference_prestate: str = PRESTATE,
+               environment: str = ENVIRONMENT) -> InvocationRecord:
     contract = contract or POPULATION.contract_of(spec_id)
+    reference = dict(reference or observation())
+    if delivered is None:
+        delivered = dict(reference)
+        if oracle_state == "FAIL":
+            delivered = observation(stdout=b"different\n")
+        elif oracle_state == "UNRESOLVED":
+            delivered = observation(tree=UNRESOLVED_SHA)
+    if oracle_state == "UNRESOLVED":
+        prestate = UNRESOLVED_SHA
     if arm in ("native", "fresh"):
         return InvocationRecord(
             workload_id=spec_id, contract=contract, arm=arm, n=n, trial=trial, index=index,
-            outcome="native_reference", t_ns=t_ns, a_ns=0, components_ns={},
-            guard_cost_ns=0, reused=reused, eligible=eligible, oracle="PASS",
-            permission_metadata=(permission() if permission_metadata is None
-                                 else permission_metadata),
-            fixture_sha256=_DIGESTS[spec_id], environment_sha256=ENVIRONMENT)
+            outcome="native_reference", t_ns=t_ns, a_ns=0,
+            components_ns={}, guard_cost_ns=0, reused=False, eligible=None,
+            oracle="PASS", oracle_mismatches=(),
+            observation=reference, reference_observation=reference,
+            prestate_sha256=PRESTATE, reference_prestate_sha256=PRESTATE,
+            engine_decision={},
+            fixture_sha256=_DIGESTS[spec_id], environment_sha256=environment)
+
+    if outcome is None:
+        outcome = "verified_reuse" if reused else "conservative_refusal"
     comps = components_for(t_ns)
     if omit_component:
         comps.pop(omit_component)
+    engine_decision = ({} if outcome in ("harness_failure", "missing_tool") and eligible is None
+                       else decision_for(reused=reused, eligible=eligible, outcome=outcome))
     return InvocationRecord(
         workload_id=spec_id, contract=contract, arm=arm, n=n, trial=trial, index=index,
-        outcome=outcome or "conservative_refusal", t_ns=t_ns, a_ns=0,
+        outcome=outcome, t_ns=t_ns, a_ns=0,
         components_ns=comps, guard_cost_ns=comps.get("guard_validation", 0),
-        reused=reused, eligible=eligible if eligible is not None else reused,
+        reused=reused, eligible=eligible,
         oracle=oracle_state,
-        permission_metadata=(permission() if permission_metadata is None
-                             else permission_metadata),
-        fixture_sha256=_DIGESTS[spec_id], environment_sha256=ENVIRONMENT)
+        oracle_mismatches=(("stdout differs",) if oracle_state == "FAIL" else ()),
+        engine_decision=engine_decision,
+        observation=delivered, reference_observation=reference,
+        prestate_sha256=prestate, reference_prestate_sha256=reference_prestate,
+        fixture_sha256=_DIGESTS[spec_id], environment_sha256=environment)
 
 
 def make_trial(spec_id: str, trial: int = 0, n: int = 10, *, baseline_ns: int = 1_000_000,
                speed: float = 1.0, eligible: Optional[bool] = None,
-               outcome: Optional[str] = None, omit_component: Optional[str] = None) -> TrialRecord:
+               outcome: Optional[str] = None, omit_component: Optional[str] = None,
+               setup_ns: int = 0) -> TrialRecord:
     """One paired trial. Eligible workloads reuse; others conservatively refuse."""
     if eligible is None:
         eligible = speed > 1.0
@@ -73,20 +129,28 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *, baseline_ns: int = 
     controlled_each = max(1, int(baseline_ns / speed) // n)
     if outcome is None:
         outcome = "verified_reuse" if eligible else "conservative_refusal"
-    native = tuple(invocation(spec_id, "native", n, trial, index, baseline_each)
+    reference = observation()
+    native = tuple(invocation(spec_id, "native", n, trial, index, baseline_each,
+                              environment=ENVIRONMENT)
                    for index in range(n))
-    fresh = tuple(invocation(spec_id, "fresh", n, trial, index, baseline_each)
+    fresh = tuple(invocation(spec_id, "fresh", n, trial, index, baseline_each,
+                             environment=ENVIRONMENT)
                   for index in range(n))
     tracejit = tuple(
         invocation(spec_id, "tracejit", n, trial, index, controlled_each,
                    outcome=outcome, reused=(outcome == "verified_reuse"),
-                   eligible=eligible, omit_component=omit_component)
+                   eligible=eligible, omit_component=omit_component,
+                   reference=reference,
+                   environment=ENVIRONMENT)
         for index in range(n))
     return TrialRecord(
         workload_id=spec_id, contract=POPULATION.contract_of(spec_id), n=n, trial=trial,
         fixture_sha256=_DIGESTS[spec_id], environment_sha256=ENVIRONMENT,
-        native_setup_ns=0, tracejit_setup_ns=0, fresh_setup_ns=0,
-        native=native, fresh=fresh, tracejit=tracejit)
+        native_setup_ns=setup_ns, tracejit_setup_ns=setup_ns, fresh_setup_ns=setup_ns,
+        native=native, fresh=fresh, tracejit=tracejit,
+        arm_order=("fresh", "native", "tracejit"),
+        native_environment_sha256=NATIVE_ENVIRONMENT,
+        controlled_environment_sha256=CONTROLLED_ENVIRONMENT)
 
 
 def make_population_records(*, n: int = 10, trials: int = 10, eligible_speed: float = 5.0,
@@ -109,3 +173,17 @@ def make_population_records(*, n: int = 10, trials: int = 10, eligible_speed: fl
 
 def as_dicts(records: Sequence[TrialRecord]) -> list:
     return [record.to_dict() for record in records]
+
+
+def controls(*, pass_all: bool = True) -> list:
+    rows = []
+    for kind in ("forced_hit_readonly", "forced_hit_output",
+                 "forced_miss_read", "forced_miss_output"):
+        reused = kind.startswith("forced_hit") if pass_all else kind.startswith("forced_miss")
+        rows.append({"kind": kind, "name": kind, "reused": reused,
+                     "oracle": "PASS", "ok": pass_all, "reason": "synthetic control"})
+    return rows
+
+
+def host_stability(*, stable: bool = True, drift: float = 0.01) -> dict:
+    return {"stable": stable, "drift_ratio": drift, "samples": 3}

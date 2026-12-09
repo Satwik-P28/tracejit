@@ -1,4 +1,4 @@
-"""Executable output-equivalence gate for TJ-E001 revision 1.2.0.
+"""Executable output-equivalence gate for TJ-E001 revision 1.3.1.
 
 Rule (PROTOCOL.md section 10): a claimed reuse passes only when the delivered
 observation equals the oracle observation on every required field. A missing
@@ -6,19 +6,25 @@ required observation is UNRESOLVED, never PASS. Fresh and reuse arms of a
 mutating workload must start from equal relevant pre-state digests; otherwise
 the trial is UNRESOLVED.
 
-Forced-hit controls must be known positives (they must reuse). A forced-miss
-control must mutate a dependency that the record actually observed.
+Revision 1.3.1 stores the original observation as digests of the delivered
+stdout, stderr, exit status, complete file tree and complete permission
+metadata. The verifier recomputes the comparison from those digests, so it does
+not trust a claimed status.
 """
 
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field
-from typing import Dict, Iterable, Optional, Sequence, Set, Tuple
+import os
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, Iterable, Optional, Sequence, Tuple
 
 PASS = "PASS"
 FAIL = "FAIL"
 UNRESOLVED = "UNRESOLVED"
+UNRESOLVED_SHA = "0" * 64
 
 REQUIRED_FIELDS = ("stdout", "stderr", "exit_status", "entries")
 
@@ -63,8 +69,8 @@ class Observation:
     stdout: Optional[bytes] = None
     stderr: Optional[bytes] = None
     exit_status: Optional[int] = None
-    # Absolute-in-sandbox path -> entry. Absence from this map is a deletion
-    # for a path that existed in the pre-state.
+    # Sandbox-relative path -> entry. Absence from this map is a deletion for a
+    # path that existed in the pre-state.
     entries: Optional[Dict[str, Entry]] = None
 
     def has(self, name: str) -> bool:
@@ -107,15 +113,29 @@ def prestate_digest(observation: Observation) -> str:
     return h.hexdigest()
 
 
+def mode_digest(observation: Observation) -> str:
+    """Digest of the complete permission metadata, independent of content."""
+    h = hashlib.sha256()
+    if observation.entries is None:
+        raise OracleError("observation has no entries")
+    for path in sorted(observation.entries):
+        entry = observation.entries[path]
+        record = [path, entry.kind]
+        if entry.target is not None:
+            record.append(entry.target)
+        record.extend("" if value is None else str(value)
+                      for value in (entry.mode, entry.uid, entry.gid))
+        h.update("\0".join(record).encode())
+        h.update(b"\n")
+    return h.hexdigest()
+
+
 def capture_tree(root, *, require_metadata: bool = True) -> Observation:
     """Capture the file tree under ``root`` as an oracle observation.
 
     Paths are relative to ``root``. Standard streams and the exit status are
     attached by the caller, which measures the process separately.
     """
-    import os
-    from pathlib import Path
-
     entries: Dict[str, Entry] = {}
     base = Path(root)
     for current, dirnames, filenames in os.walk(base):
@@ -151,6 +171,45 @@ def capture_tree(root, *, require_metadata: bool = True) -> Observation:
     return Observation(entries=entries)
 
 
+def observation_record(observation: Observation) -> dict:
+    """The raw stored form of one complete observation.
+
+    Missing standard streams or entries produce empty digests, which the record
+    model and the verifier treat as UNRESOLVED.
+    """
+    if observation.entries is None:
+        tree = mode = ""
+        count = 0
+    else:
+        tree = prestate_digest(observation)
+        mode = mode_digest(observation)
+        count = len(observation.entries)
+    return {
+        "stdout_sha256": (content_digest(observation.stdout)
+                          if observation.stdout is not None else UNRESOLVED_SHA),
+        "stderr_sha256": (content_digest(observation.stderr)
+                          if observation.stderr is not None else UNRESOLVED_SHA),
+        "exit_status": (observation.exit_status
+                        if observation.exit_status is not None else -999),
+        "tree_sha256": tree or UNRESOLVED_SHA,
+        "mode_sha256": mode or UNRESOLVED_SHA,
+        "entry_count": count,
+    }
+
+
+def restore_tree(source, target) -> None:
+    """Replace ``target`` with an exact copy of the pristine input ``source``.
+
+    This runs between repetitions so every invocation of a mutating workload
+    starts from the same registered pre-state. It is harness setup, not an
+    experimental invocation.
+    """
+    source, target = Path(source), Path(target)
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(source, target, symlinks=True)
+
+
 def compare(
     expected: Observation,
     actual: Observation,
@@ -164,19 +223,19 @@ def compare(
     """Compare a delivered observation with the oracle observation."""
     missing = tuple(name for name in required if not expected.has(name) or not actual.has(name))
     if missing:
-        return OracleResult(status=UNRESOLVED, missing=missing, mismatches=("missing required observation",))
+        return OracleResult(status=UNRESOLVED, missing=missing,
+                            mismatches=("missing required observation",))
 
-    if workload_id in MUTATING_WORKLOADS:
-        if fresh_prestate is None or reuse_prestate is None:
-            return OracleResult(
-                status=UNRESOLVED,
-                mismatches=("mutating workload without both pre-state records",),
-            )
-        if prestate_digest(fresh_prestate) != prestate_digest(reuse_prestate):
-            return OracleResult(
-                status=UNRESOLVED,
-                mismatches=("fresh and reuse arms started from different pre-states",),
-            )
+    if fresh_prestate is None or reuse_prestate is None:
+        return OracleResult(
+            status=UNRESOLVED,
+            mismatches=("both pre-state records are required",),
+        )
+    if prestate_digest(fresh_prestate) != prestate_digest(reuse_prestate):
+        return OracleResult(
+            status=UNRESOLVED,
+            mismatches=("fresh and reuse arms started from different pre-states",),
+        )
 
     mismatches = []
 

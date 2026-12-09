@@ -1,6 +1,6 @@
 """Static validation of every registered command-to-fixture mapping.
 
-Revision 1.3.0 review item E001-B4. This module reads the frozen population,
+Revision 1.3.1 review item E001-B4. This module reads the frozen population,
 the committed command map, the input manifest, the derived-fixture manifest and
 the pinned-artifact manifest. It checks that:
 
@@ -12,8 +12,11 @@ the pinned-artifact manifest. It checks that:
 * every derived recipe resolves and its declared outputs exist in the manifest;
 * every pinned specification names a registered layout and artifact hash.
 
-It never executes a registered command. ``build-map`` writes a candidate map;
-it does not change the frozen map. ``validate`` only reports.
+It never executes a registered command. ``build-map`` is an authoring tool that
+writes a candidate map; ``preflight`` only reports and loads the frozen map from
+its fixed path. Passing this validation establishes the declared reading,
+writing and argument mapping only. It does not establish command semantics,
+Makefile target validity, script behaviour or executable success.
 """
 
 from __future__ import annotations
@@ -152,7 +155,7 @@ def build_candidate_map(population: dict, manifest: dict) -> dict:
             "creates_dirs": [],
             "arguments": sorted(set(arguments)),
         }
-    return {"study": "TJ-E001", "revision": "1.3.0", "commands": entries}
+    return {"study": "TJ-E001", "revision": "1.3.1", "commands": entries}
 
 
 def _declared_entry(command_map: dict, spec_id: str) -> dict:
@@ -241,15 +244,37 @@ def validate(population: dict, manifest: dict, derived: dict, pinned: dict,
     return problems
 
 
+def command_map_preflight() -> list:
+    """Read-only validation of the frozen command map loaded from its fixed path."""
+    population = load_population()
+    manifest = load_manifest()
+    problems = []
+    if not DEFAULT_MAP.is_file():
+        return ["frozen command map is missing: %s" % DEFAULT_MAP]
+    command_map = json.loads(DEFAULT_MAP.read_text())
+    if command_map.get("study") != "TJ-E001":
+        problems.append("command map study is not TJ-E001")
+    if command_map.get("revision") != "1.3.1":
+        problems.append("command map revision %r != '1.3.1'"
+                        % (command_map.get("revision"),))
+    expected = {spec["id"] for spec in population["specs"]}
+    if set(command_map.get("commands", {})) != expected:
+        problems.append("command map does not cover exactly the registered specifications")
+    problems.extend(validate(population, manifest, load_derived(), load_pinned(),
+                             command_map))
+    return problems
+
+
 def main(argv=None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="TJ-E001 static command-to-fixture validation")
     sub = parser.add_subparsers(dest="command", required=True)
-    build = sub.add_parser("build-map")
-    build.add_argument("--out", default=str(DEFAULT_MAP))
-    check = sub.add_parser("validate")
-    check.add_argument("--map", default=str(DEFAULT_MAP))
+    build = sub.add_parser("build-map", help="write a candidate map (authoring)")
+    build.add_argument("--out", required=True)
+    check = sub.add_parser("validate", help="validate an authoring candidate map")
+    check.add_argument("--map", required=True)
+    sub.add_parser("preflight", help="read-only validation of the frozen map")
     args = parser.parse_args(argv)
 
     population = load_population()
@@ -259,8 +284,11 @@ def main(argv=None) -> int:
         Path(args.out).write_text(json.dumps(candidate, indent=2) + "\n")
         print("wrote candidate map", args.out, len(candidate["commands"]))
         return 0
-    problems = validate(population, manifest, load_derived(), load_pinned(),
-                        json.loads(Path(args.map).read_text()))
+    if args.command == "validate":
+        problems = validate(population, manifest, load_derived(), load_pinned(),
+                            json.loads(Path(args.map).read_text()))
+    else:
+        problems = command_map_preflight()
     if problems:
         for problem in problems:
             print("INVALID", problem)

@@ -1,0 +1,19 @@
+{
+  "study": "TJ-E001",
+  "revision": "1.3.1",
+  "kind": "approved-execution-environment",
+  "status": "UNPINNED",
+  "reason": "No execution host has been approved. The pin is collected and compared field by field against this file before any trial. Until an independent reviewer records the pinned host, the tested binary digest and the toolchain versions here with status APPROVED, run_experiment refuses to execute.",
+  "required_fields": [
+    "kernel",
+    "machine",
+    "cpu_model",
+    "cpu_count",
+    "filesystem",
+    "tmpdir_filesystem",
+    "python_version",
+    "compiler",
+    "tool_versions",
+    "binary_sha256"
+  ]
+}

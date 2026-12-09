@@ -1,23 +1,19 @@
-"""Measurement runner for TJ-E001 revision 1.3.0.
+"""Measurement runner for TJ-E001 revision 1.3.1.
 
-Review items E001-B7, E001-B8, E001-B9 and E001-B10. This is a complete,
-research-only implementation. It never runs unless a clearance grant is
-registered and matches the requested scope. No grant is registered in this
-revision, so every execution path raises ``ClearanceError``.
+Review items E001-B3, E001-B7, E001-B9 and E001-B10.
 
-It provides:
-
-* a deterministic paired schedule with a frozen seed;
-* clearance scopes: pilot (20 workloads, N = 5 only) and full (200 workloads,
-  N in {1, 2, 5, 10, 100});
-* contract-matched fresh execution for every claimed reuse;
-* a monotonic timing collector;
-* required observation capture through ``oracle``;
-* raw ``TrialRecord`` output, one JSON object per trial.
-
-The mixed-contract policy is registered below. Each workload is compared only
-with a fresh execution under its own contract. Contract strata are reported
-separately, and a combined estimate requires every stratum to be complete.
+* Sequence setup ``A_i`` is measured by its own span around arm initialisation.
+  The first invocation's duration is recorded once, as its own ``t_ns``, and is
+  never copied into setup.
+* Every invocation starts from a restored copy of the registered pristine input,
+  so a mutating workload has the same pre-state at every repetition while the
+  engine cache is retained across the repetitions of one arm.
+* Each measured arm has its own environment. The native baseline never sees the
+  contract variables of the controlled arm.
+* The actual production decision, the delivered observation and the fresh
+  reference observation are stored on every invocation.
+* No clearance logic lives here. The single entry point is
+  ``experiment.run_experiment``.
 """
 
 from __future__ import annotations
@@ -26,28 +22,27 @@ import hashlib
 import json
 import os
 import random
-import subprocess
+import shutil
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Mapping, Optional, Protocol, Sequence, Tuple
+from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 from . import oracle
-from .model import (ARMS, CONTRACTS, PRODUCTION_COMPONENTS, REPETITIONS,
-                    PER_INVOCATION_TIMEOUT_NS, PER_TRIAL_TIMEOUT_NS, TRIALS,
-                    InvocationRecord, TrialRecord)
+from .adapter import (AdapterError, EngineReport, InfrastructureFault, ProcessResult,
+                      native_argv, validate_components)
+from .model import (CONTRACTS, PER_INVOCATION_TIMEOUT_NS, PER_TRIAL_TIMEOUT_NS,
+                    PRODUCTION_COMPONENTS, REPETITIONS, TRIALS, UNRESOLVED_SHA,
+                    InvocationRecord, TrialRecord, derived_oracle_state,
+                    observation_mismatches)
 from .registry import Population
 
 GUARD_PROFILE_TRIALS = 32
 RANDOMISATION_SEED = 20261209
-PER_INVOCATION_TIMEOUT_S = 300
-PER_SEQUENCE_TIMEOUT_S = 3600
-MAX_INFRASTRUCTURE_RETRIES = 1
-BOOTSTRAP_RESAMPLES = 10000
-ESTIMATOR = ("median over independent paired trials; 95% percentile interval by paired "
-             "bootstrap over trials with seed 20261209")
-CACHE_STATE = "fresh empty cache root per arm and trial; no shared records"
-ARM_ISOLATION = "separate TMPDIR, cache root and sandbox copy per arm and trial"
+PER_INVOCATION_TIMEOUT_S = PER_INVOCATION_TIMEOUT_NS / 1_000_000_000
+FOOTER = ""
+CACHE_STATE = "one empty cache root per arm and trial, retained across repetitions, removed after the trial"
+ARM_ISOLATION = "separate TMPDIR, cache root and restored working directory per arm and invocation"
 MIXED_CONTRACT_POLICY = {
     "primary": "frozen-mix combined estimate over all three contract strata",
     "match_rule": "a claimed hit is verified only against a fresh execution under its own contract",
@@ -57,98 +52,17 @@ MIXED_CONTRACT_POLICY = {
     "contracts": list(CONTRACTS),
 }
 
-# No clearance exists in revision 1.3.0. A grant is recorded here only by the
-# clearance holder after an independent implementation review and a new
-# authorisation. The runner refuses every request while this mapping is empty.
-REGISTERED_CLEARANCE_TOKENS: Dict[str, dict] = {}
 
-FORCED_HIT_CONTROLS = ("E001-001", "E001-006")
-FORCED_MISS_CONTROLS = ("E001-031", "E001-034")
-CONTROL_POLICY = {
-    "forced_hit": "a known-positive read-only or output-producing command must reuse",
-    "forced_miss": "a mutation of an observed dependency must prevent reuse",
-    "arbitrary_workloads_may_refuse": True,
-}
-
-
-def registered_controls(population: Population) -> dict:
-    """The concrete controls every pilot and full run must evaluate."""
-    for spec_id in FORCED_HIT_CONTROLS + FORCED_MISS_CONTROLS:
-        population.spec(spec_id)
-    return {
-        "forced_hit": list(FORCED_HIT_CONTROLS),
-        "forced_miss": list(FORCED_MISS_CONTROLS),
-        "policy": dict(CONTROL_POLICY),
-    }
-
-
-class ClearanceError(RuntimeError):
-    """Workload execution was attempted without the registered clearance."""
+class RunnerError(RuntimeError):
+    """A trial cannot continue without fabricating a measurement."""
 
 
 class InvalidSchedule(ValueError):
     pass
 
 
-class RunnerError(RuntimeError):
-    """A run cannot continue without fabricating a measurement."""
-
-
-@dataclass(frozen=True)
-class ClearanceScope:
-    kind: str
-    token: str
-    revision: str
-    workload_ids: Tuple[str, ...]
-    repetitions: Tuple[int, ...]
-
-
-def register_clearance(token: str, *, kind: str, revision: str,
-                       workload_ids: Iterable[str],
-                       repetitions: Iterable[int]) -> None:
-    """Record a clearance grant. Only the clearance holder calls this."""
-    if kind not in ("pilot", "full"):
-        raise ClearanceError("unregistered clearance kind: %r" % (kind,))
-    REGISTERED_CLEARANCE_TOKENS[token] = {
-        "kind": kind,
-        "revision": revision,
-        "workload_ids": tuple(workload_ids),
-        "repetitions": tuple(repetitions),
-    }
-
-
-def validate_scope(scope: Optional[ClearanceScope]) -> dict:
-    if scope is None:
-        raise ClearanceError("no clearance scope: workload execution is not authorised")
-    grant = REGISTERED_CLEARANCE_TOKENS.get(scope.token)
-    if grant is None:
-        raise ClearanceError("clearance token is not registered: execution is not authorised")
-    if grant["kind"] != scope.kind:
-        raise ClearanceError("clearance kind does not match the grant")
-    if grant["revision"] != scope.revision:
-        raise ClearanceError("clearance revision does not match the grant")
-    if set(grant["workload_ids"]) != set(scope.workload_ids):
-        raise ClearanceError("clearance workload set does not match the grant")
-    if set(grant["repetitions"]) != set(scope.repetitions):
-        raise ClearanceError("clearance repetition set does not match the grant")
-    return grant
-
-
-def validate_request(scope: ClearanceScope, workload_id: str, n: int,
-                     population: Population) -> None:
-    grant = validate_scope(scope)
-    if workload_id not in population.ids:
-        raise ClearanceError("unregistered workload: %s" % workload_id)
-    if workload_id not in grant["workload_ids"]:
-        raise ClearanceError("%s is outside the cleared workload set" % workload_id)
-    if n not in grant["repetitions"]:
-        raise ClearanceError("N=%d is outside the cleared repetition set" % n)
-    if scope.kind == "pilot":
-        if workload_id not in population.pilot_ids:
-            raise ClearanceError("pilot clearance cannot run an extension workload: %s"
-                                 % workload_id)
-        if n != 5:
-            raise ClearanceError("pilot clearance cannot run N=%d; the pilot is N=5" % n)
+class HostUnstable(RunnerError):
+    """The host-stability gate rejected the trial."""
 
 
 @dataclass(frozen=True)
@@ -168,20 +82,16 @@ def _shuffle(seed_parts: Sequence[object], values: Sequence[str]) -> Tuple[str, 
     return tuple(items)
 
 
-def _arm_order(workload_id: str, n: int, trial: int) -> Tuple[str, ...]:
-    return _shuffle((RANDOMISATION_SEED, workload_id, n, trial), ("native", "tracejit"))
+def arm_order(workload_id: str, n: int, trial: int) -> Tuple[str, ...]:
+    return _shuffle((RANDOMISATION_SEED, workload_id, n, trial), ("fresh", "native", "tracejit"))
 
 
 def workload_order(workload_ids: Sequence[str]) -> Tuple[str, ...]:
     return _shuffle((RANDOMISATION_SEED, "workload-order"), workload_ids)
 
 
-def plan(
-    workload_ids: Iterable[str],
-    repetitions: Sequence[int],
-    *,
-    guard_profile_ids: Iterable[str] = (),
-) -> List[TrialPlan]:
+def plan(workload_ids: Sequence[str], repetitions: Sequence[int], *,
+         guard_profile_ids: Sequence[str] = ()) -> List[TrialPlan]:
     """Frozen, deterministic schedule. Same inputs give the same schedule."""
     ids = list(workload_ids)
     if len(set(ids)) != len(ids):
@@ -197,295 +107,390 @@ def plan(
                 raise InvalidSchedule("unregistered repetition count: %r" % (n,))
             for trial in range(trials):
                 schedule.append(TrialPlan(workload_id, n, trial,
-                                          _arm_order(workload_id, n, trial)))
+                                          arm_order(workload_id, n, trial)))
     return schedule
 
 
-@dataclass(frozen=True)
-class ProcessResult:
-    stdout: bytes
-    stderr: bytes
-    exit_status: int
-    duration_ns: int
+def _digest_env(env: Mapping[str, str]) -> str:
+    payload = json.dumps(dict(sorted(env.items())), separators=(",", ":"))
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def _measure(function: Callable[[], object]) -> Tuple[int, object]:
+    start = time.monotonic_ns()
+    value = function()
+    return time.monotonic_ns() - start, value
+
+
+class Sandbox:
+    """Runner-owned sandbox. No caller callback decides where a workload runs."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def trial_root(self, workload_id: str, trial: int) -> Path:
+        return self.root / workload_id / ("trial-%03d" % trial)
+
+    def working_directory(self, workload_id: str, trial: int, arm: str, index: int) -> Path:
+        return self.trial_root(workload_id, trial) / ("%s-%03d" % (arm, index))
+
+    def restore(self, pristine, workload_id: str, trial: int, arm: str, index: int) -> Path:
+        target = self.working_directory(workload_id, trial, arm, index)
+        oracle.restore_tree(pristine, target)
+        return target
+
+    def cache_root(self, workload_id: str, trial: int, arm: str) -> Path:
+        path = self.trial_root(workload_id, trial) / ("cache-%s" % arm)
+        if path.exists():
+            shutil.rmtree(path)
+        path.mkdir(parents=True)
+        return path
+
+    def close_trial(self, workload_id: str, trial: int) -> None:
+        path = self.trial_root(workload_id, trial)
+        if path.exists():
+            shutil.rmtree(path)
+
+
+@dataclass
+class RawInvocation:
+    index: int
+    result: ProcessResult
+    prestate: oracle.Observation
+    observation: oracle.Observation
+    report: Optional[EngineReport] = None
     timed_out: bool = False
-
-
-@dataclass(frozen=True)
-class EngineReport:
-    """Required report from the controlled invocation (production sidecar)."""
-
-    outcome: str
-    reused: bool
-    eligible: bool
-    components_ns: Mapping[str, int]
-    guard_cost_ns: int
+    failed: bool = False
+    retry: int = 0
+    failure: str = ""
+    components: Optional[Mapping[str, int]] = None
+    guard_cost_ns: int = 0
     experiment_cost_ns: int = 0
 
 
-class Invoker(Protocol):
-    def run(self, argv: Sequence[str], *, cwd: str, env: Mapping[str, str],
-            timeout_s: float) -> ProcessResult:
-        ...
-
-    def engine_report(self, cwd: str) -> EngineReport:
-        ...
+def _missing_observation() -> oracle.Observation:
+    return oracle.Observation(stdout=None, stderr=None, exit_status=None, entries=None)
 
 
-class SubprocessInvoker:
-    """Research-only process invoker. It does not modify production code."""
+def _attach(observation: oracle.Observation, result: ProcessResult) -> oracle.Observation:
+    observation.stdout = result.stdout
+    observation.stderr = result.stderr
+    observation.exit_status = result.exit_status
+    return observation
 
-    REPORT_NAME = "tj-e001-engine-report.json"
 
-    def run(self, argv: Sequence[str], *, cwd: str, env: Mapping[str, str],
-            timeout_s: float) -> ProcessResult:
+def _run_one(invoker, argv, *, cwd: str, env: Mapping[str, str]) -> ProcessResult:
+    return invoker.run(argv, cwd=cwd, env=env, timeout_s=PER_INVOCATION_TIMEOUT_S)
+
+
+def _raw_for(invoker, adapter, command: str, *, arm: str, cwd: str,
+             env: Mapping[str, str], index: int, instrumentation,
+             approved_procedures, fault_sink, restore) -> RawInvocation:
+    prestate = oracle.capture_tree(cwd)
+    retry = 0
+    while True:
         start = time.monotonic_ns()
         try:
-            completed = subprocess.run(
-                list(argv), cwd=cwd, env=dict(env), capture_output=True,
-                timeout=timeout_s, check=False,
-            )
-        except subprocess.TimeoutExpired as error:
-            return ProcessResult(
-                stdout=error.stdout or b"", stderr=error.stderr or b"",
-                exit_status=-1, duration_ns=time.monotonic_ns() - start, timed_out=True,
-            )
-        return ProcessResult(completed.stdout, completed.stderr, completed.returncode,
-                             time.monotonic_ns() - start)
+            if arm == "tracejit":
+                result = _run_one(invoker, adapter.argv(command), cwd=cwd, env=env)
+                if result.timed_out:
+                    report = None
+                elif result.report is not None:
+                    report = result.report
+                else:
+                    report = adapter.parse_report(result.stdout)
+            else:
+                result = _run_one(invoker, native_argv(command), cwd=cwd, env=env)
+                report = None
+        except InfrastructureFault as error:
+            result = ProcessResult(stdout=b"", stderr=b"", exit_status=-1,
+                                   duration_ns=time.monotonic_ns() - start)
+            report = None
+            if retry >= 1:
+                if fault_sink is not None:
+                    fault_sink({"index": index, "arm": arm, "retry": retry,
+                                "reason": str(error)})
+                return RawInvocation(index=index, result=result,
+                                     prestate=prestate,
+                                     observation=_missing_observation(),
+                                     timed_out=False, failed=True, retry=retry,
+                                     failure=str(error))
+            retry = 1
+            if fault_sink is not None:
+                fault_sink({"index": index, "arm": arm, "retry": 0,
+                            "reason": str(error), "reattempted": True})
+            restore()
+            prestate = oracle.capture_tree(cwd)
+            continue
+        except FileNotFoundError as error:
+            result = ProcessResult(stdout=b"", stderr=str(error).encode(), exit_status=127,
+                                   duration_ns=0)
+            report = None
+            return RawInvocation(index=index, result=result, prestate=prestate,
+                                 observation=_missing_observation(), failed=True,
+                                 retry=retry, failure="missing tool: %s" % error)
 
-    def engine_report(self, cwd: str) -> EngineReport:
-        path = Path(cwd) / self.REPORT_NAME
-        if not path.is_file():
-            raise RunnerError("controlled invocation did not write its required report")
-        payload = json.loads(path.read_text())
-        return EngineReport(
-            outcome=payload["outcome"],
-            reused=bool(payload["reused"]),
-            eligible=bool(payload["eligible"]),
-            components_ns={name: int(payload["components_ns"][name])
-                           for name in PRODUCTION_COMPONENTS},
-            guard_cost_ns=int(payload["guard_cost_ns"]),
-            experiment_cost_ns=int(payload.get("experiment_cost_ns", 0)),
-        )
+        experiment_start = time.monotonic_ns()
+        observation = _attach(oracle.capture_tree(cwd), result)
+        if report is not None:
+            observation.stdout = report.stdout
+            observation.stderr = report.stderr
+            observation.exit_status = report.exit_code
+        experiment_cost = time.monotonic_ns() - experiment_start
+        if arm != "tracejit":
+            return RawInvocation(index=index, result=result, prestate=prestate,
+                                 observation=observation, retry=retry,
+                                 experiment_cost_ns=experiment_cost)
+
+        if result.timed_out or report is None:
+            return RawInvocation(index=index, result=result, prestate=prestate,
+                                 observation=observation, report=report,
+                                 timed_out=result.timed_out, retry=retry,
+                                 failure="controlled invocation timed out"
+                                 if result.timed_out else "no production report")
+        try:
+            components = validate_components(
+                instrumentation.components(report=report, cwd=cwd),
+                instrumentation.procedure_id, approved_procedures)
+            guard_cost = instrumentation.guard_cost_ns(report=report, components=components)
+        except AdapterError as error:
+            return RawInvocation(index=index, result=result, prestate=prestate,
+                                 observation=observation, report=report, retry=retry,
+                                 failed=True, failure=str(error))
+        if not isinstance(guard_cost, int) or isinstance(guard_cost, bool) or guard_cost < 0:
+            return RawInvocation(index=index, result=result, prestate=prestate,
+                                 observation=observation, report=report, retry=retry,
+                                 failed=True, failure="guard cost is not measured")
+        if sum(components.values()) > result.duration_ns:
+            return RawInvocation(index=index, result=result, prestate=prestate,
+                                 observation=observation, report=report, retry=retry,
+                                 failed=True,
+                                 failure="measured components exceed the invocation")
+        return RawInvocation(index=index, result=result, prestate=prestate,
+                             observation=observation, report=report, retry=retry,
+                             components=components, guard_cost_ns=guard_cost,
+                             experiment_cost_ns=experiment_cost)
 
 
-SandboxFactory = Callable[[str, str, int], str]
+def _deferred(index: int, prestate: oracle.Observation, reason: str) -> RawInvocation:
+    return RawInvocation(index=index,
+                         result=ProcessResult(stdout=b"", stderr=b"", exit_status=-1,
+                                              duration_ns=0),
+                         prestate=prestate, observation=_missing_observation(),
+                         failed=True, failure=reason)
 
 
-def _permission_metadata(result: ProcessResult, entries: int) -> dict:
-    return {
-        "stdout": len(result.stdout),
-        "stderr": len(result.stderr),
-        "exit_status": 1 if result.exit_status is not None else 0,
-        "entries": entries,
-    }
-
-
-def _observe(cwd: str, result: ProcessResult) -> oracle.Observation:
-    tree = oracle.capture_tree(cwd)
-    tree.stdout = result.stdout
-    tree.stderr = result.stderr
-    tree.exit_status = result.exit_status
-    tree.entries = tree.entries or {}
-    return tree
-
-
-def _prestate(cwd: str) -> oracle.Observation:
-    return oracle.capture_tree(cwd)
-
-
-def _tracejit_argv(command: str) -> List[str]:
-    binary = os.environ.get("TJ_E001_BINARY")
-    if not binary:
-        raise RunnerError("TJ_E001_BINARY is not set; the tested binary is not pinned")
-    return [binary, "run", "--", command]
-
-
-def _run_sequence(invoker: Invoker, argv_factory: Callable[[int], Sequence[str]], *,
-                  cwd_factory: Callable[[], str], env: Mapping[str, str],
-                  n: int) -> Tuple[List[ProcessResult], List[oracle.Observation]]:
-    results: List[ProcessResult] = []
-    observations: List[oracle.Observation] = []
-    for index in range(n):
-        cwd = cwd_factory()
-        result = invoker.run(argv_factory(index), cwd=cwd, env=env,
-                             timeout_s=PER_INVOCATION_TIMEOUT_S)
-        results.append(result)
-        observations.append(_observe(cwd, result))
-    if sum(result.duration_ns for result in results) > PER_TRIAL_TIMEOUT_NS:
-        raise RunnerError("workload trial exceeded the registered per-trial timeout")
-    return results, observations
-
-
-def _native_records(workload_id: str, contract: str, n: int, trial: int,
-                    results: Sequence[ProcessResult], fixture: str,
-                    environment: str) -> Tuple[int, Tuple[InvocationRecord, ...]]:
+def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
+             raws: Sequence[RawInvocation], reference: Sequence[RawInvocation],
+             fixture: str, environment: str) -> Tuple[InvocationRecord, ...]:
     records = []
-    setup = 0
-    for index, result in enumerate(results):
-        if index == 0 and not result.timed_out:
-            setup = result.duration_ns
+    for raw in raws:
+        ref = reference[raw.index] if raw.index < len(reference) else None
+        if ref is None:
+            ref_observation = _missing_observation()
+            ref_prestate = UNRESOLVED_SHA
+        else:
+            ref_observation = ref.observation
+            ref_prestate = oracle.prestate_digest(ref.prestate) if not ref.failed else UNRESOLVED_SHA
+        observation = oracle.observation_record(raw.observation)
+        reference_record = oracle.observation_record(ref_observation)
+        prestate = UNRESOLVED_SHA if raw.failed or raw.timed_out else oracle.prestate_digest(raw.prestate)
+        state = derived_oracle_state(observation, reference_record, prestate, ref_prestate)
+        mismatches = observation_mismatches(observation, reference_record) \
+            if state == "FAIL" else ()
+
+        if arm in ("native", "fresh"):
+            outcome = "harness_failure" if (raw.failed or raw.timed_out) else "native_reference"
+            records.append(InvocationRecord(
+                workload_id=workload_id, contract=contract, arm=arm, n=n, trial=trial,
+                index=raw.index, outcome=outcome, t_ns=raw.result.duration_ns, a_ns=0,
+                observation=observation, reference_observation=reference_record,
+                prestate_sha256=prestate, reference_prestate_sha256=ref_prestate,
+                oracle=state, oracle_mismatches=mismatches,
+                experiment_cost_ns=0, fixture_sha256=fixture,
+                environment_sha256=environment, retry=raw.retry))
+            continue
+
+        report = raw.report
+        if raw.failed or raw.timed_out or report is None:
+            outcome = "harness_failure"
+            engine_decision = {} if report is None else report.decision()
+            eligible = None if report is None else report.eligible_for_reuse
+            reused = False if report is None else report.reused
+            components = {name: 0 for name in PRODUCTION_COMPONENTS}
+            guard_cost = 0
+        else:
+            outcome = ("harness_failure" if report.reused and state == "UNRESOLVED"
+                       else report.outcome(state))
+            engine_decision = report.decision()
+            eligible = report.eligible_for_reuse
+            reused = report.reused
+            components = dict(raw.components or {})
+            guard_cost = raw.guard_cost_ns
         records.append(InvocationRecord(
-            workload_id=workload_id, contract=contract, arm="native", n=n, trial=trial,
-            index=index,
-            outcome="harness_failure" if result.timed_out else "native_reference",
-            t_ns=result.duration_ns, a_ns=0, components_ns={}, guard_cost_ns=0,
-            reused=False, eligible=None,
-            oracle="UNRESOLVED" if result.timed_out else "PASS",
-            permission_metadata=_permission_metadata(result, 0),
-            fixture_sha256=fixture, environment_sha256=environment,
-        ))
-    return setup, tuple(records)
+            workload_id=workload_id, contract=contract, arm=arm, n=n, trial=trial,
+            index=raw.index, outcome=outcome, t_ns=raw.result.duration_ns, a_ns=0,
+            observation=observation, reference_observation=reference_record,
+            prestate_sha256=prestate, reference_prestate_sha256=ref_prestate,
+            components_ns=components, guard_cost_ns=guard_cost,
+            reused=reused, eligible=eligible, oracle=state,
+            oracle_mismatches=mismatches, engine_decision=engine_decision,
+            experiment_cost_ns=raw.experiment_cost_ns, fixture_sha256=fixture,
+            environment_sha256=environment, retry=raw.retry))
+    return tuple(records)
 
 
-def _fresh_records(workload_id: str, contract: str, n: int, trial: int,
-                   results: Sequence[ProcessResult], fixture: str,
-                   environment: str) -> Tuple[int, Tuple[InvocationRecord, ...]]:
-    records, setup = [], 0
-    for index, result in enumerate(results):
-        if index == 0 and not result.timed_out:
-            setup = result.duration_ns
-        records.append(InvocationRecord(
-            workload_id=workload_id, contract=contract, arm="fresh", n=n, trial=trial,
-            index=index,
-            outcome="harness_failure" if result.timed_out else "native_reference",
-            t_ns=result.duration_ns, a_ns=0, components_ns={}, guard_cost_ns=0,
-            reused=False, eligible=None,
-            oracle="UNRESOLVED" if result.timed_out else "PASS",
-            permission_metadata=_permission_metadata(result, 0),
-            fixture_sha256=fixture, environment_sha256=environment,
-        ))
-    return setup, tuple(records)
+def _arm_environment(base: Mapping[str, str], *, contract: str,
+                     contract_env: Optional[Mapping[str, str]],
+                     tmpdir: Path, cache_root: Optional[Path]) -> dict:
+    env = dict(base)
+    env["TMPDIR"] = str(tmpdir)
+    env["LC_ALL"] = "C"
+    env["LANG"] = "C"
+    env["TZ"] = "UTC"
+    if cache_root is not None:
+        env["TRACEJIT_CACHE_DIR"] = str(cache_root)
+        env["TRACEJIT_ADMISSION"] = "always"
+    if contract != "native" and contract_env:
+        env.update(contract_env)
+    return env
 
 
-def _tracejit_records(workload_id: str, contract: str, n: int, trial: int,
-                      results: Sequence[ProcessResult], reports: Sequence[EngineReport],
-                      fixture: str, environment: str) -> Tuple[int, Tuple[InvocationRecord, ...]]:
-    records, setup = [], 0
-    for index, (result, report) in enumerate(zip(results, reports)):
-        if index == 0 and not result.timed_out:
-            setup = result.duration_ns
-        if result.timed_out:
-            report = EngineReport("harness_failure", False, report.eligible,
-                                  {name: 0 for name in PRODUCTION_COMPONENTS}, 0, 0)
-        records.append(InvocationRecord(
-            workload_id=workload_id, contract=contract, arm="tracejit", n=n, trial=trial,
-            index=index, outcome=report.outcome, t_ns=result.duration_ns, a_ns=0,
-            components_ns=dict(report.components_ns), guard_cost_ns=report.guard_cost_ns,
-            reused=report.reused, eligible=report.eligible,
-            oracle="UNRESOLVED" if result.timed_out else "PASS",
-            experiment_cost_ns=report.experiment_cost_ns,
-            permission_metadata=_permission_metadata(result, 0),
-            fixture_sha256=fixture, environment_sha256=environment,
-        ))
-    return setup, tuple(records)
-
-
-def execute_trial(entry: TrialPlan, *, scope: ClearanceScope, population: Population,
-                  invoker: Invoker, sandbox: SandboxFactory, environment: dict,
-                  contract_env: Optional[Mapping[str, str]] = None) -> TrialRecord:
-    """Run one paired trial. Requires a matching registered clearance."""
-    population.spec(entry.workload_id)
-    validate_request(scope, entry.workload_id, entry.n, population)
+def execute_trial(entry: TrialPlan, *, population: Population, input_root, environment_pin: dict,
+                  sandbox: Sandbox, invoker, adapter_factory,
+                  instrumentation, approved_procedures: frozenset,
+                  base_env: Optional[Mapping[str, str]] = None,
+                  contract_env: Optional[Mapping[str, str]] = None,
+                  fault_sink=None) -> TrialRecord:
+    """Run one paired trial. Requires no clearance here; the entry point does."""
     spec = population.spec(entry.workload_id)
+    adapter = adapter_factory(spec.contract)
     command = next(item["command"] for item in population.data["specs"]
                    if item["id"] == entry.workload_id)
     fixture = population.fixture_digest(entry.workload_id)
-    environment_digest = environment.get("fingerprint")
+    environment_digest = environment_pin.get("fingerprint")
     if not environment_digest:
         raise RunnerError("environment pin has no fingerprint")
-    env = dict(os.environ)
-    env.update({"TMPDIR": sandbox(entry.workload_id, "tmp", entry.trial),
-                "LC_ALL": "C", "LANG": "C", "TZ": "UTC"})
-    if contract_env:
-        env.update(contract_env)
+    pristine = Path(input_root) / population.input_root(entry.workload_id)
+    if not pristine.is_dir():
+        raise RunnerError("registered input is missing: %s" % pristine)
+    base = dict(base_env or os.environ)
+    tmp = sandbox.trial_root(entry.workload_id, entry.trial) / "tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
 
-    def argv(index):
-        return ["sh", "-c", command]
+    native_env = _arm_environment(base, contract="native", contract_env=None,
+                                  tmpdir=tmp, cache_root=None)
+    controlled_env = _arm_environment(base, contract=spec.contract,
+                                      contract_env=contract_env, tmpdir=tmp,
+                                      cache_root=None)
+    native_digest = _digest_env(native_env)
+    controlled_digest = _digest_env(controlled_env)
+    if spec.contract != "native" and native_digest == controlled_digest:
+        raise RunnerError("the controlled arm would run with the native environment")
 
-    fresh_dir = sandbox(entry.workload_id, "fresh", entry.trial)
-    fresh_prestate = _prestate(fresh_dir)
-    fresh_results, fresh_observations = _run_sequence(
-        invoker, argv, cwd_factory=lambda: fresh_dir, env=env, n=entry.n)
+    deadline = time.monotonic_ns() + PER_TRIAL_TIMEOUT_NS
+    raws = {}
+    setups = {}
+    retries = 0
 
-    arm_records = {}
-    arm_setups = {}
+    def run_arm(arm: str, env: Mapping[str, str], cache_root: Optional[Path]) -> List[RawInvocation]:
+        nonlocal retries
+        produced: List[RawInvocation] = []
+        for index in range(entry.n):
+            if time.monotonic_ns() > deadline:
+                produced.append(_deferred(index, oracle.capture_tree(pristine),
+                                          "registered per-trial timeout"))
+                continue
+            cwd = sandbox.restore(pristine, entry.workload_id, entry.trial, arm, index)
+            raw = _raw_for(
+                invoker, adapter, command, arm=arm, cwd=str(cwd), env=env,
+                index=index, instrumentation=instrumentation,
+                approved_procedures=approved_procedures, fault_sink=fault_sink,
+                restore=lambda: sandbox.restore(
+                    pristine, entry.workload_id, entry.trial, arm, index))
+            if raw.retry and not retries:
+                retries = 1
+            produced.append(raw)
+        return produced
+
     for arm in entry.arms:
-        sandbox_dir = sandbox(entry.workload_id, arm, entry.trial)
-        controlled_prestate = _prestate(sandbox_dir)
-        if arm == "native":
-            results, _ = _run_sequence(invoker, argv, cwd_factory=lambda: sandbox_dir,
-                                       env=env, n=entry.n)
-            arm_setups[arm], arm_records[arm] = _native_records(
-                entry.workload_id, spec.contract, entry.n, entry.trial,
-                results, fixture, environment_digest)
+        if arm == "fresh":
+            setups[arm], env = _measure(
+                lambda: _arm_environment(base, contract=spec.contract,
+                                         contract_env=contract_env, tmpdir=tmp,
+                                         cache_root=None))
+            raws[arm] = run_arm("fresh", env, None)
             continue
-        results: List[ProcessResult] = []
-        reports: List[EngineReport] = []
-        delivered: List[oracle.Observation] = []
-        for index in range(entry.n):
-            result = invoker.run(_tracejit_argv(command), cwd=sandbox_dir, env=env,
-                                 timeout_s=PER_INVOCATION_TIMEOUT_S)
-            results.append(result)
-            delivered.append(_observe(sandbox_dir, result))
-            reports.append(invoker.engine_report(sandbox_dir))
-        for index in range(entry.n):
-            outcome = reports[index]
-            comparison = oracle.compare(
-                fresh_observations[index], delivered[index],
-                workload_id=entry.workload_id,
-                fresh_prestate=fresh_prestate,
-                reuse_prestate=controlled_prestate,
-            )
-            if outcome.reused and comparison.status != oracle.PASS:
-                if comparison.status == oracle.FAIL:
-                    reports[index] = EngineReport(
-                        "incorrect_hit", True, outcome.eligible, outcome.components_ns,
-                        outcome.guard_cost_ns, outcome.experiment_cost_ns)
-                else:
-                    raise RunnerError("reuse claim has an unresolved oracle observation")
-        arm_setups[arm], arm_records[arm] = _tracejit_records(
-            entry.workload_id, spec.contract, entry.n, entry.trial,
-            results, reports, fixture, environment_digest)
+        if arm == "native":
+            setups[arm], env = _measure(
+                lambda: _arm_environment(base, contract="native", contract_env=None,
+                                         tmpdir=tmp, cache_root=None))
+            raws[arm] = run_arm("native", env, None)
+            continue
 
-    return TrialRecord(
+        def initialise_controlled_arm():
+            cache = sandbox.cache_root(entry.workload_id, entry.trial, "tracejit")
+            return _arm_environment(base, contract=spec.contract,
+                                    contract_env=contract_env, tmpdir=tmp,
+                                    cache_root=cache)
+        setups[arm], env = _measure(initialise_controlled_arm)
+        raws[arm] = run_arm("tracejit", env, None)
+
+    for arm in ("fresh", "native", "tracejit"):
+        if arm not in raws:
+            raise RunnerError("registered arm %r did not run" % arm)
+
+    reference = raws["fresh"]
+    trial = TrialRecord(
         workload_id=entry.workload_id,
         contract=spec.contract,
         n=entry.n,
         trial=entry.trial,
         fixture_sha256=fixture,
         environment_sha256=environment_digest,
-        native_setup_ns=arm_setups["native"],
-        tracejit_setup_ns=arm_setups["tracejit"],
-        fresh_setup_ns=fresh_results[0].duration_ns if fresh_results else 0,
-        native=arm_records["native"],
-        fresh=_fresh_records(entry.workload_id, spec.contract, entry.n, entry.trial,
-                             fresh_results, fixture, environment_digest)[1],
-        tracejit=arm_records["tracejit"],
+        native_setup_ns=setups["native"],
+        tracejit_setup_ns=setups["tracejit"],
+        fresh_setup_ns=setups["fresh"],
+        native=_records(workload_id=entry.workload_id, contract=spec.contract,
+                        arm="native", n=entry.n, trial=entry.trial,
+                        raws=raws["native"], reference=reference,
+                        fixture=fixture, environment=environment_digest),
+        fresh=_records(workload_id=entry.workload_id, contract=spec.contract,
+                       arm="fresh", n=entry.n, trial=entry.trial,
+                       raws=raws["fresh"], reference=reference,
+                       fixture=fixture, environment=environment_digest),
+        tracejit=_records(workload_id=entry.workload_id, contract=spec.contract,
+                          arm="tracejit", n=entry.n, trial=entry.trial,
+                          raws=raws["tracejit"], reference=reference,
+                          fixture=fixture, environment=environment_digest),
+        arm_order=tuple(entry.arms),
+        native_environment_sha256=native_digest,
+        controlled_environment_sha256=controlled_digest,
+        retries=retries,
     )
+    sandbox.close_trial(entry.workload_id, entry.trial)
+    return trial
 
 
-def write_records(records: Iterable[TrialRecord], path) -> int:
-    count = 0
-    with open(path, "w", encoding="utf-8") as handle:
-        for record in records:
-            handle.write(json.dumps(record.to_dict(), sort_keys=True, allow_nan=False) + "\n")
-            count += 1
-    return count
-
-
-def execute_plan(schedule: Sequence[TrialPlan], *, scope: ClearanceScope,
-                 population: Population, invoker: Invoker, sandbox: SandboxFactory,
-                 environment, contract_env: Optional[Mapping[str, str]] = None) -> List[TrialRecord]:
-    """Run a frozen schedule only under a registered, matching clearance."""
-    validate_scope(scope)
-    environment_pin = environment.to_dict() if hasattr(environment, "to_dict") else dict(environment)
-    environment_pin["fingerprint"] = getattr(environment, "fingerprint", None) or environment_pin.get("fingerprint")
-    if not environment_pin.get("fingerprint"):
-        raise RunnerError("environment pin has no fingerprint")
-    records = []
+def run_schedule(schedule: Sequence[TrialPlan], *, population: Population, input_root,
+                 environment_pin: dict, work_root, invoker, adapter_factory,
+                 instrumentation, approved_procedures: frozenset,
+                 writer, stability, base_env=None,
+                 contract_env=None) -> int:
+    """Execute a frozen schedule, persisting each trial before the next starts."""
+    sandbox = Sandbox(work_root)
+    written = 0
     for entry in schedule:
-        validate_request(scope, entry.workload_id, entry.n, population)
-        records.append(execute_trial(
-            entry, scope=scope, population=population, invoker=invoker,
-            sandbox=sandbox, environment=environment_pin, contract_env=contract_env))
-    return records
+        trial = execute_trial(
+            entry, population=population, input_root=input_root,
+            environment_pin=environment_pin, sandbox=sandbox, invoker=invoker,
+            adapter_factory=adapter_factory, instrumentation=instrumentation,
+            approved_procedures=approved_procedures, base_env=base_env,
+            contract_env=contract_env,
+            fault_sink=lambda fault: writer.fault(dict(fault, workload_id=entry.workload_id,
+                                                       trial=entry.trial)))
+        writer.trial(trial)
+        written += 1
+        stability.check()
+    return written

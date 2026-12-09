@@ -55,16 +55,23 @@ def _cpu_model() -> str:
 
 
 def _filesystem(path: Path) -> str:
+    """Filesystem of the containing mount, not only an exact mount point."""
+    target = os.path.realpath(str(path))
+    best = None
     try:
         for line in Path("/proc/mounts").read_text().splitlines():
             fields = line.split()
             if len(fields) < 3:
                 continue
-            if str(path) == fields[1]:
-                return "%s (%s)" % (fields[2], fields[3])
+            mount = fields[1].replace("\\040", " ")
+            if target == mount or target.startswith(mount.rstrip("/") + "/"):
+                if best is None or len(mount) > len(best[0]):
+                    best = (mount, fields[2], fields[3])
     except OSError:
         pass
-    return "unknown"
+    if best is None:
+        return "unknown"
+    return "%s (%s)" % (best[1], best[2])
 
 
 def _tool_version(name: str) -> str:

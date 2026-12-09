@@ -1,22 +1,14 @@
-"""Tests for the frozen schedule and clearance scopes. No workload is executed."""
+"""Tests for the frozen schedule and the runner-owned sandbox. No workload runs."""
 
 import pathlib
 import sys
+import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "research" / "tj-e001"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from harness import runner  # noqa: E402
-from harness.registry import load_population  # noqa: E402
-from harness.runner import (  # noqa: E402
-    ClearanceError,
-    ClearanceScope,
-    InvalidSchedule,
-    TrialPlan,
-    plan,
-    validate_request,
-)
+from harness import oracle, runner  # noqa: E402
+from harness.runner import InvalidSchedule, Sandbox, plan  # noqa: E402
 
 
 class TestSchedule(unittest.TestCase):
@@ -34,14 +26,18 @@ class TestSchedule(unittest.TestCase):
         self.assertEqual(tuple(seen), runner.workload_order(
             ["E001-001", "E001-002", "E001-003"]))
 
-    def test_arm_order_varies_across_trials(self):
-        schedule = plan(["E001-001"], (5,))
-        orders = {entry.arms for entry in schedule}
-        self.assertEqual(orders, {("native", "tracejit"), ("tracejit", "native")})
+    def test_every_arm_is_permuted_across_trials(self):
+        schedules = plan(["E001-001"], (5,))
+        orders = {entry.arms for entry in schedules}
+        self.assertTrue(orders)
+        for order in orders:
+            self.assertEqual(sorted(order), ["fresh", "native", "tracejit"])
+        self.assertGreater(len(orders), 1)
 
     def test_trial_counts_are_frozen(self):
         schedule = plan(["E001-001", "E001-002"], (5,), guard_profile_ids=["E001-002"])
-        self.assertEqual(sum(1 for e in schedule if e.workload_id == "E001-001"), runner.TRIALS)
+        self.assertEqual(sum(1 for e in schedule if e.workload_id == "E001-001"),
+                         runner.TRIALS)
         self.assertEqual(sum(1 for e in schedule if e.workload_id == "E001-002"),
                          runner.GUARD_PROFILE_TRIALS)
 
@@ -53,53 +49,42 @@ class TestSchedule(unittest.TestCase):
         with self.assertRaises(InvalidSchedule):
             plan(["E001-001", "E001-001"], (5,))
 
+    def test_rejects_guard_profile_outside_the_schedule(self):
+        with self.assertRaises(InvalidSchedule):
+            plan(["E001-001"], (5,), guard_profile_ids=["E001-002"])
 
-class TestClearance(unittest.TestCase):
-    def setUp(self):
-        self.population = load_population()
-        self.saved = dict(runner.REGISTERED_CLEARANCE_TOKENS)
-        runner.REGISTERED_CLEARANCE_TOKENS.clear()
-        runner.register_clearance(
-            "test-pilot-token", kind="pilot", revision="1.3.0",
-            workload_ids=self.population.pilot_ids, repetitions=(5,))
-        self.scope = ClearanceScope(
-            kind="pilot", token="test-pilot-token", revision="1.3.0",
-            workload_ids=self.population.pilot_ids, repetitions=(5,))
 
-    def tearDown(self):
-        runner.REGISTERED_CLEARANCE_TOKENS.clear()
-        runner.REGISTERED_CLEARANCE_TOKENS.update(self.saved)
+class TestSandbox(unittest.TestCase):
+    def test_restore_reproduces_the_registered_prestate_after_mutation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            pristine = root / "pristine"
+            pristine.mkdir()
+            (pristine / "input.txt").write_text("registered\n")
+            (pristine / "build").mkdir()
+            (pristine / "build" / "out.bin").write_bytes(b"out")
+            sandbox = Sandbox(root / "sandbox")
+            baseline = oracle.prestate_digest(oracle.capture_tree(pristine))
 
-    def test_execution_refused_without_a_registered_grant(self):
-        runner.REGISTERED_CLEARANCE_TOKENS.clear()
-        with self.assertRaises(ClearanceError):
-            runner.validate_scope(self.scope)
+            first = sandbox.restore(pristine, "E001-031", 0, "tracejit", 0)
+            (first / "input.txt").write_text("mutated by the first invocation\n")
+            (first / "output.txt").write_text("created\n")
+            self.assertNotEqual(baseline, oracle.prestate_digest(oracle.capture_tree(first)))
 
-    def test_unregistered_token_is_refused(self):
-        scope = ClearanceScope(kind="pilot", token="other", revision="1.3.0",
-                               workload_ids=self.population.pilot_ids, repetitions=(5,))
-        with self.assertRaises(ClearanceError):
-            runner.validate_scope(scope)
+            second = sandbox.restore(pristine, "E001-031", 0, "tracejit", 1)
+            self.assertEqual(baseline, oracle.prestate_digest(oracle.capture_tree(second)))
+            self.assertFalse((second / "output.txt").exists())
 
-    def test_pilot_scope_runs_registered_pilot_workload(self):
-        validate_request(self.scope, "E001-001", 5, self.population)
-
-    def test_pilot_scope_denies_extension_workload(self):
-        with self.assertRaises(ClearanceError):
-            validate_request(self.scope, "E001-002", 5, self.population)
-
-    def test_pilot_scope_denies_n_100(self):
-        with self.assertRaises(ClearanceError):
-            validate_request(self.scope, "E001-001", 100, self.population)
-
-    def test_execute_requires_clearance_before_any_work(self):
-        schedule = [TrialPlan("E001-001", 5, 0, ("native", "tracejit"))]
-        runner.REGISTERED_CLEARANCE_TOKENS.clear()
-        with self.assertRaises(ClearanceError):
-            runner.execute_plan(schedule, scope=self.scope, population=self.population,
-                                invoker=object(), sandbox=lambda *a: "/tmp",
-                                environment={"fingerprint": "f"})
-        self.assertEqual(runner.REGISTERED_CLEARANCE_TOKENS, {})
+    def test_cache_root_is_fresh_per_call_and_survives_between_restores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox = Sandbox(pathlib.Path(tmp) / "sandbox")
+            cache = sandbox.cache_root("E001-001", 0, "tracejit")
+            (cache / "record.db").write_bytes(b"cache")
+            self.assertTrue((cache / "record.db").exists())
+            again = sandbox.cache_root("E001-001", 0, "tracejit")
+            self.assertFalse((again / "record.db").exists())
+            sandbox.close_trial("E001-001", 0)
+            self.assertFalse(cache.exists())
 
 
 if __name__ == "__main__":

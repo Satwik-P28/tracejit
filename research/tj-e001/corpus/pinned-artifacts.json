@@ -1,6 +1,6 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.0",
+  "revision": "1.3.1",
   "artifacts": {
     "zlib-1.3.1.tar.gz": {
       "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
@@ -20,7 +20,11 @@
           "path": "zlib-1.3.1.tar.gz",
           "kind": "file",
           "bytes": 1512791,
-          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+          "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1704067200000000000
         }
       ]
     },
@@ -32,1737 +36,3472 @@
           "path": "CMakeLists.txt",
           "kind": "file",
           "bytes": 7649,
-          "sha256": "ab5f3afca6fe38983dc30a28da4877706e3a690a564eda3d4929fff39dab190e"
+          "sha256": "ab5f3afca6fe38983dc30a28da4877706e3a690a564eda3d4929fff39dab190e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "ChangeLog",
           "kind": "file",
           "bytes": 83837,
-          "sha256": "f3bc368fd1722570d25411fece6b0e026ab95a9e20ccf39c4395aa41a956a4f0"
+          "sha256": "f3bc368fd1722570d25411fece6b0e026ab95a9e20ccf39c4395aa41a956a4f0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "FAQ",
           "kind": "file",
           "bytes": 16482,
-          "sha256": "e18aaaae6d7d8acd15c1f439306ef554372bc39db7e19258836708362a0b7cca"
+          "sha256": "e18aaaae6d7d8acd15c1f439306ef554372bc39db7e19258836708362a0b7cca",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705540743000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "INDEX",
           "kind": "file",
           "bytes": 1988,
-          "sha256": "3b4e325d47ae66456d43fcf143ba21ab67a02a4f81be7ef2da480ba30d774266"
+          "sha256": "3b4e325d47ae66456d43fcf143ba21ab67a02a4f81be7ef2da480ba30d774266",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1331486164000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "LICENSE",
           "kind": "file",
           "bytes": 1002,
-          "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+          "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114199000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "Makefile",
           "kind": "file",
           "bytes": 100,
-          "sha256": "ef23b08ce01239843f1ded3f373bfc432627a477d62f945cbf63b2ac03db118a"
+          "sha256": "ef23b08ce01239843f1ded3f373bfc432627a477d62f945cbf63b2ac03db118a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1315636403000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "Makefile.in",
           "kind": "file",
           "bytes": 13811,
-          "sha256": "a6d202a2ac158f8fbd1fa7361e1f2c7adfd1b7b80c1f6515a4203925c2c0f24a"
+          "sha256": "a6d202a2ac158f8fbd1fa7361e1f2c7adfd1b7b80c1f6515a4203925c2c0f24a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "README",
           "kind": "file",
           "bytes": 5317,
-          "sha256": "d106dcdb2a0b3087cb3a2380b9f00a0bbadc7eb835cd80408f94a2d78d69727d"
+          "sha256": "d106dcdb2a0b3087cb3a2380b9f00a0bbadc7eb835cd80408f94a2d78d69727d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "adler32.c",
           "kind": "file",
           "bytes": 4964,
-          "sha256": "9cd1443a24ff2a3053961695bd432035c58347386a420d3388232376ebabe211"
+          "sha256": "9cd1443a24ff2a3053961695bd432035c58347386a420d3388232376ebabe211",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "amiga",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266106951000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "amiga/Makefile.pup",
           "kind": "file",
           "bytes": 1981,
-          "sha256": "a65cb3cd40b1b8ec77e288974dd9dc53d91ed78bbe495e94ccc84ddd423edf1f"
+          "sha256": "a65cb3cd40b1b8ec77e288974dd9dc53d91ed78bbe495e94ccc84ddd423edf1f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266106951000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "amiga/Makefile.sas",
           "kind": "file",
           "bytes": 1847,
-          "sha256": "0e63cf88b505a1a04327bb666af3a985c5e11835c0c00aed4058c0dcc315d60e"
+          "sha256": "0e63cf88b505a1a04327bb666af3a985c5e11835c0c00aed4058c0dcc315d60e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266106938000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "compress.c",
           "kind": "file",
           "bytes": 2613,
-          "sha256": "86f802c16a965e7a28737e3730b4e576c5ba40981753967e3e30916f4dc1b4b1"
+          "sha256": "86f802c16a965e7a28737e3730b4e576c5ba40981753967e3e30916f4dc1b4b1",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "configure",
           "kind": "file",
           "bytes": 28199,
-          "sha256": "f7c0050f218691ee1cae28311144a703bfa3515df903d537d6a5cb4bd3dcd8cd"
+          "sha256": "f7c0050f218691ee1cae28311144a703bfa3515df903d537d6a5cb4bd3dcd8cd",
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705804171000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/README.contrib",
           "kind": "file",
           "bytes": 2240,
-          "sha256": "b925ae08d371b33c4b5ffd67c707150729a476caf47cfe2eafc002291f23f931"
+          "sha256": "b925ae08d371b33c4b5ffd67c707150729a476caf47cfe2eafc002291f23f931",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661717597000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692026242000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/buffer_demo.adb",
           "kind": "file",
           "bytes": 3717,
-          "sha256": "469cf566a6965767fee6b987a239ed8cedcc66614940d45a9b434331fbb435ce"
+          "sha256": "469cf566a6965767fee6b987a239ed8cedcc66614940d45a9b434331fbb435ce",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1094453735000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/mtest.adb",
           "kind": "file",
           "bytes": 4467,
-          "sha256": "41b6f31684770334afdc4375871eb1408542f37a823a073556fdbfdb63753160"
+          "sha256": "41b6f31684770334afdc4375871eb1408542f37a823a073556fdbfdb63753160",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1090568994000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/read.adb",
           "kind": "file",
           "bytes": 4248,
-          "sha256": "fa5b989aef0c5715a3fcb15de93985f7f10aeb0a7f5716745c95ed820eb9af9c"
+          "sha256": "fa5b989aef0c5715a3fcb15de93985f7f10aeb0a7f5716745c95ed820eb9af9c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1086000820000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/readme.txt",
           "kind": "file",
           "bytes": 2177,
-          "sha256": "2cb6c99547bf527648342723a2183f503ef64182bc19a506976815725a207438"
+          "sha256": "2cb6c99547bf527648342723a2183f503ef64182bc19a506976815725a207438",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692026242000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/test.adb",
           "kind": "file",
           "bytes": 13178,
-          "sha256": "ad2b2f61e0603044065887849e2cca394cfe37d3ba08d3cd368f670462b9296e"
+          "sha256": "ad2b2f61e0603044065887849e2cca394cfe37d3ba08d3cd368f670462b9296e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692026242000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib-streams.adb",
           "kind": "file",
           "bytes": 5996,
-          "sha256": "f45988e2bac76eb25a0dc981f46576e7432c35dde1790bbc2b650f0090b7fa72"
+          "sha256": "f45988e2bac76eb25a0dc981f46576e7432c35dde1790bbc2b650f0090b7fa72",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1096854909000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib-streams.ads",
           "kind": "file",
           "bytes": 4330,
-          "sha256": "2dae2309e863a6ea44731773aabac5fd5f5436b6dcfcf53fd7e6389556ca8c3c"
+          "sha256": "2dae2309e863a6ea44731773aabac5fd5f5436b6dcfcf53fd7e6389556ca8c3c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib-thin.adb",
           "kind": "file",
           "bytes": 3329,
-          "sha256": "03d89244ee5ec9771d9b5050e586c609f851af551b2e64eb151f1d5be0b63ae9"
+          "sha256": "03d89244ee5ec9771d9b5050e586c609f851af551b2e64eb151f1d5be0b63ae9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1071485555000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib-thin.ads",
           "kind": "file",
           "bytes": 15819,
-          "sha256": "631ef170bde16c3ca8d412b54a0e519815b80197d208f8f393e6fe017bb0968e"
+          "sha256": "631ef170bde16c3ca8d412b54a0e519815b80197d208f8f393e6fe017bb0968e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1477842541000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib.adb",
           "kind": "file",
           "bytes": 20401,
-          "sha256": "8168ac962cd775e1f3dc35dc95a038eb370034c9b1f8cb1511d4bcd6b297a1f5"
+          "sha256": "8168ac962cd775e1f3dc35dc95a038eb370034c9b1f8cb1511d4bcd6b297a1f5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib.ads",
           "kind": "file",
           "bytes": 13595,
-          "sha256": "9340f4cfaeafca0efce7a649ef5e9b42a8bcafc5dbdc4abff41f9a19ee08c3cc"
+          "sha256": "9340f4cfaeafca0efce7a649ef5e9b42a8bcafc5dbdc4abff41f9a19ee08c3cc",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/ada/zlib.gpr",
           "kind": "file",
           "bytes": 511,
-          "sha256": "859bb69dce38dbe9dca06753cf7ae7bd16d48f4fece8b87582dab8e30681d3de"
+          "sha256": "859bb69dce38dbe9dca06753cf7ae7bd16d48f4fece8b87582dab8e30681d3de",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1096855110000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1610949008000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast/Makefile",
           "kind": "file",
           "bytes": 127,
-          "sha256": "17d5d26c24bf51cad51045a38ffb73cc3539d29e89885aa249fcfd45a8659d5c"
+          "sha256": "17d5d26c24bf51cad51045a38ffb73cc3539d29e89885aa249fcfd45a8659d5c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1046670322000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast/README",
           "kind": "file",
           "bytes": 74,
-          "sha256": "baa763ae03d88ef7ece6eb80d9a099b43d0b57639d6d281e1c7c6ca79d81daba"
+          "sha256": "baa763ae03d88ef7ece6eb80d9a099b43d0b57639d6d281e1c7c6ca79d81daba",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1046760145000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast/blast.c",
           "kind": "file",
           "bytes": 18162,
-          "sha256": "1ab3e479d342bfc144167b808fb00142264bc50f24a110ca88cc774e351c218e"
+          "sha256": "1ab3e479d342bfc144167b808fb00142264bc50f24a110ca88cc774e351c218e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1468176197000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast/blast.h",
           "kind": "file",
           "bytes": 3864,
-          "sha256": "9c1c422b76311d4cb06863ffc056668b6240f3dd998bc02e89ee590d482bfdc2"
+          "sha256": "9c1c422b76311d4cb06863ffc056668b6240f3dd998bc02e89ee590d482bfdc2",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1610949008000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast/test.pk",
           "kind": "file",
           "bytes": 8,
-          "sha256": "5f5c262c545574a5c221132d5ef832478d222d70b015341795b3860204140d7c"
+          "sha256": "5f5c262c545574a5c221132d5ef832478d222d70b015341795b3860204140d7c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1045114659000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/blast/test.txt",
           "kind": "file",
           "bytes": 13,
-          "sha256": "9679b2c98e1283222d0782b25a1c198dc64ba9ebd1addd6dc6f643a45947cda3"
+          "sha256": "9679b2c98e1283222d0782b25a1c198dc64ba9ebd1addd6dc6f643a45947cda3",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1045114739000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/delphi",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/delphi/ZLib.pas",
           "kind": "file",
           "bytes": 16412,
-          "sha256": "0a3ea9e7e6644df99dda9c275f5a7be7cbaa96f8333f0467bd007141496dff17"
+          "sha256": "0a3ea9e7e6644df99dda9c275f5a7be7cbaa96f8333f0467bd007141496dff17",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/delphi/ZLibConst.pas",
           "kind": "file",
           "bytes": 186,
-          "sha256": "84bcc580bdf397e570f86f3f5a5b8c7bf537828f30b4b72648b81911f6bf5095"
+          "sha256": "84bcc580bdf397e570f86f3f5a5b8c7bf537828f30b4b72648b81911f6bf5095",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1059340800000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/delphi/readme.txt",
           "kind": "file",
           "bytes": 2500,
-          "sha256": "f7420ed2de77d4b498eefbbe6402a1d17dc2d411735289c78a265c7f10fdaee5"
+          "sha256": "f7420ed2de77d4b498eefbbe6402a1d17dc2d411735289c78a265c7f10fdaee5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1068619781000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/delphi/zlibd32.mak",
           "kind": "file",
           "bytes": 2360,
-          "sha256": "850e91b6c9ea05de61a411cbda16fa0f10118cd88bb32c4b7226988776f8d511"
+          "sha256": "850e91b6c9ea05de61a411cbda16fa0f10118cd88bb32c4b7226988776f8d511",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1322432132000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib.build",
           "kind": "file",
           "bytes": 1175,
-          "sha256": "b96137097669644ecb9f42cdd3399d1fce9c512788374609303f7e50abf597f0"
+          "sha256": "b96137097669644ecb9f42cdd3399d1fce9c512788374609303f7e50abf597f0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1095545970000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib.chm",
           "kind": "file",
           "bytes": 72726,
-          "sha256": "20d0e3edd57f849143255a7f0df1cd59d41db464a72c0d5ab42846438a729579"
+          "sha256": "20d0e3edd57f849143255a7f0df1cd59d41db464a72c0d5ab42846438a729579",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1095547418000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib.sln",
           "kind": "file",
           "bytes": 907,
-          "sha256": "a979198c5b8d144c1ac8f993bfb6f4085d135aa58ca9dcf63ebabf52b5c695f7"
+          "sha256": "a979198c5b8d144c1ac8f993bfb6f4085d135aa58ca9dcf63ebabf52b5c695f7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1079913106000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/AssemblyInfo.cs",
           "kind": "file",
           "bytes": 2500,
-          "sha256": "314afcfb339ea95f5431047b7ab24631b11c3532c7ce5dc2094ed0cf80a7c16d"
+          "sha256": "314afcfb339ea95f5431047b7ab24631b11c3532c7ce5dc2094ed0cf80a7c16d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1095201666000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/ChecksumImpl.cs",
           "kind": "file",
           "bytes": 8041,
-          "sha256": "871fc7b34a095dde13cf4505800d4edc9f40b033d5e840c597ad8ada599d26ed"
+          "sha256": "871fc7b34a095dde13cf4505800d4edc9f40b033d5e840c597ad8ada599d26ed",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/CircularBuffer.cs",
           "kind": "file",
           "bytes": 2246,
-          "sha256": "be84c9736fe7bdc2bfae70466d8fff582504e928d5b5e110fd758090090c8cb7"
+          "sha256": "be84c9736fe7bdc2bfae70466d8fff582504e928d5b5e110fd758090090c8cb7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1080572276000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/CodecBase.cs",
           "kind": "file",
           "bytes": 6334,
-          "sha256": "b373f1f0c08565bf362c41969881a2f25be449eb894a477659231d6d3b86c07a"
+          "sha256": "b373f1f0c08565bf362c41969881a2f25be449eb894a477659231d6d3b86c07a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/Deflater.cs",
           "kind": "file",
           "bytes": 3992,
-          "sha256": "06ba6696a3c15c53ba5fd5a1c2bf50b51f217010228fc1e4c8495ee578f480de"
+          "sha256": "06ba6696a3c15c53ba5fd5a1c2bf50b51f217010228fc1e4c8495ee578f480de",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1080651568000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/DotZLib.cs",
           "kind": "file",
           "bytes": 9927,
-          "sha256": "9837fe993fd631233cc5e53ff084d86754b97f05ec77c54b0764c2706f186134"
+          "sha256": "9837fe993fd631233cc5e53ff084d86754b97f05ec77c54b0764c2706f186134",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1080651512000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/DotZLib.csproj",
           "kind": "file",
           "bytes": 5396,
-          "sha256": "21606db31dfef6410dd438b73f1db68856eacabcce6c0f0411fc4f17e17001f3"
+          "sha256": "21606db31dfef6410dd438b73f1db68856eacabcce6c0f0411fc4f17e17001f3",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1095550368000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/GZipStream.cs",
           "kind": "file",
           "bytes": 11159,
-          "sha256": "7c4e8bf7e0b51f04bd3f457bead842aee133388d18ec8e210295899ad2327cbf"
+          "sha256": "7c4e8bf7e0b51f04bd3f457bead842aee133388d18ec8e210295899ad2327cbf",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/Inflater.cs",
           "kind": "file",
           "bytes": 3740,
-          "sha256": "9016ca73818f5b6a28791abc3af6da7c4d2773b6a3804f593f6d5737a62b99ad"
+          "sha256": "9016ca73818f5b6a28791abc3af6da7c4d2773b6a3804f593f6d5737a62b99ad",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1095547026000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/DotZLib/UnitTests.cs",
           "kind": "file",
           "bytes": 7684,
-          "sha256": "3f22cb690bd38fa151a944afa5a1844499fe30df5b410edfd769b7e2a41ddc94"
+          "sha256": "3f22cb690bd38fa151a944afa5a1844499fe30df5b410edfd769b7e2a41ddc94",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/LICENSE_1_0.txt",
           "kind": "file",
           "bytes": 1359,
-          "sha256": "36266a8fd073568394cb81cdb2b124f7fdae2c64c1a7ed09db34b4d22efa2951"
+          "sha256": "36266a8fd073568394cb81cdb2b124f7fdae2c64c1a7ed09db34b4d22efa2951",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1080537266000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/dotzlib/readme.txt",
           "kind": "file",
           "bytes": 2358,
-          "sha256": "bdb18e0114d3b5683749cf08cedbdf6b502e5abd344418b858e339839561e66c"
+          "sha256": "bdb18e0114d3b5683749cf08cedbdf6b502e5abd344418b858e339839561e66c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/gcc_gvmat64",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1268365620000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/gcc_gvmat64/gvmat64.S",
           "kind": "file",
           "bytes": 16413,
-          "sha256": "22ff411b8b1d1b04aeaa8418b68245400267dc43c6f44104f6ccd37f0daee89f"
+          "sha256": "22ff411b8b1d1b04aeaa8418b68245400267dc43c6f44104f6ccd37f0daee89f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1268365620000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/README",
           "kind": "file",
           "bytes": 51,
-          "sha256": "890288f02bb3b1f9cc654b87a07fcea695f90f6b9bd672d25bf6be1da2ec1688"
+          "sha256": "890288f02bb3b1f9cc654b87a07fcea695f90f6b9bd672d25bf6be1da2ec1688",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1063082756000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/infback9.c",
           "kind": "file",
           "bytes": 21608,
-          "sha256": "c236f4e5ef216f5ebc66f95ccbf9d399a19ad3838444065308b8d859cb42dc74"
+          "sha256": "c236f4e5ef216f5ebc66f95ccbf9d399a19ad3838444065308b8d859cb42dc74",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618732000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/infback9.h",
           "kind": "file",
           "bytes": 1564,
-          "sha256": "c89d926607c1afa1830c17f807de368d2f1afe2d1e7df426763f6d4bf5950379"
+          "sha256": "c89d926607c1afa1830c17f807de368d2f1afe2d1e7df426763f6d4bf5950379",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618732000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/inffix9.h",
           "kind": "file",
           "bytes": 6599,
-          "sha256": "84a2ba4727767c18af6505f0e81d9c814489c8b9ed330a25dad433db72997e43"
+          "sha256": "84a2ba4727767c18af6505f0e81d9c814489c8b9ed330a25dad433db72997e43",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1063495070000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/inflate9.h",
           "kind": "file",
           "bytes": 1991,
-          "sha256": "32a907676cc36e27d0fdc0d99adb83a0b23f20ab61896269216d40fecf08d349"
+          "sha256": "32a907676cc36e27d0fdc0d99adb83a0b23f20ab61896269216d40fecf08d349",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1063490478000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/inftree9.c",
           "kind": "file",
           "bytes": 13405,
-          "sha256": "9e739f5735d3cd77ca1b0d46d2a43371acf2afd64c9c0889e737da369ccd92d0"
+          "sha256": "9e739f5735d3cd77ca1b0d46d2a43371acf2afd64c9c0889e737da369ccd92d0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/infback9/inftree9.h",
           "kind": "file",
           "bytes": 2881,
-          "sha256": "4ecd9db884bf43e33fbd34273c814029022477e1597676129f9c98e09d8cef56"
+          "sha256": "4ecd9db884bf43e33fbd34273c814029022477e1597676129f9c98e09d8cef56",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1700016272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1061175660000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream/test.cpp",
           "kind": "file",
           "bytes": 526,
-          "sha256": "0f3c77e013949eb9c91e6b690ea894e19d97944d6b0885b82806fc3ad99680cf"
+          "sha256": "0f3c77e013949eb9c91e6b690ea894e19d97944d6b0885b82806fc3ad99680cf",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 862410840000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream/zfstream.cpp",
           "kind": "file",
           "bytes": 5112,
-          "sha256": "8ebb9b3d521cc3392953f27658cf1f6dcb763216079f69a1518ec5ca0e42a63b"
+          "sha256": "8ebb9b3d521cc3392953f27658cf1f6dcb763216079f69a1518ec5ca0e42a63b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1061175660000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream/zfstream.h",
           "kind": "file",
           "bytes": 2467,
-          "sha256": "4369c35e66f63f52ca4a5e1759bf720507ccabb8f3f132e2f18e68686c812401"
+          "sha256": "4369c35e66f63f52ca4a5e1759bf720507ccabb8f3f132e2f18e68686c812401",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1061175660000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream2",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 885241715000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream2/zstream.h",
           "kind": "file",
           "bytes": 9283,
-          "sha256": "d0343e0c57ff58008b6f29643d289c72713aa2d653fe3dcd2e939fc77e7e20b6"
+          "sha256": "d0343e0c57ff58008b6f29643d289c72713aa2d653fe3dcd2e939fc77e7e20b6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 885241654000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream2/zstream_test.cpp",
           "kind": "file",
           "bytes": 711,
-          "sha256": "f789df183cc58b78751985466380c656308490a9036eb48a7ef79704c3d3f229"
+          "sha256": "f789df183cc58b78751985466380c656308490a9036eb48a7ef79704c3d3f229",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 885241715000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream3",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream3/README",
           "kind": "file",
           "bytes": 1490,
-          "sha256": "43ec48ecbd95a8c45db20b107fac73b740bb11595a4737329188f06b713972cc"
+          "sha256": "43ec48ecbd95a8c45db20b107fac73b740bb11595a4737329188f06b713972cc",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1055333341000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream3/TODO",
           "kind": "file",
           "bytes": 491,
-          "sha256": "af5ebc83fb88f69706c8af896733784753dead147687e1c046f410c0997fd88b"
+          "sha256": "af5ebc83fb88f69706c8af896733784753dead147687e1c046f410c0997fd88b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1055332954000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream3/test.cc",
           "kind": "file",
           "bytes": 1490,
-          "sha256": "8e17fc48dfdbc6e268838b8b427491b5843b6d18bc97caa6924de9fad7abe3da"
+          "sha256": "8e17fc48dfdbc6e268838b8b427491b5843b6d18bc97caa6924de9fad7abe3da",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1055345074000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream3/zfstream.cc",
           "kind": "file",
           "bytes": 13447,
-          "sha256": "8cdd67ed0b13c192c11e5ea90e9d5782d6627eb303fbc4aa5ebda2531ec00ff8"
+          "sha256": "8cdd67ed0b13c192c11e5ea90e9d5782d6627eb303fbc4aa5ebda2531ec00ff8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1055330100000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/iostream3/zfstream.h",
           "kind": "file",
           "bytes": 12240,
-          "sha256": "d89587b446f928351565d099decd006a06b7a420cb1ff8ee9bb82e4d8c7235dd"
+          "sha256": "d89587b446f928351565d099decd006a06b7a420cb1ff8ee9bb82e4d8c7235dd",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/Makefile",
           "kind": "file",
           "bytes": 563,
-          "sha256": "b95eb8b05baef661a18ca90fa72f43e76f1bc987f9199197fe283e2860060e0a"
+          "sha256": "b95eb8b05baef661a18ca90fa72f43e76f1bc987f9199197fe283e2860060e0a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705857944000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/Makefile.am",
           "kind": "file",
           "bytes": 818,
-          "sha256": "2313a3480a2c3745fa7ce216829cd0367058907d3a0902e5832c66c84a2fdfc6"
+          "sha256": "2313a3480a2c3745fa7ce216829cd0367058907d3a0902e5832c66c84a2fdfc6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1332818261000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/MiniZip64_Changes.txt",
           "kind": "file",
           "bytes": 108,
-          "sha256": "c371d1672b1ec23c6fe0c600543e0c96374400b4d434447ff2596f21255079f1"
+          "sha256": "c371d1672b1ec23c6fe0c600543e0c96374400b4d434447ff2596f21255079f1",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1690699465000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/MiniZip64_info.txt",
           "kind": "file",
           "bytes": 3048,
-          "sha256": "122719c32ef1763a5f6ba9c8cdefc1d78a76f7156b09e7b6f69b73f968e0dac3"
+          "sha256": "122719c32ef1763a5f6ba9c8cdefc1d78a76f7156b09e7b6f69b73f968e0dac3",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266234816000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/configure.ac",
           "kind": "file",
           "bytes": 786,
-          "sha256": "99a48f7b786cf192a778aae2af30836b0d2aaaec6e84c3a89a2edcbe77b46e1a"
+          "sha256": "99a48f7b786cf192a778aae2af30836b0d2aaaec6e84c3a89a2edcbe77b46e1a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/crypt.h",
           "kind": "file",
           "bytes": 4801,
-          "sha256": "5c978923cff1e80f76baf437eed699d5b4ad1bf515008d669475d3dd0d89ef70"
+          "sha256": "5c978923cff1e80f76baf437eed699d5b4ad1bf515008d669475d3dd0d89ef70",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681624597000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/ioapi.c",
           "kind": "file",
           "bytes": 7740,
-          "sha256": "6dff11ded396f5e3147c632a639423e80ced6705bf7bf75d21cda0c571fdf86b"
+          "sha256": "6dff11ded396f5e3147c632a639423e80ced6705bf7bf75d21cda0c571fdf86b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691086627000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/ioapi.h",
           "kind": "file",
           "bytes": 7100,
-          "sha256": "6d2f2c3520dfc3061ea9128a1afb843f5cfe8d7317adcefe3a45884bc06e06a1"
+          "sha256": "6d2f2c3520dfc3061ea9128a1afb843f5cfe8d7317adcefe3a45884bc06e06a1",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1700016272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/iowin32.c",
           "kind": "file",
           "bytes": 13749,
-          "sha256": "882383d1ee9df8c5f236411734b51e96f5e29c38496d4e531f2beb3d07f682ef"
+          "sha256": "882383d1ee9df8c5f236411734b51e96f5e29c38496d4e531f2beb3d07f682ef",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681624597000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/iowin32.h",
           "kind": "file",
           "bytes": 831,
-          "sha256": "4feed64c3c5f5cff2d8a0431233766b61d4e06a9f232482cb41272ed1ca487df"
+          "sha256": "4feed64c3c5f5cff2d8a0431233766b61d4e06a9f232482cb41272ed1ca487df",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681624597000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/make_vms.com",
           "kind": "file",
           "bytes": 901,
-          "sha256": "65736d9c4888f2373d3db0a13864d150c5040453f5bc2a5c8784379a7ea67590"
+          "sha256": "65736d9c4888f2373d3db0a13864d150c5040453f5bc2a5c8784379a7ea67590",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266234520000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/miniunz.c",
           "kind": "file",
           "bytes": 18126,
-          "sha256": "c60f2c68be981464ff02dfbe01da2a8e66692416bdda2144fc75df3420b4107f"
+          "sha256": "c60f2c68be981464ff02dfbe01da2a8e66692416bdda2144fc75df3420b4107f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705532888000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/miniunzip.1",
           "kind": "file",
           "bytes": 1861,
-          "sha256": "66d8684392167091ef0fe01598d6a0daa26e7e448e2df6c3cb257487735b83f7"
+          "sha256": "66d8684392167091ef0fe01598d6a0daa26e7e448e2df6c3cb257487735b83f7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1364167721000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/minizip.1",
           "kind": "file",
           "bytes": 1462,
-          "sha256": "5404596e8e5587a52f563906119f32ceee30a6d97a966afa5c7afbe4d373e210"
+          "sha256": "5404596e8e5587a52f563906119f32ceee30a6d97a966afa5c7afbe4d373e210",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1364167721000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/minizip.c",
           "kind": "file",
           "bytes": 15088,
-          "sha256": "6d7d7daffc713ba15a9768143471902c5bfd661a19287172f3870bc9ed2d5665"
+          "sha256": "6d7d7daffc713ba15a9768143471902c5bfd661a19287172f3870bc9ed2d5665",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692336943000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/minizip.pc.in",
           "kind": "file",
           "bytes": 263,
-          "sha256": "8b6670b42d8e5e519e1cc89db093efc07ba23cb1ddfedd3c93ff2df08c3ce8ac"
+          "sha256": "8b6670b42d8e5e519e1cc89db093efc07ba23cb1ddfedd3c93ff2df08c3ce8ac",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1321216967000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/mztools.c",
           "kind": "file",
           "bytes": 8091,
-          "sha256": "3d6027270a2b6ed5ca19a339d7488f682c69798e3977d2278d379b7f14f17b63"
+          "sha256": "3d6027270a2b6ed5ca19a339d7488f682c69798e3977d2278d379b7f14f17b63",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681624597000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/mztools.h",
           "kind": "file",
           "bytes": 708,
-          "sha256": "6f82c52279e8f79165f4446be652e5741a49992ac58632470335aa34c564072a"
+          "sha256": "6f82c52279e8f79165f4446be652e5741a49992ac58632470335aa34c564072a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1327175915000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/unzip.c",
           "kind": "file",
           "bytes": 67640,
-          "sha256": "10881ab576f49fe0825a21f77e322ece6ee88d34ed66fb3a3ce7a22f4b6cd2d9"
+          "sha256": "10881ab576f49fe0825a21f77e322ece6ee88d34ed66fb3a3ce7a22f4b6cd2d9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705538618000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/unzip.h",
           "kind": "file",
           "bytes": 16448,
-          "sha256": "2ff9df0b1da7499adc806bc0ec098ef1c7b9d361a8fd5b08a98299a1a4e88399"
+          "sha256": "2ff9df0b1da7499adc806bc0ec098ef1c7b9d361a8fd5b08a98299a1a4e88399",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/zip.c",
           "kind": "file",
           "bytes": 65418,
-          "sha256": "213f853d71266ebe8d8335740cfe94b0731009d8fb3f7e6ae01a627398732ec8"
+          "sha256": "213f853d71266ebe8d8335740cfe94b0731009d8fb3f7e6ae01a627398732ec8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/minizip/zip.h",
           "kind": "file",
           "bytes": 15517,
-          "sha256": "99ad45c0b546b5fd0ee3d0819ff057840a892a3d6dbacc85b757a35a43047398"
+          "sha256": "99ad45c0b546b5fd0ee3d0819ff057840a892a3d6dbacc85b757a35a43047398",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1700016272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/nuget",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/nuget/nuget.csproj",
           "kind": "file",
           "bytes": 3674,
-          "sha256": "a6cf81c9a9b8be66fae032193ac6282a4ceae93c8a25a9245d7eaf477d532471"
+          "sha256": "a6cf81c9a9b8be66fae032193ac6282a4ceae93c8a25a9245d7eaf477d532471",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/nuget/nuget.sln",
           "kind": "file",
           "bytes": 963,
-          "sha256": "074a80c6c3898ea4f7935734d81fe81d3c15f5dae5b17806fa7a036b69ad5c33"
+          "sha256": "074a80c6c3898ea4f7935734d81fe81d3c15f5dae5b17806fa7a036b69ad5c33",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692467846000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/pascal",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/pascal/example.pas",
           "kind": "file",
           "bytes": 15687,
-          "sha256": "d842d456ecb6ff80e34cee2da31deb2072cc69ca837497bea8b8bee203403474"
+          "sha256": "d842d456ecb6ff80e34cee2da31deb2072cc69ca837497bea8b8bee203403474",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1061413200000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/pascal/readme.txt",
           "kind": "file",
           "bytes": 3004,
-          "sha256": "02f997c37991ddae0cb986039f7b4f6fc816b3fd0ffd332cad371d04c12cf1b9"
+          "sha256": "02f997c37991ddae0cb986039f7b4f6fc816b3fd0ffd332cad371d04c12cf1b9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1061154060000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/pascal/zlibd32.mak",
           "kind": "file",
           "bytes": 2360,
-          "sha256": "850e91b6c9ea05de61a411cbda16fa0f10118cd88bb32c4b7226988776f8d511"
+          "sha256": "850e91b6c9ea05de61a411cbda16fa0f10118cd88bb32c4b7226988776f8d511",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1322432132000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/pascal/zlibpas.pas",
           "kind": "file",
           "bytes": 10126,
-          "sha256": "c5559b148a9dcdd32843e6920b4d2a2b030f7d32979dfd253aeaa9a4ed31770f"
+          "sha256": "c5559b148a9dcdd32843e6920b4d2a2b030f7d32979dfd253aeaa9a4ed31770f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705538618000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff/Makefile",
           "kind": "file",
           "bytes": 1899,
-          "sha256": "d9d738030464aaae354196c14fd928adf591832fce7d71ac1977c1d8d4923a4b"
+          "sha256": "d9d738030464aaae354196c14fd928adf591832fce7d71ac1977c1d8d4923a4b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1272247799000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff/README",
           "kind": "file",
           "bytes": 3077,
-          "sha256": "c5b9852fb11e0d6b6e916e5134cf034524d901b95368972133e0381e480eb479"
+          "sha256": "c5b9852fb11e0d6b6e916e5134cf034524d901b95368972133e0381e480eb479",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff/puff.c",
           "kind": "file",
           "bytes": 37882,
-          "sha256": "5b9d75aeb5baf3575415bc6ade3f2a02e50b6b971b3f8b4fda2b03543bc6e52f"
+          "sha256": "5b9d75aeb5baf3575415bc6ade3f2a02e50b6b971b3f8b4fda2b03543bc6e52f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705538618000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff/puff.h",
           "kind": "file",
           "bytes": 1415,
-          "sha256": "969b7be2a930db0cdcb19b0e5b29ae6741f5a8f663b6dba6d647e12ec60cfa8e"
+          "sha256": "969b7be2a930db0cdcb19b0e5b29ae6741f5a8f663b6dba6d647e12ec60cfa8e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1358792265000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff/pufftest.c",
           "kind": "file",
           "bytes": 4918,
-          "sha256": "d24e31c1d277d07c268f34e9490050c6b53c68b128da3efbb1d05fc5b31004f7"
+          "sha256": "d24e31c1d277d07c268f34e9490050c6b53c68b128da3efbb1d05fc5b31004f7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/puff/zeros.raw",
           "kind": "file",
           "bytes": 2517,
-          "sha256": "b7b0887089f7af1f6d1e0b4c0a1e8eddd10223b23554299455c6c9be71b653a3"
+          "sha256": "b7b0887089f7af1f6d1e0b4c0a1e8eddd10223b23554299455c6c9be71b653a3",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1272001622000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/testzlib",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1690700291000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/testzlib/testzlib.c",
           "kind": "file",
           "bytes": 7644,
-          "sha256": "753dbb39c5d2f0fffac0406c1c94fd1da7b0251d679e4d137b0708901dfd61d8"
+          "sha256": "753dbb39c5d2f0fffac0406c1c94fd1da7b0251d679e4d137b0708901dfd61d8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1690700291000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/testzlib/testzlib.txt",
           "kind": "file",
           "bytes": 205,
-          "sha256": "2359bbdc84eb8a04e0f1cd16cd81a2896e957f2ad58dab3ca78ef55b7d0dc577"
+          "sha256": "2359bbdc84eb8a04e0f1cd16cd81a2896e957f2ad58dab3ca78ef55b7d0dc577",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1107694520000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/untgz",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692317412000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/untgz/Makefile",
           "kind": "file",
           "bytes": 234,
-          "sha256": "8f5ab1564813e091cea8f1bb63da32fd80ac763d029277b0cabf50f60aceefe1"
+          "sha256": "8f5ab1564813e091cea8f1bb63da32fd80ac763d029277b0cabf50f60aceefe1",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1059331404000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/untgz/Makefile.msc",
           "kind": "file",
           "bytes": 281,
-          "sha256": "d0f537de11d9e0e36e2a98b3971c537265f4b533b4c48797094365ad9ae8388b"
+          "sha256": "d0f537de11d9e0e36e2a98b3971c537265f4b533b4c48797094365ad9ae8388b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1059330202000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/untgz/untgz.c",
           "kind": "file",
           "bytes": 16736,
-          "sha256": "f96c1e8529eb10d723b4547aa965741d72a46f2b1d5c9a2c193bd3f5e2c2a45e"
+          "sha256": "f96c1e8529eb10d723b4547aa965741d72a46f2b1d5c9a2c193bd3f5e2c2a45e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692317412000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/readme.txt",
           "kind": "file",
           "bytes": 3136,
-          "sha256": "ee95a52d9d2a16aceb070a54dd2c45a1f861178351baf8ea03c2f80328691974"
+          "sha256": "ee95a52d9d2a16aceb070a54dd2c45a1f861178351baf8ea03c2f80328691974",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/miniunz.vcxproj",
           "kind": "file",
           "bytes": 18969,
-          "sha256": "dd607d43c64581172c20c22112821924dfe862f56b2e5eb8780bdd0714d9527b"
+          "sha256": "dd607d43c64581172c20c22112821924dfe862f56b2e5eb8780bdd0714d9527b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266341272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/miniunz.vcxproj.filters",
           "kind": "file",
           "bytes": 917,
-          "sha256": "4b8466bf00c70b81c31cc903e756e04151fd90fdcbe102f3568a2c8b6190ea27"
+          "sha256": "4b8466bf00c70b81c31cc903e756e04151fd90fdcbe102f3568a2c8b6190ea27",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/minizip.vcxproj",
           "kind": "file",
           "bytes": 18549,
-          "sha256": "af73f2cf8ae51e65e85342faeb40849a2310c97bc77def42b38d7070460a6cf0"
+          "sha256": "af73f2cf8ae51e65e85342faeb40849a2310c97bc77def42b38d7070460a6cf0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266341272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/minizip.vcxproj.filters",
           "kind": "file",
           "bytes": 917,
-          "sha256": "f2815f9e3386c393d0a351632823b221ef9689da1f422ecaa561dba2a612fb0a"
+          "sha256": "f2815f9e3386c393d0a351632823b221ef9689da1f422ecaa561dba2a612fb0a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/testzlib.vcxproj",
           "kind": "file",
           "bytes": 26288,
-          "sha256": "c21e64259bf9efe97e1103212e7a6e1b7372b50067b4ba14cfa678e1f491095f"
+          "sha256": "c21e64259bf9efe97e1103212e7a6e1b7372b50067b4ba14cfa678e1f491095f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/testzlib.vcxproj.filters",
           "kind": "file",
           "bytes": 2026,
-          "sha256": "a7caddbac3ba90b5d482e6d926ef35cc40dc3553ed3776ef6b68a528fd5b0631"
+          "sha256": "a7caddbac3ba90b5d482e6d926ef35cc40dc3553ed3776ef6b68a528fd5b0631",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/testzlibdll.vcxproj",
           "kind": "file",
           "bytes": 19022,
-          "sha256": "3f317d8964f17901c3e68bff5deaec10b6ccc50a572235999e8097292692984c"
+          "sha256": "3f317d8964f17901c3e68bff5deaec10b6ccc50a572235999e8097292692984c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1330883185000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/testzlibdll.vcxproj.filters",
           "kind": "file",
           "bytes": 919,
-          "sha256": "29c9535775aa76320ee4efd001d41961faf6c58cedd8b29d3986e85f73d2f6fb"
+          "sha256": "29c9535775aa76320ee4efd001d41961faf6c58cedd8b29d3986e85f73d2f6fb",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlib.rc",
           "kind": "file",
           "bytes": 954,
-          "sha256": "7aa6cfd50ac67821504304eb4a28668b3aaf78f4c792c389d1fb8ea23a5d3ef6"
+          "sha256": "7aa6cfd50ac67821504304eb4a28668b3aaf78f4c792c389d1fb8ea23a5d3ef6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlibstat.vcxproj",
           "kind": "file",
           "bytes": 26585,
-          "sha256": "50402ab8c63f746c034d6ce51d9612aff5b6af9aa27790cffa4b7deed4b30eb8"
+          "sha256": "50402ab8c63f746c034d6ce51d9612aff5b6af9aa27790cffa4b7deed4b30eb8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlibstat.vcxproj.filters",
           "kind": "file",
           "bytes": 2405,
-          "sha256": "eeb1de64c252c46b822f73f272127f6f9f0570ef22d234e093070ba95a4dde24"
+          "sha256": "eeb1de64c252c46b822f73f272127f6f9f0570ef22d234e093070ba95a4dde24",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlibvc.def",
           "kind": "file",
           "bytes": 7333,
-          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5"
+          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlibvc.sln",
           "kind": "file",
           "bytes": 10153,
-          "sha256": "e659860f705f31b87ea9139a3cb4ebe1561e120bce495383a54614fc82b49990"
+          "sha256": "e659860f705f31b87ea9139a3cb4ebe1561e120bce495383a54614fc82b49990",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266995246000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlibvc.vcxproj",
           "kind": "file",
           "bytes": 38693,
-          "sha256": "efad8cb150c0e5122f8c700d95c5de659dff92b171917c66bdbd082fff500b58"
+          "sha256": "efad8cb150c0e5122f8c700d95c5de659dff92b171917c66bdbd082fff500b58",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc10/zlibvc.vcxproj.filters",
           "kind": "file",
           "bytes": 3930,
-          "sha256": "c801732b7c7017796add50d2b71a228f99f95a46650baad307ff7e8358a2bfb0"
+          "sha256": "c801732b7c7017796add50d2b71a228f99f95a46650baad307ff7e8358a2bfb0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/miniunz.vcxproj",
           "kind": "file",
           "bytes": 19150,
-          "sha256": "746e4c11fb8af4bcd6a9d68ba81ed1dc366a5de3bed56b291ee969ad733a7bb0"
+          "sha256": "746e4c11fb8af4bcd6a9d68ba81ed1dc366a5de3bed56b291ee969ad733a7bb0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1367189831000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/minizip.vcxproj",
           "kind": "file",
           "bytes": 18730,
-          "sha256": "340617cae9cf4fcb003308021d3782ec3639e60d62d79a3aafc0a50bb55b061e"
+          "sha256": "340617cae9cf4fcb003308021d3782ec3639e60d62d79a3aafc0a50bb55b061e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1367189831000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/testzlib.vcxproj",
           "kind": "file",
           "bytes": 26559,
-          "sha256": "99eadfdf2e41bc036141c174c4d0035d87572ce5795dcc28f39133f818a79d08"
+          "sha256": "99eadfdf2e41bc036141c174c4d0035d87572ce5795dcc28f39133f818a79d08",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/testzlibdll.vcxproj",
           "kind": "file",
           "bytes": 19203,
-          "sha256": "583bdef522b0176829f0d8139ea2a88b9cbc14379d1334f3a863989ed3df9b67"
+          "sha256": "583bdef522b0176829f0d8139ea2a88b9cbc14379d1334f3a863989ed3df9b67",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1367189831000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/zlib.rc",
           "kind": "file",
           "bytes": 954,
-          "sha256": "7aa6cfd50ac67821504304eb4a28668b3aaf78f4c792c389d1fb8ea23a5d3ef6"
+          "sha256": "7aa6cfd50ac67821504304eb4a28668b3aaf78f4c792c389d1fb8ea23a5d3ef6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/zlibstat.vcxproj",
           "kind": "file",
           "bytes": 26909,
-          "sha256": "b07f792843d05ac883391075bc3b9625437490d8d40944ad359aa2134a09a3aa"
+          "sha256": "b07f792843d05ac883391075bc3b9625437490d8d40944ad359aa2134a09a3aa",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/zlibvc.def",
           "kind": "file",
           "bytes": 7333,
-          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5"
+          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/zlibvc.sln",
           "kind": "file",
           "bytes": 8539,
-          "sha256": "27389b515997defd080519f95aff87e89fcbe8b26d73c5ebb73c544cfef4d60e"
+          "sha256": "27389b515997defd080519f95aff87e89fcbe8b26d73c5ebb73c544cfef4d60e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1367189831000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc11/zlibvc.vcxproj",
           "kind": "file",
           "bytes": 40458,
-          "sha256": "d02d014ef957119a6fd0ab243c892b74d1592b117750b95fed21097c8ed922d9"
+          "sha256": "d02d014ef957119a6fd0ab243c892b74d1592b117750b95fed21097c8ed922d9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/miniunz.vcxproj",
           "kind": "file",
           "bytes": 18926,
-          "sha256": "1494af54570f6e93852932956d49a8c25e57b5abc1ac979945605ca9143df9f8"
+          "sha256": "1494af54570f6e93852932956d49a8c25e57b5abc1ac979945605ca9143df9f8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/minizip.vcxproj",
           "kind": "file",
           "bytes": 18509,
-          "sha256": "9bf128ed6760ca5f019006f178b1c65f4c7ff122dba8d297b64b0eb72feeb120"
+          "sha256": "9bf128ed6760ca5f019006f178b1c65f4c7ff122dba8d297b64b0eb72feeb120",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/testzlib.vcxproj",
           "kind": "file",
           "bytes": 26350,
-          "sha256": "be88bc1220c0447c2379fdab3ac88055f58a8a788d3e9cec494342187e760eaf"
+          "sha256": "be88bc1220c0447c2379fdab3ac88055f58a8a788d3e9cec494342187e760eaf",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/testzlibdll.vcxproj",
           "kind": "file",
           "bytes": 18979,
-          "sha256": "93416510256935d79625dc9fd349cfce6968c062d42a138bec404a26b2f92f5e"
+          "sha256": "93416510256935d79625dc9fd349cfce6968c062d42a138bec404a26b2f92f5e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/zlib.rc",
           "kind": "file",
           "bytes": 922,
-          "sha256": "c0e44b6f99079b298e0a11f013e7b1476402a49f19e4d892467abb4aa116f2c8"
+          "sha256": "c0e44b6f99079b298e0a11f013e7b1476402a49f19e4d892467abb4aa116f2c8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/zlibstat.vcxproj",
           "kind": "file",
           "bytes": 26587,
-          "sha256": "faa229a851c76b77d65bb4742d8369efe566652bb6a1447d1e3539f289b5313d"
+          "sha256": "faa229a851c76b77d65bb4742d8369efe566652bb6a1447d1e3539f289b5313d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/zlibvc.def",
           "kind": "file",
           "bytes": 7333,
-          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5"
+          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/zlibvc.sln",
           "kind": "file",
           "bytes": 8499,
-          "sha256": "162e0faa80a56d89eea71a0b89377708eec2faa0dc72091cc0abb07fbdea49a0"
+          "sha256": "162e0faa80a56d89eea71a0b89377708eec2faa0dc72091cc0abb07fbdea49a0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc12/zlibvc.vcxproj",
           "kind": "file",
           "bytes": 40003,
-          "sha256": "8ac8cb2d29b880a738011d29d0511af9b14f321bed90f674109c446f4108d442"
+          "sha256": "8ac8cb2d29b880a738011d29d0511af9b14f321bed90f674109c446f4108d442",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/miniunz.vcxproj",
           "kind": "file",
           "bytes": 18926,
-          "sha256": "0312511d4a30cea979c4e36edf994a537ed8a9d924f6b5c536cbcd094773c11f"
+          "sha256": "0312511d4a30cea979c4e36edf994a537ed8a9d924f6b5c536cbcd094773c11f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/minizip.vcxproj",
           "kind": "file",
           "bytes": 18509,
-          "sha256": "9e7bb7a6ac723e4b2db900627c366f9bb93a351381995d9c69a50c0126f64233"
+          "sha256": "9e7bb7a6ac723e4b2db900627c366f9bb93a351381995d9c69a50c0126f64233",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/testzlib.vcxproj",
           "kind": "file",
           "bytes": 26350,
-          "sha256": "88667873d9d61d65016b9501ca925532eb55f56230e5911d3e2a01cd8a9fb2a4"
+          "sha256": "88667873d9d61d65016b9501ca925532eb55f56230e5911d3e2a01cd8a9fb2a4",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/testzlibdll.vcxproj",
           "kind": "file",
           "bytes": 18979,
-          "sha256": "69f544898b4275cd3d8e19b8f1f8cb39c1cb98a30cdb033242e4b94c57bfa150"
+          "sha256": "69f544898b4275cd3d8e19b8f1f8cb39c1cb98a30cdb033242e4b94c57bfa150",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/zlib.rc",
           "kind": "file",
           "bytes": 922,
-          "sha256": "c0e44b6f99079b298e0a11f013e7b1476402a49f19e4d892467abb4aa116f2c8"
+          "sha256": "c0e44b6f99079b298e0a11f013e7b1476402a49f19e4d892467abb4aa116f2c8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/zlibstat.vcxproj",
           "kind": "file",
           "bytes": 26587,
-          "sha256": "5629eb0cc30674a39aa3636f1cdd190393b0dbd4c69a35e36ad85b6340055605"
+          "sha256": "5629eb0cc30674a39aa3636f1cdd190393b0dbd4c69a35e36ad85b6340055605",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/zlibvc.def",
           "kind": "file",
           "bytes": 7333,
-          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5"
+          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/zlibvc.sln",
           "kind": "file",
           "bytes": 8497,
-          "sha256": "47a50bbde8ca6336cecd8c0e4b65e515fc46ae84c7b61008ac9864162f777286"
+          "sha256": "47a50bbde8ca6336cecd8c0e4b65e515fc46ae84c7b61008ac9864162f777286",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1483239468000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc14/zlibvc.vcxproj",
           "kind": "file",
           "bytes": 40003,
-          "sha256": "09f496a2ad3afdd5e3f36b7285440369dcac4559656edc00ed7a74c7ec9fa10f"
+          "sha256": "09f496a2ad3afdd5e3f36b7285440369dcac4559656edc00ed7a74c7ec9fa10f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/miniunz.vcxproj",
           "kind": "file",
           "bytes": 24294,
-          "sha256": "aa70a28fb573e98c0ef68ead2b875765de180e4c6f46c6135806244257fd918f"
+          "sha256": "aa70a28fb573e98c0ef68ead2b875765de180e4c6f46c6135806244257fd918f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/minizip.vcxproj",
           "kind": "file",
           "bytes": 23802,
-          "sha256": "43ab4593b3ea568dc9e6f78a46cbb011850349e9cf3337cfb91dfdc3e623b414"
+          "sha256": "43ab4593b3ea568dc9e6f78a46cbb011850349e9cf3337cfb91dfdc3e623b414",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/testzlib.vcxproj",
           "kind": "file",
           "bytes": 30120,
-          "sha256": "e596d1170c68c6c7912070293e74b794f6753afb1a6d42177dc3626fe1b0e0d4"
+          "sha256": "e596d1170c68c6c7912070293e74b794f6753afb1a6d42177dc3626fe1b0e0d4",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/testzlibdll.vcxproj",
           "kind": "file",
           "bytes": 24364,
-          "sha256": "c61f1f6e7e0625f283ac4f4e3ca76f25773ada0da43c7c72ce003637f9892c3b"
+          "sha256": "c61f1f6e7e0625f283ac4f4e3ca76f25773ada0da43c7c72ce003637f9892c3b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/zlib.rc",
           "kind": "file",
           "bytes": 922,
-          "sha256": "c0e44b6f99079b298e0a11f013e7b1476402a49f19e4d892467abb4aa116f2c8"
+          "sha256": "c0e44b6f99079b298e0a11f013e7b1476402a49f19e4d892467abb4aa116f2c8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/zlibstat.vcxproj",
           "kind": "file",
           "bytes": 34454,
-          "sha256": "331effbbcf295912daff00fb3594c2ee300824733897efc5df7d31b2d379a222"
+          "sha256": "331effbbcf295912daff00fb3594c2ee300824733897efc5df7d31b2d379a222",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/zlibvc.def",
           "kind": "file",
           "bytes": 7175,
-          "sha256": "1fa9a4d1624675b0181554ddd841d368a9cf39fe931b80737bfa21402f27a7d8"
+          "sha256": "1fa9a4d1624675b0181554ddd841d368a9cf39fe931b80737bfa21402f27a7d8",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/zlibvc.sln",
           "kind": "file",
           "bytes": 13040,
-          "sha256": "36da58a5377e65f446c95c7e4c04a915caac9873b94d0dab231e9862391bba78"
+          "sha256": "36da58a5377e65f446c95c7e4c04a915caac9873b94d0dab231e9862391bba78",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc17/zlibvc.vcxproj",
           "kind": "file",
           "bytes": 52148,
-          "sha256": "f3222e055d4001f9ee04265a72b8f349f92bd27189ce51852c96dde58539c335"
+          "sha256": "f3222e055d4001f9ee04265a72b8f349f92bd27189ce51852c96dde58539c335",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692472380000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/miniunz.vcproj",
           "kind": "file",
           "bytes": 12935,
-          "sha256": "7db9b2ef5ff05d3de4ba633feab10e85d45434c865d520ffa1974421904996f3"
+          "sha256": "7db9b2ef5ff05d3de4ba633feab10e85d45434c865d520ffa1974421904996f3",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/minizip.vcproj",
           "kind": "file",
           "bytes": 12749,
-          "sha256": "7797a9ad3c0056f3a3cf8fcde7618acd1d151c65d15f841fccd8d9d878ae7bb0"
+          "sha256": "7797a9ad3c0056f3a3cf8fcde7618acd1d151c65d15f841fccd8d9d878ae7bb0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/testzlib.vcproj",
           "kind": "file",
           "bytes": 17457,
-          "sha256": "8df405917800adccee6bad2116022c2c82d661b37ea40ea16405fe4dbcb4b69f"
+          "sha256": "8df405917800adccee6bad2116022c2c82d661b37ea40ea16405fe4dbcb4b69f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/testzlibdll.vcproj",
           "kind": "file",
           "bytes": 12974,
-          "sha256": "cde6806f5c81d1fc311f9921c17ba56f8e386d097783a6a90875d385837c47e7"
+          "sha256": "cde6806f5c81d1fc311f9921c17ba56f8e386d097783a6a90875d385837c47e7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/zlib.rc",
           "kind": "file",
           "bytes": 954,
-          "sha256": "7aa6cfd50ac67821504304eb4a28668b3aaf78f4c792c389d1fb8ea23a5d3ef6"
+          "sha256": "7aa6cfd50ac67821504304eb4a28668b3aaf78f4c792c389d1fb8ea23a5d3ef6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/zlibstat.vcproj",
           "kind": "file",
           "bytes": 18106,
-          "sha256": "d393d418d827ad9fb9c6516f1a7620371d15e3f5afef8ba60b51e50acc7199e9"
+          "sha256": "d393d418d827ad9fb9c6516f1a7620371d15e3f5afef8ba60b51e50acc7199e9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/zlibvc.def",
           "kind": "file",
           "bytes": 7333,
-          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5"
+          "sha256": "40c8e74194874b8c1a288edb9c6fbf32283df77afef7e520790def28a2e5b0d5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/zlibvc.sln",
           "kind": "file",
           "bytes": 10612,
-          "sha256": "26e58d4b2cfcd941c367fb2a18537b3b9f002f2ac1278b700ea1129c50501452"
+          "sha256": "26e58d4b2cfcd941c367fb2a18537b3b9f002f2ac1278b700ea1129c50501452",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266994786000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "contrib/vstudio/vc9/zlibvc.vcproj",
           "kind": "file",
           "bytes": 26409,
-          "sha256": "eaca98fcf166738b59fcdbd179dac9f98f985c6ba49212b186343a998816f081"
+          "sha256": "eaca98fcf166738b59fcdbd179dac9f98f985c6ba49212b186343a998816f081",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665114189000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "crc32.c",
           "kind": "file",
           "bytes": 31605,
-          "sha256": "8fd16f0a7714d51c89c2eb37eb98ec15e8a4dc57ba343e7b7398b19144039fda"
+          "sha256": "8fd16f0a7714d51c89c2eb37eb98ec15e8a4dc57ba343e7b7398b19144039fda",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "crc32.h",
           "kind": "file",
           "bytes": 591749,
-          "sha256": "9a2223575183ac2ee8a247f20bf3ac066e8bd0140369556bdbdffc777435749e"
+          "sha256": "9a2223575183ac2ee8a247f20bf3ac066e8bd0140369556bdbdffc777435749e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1545856012000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "deflate.c",
           "kind": "file",
           "bytes": 81731,
-          "sha256": "3b956337350f94c34987750f785587ef33d9c89ceaebb7c2afb189c956360cbe"
+          "sha256": "3b956337350f94c34987750f785587ef33d9c89ceaebb7c2afb189c956360cbe",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "deflate.h",
           "kind": "file",
           "bytes": 14041,
-          "sha256": "48baf016326d8d5e3e32ac8153cc7e22f854b8e6834830b167b998a7fb1e7989"
+          "sha256": "48baf016326d8d5e3e32ac8153cc7e22f854b8e6834830b167b998a7fb1e7989",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc/algorithm.txt",
           "kind": "file",
           "bytes": 9334,
-          "sha256": "a2581ab546bf053e3e95d191a6accc3b06bbd4f08ad2fb888eacbfb9773c1d30"
+          "sha256": "a2581ab546bf053e3e95d191a6accc3b06bbd4f08ad2fb888eacbfb9773c1d30",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc/crc-doc.1.0.pdf",
           "kind": "file",
           "bytes": 776142,
-          "sha256": "064f9252d6e2e15ea56c2bd18e160e5c9c84bcd137c11a7af497aaa511ace998"
+          "sha256": "064f9252d6e2e15ea56c2bd18e160e5c9c84bcd137c11a7af497aaa511ace998",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1545856012000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc/rfc1950.txt",
           "kind": "file",
           "bytes": 20502,
-          "sha256": "8f0475a5c984657bf26277f73df9456c9b97f175084f0c1748f1eb1f0b9b10b9"
+          "sha256": "8f0475a5c984657bf26277f73df9456c9b97f175084f0c1748f1eb1f0b9b10b9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 832709925000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc/rfc1951.txt",
           "kind": "file",
           "bytes": 36944,
-          "sha256": "5ebf4b5b7fe1c3a0c0ab9aa3ac8c0f3853a7dc484905e76e03b0b0f301350009"
+          "sha256": "5ebf4b5b7fe1c3a0c0ab9aa3ac8c0f3853a7dc484905e76e03b0b0f301350009",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 832709937000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc/rfc1952.txt",
           "kind": "file",
           "bytes": 25037,
-          "sha256": "164ef0897b4cbec63abf1b57f069f3599bd0fb7c72c2a4dee21bd7e03ec9af67"
+          "sha256": "164ef0897b4cbec63abf1b57f069f3599bd0fb7c72c2a4dee21bd7e03ec9af67",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 833303609000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "doc/txtvsbin.txt",
           "kind": "file",
           "bytes": 5193,
-          "sha256": "d1549fb75137f03102798f70fd34ff76285e717ddd520dd82274c1c0510eacf0"
+          "sha256": "d1549fb75137f03102798f70fd34ff76285e717ddd520dd82274c1c0510eacf0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1640998627000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/README.examples",
           "kind": "file",
           "bytes": 1970,
-          "sha256": "1bc1c677bbebe1aa5e85015bb62f0cf3fcdbf95652d30494159bee6166c1854a"
+          "sha256": "1bc1c677bbebe1aa5e85015bb62f0cf3fcdbf95652d30494159bee6166c1854a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1539536254000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/enough.c",
           "kind": "file",
           "bytes": 24856,
-          "sha256": "c14a257c60bbe0d65bb54746dd97774a1853ef9e3f78db118a27d8bc0d26d738"
+          "sha256": "c14a257c60bbe0d65bb54746dd97774a1853ef9e3f78db118a27d8bc0d26d738",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/fitblk.c",
           "kind": "file",
           "bytes": 8596,
-          "sha256": "bec64da6fc0c9a2a37a96722e8b88ca09059148e5be5ecbb486bdba5339e228a"
+          "sha256": "bec64da6fc0c9a2a37a96722e8b88ca09059148e5be5ecbb486bdba5339e228a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691096004000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/gun.c",
           "kind": "file",
           "bytes": 25942,
-          "sha256": "3bfd36b06284ba97d6105b8a6a5d18b2b34b75b3a1285f16d018680fb174915f"
+          "sha256": "3bfd36b06284ba97d6105b8a6a5d18b2b34b75b3a1285f16d018680fb174915f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/gzappend.c",
           "kind": "file",
           "bytes": 16978,
-          "sha256": "6de91c8305e37560117bff44136abff72b16b028c0bda0bbac7ea07e4988b0ce"
+          "sha256": "6de91c8305e37560117bff44136abff72b16b028c0bda0bbac7ea07e4988b0ce",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/gzjoin.c",
           "kind": "file",
           "bytes": 14132,
-          "sha256": "90b9d6c39a5fc91cf1cc9b96b025a508a8015dc502cd9374c754b44078593f57"
+          "sha256": "90b9d6c39a5fc91cf1cc9b96b025a508a8015dc502cd9374c754b44078593f57",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1344929444000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/gzlog.c",
           "kind": "file",
           "bytes": 41537,
-          "sha256": "d9a2f9871e7f1724f9f9359fd4851dc0eac7af10d8234bab66327badb33d1a38"
+          "sha256": "d9a2f9871e7f1724f9f9359fd4851dc0eac7af10d8234bab66327badb33d1a38",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705524721000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/gzlog.h",
           "kind": "file",
           "bytes": 4558,
-          "sha256": "681f280437f867820bf39880e2f4fc641d402879e399ba2e6a31d73feefe8edc"
+          "sha256": "681f280437f867820bf39880e2f4fc641d402879e399ba2e6a31d73feefe8edc",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/gznorm.c",
           "kind": "file",
           "bytes": 22182,
-          "sha256": "e5a8f5c3b107f27212f7d5fbfcf072a337a1b4ea32929ae31c168997438a5cc0"
+          "sha256": "e5a8f5c3b107f27212f7d5fbfcf072a337a1b4ea32929ae31c168997438a5cc0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1538945700000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/zlib_how.html",
           "kind": "file",
           "bytes": 29827,
-          "sha256": "bada2526c34e9da7c9682a7216c0b0d7ac26f49195f98d3ef56f14ae9b438177"
+          "sha256": "bada2526c34e9da7c9682a7216c0b0d7ac26f49195f98d3ef56f14ae9b438177",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1674621799000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/zpipe.c",
           "kind": "file",
           "bytes": 6323,
-          "sha256": "68140a82582ede938159630bca0fb13a93b4bf1cb2e85b08943c26242cf8f3a6"
+          "sha256": "68140a82582ede938159630bca0fb13a93b4bf1cb2e85b08943c26242cf8f3a6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1134334623000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/zran.c",
           "kind": "file",
           "bytes": 21412,
-          "sha256": "f4bc94b710841b8412aee04c42ea522bd1687343d65f0c0d92b4dd5801d03956"
+          "sha256": "f4bc94b710841b8412aee04c42ea522bd1687343d65f0c0d92b4dd5801d03956",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "examples/zran.h",
           "kind": "file",
           "bytes": 2722,
-          "sha256": "913158e13f6177224074cfa9b497438545054ac0d54ab13a6ad4182df8d2ee99"
+          "sha256": "913158e13f6177224074cfa9b497438545054ac0d54ab13a6ad4182df8d2ee99",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1676782419000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "gzclose.c",
           "kind": "file",
           "bytes": 668,
-          "sha256": "35ea6e991a63095f797d8c4cc25817fac7a7155c2ba7dcdbbf648f7871c7ea40"
+          "sha256": "35ea6e991a63095f797d8c4cc25817fac7a7155c2ba7dcdbbf648f7871c7ea40",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "gzguts.h",
           "kind": "file",
           "bytes": 6676,
-          "sha256": "716fa648aca1bb06c219d7b97ad4846d8479206143bc39557bfd8283f5783e04"
+          "sha256": "716fa648aca1bb06c219d7b97ad4846d8479206143bc39557bfd8283f5783e04",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "gzlib.c",
           "kind": "file",
           "bytes": 16270,
-          "sha256": "042c2be8ec67ad525a2812e508de7381c6766dde903acf5ae6ac4fa6b541946d"
+          "sha256": "042c2be8ec67ad525a2812e508de7381c6766dde903acf5ae6ac4fa6b541946d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "gzread.c",
           "kind": "file",
           "bytes": 19918,
-          "sha256": "72e481aca07b0b85a9783237b85dc67ff3a4c1d19878d0cec69f58d38634867b"
+          "sha256": "72e481aca07b0b85a9783237b85dc67ff3a4c1d19878d0cec69f58d38634867b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1691776743000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "gzwrite.c",
           "kind": "file",
           "bytes": 19237,
-          "sha256": "469b1e58932ea11bdda2a153f6655f7b3c13254240fae157181b49ed1bc93b47"
+          "sha256": "469b1e58932ea11bdda2a153f6655f7b3c13254240fae157181b49ed1bc93b47",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "infback.c",
           "kind": "file",
           "bytes": 22669,
-          "sha256": "62df9a6dd3eef126f1d81d0ad7a534504610dec44482b0a472b61c93cbab6554"
+          "sha256": "62df9a6dd3eef126f1d81d0ad7a534504610dec44482b0a472b61c93cbab6554",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inffast.c",
           "kind": "file",
           "bytes": 12924,
-          "sha256": "e6ef64ce5dc0a4cd5c7ad08ceeb2b2a698b8447f6bd156057caeb2edab68c0cb"
+          "sha256": "e6ef64ce5dc0a4cd5c7ad08ceeb2b2a698b8447f6bd156057caeb2edab68c0cb",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inffast.h",
           "kind": "file",
           "bytes": 422,
-          "sha256": "05cc5dc9ff1da7b8b52a4bd8bda0d8a5c236a2f39efe84b941516ea13857e6c5"
+          "sha256": "05cc5dc9ff1da7b8b52a4bd8bda0d8a5c236a2f39efe84b941516ea13857e6c5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inffixed.h",
           "kind": "file",
           "bytes": 6332,
-          "sha256": "237ba710f090e432b62ebf963bee8b302867e9691406b2d3f8ee89ee7bfef9b0"
+          "sha256": "237ba710f090e432b62ebf963bee8b302867e9691406b2d3f8ee89ee7bfef9b0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1317871952000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inflate.c",
           "kind": "file",
           "bytes": 55519,
-          "sha256": "34c998ce0037c0537c04b03b276f680b945f9b2c9d1e01b287605bd6879f7fd2"
+          "sha256": "34c998ce0037c0537c04b03b276f680b945f9b2c9d1e01b287605bd6879f7fd2",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1692857663000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inflate.h",
           "kind": "file",
           "bytes": 6683,
-          "sha256": "e8d4a51b07694bf48cb91979c19974cf6a5ab0b8a09d26ec0d14df349230673e"
+          "sha256": "e8d4a51b07694bf48cb91979c19974cf6a5ab0b8a09d26ec0d14df349230673e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1648422302000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inftrees.c",
           "kind": "file",
           "bytes": 13024,
-          "sha256": "5d4f335221d2dc76f17abd2577d92c2d7baf68fa6d7f23373b360830493d1563"
+          "sha256": "5d4f335221d2dc76f17abd2577d92c2d7baf68fa6d7f23373b360830493d1563",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "inftrees.h",
           "kind": "file",
           "bytes": 2920,
-          "sha256": "0a0fcaf2ae2fae57426bdc06637270e9bba974f35202cadbdba479d946e6409d"
+          "sha256": "0a0fcaf2ae2fae57426bdc06637270e9bba974f35202cadbdba479d946e6409d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1700016272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "make_vms.com",
           "kind": "file",
           "bytes": 26404,
-          "sha256": "14ed54bdd391c1648cedfb69d8a73a26dcc7f1187d59b0f18d944b7665cec85b"
+          "sha256": "14ed54bdd391c1648cedfb69d8a73a26dcc7f1187d59b0f18d944b7665cec85b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1661294113000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "msdos",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1438148671000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "msdos/Makefile.bor",
           "kind": "file",
           "bytes": 3098,
-          "sha256": "292ab363f7ffbc4ae84d37cd9bdffd2dac1003bee52d223a8489844870f20702"
+          "sha256": "292ab363f7ffbc4ae84d37cd9bdffd2dac1003bee52d223a8489844870f20702",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1322432132000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "msdos/Makefile.dj2",
           "kind": "file",
           "bytes": 2620,
-          "sha256": "9208450c2ae6dcbfcc25560b5b9ca763f461e7246e37b0552474edf8fa898906"
+          "sha256": "9208450c2ae6dcbfcc25560b5b9ca763f461e7246e37b0552474edf8fa898906",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1438148671000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "msdos/Makefile.emx",
           "kind": "file",
           "bytes": 1447,
-          "sha256": "c749d6ec7f88e8e639d4f03bdbdcbbe9d1c304210be4c4be621ceb22961d3d64"
+          "sha256": "c749d6ec7f88e8e639d4f03bdbdcbbe9d1c304210be4c4be621ceb22961d3d64",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1438148671000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "msdos/Makefile.msc",
           "kind": "file",
           "bytes": 2924,
-          "sha256": "0e021a6f42212415b060e4ad468eb415d0a8c1f343137fb9dff2cb8f9ead3027"
+          "sha256": "0e021a6f42212415b060e4ad468eb415d0a8c1f343137fb9dff2cb8f9ead3027",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1322432132000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "msdos/Makefile.tc",
           "kind": "file",
           "bytes": 2657,
-          "sha256": "2ae12ee2a3e62f7c5a0520d0fbe4adee772bc07fe816002b07ccb43db3daa76a"
+          "sha256": "2ae12ee2a3e62f7c5a0520d0fbe4adee772bc07fe816002b07ccb43db3daa76a",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1322432132000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "nintendods",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1261375614000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "nintendods/Makefile",
           "kind": "file",
           "bytes": 4741,
-          "sha256": "ea5823efe6830132294eddf2f56dbd7db8712244c210bb4968c431b1a91bd066"
+          "sha256": "ea5823efe6830132294eddf2f56dbd7db8712244c210bb4968c431b1a91bd066",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1261375425000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "nintendods/README",
           "kind": "file",
           "bytes": 209,
-          "sha256": "e362426c47b39ff6a7d6c75c6660b20abf076cdfa5e1e421716dc629a71aef95"
+          "sha256": "e362426c47b39ff6a7d6c75c6660b20abf076cdfa5e1e421716dc629a71aef95",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1261375614000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/Makefile.emx",
           "kind": "file",
           "bytes": 1456,
-          "sha256": "d811f032272aae50123a889297af3a02fbd60d1e42bbef11466462f627ff7b5b"
+          "sha256": "d811f032272aae50123a889297af3a02fbd60d1e42bbef11466462f627ff7b5b",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1438148671000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/Makefile.riscos",
           "kind": "file",
           "bytes": 3767,
-          "sha256": "d1a488b160fbfd53272b68a913283a4be08ba9d490796b196dddb2ba535b41e0"
+          "sha256": "d1a488b160fbfd53272b68a913283a4be08ba9d490796b196dddb2ba535b41e0",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1121206599000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/README",
           "kind": "file",
           "bytes": 133,
-          "sha256": "551a0f4d91fe0f827a31cbdfbb4a71d1f3dc4d06564d80a3f526b749dd104d11"
+          "sha256": "551a0f4d91fe0f827a31cbdfbb4a71d1f3dc4d06564d80a3f526b749dd104d11",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1095259227000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/descrip.mms",
           "kind": "file",
           "bytes": 1545,
-          "sha256": "8ff08c35c056df9c986f23c09cf8936db63ccf12c3c42f7d18a48b36f060cff7"
+          "sha256": "8ff08c35c056df9c986f23c09cf8936db63ccf12c3c42f7d18a48b36f060cff7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 823037501000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/os2",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1438148671000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/os2/Makefile.os2",
           "kind": "file",
           "bytes": 4109,
-          "sha256": "6ad247c00f00ff42fd2d62555e86251cef06e4079378241b5f320c227507d51d"
+          "sha256": "6ad247c00f00ff42fd2d62555e86251cef06e4079378241b5f320c227507d51d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1438148671000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/os2/zlib.def",
           "kind": "file",
           "bytes": 778,
-          "sha256": "ea9c61876d2e20b67ef2d9495991a32798eb40d13ede95859a2f4f03b65b9b61"
+          "sha256": "ea9c61876d2e20b67ef2d9495991a32798eb40d13ede95859a2f4f03b65b9b61",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 888742794000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "old/visual-basic.txt",
           "kind": "file",
           "bytes": 6056,
-          "sha256": "04f39c86a8894561498430ca169e9d6ca2c5cc99b43ee923081884065a0b2b1f"
+          "sha256": "04f39c86a8894561498430ca169e9d6ca2c5cc99b43ee923081884065a0b2b1f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705528151000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "os400",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "os400/README400",
           "kind": "file",
           "bytes": 1870,
-          "sha256": "96580d63002088615c4b5ea865cdbec234fef0c8471667d2dc66273398123743"
+          "sha256": "96580d63002088615c4b5ea865cdbec234fef0c8471667d2dc66273398123743",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "os400/bndsrc",
           "kind": "file",
           "bytes": 4313,
-          "sha256": "3c36a17975eed5a8d33bc5443b39fead1e68c01393496be9c1f4a61444bcb0f6"
+          "sha256": "3c36a17975eed5a8d33bc5443b39fead1e68c01393496be9c1f4a61444bcb0f6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665008272000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "os400/make.sh",
           "kind": "file",
           "bytes": 10727,
-          "sha256": "143394d1e3876c61c29078c0e47310e726e1f5bd42739fe92df9ece65711655f"
+          "sha256": "143394d1e3876c61c29078c0e47310e726e1f5bd42739fe92df9ece65711655f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1484500028000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "os400/zlib.inc",
           "kind": "file",
           "bytes": 32792,
-          "sha256": "c01ddd22689c281066f2bd2e3a020fad4cd50c1e543f17fae963da89a0d69a29"
+          "sha256": "c01ddd22689c281066f2bd2e3a020fad4cd50c1e543f17fae963da89a0d69a29",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "qnx",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "qnx/package.qpg",
           "kind": "file",
           "bytes": 6427,
-          "sha256": "6c499168c561fc08e2fc41b07fc7a43882a52ede30c1599ed9f6a4035e764225"
+          "sha256": "6c499168c561fc08e2fc41b07fc7a43882a52ede30c1599ed9f6a4035e764225",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "test",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705538618000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "test/example.c",
           "kind": "file",
           "bytes": 15547,
-          "sha256": "b7aeca68f7585e29ca6572542e0ecbd9c3c9370035ae15152008b3efbd4f84ac"
+          "sha256": "b7aeca68f7585e29ca6572542e0ecbd9c3c9370035ae15152008b3efbd4f84ac",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1693803007000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "test/infcover.c",
           "kind": "file",
           "bytes": 24724,
-          "sha256": "13a0d18d8bca440c4617d88c2236913f53eedebc50e469be472edd4280c697e5"
+          "sha256": "13a0d18d8bca440c4617d88c2236913f53eedebc50e469be472edd4280c697e5",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681788118000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "test/minigzip.c",
           "kind": "file",
           "bytes": 14874,
-          "sha256": "57e4a1b9bb1bdb59ac9e5ac1dc9132183e8740cec2f6b5c5f2476aac08a2375f"
+          "sha256": "57e4a1b9bb1bdb59ac9e5ac1dc9132183e8740cec2f6b5c5f2476aac08a2375f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705538618000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "treebuild.xml",
           "kind": "file",
           "bytes": 3140,
-          "sha256": "7d1cb70609017f6f22079af7569c8d8be2ae51e9524fc173719a487181d60860"
+          "sha256": "7d1cb70609017f6f22079af7569c8d8be2ae51e9524fc173719a487181d60860",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "trees.c",
           "kind": "file",
           "bytes": 40937,
-          "sha256": "f63c68c16c05fcd196050529d1a0e7657960e4136b9987d90a6ac3e58a964b0f"
+          "sha256": "f63c68c16c05fcd196050529d1a0e7657960e4136b9987d90a6ac3e58a964b0f",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "trees.h",
           "kind": "file",
           "bytes": 8472,
-          "sha256": "bb0a9d3ca88ee00c81adb7c636e73b97085f6ef1b52d6d58edbe2b6dc3adeb4d"
+          "sha256": "bb0a9d3ca88ee00c81adb7c636e73b97085f6ef1b52d6d58edbe2b6dc3adeb4d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1271611958000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "uncompr.c",
           "kind": "file",
           "bytes": 2911,
-          "sha256": "04dca5e31b3b8a17d1806426f66f0c539f4184d657e149d40be07070c6227b52"
+          "sha256": "04dca5e31b3b8a17d1806426f66f0c539f4184d657e149d40be07070c6227b52",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "watcom",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266108074000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "watcom/watcom_f.mak",
           "kind": "file",
           "bytes": 1439,
-          "sha256": "7e039b912f9cffaa40835281430bb284fa9042b0a0d12f6b34700a06bca6576e"
+          "sha256": "7e039b912f9cffaa40835281430bb284fa9042b0a0d12f6b34700a06bca6576e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266108074000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "watcom/watcom_l.mak",
           "kind": "file",
           "bytes": 1407,
-          "sha256": "d11b4064604a034725860e63e3f6d347056372e4b1675b183e20a93533b20cc9"
+          "sha256": "d11b4064604a034725860e63e3f6d347056372e4b1675b183e20a93533b20cc9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1266108012000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32",
           "kind": "dir",
           "bytes": 0,
-          "sha256": null
+          "sha256": null,
+          "mode": 493,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/DLL_FAQ.txt",
           "kind": "file",
           "bytes": 17313,
-          "sha256": "539adcdcea4dcab44d0e788febd217a6f192bc0758dc7813cd5f5d8474d9b428"
+          "sha256": "539adcdcea4dcab44d0e788febd217a6f192bc0758dc7813cd5f5d8474d9b428",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705540743000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/Makefile.bor",
           "kind": "file",
           "bytes": 2507,
-          "sha256": "7d73a0d2c3e38b7c610bbc9c22f683a4fe1ab9b8b65649a3a8ac4ff7fcc14ba6"
+          "sha256": "7d73a0d2c3e38b7c610bbc9c22f683a4fe1ab9b8b65649a3a8ac4ff7fcc14ba6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1507865234000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/Makefile.gcc",
           "kind": "file",
           "bytes": 4983,
-          "sha256": "97140c30506a8f6b2edb6b3d8a1b6b539d7929d4b957deba9950301090f579bf"
+          "sha256": "97140c30506a8f6b2edb6b3d8a1b6b539d7929d4b957deba9950301090f579bf",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1507865234000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/Makefile.msc",
           "kind": "file",
           "bytes": 4657,
-          "sha256": "235529bd529d4690d5d4b7871fdd0a1f118f2fe18862cbdec5f5ac674c55a60d"
+          "sha256": "235529bd529d4690d5d4b7871fdd0a1f118f2fe18862cbdec5f5ac674c55a60d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1507865234000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/README-WIN32.txt",
           "kind": "file",
           "bytes": 4864,
-          "sha256": "508bee0ef1a34892281517919970eb337e017503671d0fa0f139523b44b4d0eb"
+          "sha256": "508bee0ef1a34892281517919970eb337e017503671d0fa0f139523b44b4d0eb",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/VisualC.txt",
           "kind": "file",
           "bytes": 124,
-          "sha256": "9ec0babd46eaa012371dee2d3a8a55d9c7130f7895512c3371c737e4a7f6a997"
+          "sha256": "9ec0babd46eaa012371dee2d3a8a55d9c7130f7895512c3371c737e4a7f6a997",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1484500034000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/zlib.def",
           "kind": "file",
           "bytes": 1688,
-          "sha256": "c00693a5c825f8bfbdb68124fd03cb2fa5269338071147bdaa14434aaf3962b9"
+          "sha256": "c00693a5c825f8bfbdb68124fd03cb2fa5269338071147bdaa14434aaf3962b9",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1648422302000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "win32/zlib1.rc",
           "kind": "file",
           "bytes": 1138,
-          "sha256": "54e161029b59e99a4f9cb2281b956f00ecfb1814318ddef9c741ff4f832c5c1d"
+          "sha256": "54e161029b59e99a4f9cb2281b956f00ecfb1814318ddef9c741ff4f832c5c1d",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1665024400000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zconf.h",
           "kind": "file",
           "bytes": 16500,
-          "sha256": "f5134250a67d57459234b63858f0d9d3ef8dcc48e9e1028d3f4fdcf6eae677ae"
+          "sha256": "f5134250a67d57459234b63858f0d9d3ef8dcc48e9e1028d3f4fdcf6eae677ae",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zconf.h.cmakein",
           "kind": "file",
           "bytes": 16551,
-          "sha256": "350fb02462487a3e8612c18ad279053996ce0c85ebfece25a959baea9db86562"
+          "sha256": "350fb02462487a3e8612c18ad279053996ce0c85ebfece25a959baea9db86562",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zconf.h.in",
           "kind": "file",
           "bytes": 16500,
-          "sha256": "f5134250a67d57459234b63858f0d9d3ef8dcc48e9e1028d3f4fdcf6eae677ae"
+          "sha256": "f5134250a67d57459234b63858f0d9d3ef8dcc48e9e1028d3f4fdcf6eae677ae",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zlib.3",
           "kind": "file",
           "bytes": 4476,
-          "sha256": "5aadb3f129c4c7e29f28bb6c5954dea061df3046d0fe3e134aff2ef4a217b1d6"
+          "sha256": "5aadb3f129c4c7e29f28bb6c5954dea061df3046d0fe3e134aff2ef4a217b1d6",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zlib.3.pdf",
           "kind": "file",
           "bytes": 25523,
-          "sha256": "434e8d80e43ed24ed58a7dad0867a1136035864ad3e5fd4cc2c69e0715628c66"
+          "sha256": "434e8d80e43ed24ed58a7dad0867a1136035864ad3e5fd4cc2c69e0715628c66",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zlib.h",
           "kind": "file",
           "bytes": 96829,
-          "sha256": "8a5579af72ea4f427ff00a4150f0ccb3fc5c1e4379f726e101133b1ab9fc600c"
+          "sha256": "8a5579af72ea4f427ff00a4150f0ccb3fc5c1e4379f726e101133b1ab9fc600c",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zlib.map",
           "kind": "file",
           "bytes": 1453,
-          "sha256": "e83d883a3f7bb93b3dcfab28f5300a569bc7586ded2e067c0639d0697d13fe1e"
+          "sha256": "e83d883a3f7bb93b3dcfab28f5300a569bc7586ded2e067c0639d0697d13fe1e",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705706777000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zlib.pc.cmakein",
           "kind": "file",
           "bytes": 294,
-          "sha256": "2f1d0b18ce37c2af415a469857f02aee2c41a58877aff21d29e9c6db32b55cb7"
+          "sha256": "2f1d0b18ce37c2af415a469857f02aee2c41a58877aff21d29e9c6db32b55cb7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1331486164000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zlib.pc.in",
           "kind": "file",
           "bytes": 254,
-          "sha256": "04c01cc2e1a0ed123518b5855f585c93a24526dd88982c414111ea1fc9f07997"
+          "sha256": "04c01cc2e1a0ed123518b5855f585c93a24526dd88982c414111ea1fc9f07997",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1271573295000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zutil.c",
           "kind": "file",
           "bytes": 7179,
-          "sha256": "8ced40d8c88588811edd2bdb35b7439983d5e1f8e9e32b8a3b244731f3c317b7"
+          "sha256": "8ced40d8c88588811edd2bdb35b7439983d5e1f8e9e32b8a3b244731f3c317b7",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1681618651000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         },
         {
           "path": "zutil.h",
           "kind": "file",
           "bytes": 6677,
-          "sha256": "dddb2dc7a1dc339ecf2c8e089b366f08bb731c0839c7110240d17ce731bb4fea"
+          "sha256": "dddb2dc7a1dc339ecf2c8e089b366f08bb731c0839c7110240d17ce731bb4fea",
+          "mode": 420,
+          "uid": 263745097,
+          "gid": 1001,
+          "mtime_ns": 1705948357000000000,
+          "tar_uid": 501,
+          "tar_gid": 20
         }
       ]
     }
-  }
+  },
+  "note": "Pinned public artifact. Ownership is the pinned execution-host user because extraction does not use privilege; tar ownership is recorded for provenance. Modes and modification times are applied on extraction."
 }

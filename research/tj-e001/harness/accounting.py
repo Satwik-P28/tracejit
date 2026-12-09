@@ -1,12 +1,18 @@
-"""Cumulative end-to-end cost accounting for TJ-E001 revision 1.3.0.
+"""Cumulative end-to-end cost accounting for TJ-E001 revision 1.3.1.
 
-Review items E001-B3, E001-B8 and E001-B12:
+Review items E001-B3 and E001-B12:
 
 * Every total is computed from raw invocation records. There is no scalar
-  native baseline and no modelled invocation.
+  native baseline and no modelled invocation. Sequence setup is the separately
+  measured ``A_i``; the first invocation carries only its own ``t_ns``.
 * The replicate unit is the independently initialised paired trial. The
-  reported estimate is the median over trials, with a 95% percentile interval
-  from a paired bootstrap over trials with a fixed seed.
+  reported estimate is the **median** over trials. Its 95% percentile interval
+  comes from a paired bootstrap that resamples trials and recomputes the median
+  on every resample. An interval is never widened to contain the point
+  estimate.
+* Eligibility-weighted quantities are computed within one trial and then
+  combined across trials. A baseline from one trial is never paired with a
+  total from another trial.
 * Missing or duplicate trials make the estimate incomplete. Nothing is filled
   in or imputed.
 
@@ -19,12 +25,14 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
-from .model import REPETITIONS, TRIALS, TrialRecord
+from .model import REPETITIONS, TRIALS
 
 NOT_OBSERVED = "NOT OBSERVED THROUGH 100"
+NOT_SUSTAINED = "NOT SUSTAINED THROUGH 100"
+OBSERVED = "OBSERVED"
 BOOTSTRAP_RESAMPLES = 10000
 BOOTSTRAP_SEED = 20261209
 INTERVAL_LEVEL = 0.95
@@ -60,7 +68,7 @@ class Estimate:
         return (self.s_net_lower, self.s_net_upper)
 
 
-def _median(values: Sequence[float]) -> float:
+def median(values: Sequence[float]) -> float:
     ordered = sorted(values)
     count = len(ordered)
     if count == 0:
@@ -88,7 +96,12 @@ def percentile(sorted_values: Sequence[float], fraction: float) -> float:
 def bootstrap_interval(values: Sequence[float], *, resamples: int = BOOTSTRAP_RESAMPLES,
                        seed: int = BOOTSTRAP_SEED,
                        level: float = INTERVAL_LEVEL) -> Tuple[float, float]:
-    """Paired bootstrap over trial-level replicates."""
+    """Paired bootstrap over trials that resamples the registered median.
+
+    Every resample recomputes the median of the resampled trial-level values.
+    The returned bounds are the percentile bounds of that distribution. They are
+    not adjusted towards the observed median afterwards.
+    """
     if len(values) < 2:
         raise AccountingError("an interval needs at least two independent trials")
     if resamples <= 0:
@@ -97,17 +110,33 @@ def bootstrap_interval(values: Sequence[float], *, resamples: int = BOOTSTRAP_RE
     count = len(values)
     samples = []
     for _ in range(resamples):
-        total = 0.0
-        for _ in range(count):
-            total += values[rng.randrange(count)]
-        samples.append(total / count)
+        draw = sorted(values[rng.randrange(count)] for _ in range(count))
+        samples.append(median(draw))
     samples.sort()
     tail = (1.0 - level) / 2.0
     return percentile(samples, tail), percentile(samples, 1.0 - tail)
 
 
-def _index(records: Sequence[TrialRecord], n: int) -> Dict[Tuple[str, int], TrialRecord]:
-    grouped: Dict[Tuple[str, int], TrialRecord] = {}
+def guard_ceiling(total_current_ns: int, removable_guard_ns: int) -> float:
+    """Smax,guard = T_current / (T_current - G) from measured values only.
+
+    Zero measured guard cost gives exactly 1.00, not an undefined ceiling.
+    """
+    if total_current_ns <= 0:
+        raise AccountingError("total current cost must be positive")
+    if removable_guard_ns < 0 or removable_guard_ns >= total_current_ns:
+        raise AccountingError("G must satisfy 0 <= G < T_current")
+    if removable_guard_ns == 0:
+        return 1.0
+    return total_current_ns / (total_current_ns - removable_guard_ns)
+
+
+def smax_guard(total_current_ns: int, removable_guard_ns: int) -> float:
+    return guard_ceiling(total_current_ns, removable_guard_ns)
+
+
+def _index(records: Sequence, n: int) -> Dict[Tuple[str, int], object]:
+    grouped: Dict[Tuple[str, int], object] = {}
     problems: List[str] = []
     for record in records:
         if record.n != n:
@@ -121,15 +150,8 @@ def _index(records: Sequence[TrialRecord], n: int) -> Dict[Tuple[str, int], Tria
     return grouped
 
 
-def estimate(records: Sequence[TrialRecord], n: int, *,
-             expected_trials: int = TRIALS) -> Estimate:
-    """Trial-level population estimate at one registered repetition count."""
-    if n not in REPETITIONS:
-        raise AccountingError("unregistered repetition count: %r" % (n,))
-    grouped = _index(records, n)
-    if not grouped:
-        return Estimate(n, False, ("no records at N=%d" % n,), 0, None, None, None,
-                        (), None, None, None, 0, 0)
+def _values_complete(grouped: Mapping[Tuple[str, int], object], n: int,
+                     expected_trials: int) -> Tuple[List[str], List[str]]:
     ids = sorted({spec_id for spec_id, _ in grouped})
     problems: List[str] = []
     for spec_id in ids:
@@ -140,6 +162,19 @@ def estimate(records: Sequence[TrialRecord], n: int, *,
             problems.append("%s: missing trials %s" % (spec_id, sorted(missing)))
         if extra:
             problems.append("%s: unregistered trials %s" % (spec_id, sorted(extra)))
+    return ids, problems
+
+
+def estimate(records: Sequence, n: int, *,
+             expected_trials: int = TRIALS) -> Estimate:
+    """Trial-level population estimate at one registered repetition count."""
+    if n not in REPETITIONS:
+        raise AccountingError("unregistered repetition count: %r" % (n,))
+    grouped = _index(records, n)
+    if not grouped:
+        return Estimate(n, False, ("no records at N=%d" % n,), 0, None, None, None,
+                        (), None, None, None, 0, 0)
+    ids, problems = _values_complete(grouped, n, expected_trials)
     if problems:
         return Estimate(n, False, tuple(problems), 0, None, None, None, (), None,
                         None, None, len(ids), 0)
@@ -175,16 +210,14 @@ def estimate(records: Sequence[TrialRecord], n: int, *,
         if controlled_total <= 0:
             problems.append("trial %d has no positive controlled cost" % trial)
             continue
-        s_net = baseline_total / controlled_total
-        s_cond = sum(s_cond_values) / len(s_cond_values) if s_cond_values else None
         per_trial.append({
-            "s_net": s_net,
+            "s_net": baseline_total / controlled_total,
             "baseline_total": float(baseline_total),
             "controlled_total": float(controlled_total),
             "eligible_count": float(eligible_count),
             "guard_cost": float(guard_cost),
-            "s_cond": s_cond,
-            "eligible_baseline": float(eligible_baseline),
+            "s_cond": median(s_cond_values) if s_cond_values else None,
+            "p_eligible": eligible_baseline / baseline_total if baseline_total else None,
         })
     if problems:
         return Estimate(n, False, tuple(problems), 0, None, None, None, (), None,
@@ -192,25 +225,24 @@ def estimate(records: Sequence[TrialRecord], n: int, *,
 
     s_net_values = [item["s_net"] for item in per_trial]
     lower, upper = bootstrap_interval(s_net_values)
-    median = _median(s_net_values)
-    lower, upper = min(lower, median), max(upper, median)
-    baseline_total = int(_median([item["baseline_total"] for item in per_trial]))
-    controlled_total = int(_median([item["controlled_total"] for item in per_trial]))
-    eligible_count = int(per_trial[0]["eligible_count"])
-    guard_cost = int(_median([item["guard_cost"] for item in per_trial]))
+    point = median(s_net_values)
+    baseline_total = int(median([item["baseline_total"] for item in per_trial]))
+    controlled_total = int(median([item["controlled_total"] for item in per_trial]))
+    eligible_count = int(median([item["eligible_count"] for item in per_trial]))
+    guard_cost = int(median([item["guard_cost"] for item in per_trial]))
     cond_values = [item["s_cond"] for item in per_trial if item["s_cond"] is not None]
-    s_cond = _median(cond_values) if cond_values else None
-    eligible_baseline = per_trial[0]["eligible_baseline"]
-    p_eligible = eligible_baseline / baseline_total if baseline_total else None
+    s_cond = median(cond_values) if cond_values else None
+    p_values = [item["p_eligible"] for item in per_trial if item["p_eligible"] is not None]
+    p_eligible = median(p_values) if p_values else None
     smax_eligible = None
     if p_eligible is not None and 0.0 <= p_eligible < 1.0:
-        smax_eligible = 1.0 / (1.0 - p_eligible)
+        smax_eligible = 1.0 if p_eligible == 0.0 else 1.0 / (1.0 - p_eligible)
     return Estimate(
         n=n,
         complete=True,
         problems=(),
         trials=expected_trials,
-        s_net=median,
+        s_net=point,
         s_net_lower=lower,
         s_net_upper=upper,
         s_net_by_trial=tuple(s_net_values),
@@ -225,24 +257,27 @@ def estimate(records: Sequence[TrialRecord], n: int, *,
     )
 
 
-def smax_guard(total_current_ns: int, removable_guard_ns: int) -> float:
-    """Smax,guard = T_current / (T_current - G) from measured values only."""
-    if total_current_ns <= 0:
-        raise AccountingError("total current cost must be positive")
-    if removable_guard_ns < 0 or removable_guard_ns >= total_current_ns:
-        raise AccountingError("G must satisfy 0 <= G < T_current")
-    return total_current_ns / (total_current_ns - removable_guard_ns)
-
-
 @dataclass(frozen=True)
 class BreakEvenResult:
+    """Sustained observed break-even, never the first local crossing."""
+
     value: Optional[int]
     status: str
     s_net_by_n: Mapping[int, float]
+    first_passing: Optional[int] = None
+
+    @property
+    def sustained_from(self) -> Optional[int]:
+        return self.value
 
 
 def break_even(estimates: Mapping[int, Estimate]) -> BreakEvenResult:
-    """Smallest registered N with measured S_net >= 1.0, complete coverage only."""
+    """Sustained break-even from complete estimates at every registered N.
+
+    A break-even is *observed* only when S_net(N) >= 1.0 at every registered N
+    from the reported value upward. A crossing that is later reversed is
+    reported as NOT SUSTAINED, never as an observed break-even.
+    """
     by_n: Dict[int, float] = {}
     for n in REPETITIONS:
         if n not in estimates:
@@ -250,10 +285,24 @@ def break_even(estimates: Mapping[int, Estimate]) -> BreakEvenResult:
         result = estimates[n]
         if not result.complete:
             raise AccountingError("break-even requires complete coverage at N=%d" % n)
+        if result.s_net is None:
+            raise AccountingError("break-even requires a measured S_net at N=%d" % n)
         by_n[n] = result.s_net
-        if result.s_net >= 1.0:
-            return BreakEvenResult(value=n, status="OBSERVED", s_net_by_n=by_n)
-    return BreakEvenResult(value=None, status=NOT_OBSERVED, s_net_by_n=by_n)
+
+    first_passing = next((n for n in REPETITIONS if by_n[n] >= 1.0), None)
+    sustained = None
+    for candidate in REPETITIONS:
+        if all(by_n[n] >= 1.0 for n in REPETITIONS if n >= candidate):
+            sustained = candidate
+            break
+    if sustained is not None:
+        status = OBSERVED
+    elif first_passing is not None:
+        status = NOT_SUSTAINED
+    else:
+        status = NOT_OBSERVED
+    return BreakEvenResult(value=sustained, status=status, s_net_by_n=by_n,
+                           first_passing=first_passing)
 
 
 @dataclass(frozen=True)

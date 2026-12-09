@@ -135,6 +135,21 @@ class Population:
             return self.ids
         raise RegistryError("unknown scope: %r" % (scope,))
 
+    def input_root(self, spec_id: str) -> str:
+        """Registered configuration root for one specification's input."""
+        if self.manifest is None:
+            raise RegistryError("input manifest is not loaded")
+        declared = next(item for item in self.data["specs"] if item["id"] == spec_id)["input"]
+        key = "%s|%s|%s" % (
+            declared["shape"],
+            json.dumps(declared.get("params", {}), sort_keys=True, separators=(",", ":")),
+            json.dumps(sorted(declared.get("dirs", ())), separators=(",", ":")),
+        )
+        record = self.manifest["shapes"].get(key)
+        if record is None:
+            raise RegistryError("no manifest entry for %s" % spec_id)
+        return record["root"]
+
     def fixture_digest(self, spec_id: str) -> str:
         if self.manifest is None:
             raise RegistryError("input manifest is not loaded")

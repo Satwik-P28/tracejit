@@ -1,6 +1,6 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.0",
+  "revision": "1.3.1",
   "note": "Frozen command-to-fixture map. Every path-like token in every registered command is a declared read, write or literal argument; every read is provided by the specification's frozen input.",
   "commands": {
     "E001-001": {

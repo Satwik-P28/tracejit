@@ -1,11 +1,16 @@
-"""Raw measurement records for TJ-E001 revision 1.3.0.
+"""Raw measurement records for TJ-E001 revision 1.3.1.
 
-Review items E001-B3, E001-B9 and E001-B10:
+Review items E001-B3, E001-B7, E001-B9 and E001-B10:
 
 * The native baseline is not a scalar estimate. Every invocation of every arm is
   a raw record, and totals are computed from those records.
-* Every required observation field is present and validated when the record is
-  built. A missing field is an error, not a default.
+* Sequence setup ``A_i`` is measured by an independent span around arm
+  initialisation. It is never copied from the first invocation's duration. The
+  first invocation carries only its own measured ``t_ns``.
+* Every invocation stores the digests of its delivered observation and of the
+  fresh reference observation, plus the pre-state digest. The oracle state is
+  derived from those digests; a claimed state that contradicts them is rejected.
+* Every engine invocation stores the actual production decision it observed.
 * Exactly one canonical outcome class is assigned per engine invocation.
 
 The native arm is the strict-native reference. It has no engine decision, so it
@@ -15,18 +20,20 @@ one of the seven registered engine outcome classes.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Mapping, Optional, Tuple
+from typing import Mapping, Optional, Tuple
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 STUDY = "TJ-E001"
-REVISION = "1.3.0"
+REVISION = "1.3.1"
 
 REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
 TRIALS = 10
+PILOT_TRIALS = 10
 ARMS: Tuple[str, ...] = ("native", "fresh", "tracejit")
 
 NATIVE_OUTCOME = "native_reference"
@@ -40,6 +47,7 @@ OUTCOMES: Tuple[str, ...] = (
     "incorrect_hit",
 )
 UNUSABLE_OUTCOMES = frozenset({"missing_tool", "harness_failure"})
+BLOCKING_OUTCOMES = frozenset({"missing_tool", "harness_failure", "incorrect_hit"})
 CONTRACTS: Tuple[str, ...] = ("native", "allocator-entropy-v1", "compiler-runtime-v1")
 
 ORACLE_STATES: Tuple[str, ...] = ("PASS", "FAIL", "UNRESOLVED")
@@ -56,7 +64,34 @@ PRODUCTION_COMPONENTS: Tuple[str, ...] = (
     "persistent_storage",
 )
 
-PERMISSION_KEYS: Tuple[str, ...] = ("stdout", "stderr", "exit_status", "entries")
+# The delivered observation is stored as digests of the original bytes and of
+# the complete filesystem metadata. Absence of a digest is UNRESOLVED, never
+# PASS.
+OBSERVATION_KEYS: Tuple[str, ...] = (
+    "stdout_sha256",
+    "stderr_sha256",
+    "exit_status",
+    "tree_sha256",
+    "mode_sha256",
+    "entry_count",
+)
+OBSERVATION_SHA_KEYS: Tuple[str, ...] = (
+    "stdout_sha256",
+    "stderr_sha256",
+    "tree_sha256",
+    "mode_sha256",
+)
+
+ENGINE_DECISION_KEYS: Tuple[str, ...] = (
+    "kind",
+    "cache_decision",
+    "decision_reason",
+    "classification",
+    "eligible_for_reuse",
+)
+
+SETUP_METHOD = "independent-sequence-setup-span"
+UNRESOLVED_SHA = "0" * 64
 
 WORKLOAD_ID = re.compile(r"^E001-\d{3}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -69,12 +104,84 @@ class RecordError(ValueError):
     """A raw record violates a frozen measurement rule."""
 
 
-def _int(value, name: str, *, minimum: int = 0) -> int:
+def _int(value, name: str, *, minimum: Optional[int] = 0) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise RecordError("%s must be an integer nanosecond count, got %r" % (name, value))
-    if value < minimum:
+    if minimum is not None and value < minimum:
         raise RecordError("%s must be >= %d, got %d" % (name, minimum, value))
     return value
+
+
+def _sha(value, name: str) -> str:
+    if not isinstance(value, str) or not SHA256.match(value):
+        raise RecordError("%s must be a SHA-256 hex digest" % name)
+    return value
+
+
+def _validate_observation(value, name: str) -> Mapping[str, object]:
+    if not isinstance(value, Mapping):
+        raise RecordError("%s must be a mapping of exact observation fields" % name)
+    if set(value) != set(OBSERVATION_KEYS):
+        raise RecordError("%s must name exactly %s" % (name, OBSERVATION_KEYS))
+    for key in OBSERVATION_SHA_KEYS:
+        _sha(value[key], "%s.%s" % (name, key))
+    _int(value["entry_count"], "%s.entry_count" % name)
+    exit_status = value["exit_status"]
+    if isinstance(exit_status, bool) or not isinstance(exit_status, int):
+        raise RecordError("%s.exit_status must be an integer" % name)
+    return value
+
+
+def observation_holds(value: Mapping[str, object]) -> bool:
+    """True when every required observation digest is present."""
+    try:
+        _validate_observation(value, "observation")
+    except RecordError:
+        return False
+    return all(value[key] and value[key] != UNRESOLVED_SHA
+               for key in OBSERVATION_SHA_KEYS)
+
+
+def observation_digest(value: Mapping[str, object]) -> str:
+    """Digest of one complete observation, for binding and comparison."""
+    _validate_observation(value, "observation")
+    payload = json.dumps(dict(value), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def derived_oracle_state(
+    observation: Mapping[str, object],
+    reference: Mapping[str, object],
+    prestate_sha256: str = "",
+    reference_prestate_sha256: str = "",
+) -> str:
+    """Recompute the oracle state from raw observations only.
+
+    Missing digests or unequal pre-states are UNRESOLVED. Equal observations are
+    PASS. Any differing field is FAIL.
+    """
+    if not observation_holds(observation) or not observation_holds(reference):
+        return "UNRESOLVED"
+    if (not prestate_sha256 or not reference_prestate_sha256
+            or prestate_sha256 == UNRESOLVED_SHA
+            or reference_prestate_sha256 == UNRESOLVED_SHA):
+        return "UNRESOLVED"
+    if prestate_sha256 != reference_prestate_sha256:
+        return "UNRESOLVED"
+    for key in OBSERVATION_KEYS:
+        if observation[key] != reference[key]:
+            return "FAIL"
+    return "PASS"
+
+
+def observation_mismatches(observation: Mapping[str, object],
+                           reference: Mapping[str, object]) -> Tuple[str, ...]:
+    problems = []
+    for key in OBSERVATION_KEYS:
+        if observation.get(key) != reference.get(key):
+            problems.append("%s differs: %r vs %r"
+                            % (key, observation.get(key), reference.get(key)))
+    return tuple(problems)
 
 
 @dataclass(frozen=True)
@@ -90,15 +197,21 @@ class InvocationRecord:
     outcome: str
     t_ns: int
     a_ns: int
+    observation: Mapping[str, object]
+    reference_observation: Mapping[str, object]
+    prestate_sha256: str
+    reference_prestate_sha256: str
     components_ns: Mapping[str, int] = field(default_factory=dict)
     guard_cost_ns: int = 0
     reused: bool = False
     eligible: Optional[bool] = None
-    oracle: str = "PASS"
+    oracle: str = "UNRESOLVED"
+    oracle_mismatches: Tuple[str, ...] = ()
+    engine_decision: Mapping[str, object] = field(default_factory=dict)
     experiment_cost_ns: int = 0
-    permission_metadata: Optional[Mapping[str, int]] = None
     fixture_sha256: str = ""
     environment_sha256: str = ""
+    retry: int = 0
 
     def __post_init__(self) -> None:
         if not WORKLOAD_ID.match(self.workload_id):
@@ -111,15 +224,18 @@ class InvocationRecord:
             raise RecordError("unregistered repetition count: %r" % (self.n,))
         _int(self.trial, "trial")
         _int(self.index, "index")
+        _int(self.retry, "retry")
+        if self.retry > 1:
+            raise RecordError("at most one infrastructure re-attempt is registered")
         if self.index >= self.n:
             raise RecordError("index %d is outside a sequence of %d" % (self.index, self.n))
         if self.oracle not in ORACLE_STATES:
             raise RecordError("unregistered oracle state: %r" % (self.oracle,))
         _int(self.t_ns, "t_ns", minimum=0)
         _int(self.a_ns, "a_ns")
-        if self.a_ns and self.index != 0:
-            raise RecordError("sequence cost may be charged only on invocation 0")
-        if self.a_ns + self.t_ns > PER_TRIAL_TIMEOUT_NS:
+        if self.a_ns:
+            raise RecordError("sequence setup is charged only by its own measurement")
+        if self.t_ns > PER_TRIAL_TIMEOUT_NS:
             raise RecordError("record exceeds the per-trial timeout")
         _int(self.experiment_cost_ns, "experiment_cost_ns")
         _int(self.guard_cost_ns, "guard_cost_ns")
@@ -127,45 +243,100 @@ class InvocationRecord:
             raise RecordError("reused must be boolean")
         if self.eligible is not None and not isinstance(self.eligible, bool):
             raise RecordError("eligible must be boolean or null")
-        if not SHA256.match(self.fixture_sha256):
-            raise RecordError("fixture_sha256 must be a SHA-256 hex digest")
-        if not SHA256.match(self.environment_sha256):
-            raise RecordError("environment_sha256 must be a SHA-256 hex digest")
-        if self.permission_metadata is None:
-            raise RecordError("required permission metadata is missing")
-        if set(self.permission_metadata) != set(PERMISSION_KEYS):
-            raise RecordError("permission metadata must name exactly %s" % (PERMISSION_KEYS,))
+        _sha(self.fixture_sha256, "fixture_sha256")
+        _sha(self.environment_sha256, "environment_sha256")
+        _validate_observation(self.observation, "observation")
+        _validate_observation(self.reference_observation, "reference_observation")
+        _sha(self.prestate_sha256, "prestate_sha256")
+        _sha(self.reference_prestate_sha256, "reference_prestate_sha256")
+        if not isinstance(self.oracle_mismatches, tuple):
+            raise RecordError("oracle mismatches must be a tuple")
+
+        derived = derived_oracle_state(
+            self.observation, self.reference_observation,
+            self.prestate_sha256, self.reference_prestate_sha256)
+        if self.oracle != derived:
+            raise RecordError(
+                "claimed oracle state %r contradicts its raw observations (%r)"
+                % (self.oracle, derived))
+        if derived == "FAIL" and not self.oracle_mismatches:
+            raise RecordError("a failing oracle must list its mismatches")
+        if derived == "PASS" and self.oracle_mismatches:
+            raise RecordError("a passing oracle cannot carry mismatches")
 
         if self.arm in ("native", "fresh"):
-            if self.outcome not in (NATIVE_OUTCOME, "harness_failure"):
-                raise RecordError("%s arm may only use %r or a retained harness failure"
-                                  % (self.arm, NATIVE_OUTCOME))
-            if self.reused or self.eligible is not None:
-                raise RecordError("%s arm has no engine decision" % self.arm)
-            if self.components_ns or self.guard_cost_ns:
-                raise RecordError("%s arm has no engine cost components" % self.arm)
-            if self.outcome == "harness_failure" and self.oracle != "UNRESOLVED":
-                raise RecordError("a baseline harness failure has an unresolved observation")
+            self._validate_baseline()
         else:
-            if self.outcome not in OUTCOMES:
-                raise RecordError("unknown engine outcome: %r" % (self.outcome,))
-            if self.eligible is None:
-                raise RecordError("engine arm must record eligibility")
+            self._validate_engine()
+
+    def _validate_baseline(self) -> None:
+        if self.outcome not in (NATIVE_OUTCOME, "harness_failure"):
+            raise RecordError("%s arm may only use %r or a retained harness failure"
+                              % (self.arm, NATIVE_OUTCOME))
+        if self.reused or self.eligible is not None:
+            raise RecordError("%s arm has no engine decision" % self.arm)
+        if self.components_ns or self.guard_cost_ns:
+            raise RecordError("%s arm has no engine cost components" % self.arm)
+        if self.engine_decision:
+            raise RecordError("%s arm has no engine decision to record" % self.arm)
+        if self.experiment_cost_ns:
+            raise RecordError("%s arm has no experiment-side engine cost" % self.arm)
+        if self.outcome == "harness_failure" and self.oracle != "UNRESOLVED":
+            raise RecordError("a baseline harness failure has an unresolved observation")
+
+    def _validate_engine(self) -> None:
+        if self.outcome not in OUTCOMES:
+            raise RecordError("unknown engine outcome: %r" % (self.outcome,))
+        if self.outcome in ("harness_failure", "missing_tool"):
             self._validate_components()
-            if self.guard_cost_ns > self.components_ns.get("guard_validation", 0):
-                raise RecordError("guard cost exceeds measured guard validation")
-            if self.reused and (self.outcome != "verified_reuse" or self.oracle != "PASS"):
-                raise RecordError("a reuse claim requires verified_reuse and a passing oracle")
-            if self.outcome == "verified_reuse" and (not self.reused or self.oracle != "PASS"):
-                raise RecordError("verified_reuse requires a verified, reused delivery")
-            if self.outcome == "incorrect_hit" and self.oracle != "FAIL":
-                raise RecordError("an incorrect hit requires a failing oracle")
-            if self.oracle == "FAIL" and self.outcome not in ("incorrect_hit", "harness_failure"):
-                raise RecordError("a failing oracle must be an incorrect hit or a harness failure")
-            if self.outcome == "guard_miss" and "fallback" not in self.components_ns:
-                raise RecordError("a guard miss must record its fallback observation")
-            if self.outcome in ("missing_tool", "harness_failure") and self.t_ns and self.a_ns:
-                raise RecordError("an unusable record cannot carry a sequence cost")
+            if self.engine_decision:
+                if set(self.engine_decision) != set(ENGINE_DECISION_KEYS):
+                    raise RecordError("a preserved engine decision is malformed")
+                kind = self.engine_decision["kind"]
+                if kind not in ("executed", "reused"):
+                    raise RecordError("unregistered engine kind: %r" % (kind,))
+                if self.reused != (kind == "reused"):
+                    raise RecordError("reuse flag disagrees with the engine kind")
+                if (self.eligible is not None
+                        and self.engine_decision["eligible_for_reuse"] is not self.eligible):
+                    raise RecordError("engine decision eligibility disagrees with the record")
+            elif self.reused or self.eligible is not None:
+                raise RecordError("an unusable record without a decision has no claim")
+            return
+        if self.eligible is None:
+            raise RecordError("engine arm must record eligibility")
+        self._validate_components()
+        if self.guard_cost_ns > self.components_ns.get("guard_validation", 0):
+            raise RecordError("guard cost exceeds measured guard validation")
+
+        if not isinstance(self.engine_decision, Mapping):
+            raise RecordError("engine decision must be a mapping")
+        if set(self.engine_decision) != set(ENGINE_DECISION_KEYS):
+            raise RecordError("engine decision must name exactly %s" % (ENGINE_DECISION_KEYS,))
+        kind = self.engine_decision["kind"]
+        if kind not in ("executed", "reused"):
+            raise RecordError("unregistered engine kind: %r" % (kind,))
+        if not isinstance(self.engine_decision["eligible_for_reuse"], bool):
+            raise RecordError("engine decision eligibility must be boolean")
+        if self.engine_decision["eligible_for_reuse"] is not self.eligible:
+            raise RecordError("engine decision eligibility disagrees with the record")
+        if self.reused != (kind == "reused"):
+            raise RecordError("reuse flag disagrees with the engine kind")
+
+        if self.reused and self.outcome not in ("verified_reuse", "incorrect_hit"):
+            raise RecordError("a reuse decision must be a reuse or an incorrect hit")
+        if not self.reused and self.outcome in ("verified_reuse", "incorrect_hit"):
+            raise RecordError("a reuse outcome requires a reuse decision")
+        if self.outcome == "verified_reuse" and self.oracle != "PASS":
+            raise RecordError("verified_reuse requires a passing oracle")
+        if self.outcome == "incorrect_hit" and self.oracle != "FAIL":
+            raise RecordError("an incorrect hit requires a failing oracle")
+        if self.oracle == "FAIL" and self.outcome not in ("incorrect_hit", "harness_failure"):
+            raise RecordError("a failing oracle must be an incorrect hit or a harness failure")
+        if self.outcome == "guard_miss" and "fallback" not in self.components_ns:
+            raise RecordError("a guard miss must record its fallback observation")
+        if self.outcome == "ineligible_command" and self.eligible:
+            raise RecordError("an ineligible command cannot be recorded as eligible")
 
     def _validate_components(self) -> None:
         if not isinstance(self.components_ns, Mapping):
@@ -201,10 +372,16 @@ class InvocationRecord:
             "reused": self.reused,
             "eligible": self.eligible,
             "oracle": self.oracle,
+            "oracle_mismatches": list(self.oracle_mismatches),
+            "engine_decision": dict(self.engine_decision),
             "experiment_cost_ns": self.experiment_cost_ns,
-            "permission_metadata": dict(self.permission_metadata or {}),
+            "observation": dict(self.observation),
+            "reference_observation": dict(self.reference_observation),
+            "prestate_sha256": self.prestate_sha256,
+            "reference_prestate_sha256": self.reference_prestate_sha256,
             "fixture_sha256": self.fixture_sha256,
             "environment_sha256": self.environment_sha256,
+            "retry": self.retry,
         }
 
     @classmethod
@@ -224,11 +401,17 @@ class InvocationRecord:
                 guard_cost_ns=data.get("guard_cost_ns", 0),
                 reused=data.get("reused", False),
                 eligible=data.get("eligible"),
-                oracle=data.get("oracle", "PASS"),
+                oracle=data.get("oracle", "UNRESOLVED"),
+                oracle_mismatches=tuple(data.get("oracle_mismatches", ())),
+                engine_decision=dict(data.get("engine_decision", {})),
                 experiment_cost_ns=data.get("experiment_cost_ns", 0),
-                permission_metadata=data.get("permission_metadata"),
+                observation=data["observation"],
+                reference_observation=data["reference_observation"],
+                prestate_sha256=data["prestate_sha256"],
+                reference_prestate_sha256=data["reference_prestate_sha256"],
                 fixture_sha256=data.get("fixture_sha256", ""),
                 environment_sha256=data.get("environment_sha256", ""),
+                retry=data.get("retry", 0),
             )
         except KeyError as error:
             raise RecordError("missing raw field: %s" % error) from error
@@ -250,6 +433,11 @@ class TrialRecord:
     native: Tuple[InvocationRecord, ...]
     fresh: Tuple[InvocationRecord, ...]
     tracejit: Tuple[InvocationRecord, ...]
+    arm_order: Tuple[str, ...] = ("fresh", "native", "tracejit")
+    native_environment_sha256: str = ""
+    controlled_environment_sha256: str = ""
+    setup_method: str = SETUP_METHOD
+    retries: int = 0
 
     def __post_init__(self) -> None:
         if not WORKLOAD_ID.match(self.workload_id):
@@ -259,8 +447,19 @@ class TrialRecord:
         if self.n not in REPETITIONS:
             raise RecordError("unregistered repetition count: %r" % (self.n,))
         _int(self.trial, "trial")
+        _int(self.retries, "retries")
+        if self.retries > 1:
+            raise RecordError("at most one infrastructure re-attempt is registered per trial")
+        if self.setup_method != SETUP_METHOD:
+            raise RecordError("sequence setup must use an independent span")
         for name in ("native_setup_ns", "tracejit_setup_ns", "fresh_setup_ns"):
             _int(getattr(self, name), name)
+        if sorted(self.arm_order) != ["fresh", "native", "tracejit"]:
+            raise RecordError("arm order must contain each arm once")
+        _sha(self.fixture_sha256, "fixture_sha256")
+        _sha(self.environment_sha256, "environment_sha256")
+        _sha(self.native_environment_sha256, "native_environment_sha256")
+        _sha(self.controlled_environment_sha256, "controlled_environment_sha256")
         for arm_name, records in (("native", self.native), ("fresh", self.fresh),
                                   ("tracejit", self.tracejit)):
             if len(records) != self.n:
@@ -278,22 +477,29 @@ class TrialRecord:
                     raise RecordError("arm records disagree about the fixture digest")
                 if record.environment_sha256 != self.environment_sha256:
                     raise RecordError("arm records disagree about the environment digest")
-        if not SHA256.match(self.fixture_sha256):
-            raise RecordError("fixture_sha256 must be a SHA-256 hex digest")
-        if not SHA256.match(self.environment_sha256):
-            raise RecordError("environment_sha256 must be a SHA-256 hex digest")
 
     @property
     def baseline_cost_ns(self) -> int:
+        """B_i(N) = A_i + sum of the measured native invocations."""
         return self.native_setup_ns + sum(record.t_ns for record in self.native)
 
     @property
     def controlled_cost_ns(self) -> int:
+        """T_i(N) = A_i + sum of the measured controlled invocations."""
         return self.tracejit_setup_ns + sum(record.t_ns for record in self.tracejit)
 
     @property
     def clean(self) -> bool:
         return all(record.outcome not in UNUSABLE_OUTCOMES
+                   for record in self.native + self.fresh + self.tracejit)
+
+    @property
+    def incorrect_hit(self) -> bool:
+        return any(record.outcome == "incorrect_hit" for record in self.tracejit)
+
+    @property
+    def unresolved(self) -> bool:
+        return any(record.oracle == "UNRESOLVED"
                    for record in self.native + self.fresh + self.tracejit)
 
     @property
@@ -321,6 +527,11 @@ class TrialRecord:
             "native_setup_ns": self.native_setup_ns,
             "tracejit_setup_ns": self.tracejit_setup_ns,
             "fresh_setup_ns": self.fresh_setup_ns,
+            "setup_method": self.setup_method,
+            "arm_order": list(self.arm_order),
+            "native_environment_sha256": self.native_environment_sha256,
+            "controlled_environment_sha256": self.controlled_environment_sha256,
+            "retries": self.retries,
             "native": [record.to_dict() for record in self.native],
             "fresh": [record.to_dict() for record in self.fresh],
             "tracejit": [record.to_dict() for record in self.tracejit],
@@ -342,6 +553,11 @@ class TrialRecord:
                 native=tuple(InvocationRecord.from_dict(item) for item in data["native"]),
                 fresh=tuple(InvocationRecord.from_dict(item) for item in data["fresh"]),
                 tracejit=tuple(InvocationRecord.from_dict(item) for item in data["tracejit"]),
+                arm_order=tuple(data.get("arm_order", ("fresh", "native", "tracejit"))),
+                native_environment_sha256=data.get("native_environment_sha256", ""),
+                controlled_environment_sha256=data.get("controlled_environment_sha256", ""),
+                setup_method=data.get("setup_method", SETUP_METHOD),
+                retries=data.get("retries", 0),
             )
         except KeyError as error:
             raise RecordError("missing raw field: %s" % error) from error

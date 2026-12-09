@@ -8,9 +8,9 @@ guard validation, restoration, misses and refusals included.
 It measures economic viability only. It does **not** authorise guard optimisation, admission
 weakening, a contract change or a production change, and it makes no speed claim on selected hits.
 
-**Current state: PREREGISTERED, implementation complete, execution not cleared.** Revision 1.3.0
-completes the executable implementation required by the implementation review. No pilot, no full
-run, no competitor comparison and no measurement exists. See `STATE.md`.
+**Current state: PREREGISTERED, implementation complete, execution not cleared.** Revision 1.3.1
+repairs the seven blocking findings of the independent implementation review of 1.3.0. No pilot, no
+full run, no competitor comparison and no measurement exists. See `STATE.md`.
 
 ## Scope
 
@@ -29,34 +29,51 @@ The population is diverse by construction, not representative by demonstrated sa
 
 | File | Content |
 | --- | --- |
-| `PROTOCOL.md` | frozen protocol, revision 1.3.0: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input verification, frozen runner, executable oracle, pilot acceptance gate, frozen competitor criteria, decision states, authorisation sequence |
-| `population.json` | frozen corpus manifest: 200 specifications in 10 families, 20 pilot, each with an executable generator specification, a preparation command and one applicable contract; the 180 non-pilot specifications are an unseen-specification extension |
-| `protocol.json` | machine-readable freeze: base, counts, cost model, trials, seed, outcome classes, decision states, thresholds, acceptance gate, mixed-contract policy, input verification, implementation inventory, competitor policy, prohibitions, artifact SHA-256 |
-| `corpus/generators.py` | frozen input generator implementation and derived-fixture recipes |
-| `corpus/input-manifest.json` | expected path, kind, size and SHA-256 for every input, including derived fixtures and pinned files |
-| `corpus/derived-manifest.json` | materialised derived-fixture hashes, sizes, source provenance and toolchain fingerprint |
-| `corpus/pinned-artifacts.json` | pinned zlib 1.3.1 identity and per-layout file hashes |
+| `PROTOCOL.md` | frozen protocol, revision 1.3.1: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
+| `population.json` | frozen corpus manifest: 200 specifications in 10 families, 20 pilot, each with an executable generator specification, a preparation command and one applicable contract |
+| `protocol.json` | machine-readable freeze: base, counts, cost model, trials, seed, outcome classes, decision states, thresholds, acceptance gate, mixed-contract policy, grant binding, guard-instrumentation status, implementation inventory, competitor policy, prohibitions, artifact SHA-256 |
+| `corpus/generators.py` | frozen input generator implementation, derived-fixture recipes and registered file metadata |
+| `corpus/input-manifest.json` | expected path, kind, size, SHA-256, mode, owner, group, mtime and symlink target for every input (76 configurations, 3,048 filesystem entries) |
+| `corpus/derived-manifest.json` | materialised derived-fixture hashes, sizes, modes, ownership, timestamp, source provenance and toolchain fingerprint |
+| `corpus/pinned-artifacts.json` | pinned zlib 1.3.1 identity and per-layout file metadata |
 | `corpus/command-map.json` | frozen command-to-fixture mapping for all 200 specifications |
-| `corpus/prepare.py` | input materialisation separated from verification |
-| `corpus/validate.py` | static command-to-fixture validation |
-| `harness/` | raw records, registry coverage, timing, environment pin, runner, accounting, oracle, verifier and decision |
+| `corpus/prepare.py` | `author` (manifest creation) and `preflight` (read-only execution preparation) |
+| `corpus/validate.py` | static command-to-fixture mapping validation (no semantics claim) |
+| `corpus/approved-environment.json` | approved host pin; `UNPINNED` until an independent reviewer records it |
+| `harness/model.py` | observation-based raw records, derived oracle state and independent setup fields |
+| `harness/adapter.py` | production-compatible invocation, report parsing and guard-instrumentation validation |
+| `harness/grant.py` | independently issued clearance grant bound to the reviewed artifacts |
+| `harness/experiment.py` | single frozen execution entry point and incremental evidence writer |
+| `harness/controls.py` | four concrete executable correctness controls |
+| `harness/runner.py` | restored pre-states, independent setup spans, sandbox and cache lifecycle |
+| `harness/oracle.py` | observation digests, pre-state restoration and preserved oracle status |
+| `harness/accounting.py` | trial-level totals, median bootstrap and sustained break-even |
+| `harness/verifier.py` | independent correctness and economic reconstruction with a decision |
+| `harness/decision.py` | verifier-issued full-study evidence and a separate pilot gate |
 | `STATE.md` | decision line and the explicit list of what has not been done |
 
 ## How a later run must proceed
 
-1. Materialise every input into a clean isolated directory and verify it against the committed
-   manifest. Stop if verification fails. Never regenerate the expected hashes to fit the bytes.
-2. Run `corpus/validate.py validate`. Stop if any command-to-fixture mapping fails.
-3. Only after new clearance, run the 20-workload pilot at 5 repetitions under the applicable
-   contracts with the frozen runner, and evaluate the acceptance gate in `PROTOCOL.md` §11. Stop and
+1. A separately reviewed research-only guard-instrumentation procedure must be registered in
+   `protocol.json`. Without it no controlled economic record can be produced, because the unchanged
+   CLI does not expose the nine components.
+2. Record the collected host pin and tested binary SHA-256 in `corpus/approved-environment.json`
+   with status `APPROVED`.
+3. Materialise every input into a clean isolated directory with `corpus/prepare.py author`, commit
+   the reviewed manifest, then run `corpus/prepare.py preflight --root <dir>`. Stop if preflight
+   fails. Never regenerate the expected hashes to fit the bytes.
+4. Run `corpus/validate.py preflight`. This checks static mappings only.
+5. Only after an independently issued grant, run the 20-workload pilot at 5 repetitions with
+   `harness/experiment.py:run_experiment` and evaluate the pilot gate in `PROTOCOL.md` §11. Stop and
    report if any condition fails.
-4. After the pilot passes and an independent evidence audit completes, run the 180 extension
+6. After the pilot passes and an independent evidence audit completes, run the 180 extension
    specifications at `N = 1, 2, 5, 10, 100`, paired and randomised.
-5. Verify every claimed hit against a fresh execution under its own contract.
-6. Cost every outcome from cumulative raw records, keep every refusal and miss, and compute
-   `S_net(N)` (headline), `S_cond(N)` (conditional diagnostic), `N*`, `Smax,eligible` and
+7. Verify every claimed hit against a fresh execution under its own contract, and recompute every
+   total and oracle state from the stored original observations.
+8. Cost every outcome from cumulative raw records, keep every refusal and miss, and compute
+   `S_net(N)` (headline), `S_cond(N)` (conditional diagnostic), sustained `N*`, `Smax,eligible` and
    `Smax,guard` exactly as defined in the protocol.
-7. Compare with native rerun and, where present and matched, Firebuild. Mark unsupported workloads
+9. Compare with native rerun and, where present and matched, Firebuild. Mark unsupported workloads
    as unsupported.
 
 No file in this directory may be edited after a run starts. A change is a new revision that

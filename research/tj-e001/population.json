@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.3.0",
+  "revision": "1.3.1",
   "frozen_at": "2026-12-09",
   "frozen_before_execution": true,
   "population_note": "Fixed before any execution. No specification was selected, ordered or dropped by observed eligibility, reuse or timing. Inputs are frozen by generator implementation, not by seed alone.",
@@ -3529,8 +3529,9 @@
     "replacement_policy": "ids are preserved through revision 1.2.0; a replacement needs an independently approved specification defect before execution"
   },
   "input_repairs": {
-    "revision": "1.3.0",
+    "revision": "1.3.1",
     "review_item": "E001-B4",
-    "change": "Canonical derived recipe names, explicit starting directories, repaired scripted-workflow input shapes, a corrected jq CSV filter, and declared pinned source layouts. No id, family, contract, count, demand weight or pilot membership changed. Input bytes changed, so the input manifest is regenerated under the new revision; no earlier measurement exists."
+    "change": "Input metadata is now complete: kind, bytes, SHA-256, mode, uid, gid, fixed mtime and symlink target for every entry. Manifest authoring is separate from read-only execution preflight, which loads the committed manifests by fixed path and never rewrites them. Derived and pinned fixtures register mode, ownership, fixed mtime and source provenance. No id, family, contract, count, demand weight or pilot membership changed.",
+    "prior_revision": "1.3.0"
   }
 }
