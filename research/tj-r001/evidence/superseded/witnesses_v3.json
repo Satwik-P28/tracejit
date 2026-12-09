@@ -1,0 +1,2385 @@
+{
+  "study": "TJ-R001",
+  "model_version": "3.0.0-post-review-2",
+  "contract_witnesses": {
+    "K0_identity_only": [
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod644",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod600_create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      }
+    ],
+    "K1_umask_only": [
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o77",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o77",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod644",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod600_create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      }
+    ],
+    "K2_dest_class": [
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o77",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "chmod600_create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          }
+        ]
+      }
+    ],
+    "K3_pr79_flat_no_fd": [
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o444",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o444",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o664",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o664",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o666",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o666",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o755",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o755",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      }
+    ],
+    "K4_full_state": [],
+    "K5_parent_access_class": [],
+    "K6_dest_access_class": [
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "absent"
+            ],
+            "ofd": null
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "closed"
+            ],
+            "ofd": null
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "closed"
+            ],
+            "ofd": null
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": false
+            }
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": false
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "ro",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "rw",
+              "bound": false
+            }
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "rw",
+              "bound": false
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_fchmod600_stat2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2_fchmod600_stat2",
+            "difference": "observation"
+          }
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "rw",
+              "bound": true
+            }
+          }
+        },
+        "b": {
+          "parent": "0o555",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "fork_new",
+          "fd": {
+            "slots": [
+              "absent",
+              "open"
+            ],
+            "ofd": {
+              "access": "rw",
+              "bound": true
+            }
+          }
+        },
+        "differing_sequences": [
+          {
+            "sequence": "create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create664",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_excl666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create_trunc666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "open_r",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "child_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "fchmod_fd600_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "stat_chmod600",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "rename_over666_stat",
+            "difference": "observation"
+          },
+          {
+            "sequence": "create666_open_w",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "unlink_fchmod600_stat_1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd2_create666",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd2_write_fd2",
+            "difference": "observation"
+          },
+          {
+            "sequence": "close_fd1_close_fd1_write_fd1",
+            "difference": "observation"
+          },
+          {
+            "sequence": "write_fd1_fchmod600_stat1",
+            "difference": "observation"
+          }
+        ]
+      }
+    ]
+  },
+  "ablation_witnesses": {
+    "A1_no_umask": {
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "sequence": [
+        "rename_over"
+      ],
+      "observations": [
+        "(((0, None, None),), True, 438)",
+        "(((0, None, None),), True, 420)"
+      ]
+    },
+    "A2_no_parent": {
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "b": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "sequence": [
+        "unlink"
+      ],
+      "observations": [
+        "(((0, None, None),), False, None)",
+        "(((-1, 'EACCES', None),), True, 292)"
+      ]
+    },
+    "A3_parent_access": null,
+    "A4_dest_class": {
+      "a": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o600",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "b": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o644",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "sequence": [
+        "create"
+      ],
+      "observations": [
+        "(((0, None, None),), True, 384)",
+        "(((0, None, None),), True, 420)"
+      ]
+    },
+    "A5_no_tree": {
+      "a": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "b": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "sequence": [
+        "child_create666"
+      ],
+      "reason": "the sequence does not apply to one of the states",
+      "observations": [
+        "(((-1, 'EACCES', None),), True, 292)",
+        "('inapplicable',)"
+      ]
+    },
+    "A6_no_fd": {
+      "a": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "b": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o444",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "open"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "sequence": [
+        "fchmod_fd"
+      ],
+      "observations": [
+        "(((-1, 'EBADF', None),), True, 292)",
+        "(((0, None, None),), True, 384)"
+      ]
+    },
+    "A7_no_permission_state": {
+      "a": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "b": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": "0o600",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "sequence": [
+        "create"
+      ],
+      "observations": [
+        "(((-1, 'EACCES', None),), False, None)",
+        "(((0, None, None),), True, 384)"
+      ]
+    }
+  },
+  "positive_control_failures": [
+    {
+      "id": "PC4",
+      "kind": "positive",
+      "label": "revision 1: close a descriptor that does not exist",
+      "revision": 1,
+      "a": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "sequence": "close_fd1_create666",
+      "designated_sequence_equal": false,
+      "equal_on_all_sequences": false,
+      "equal_sequence_count": 26,
+      "sequence_count": 39,
+      "observations": [
+        "(((0, None, None), (0, None, None)), True, 420)",
+        "(((-1, 'EBADF', None), (0, None, None)), True, 420)"
+      ],
+      "status": "fail"
+    }
+  ],
+  "stability_witness": {
+    "a": {
+      "parent": "0o755",
+      "umask": "0o0",
+      "dest": "0o600",
+      "tree": "parent",
+      "fd": {
+        "slots": [
+          "open",
+          "absent"
+        ],
+        "ofd": {
+          "access": "ro",
+          "bound": false
+        }
+      }
+    },
+    "b": {
+      "parent": "0o755",
+      "umask": "0o0",
+      "dest": "0o600",
+      "tree": "parent",
+      "fd": {
+        "slots": [
+          "open",
+          "absent"
+        ],
+        "ofd": {
+          "access": "ro",
+          "bound": true
+        }
+      }
+    },
+    "equal_on_all_sequences": true,
+    "equal_sequence_count": 39,
+    "sequence_count": 39,
+    "shared_prefix": "chmod644",
+    "probe": "chmod644_fchmod600_1",
+    "probe_in_declared_alphabet": false,
+    "separated": true,
+    "interpretation": "equal on every declared sequence; the separation appears only when the session adds the probe, so a program whose operations include that pair is outside the declared scope and needs the inode-binding fact in its key",
+    "a_after": {
+      "final_mode": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      }
+    },
+    "b_after": {
+      "final_mode": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      }
+    }
+  }
+}

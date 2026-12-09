@@ -1,9 +1,28 @@
 #!/usr/bin/env python3
-"""TJ-R001 permission-state model, revision 3 (second post-review repair).
+"""TJ-R001 permission-state model, revision 4 (third post-review repair).
 
-Revision 2 was reviewed and one further targeted repair round was authorised.
-This revision answers the six findings of that review. It does not enlarge the
-sample to hide a defect and it does not defend the revision-2 numbers.
+Revision 3 was reviewed and one further targeted repair round was authorised.
+This revision answers the three findings of that review and nothing else.
+
+  R3-B1  `unlink` discovers an absent destination before it checks parent
+         write permission. Absent destination + parent 0555 is ENOENT, not
+         EACCES. The rule was wrong in this model *and* in the oracle, which is
+         why the oracle agreed: a second implementation of the same wrong rule
+         is not kernel evidence. Both are corrected, and the case is a native
+         regression run.
+  R3-B2  Propositions 2 and 4 are repaired. The join is proved with the
+         equivalence closure of the union of the stable sound relations (a
+         join by non-empty intersections is a common refinement, so that proof
+         did not work). Proposition 4 claims conditional, not global,
+         redundancy. The separating witness is scoped to the bounded sequence
+         set; it is not evidence that omitting inode binding is sound once the
+         sequence set is closed under composition.
+  R3-B3  The gate derives the compiler pair measurements, the oracle
+         disagreement count, the control outcomes and the descriptor inode
+         identities from the states, the keys and the run records. It no longer
+         trusts a reported count or a summary boolean.
+
+Revision-3 findings, still answered here:
 
   R2-B1  The native harness executes the declared creation literal (`op[1]`)
          for every creating operation, and covers all three literals on an
@@ -44,7 +63,13 @@ import sys
 import time
 from collections import Counter, defaultdict
 
-MODEL_VERSION = "3.0.0-post-review-2"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+MODEL_VERSION = "4.0.0-post-review-3"
+
+# Findings closed by this revision, printed into the artifact so a stale
+# evidence file names the review that it answers.
+REVISION_FINDINGS = ["R3-B1", "R3-B2", "R3-B3"]
 
 # ---------------------------------------------------------------------------
 # Protocol parameters (PROTOCOL.md section 3, amendments A-1 and A-2)
@@ -349,10 +374,15 @@ def step(state, op):
         return make_state(pm, um, op[1], tree, fd), ev(0, None, op[1])
 
     if kind == "unlink":
-        if not can_dir(pm):
-            return state, ev(-1, "EACCES")
+        # The kernel resolves the entry before it asks for write permission on
+        # the parent directory: an absent destination is ENOENT even when the
+        # parent denies write (R3-B1). The opposite order was wrong in revision
+        # 3 and in the oracle. `semantics_probe.py` and native run 26 record the
+        # kernel's answer.
         if path is None:
             return state, ev(-1, "ENOENT")
+        if not can_dir(pm):
+            return state, ev(-1, "EACCES")
         return make_state(pm, um, None, tree, _unbind(fd)), ev(0, None)
 
     if kind == "rename_over":
@@ -654,6 +684,11 @@ def _native_runs():
     add("unlink", S(0o755, 0o022, 0o644), "unlink present")
     add("unlink", S(0o755, 0o022, None), "unlink absent")
     add("unlink", S(0o555, 0o022, 0o644), "unlink denied parent")
+    # R3-B1: the intersection that revision 3 missed. An absent destination
+    # under a write-denied parent is ENOENT, because existence is discovered
+    # before permission is needed.
+    add("unlink", S(0o555, 0o022, None),
+        "R3-B1: unlink absent dest, parent 0555: ENOENT")
     # Child creation.
     add("child_create666", S(0o755, 0o022, None, "fork_same"), "child inherited mask")
     add("child_create666", S(0o755, 0o022, None, "fork_new"), "child reset mask")
@@ -1435,16 +1470,222 @@ def verify_native(native, states_index, source_sha, analysis_sha, model_witness_
        matches_recomputed
        and native.get("matches") == len(expected)
        and not native.get("mismatches"))
+    # R3-B3: identity is recomputed from the device and inode numbers of the
+    # record, never taken from the record's own boolean, and the declared inode
+    # binding of the state says what the identity must be.
+    identity_ok = True
+    identity_details = []
+    if len(records) != len(expected):
+        identity_ok = False
+        identity_details.append("record count differs from the run list")
+    for rec, exp, state in zip(records, expected, NATIVE_RUN_STATES):
+        ofd = state[4][2]
+        path = state[2]
+        ident = rec.get("identity")
+        if ofd is None:
+            if ident is not None:
+                identity_ok = False
+                identity_details.append({"run": exp["id"], "reason": "identity without a descriptor"})
+            continue
+        if not isinstance(ident, dict):
+            identity_ok = False
+            identity_details.append({"run": exp["id"], "reason": "missing identity record"})
+            continue
+        same = (ident.get("fd_dev"), ident.get("fd_ino")) == (
+            ident.get("dest_dev"),
+            ident.get("dest_ino"),
+        )
+        declared_binding = bool(ofd[1] and path is not None)
+        numbers_present = ident.get("fd_dev") is not None and ident.get("fd_ino") is not None
+        dest_numbers = (ident.get("dest_dev") is not None, ident.get("dest_ino") is not None)
+        ok = (
+            numbers_present
+            and ident.get("same_inode") is same
+            and same == declared_binding
+            and (all(dest_numbers) if path is not None else not any(dest_numbers))
+        )
+        if not ok:
+            identity_ok = False
+            identity_details.append(
+                {
+                    "run": exp["id"],
+                    "reason": "identity inconsistent with the declared binding",
+                    "recorded_same_inode": ident.get("same_inode"),
+                    "recomputed_same_inode": same,
+                    "declared_binding": declared_binding,
+                }
+            )
+    ck("identity_recomputed", identity_ok, identity_details[:6])
+
     witness = native.get("witness_check") or {}
-    ck("witness_identity",
-       witness.get("orphan_same_inode") is False and witness.get("bound_same_inode") is True)
-    ck("witness_separation",
-       witness.get("separated") is True and model_witness_differs is True)
-    ck("witness_modes",
-       witness.get("orphan_final_mode") == "0o644"
-       and witness.get("bound_final_mode") == "0o600")
+    by_witness = {rec.get("witness"): rec for rec in records if rec.get("witness")}
+    witness_present = set(by_witness) == set(WITNESS_LABELS) and len(records) == len(expected)
+    ck("witness_runs_present", witness_present, sorted(by_witness))
+    if witness_present:
+        def same_inode(rec):
+            ident = rec.get("identity") or {}
+            return (ident.get("fd_dev"), ident.get("fd_ino")) == (
+                ident.get("dest_dev"),
+                ident.get("dest_ino"),
+            )
+
+        orphan, bound = by_witness["orphan"], by_witness["bound"]
+        recomputed_same = {
+            "orphan_same_inode": same_inode(orphan),
+            "bound_same_inode": same_inode(bound),
+        }
+        declared_same = {
+            "orphan_same_inode": witness.get("orphan_same_inode"),
+            "bound_same_inode": witness.get("bound_same_inode"),
+        }
+        ck(
+            "witness_identity_recomputed",
+            declared_same["orphan_same_inode"] is False
+            and declared_same["bound_same_inode"] is True
+            and recomputed_same["orphan_same_inode"] is False
+            and recomputed_same["bound_same_inode"] is True,
+            {"declared": declared_same, "recomputed": recomputed_same},
+        )
+        recomputed_modes = {
+            "orphan": (orphan.get("kernel_native") or {}).get("final_mode"),
+            "bound": (bound.get("kernel_native") or {}).get("final_mode"),
+        }
+        ck(
+            "witness_modes",
+            witness.get("orphan_final_mode") == recomputed_modes["orphan"] == "0o644"
+            and witness.get("bound_final_mode") == recomputed_modes["bound"] == "0o600",
+            recomputed_modes,
+        )
+        ck(
+            "witness_separation",
+            witness.get("separated") is True
+            and model_witness_differs is True
+            and orphan.get("sequence") == bound.get("sequence") == WITNESS_SEPARATOR
+            and orphan.get("run") == expected[-2]["id"]
+            and bound.get("run") == expected[-1]["id"]
+            and recomputed_modes["orphan"] != recomputed_modes["bound"],
+        )
     return _gate_result(checks, {"runs": native.get("runs"), "kernel": native.get("kernel"),
                                  "filesystem_type": native.get("filesystem_type")})
+
+
+def _recompute_compiler(states, index):
+    """Derive every compiler measurement from the states, keys and observations.
+
+    R3-B3: the gate must not trust a reported pair count, a reported oracle
+    disagreement count or a reported control boolean. This function imports the
+    compiler's *key rules* and the oracle's observation function and rebuilds
+    the per-sequence table itself, with its own counting loops. A fabricated
+    artifact row therefore cannot pass.
+    """
+    import contract_compiler as cc  # noqa: E402  (lazy: avoids an import cycle)
+    import oracle_model as oracle  # noqa: E402
+
+    ext_matrix = {}
+    disagreements = 0
+    examples = []
+    for i, state in enumerate(states):
+        for j, (seq_name, seq) in enumerate(SEQUENCES):
+            reference = oracle.observe(state, seq)
+            ext_matrix[(i, j)] = INAPPLICABLE if reference is None else reference
+            if observe(state, seq) != reference:
+                disagreements += 1
+                if len(examples) < 4:
+                    examples.append({"state": describe(state), "sequence": seq_name})
+
+    n_seq = len(SEQUENCES)
+    expected = {}
+    for name, compiler in (
+        ("C_obs_prestate_identity", cc.compile_obs),
+        ("C_dep_dependency_rule", cc.compile_dep),
+    ):
+        keys = []
+        sizes = []
+        for j, (seq_name, ops) in enumerate(SEQUENCES):
+            column = []
+            for state in states:
+                key, names = compiler(ops, cc.features(state))
+                column.append(key)
+                sizes.append(len(names))
+            merged = 0
+            accepted = 0
+            classes = len(set(column))
+            groups = defaultdict(list)
+            for i, key in enumerate(column):
+                groups[key].append(i)
+            for members in groups.values():
+                n = len(members)
+                if n < 2:
+                    continue
+                merged += combinations2(n)
+                seen = Counter(ext_matrix[(i, j)] for i in members)
+                accepted += sum(combinations2(c) for c in seen.values())
+            by_observation = defaultdict(list)
+            for i in range(len(states)):
+                by_observation[ext_matrix[(i, j)]].append(i)
+            false_refusals = 0
+            for members in by_observation.values():
+                n = len(members)
+                if n < 2:
+                    continue
+                local = Counter(column[i] for i in members)
+                false_refusals += combinations2(n) - sum(
+                    combinations2(c) for c in local.values()
+                )
+            column_sizes = sizes[-len(states):]
+            expected.setdefault(name, []).append(
+                {
+                    "sequence": seq_name,
+                    "classes": classes,
+                    "merged_pairs": merged,
+                    "accepted_pairs": accepted,
+                    "merged_minus_accepted": merged - accepted,
+                    "false_acceptances": merged - accepted,
+                    "false_refusals": false_refusals,
+                    "key_facts_min": min(column_sizes),
+                    "key_facts_max": max(column_sizes),
+                    "key_facts_mean": round(sum(column_sizes) / len(column_sizes), 2),
+                }
+            )
+
+    totals = {}
+    for name, rows in expected.items():
+        totals[name] = {
+            field: sum(row[field] for row in rows)
+            for field in ("merged_pairs", "accepted_pairs", "merged_minus_accepted",
+                          "false_acceptances", "false_refusals")
+        }
+
+    controls = []
+    for control in POSITIVE_CONTROLS + COUNTEREXAMPLE_CONTROLS:
+        kind = "counterexample" if control in COUNTEREXAMPLE_CONTROLS else "positive"
+        a, b = control["a"], control["b"]
+        if a not in index or b not in index:
+            controls.append({"id": control["id"], "kind": kind,
+                             "admitted_by_dependency_compiler": None,
+                             "observed_differ": None})
+            continue
+        j = SEQ_NAMES.index(control["sequence"])
+        ops = SEQ_OPS[control["sequence"]]
+        key_a, _ = cc.compile_dep(ops, cc.features(a))
+        key_b, _ = cc.compile_dep(ops, cc.features(b))
+        controls.append(
+            {
+                "id": control["id"],
+                "kind": kind,
+                "admitted_by_dependency_compiler": key_a == key_b,
+                "observed_differ": ext_matrix[(index[a], j)] != ext_matrix[(index[b], j)],
+            }
+        )
+
+    return {
+        "per_sequence": expected,
+        "totals": totals,
+        "controls": controls,
+        "oracle_disagreements": disagreements,
+        "oracle_examples": examples,
+        "evaluations": len(ext_matrix),
+    }
 
 
 def verify_compiler(compiler, states, source_sha, analysis_sha):
@@ -1469,65 +1710,113 @@ def verify_compiler(compiler, states, source_sha, analysis_sha):
        and compiler.get("evaluations") == evaluations,
        f"{compiler.get('states')}x{compiler.get('sequences')}={compiler.get('evaluations')}"
        f" vs {n_states}x{n_seq}={evaluations}")
+
+    index = {s: i for i, s in enumerate(states)}
+    fresh = _recompute_compiler(states, index)
     oracle = compiler.get("oracle_check") or {}
-    ck("oracle_check", oracle.get("evaluations") == evaluations and oracle.get("disagreements") == 0)
+    ck("oracle_check",
+       oracle.get("evaluations") == fresh["evaluations"] == evaluations
+       and oracle.get("disagreements") == fresh["oracle_disagreements"] == 0,
+       {"reported": oracle.get("disagreements"),
+        "recomputed": fresh["oracle_disagreements"],
+        "examples": fresh["oracle_examples"]})
 
     compilers = {c.get("compiler"): c for c in compiler.get("compilers") or []}
+    rows_match = True
     totals_recomputed = True
     details = {}
+    row_fields = (
+        "classes",
+        "merged_pairs",
+        "accepted_pairs",
+        "merged_minus_accepted",
+        "false_acceptances",
+        "false_refusals",
+        "key_facts_min",
+        "key_facts_max",
+    )
     for name in ("C_obs_prestate_identity", "C_dep_dependency_rule"):
         entry = compilers.get(name)
         if not entry:
             totals_recomputed = False
+            rows_match = False
             details[name] = "missing"
             continue
-        if [r["sequence"] for r in entry.get("per_sequence", [])] != SEQ_NAMES:
-            totals_recomputed = False
+        reported_rows = entry.get("per_sequence", [])
+        wanted_rows = fresh["per_sequence"][name]
+        if [r.get("sequence") for r in reported_rows] != SEQ_NAMES:
+            rows_match = False
             details[name] = "sequence coverage differs"
             continue
-        merged = sum(r["merged_pairs"] for r in entry["per_sequence"])
-        accepted = sum(r["accepted_pairs"] for r in entry["per_sequence"])
-        false_accept = sum(r["false_acceptances"] for r in entry["per_sequence"])
-        false_refuse = sum(r["false_refusals"] for r in entry["per_sequence"])
+        mismatched = []
+        for reported, wanted in zip(reported_rows, wanted_rows):
+            for field in row_fields:
+                if reported.get(field) != wanted[field]:
+                    mismatched.append(
+                        {
+                            "sequence": wanted["sequence"],
+                            "field": field,
+                            "reported": reported.get(field),
+                            "recomputed": wanted[field],
+                        }
+                    )
+        if mismatched:
+            rows_match = False
+            details.setdefault("row_mismatches", {})[name] = mismatched[:6]
         declared = entry.get("totals", {})
-        ok = (
-            declared.get("merged_pairs") == merged
-            and declared.get("accepted_pairs") == accepted
-            and declared.get("false_acceptances") == false_accept
-            and declared.get("false_refusals") == false_refuse
-            and false_accept == 0
-            and accepted <= merged
-        )
+        wanted_totals = fresh["totals"][name]
+        ok = all(declared.get(field) == wanted_totals[field] for field in wanted_totals)
         if not ok:
             totals_recomputed = False
-        details[name] = {
-            "merged": merged,
-            "accepted": accepted,
-            "false_acceptances": false_accept,
-            "false_refusals": false_refuse,
-            "accepted_not_merged": accepted != merged,
-        }
-    ck("totals_recomputed", totals_recomputed, details)
-    dep = details.get("C_dep_dependency_rule")
-    ck("merged_vs_accepted_distinct",
-       isinstance(dep, dict) and dep["accepted"] <= dep["merged"] and dep["accepted"] > 0)
-    ck("zero_false_acceptances",
-       isinstance(dep, dict) and dep["false_acceptances"] == 0)
+            details.setdefault("totals_mismatches", {})[name] = {
+                field: {"reported": declared.get(field), "recomputed": wanted_totals[field]}
+                for field in wanted_totals
+                if declared.get(field) != wanted_totals[field]
+            }
+        details.setdefault("recomputed", {})[name] = wanted_totals
 
-    controls = {c.get("id"): c for c in compiler.get("controls") or []}
+    ck("per_sequence_recomputed", rows_match and totals_recomputed, details)
+    ck("totals_recomputed", totals_recomputed)
+    dep = fresh["totals"]["C_dep_dependency_rule"]
+    ck("merged_vs_accepted_distinct",
+       dep["accepted_pairs"] <= dep["merged_pairs"] and dep["accepted_pairs"] > 0,
+       dep)
+    ck("zero_false_acceptances", dep["false_acceptances"] == 0, dep)
+    top = compiler.get("totals") or {}
+    ck("top_totals_recomputed",
+       all(top.get(field) == dep[field] for field in dep), top)
+
+    reported_controls = {c.get("id"): c for c in compiler.get("controls") or []}
+    fresh_controls = {c["id"]: c for c in fresh["controls"]}
+    control_mismatches = [
+        {
+            "id": cid,
+            "reported_admitted": reported_controls.get(cid, {}).get(
+                "admitted_by_dependency_compiler"
+            ),
+            "recomputed_admitted": fresh_controls[cid]["admitted_by_dependency_compiler"],
+            "reported_differ": reported_controls.get(cid, {}).get("observed_differ"),
+            "recomputed_differ": fresh_controls[cid]["observed_differ"],
+        }
+        for cid in fresh_controls
+        if reported_controls.get(cid, {}).get("admitted_by_dependency_compiler")
+        is not fresh_controls[cid]["admitted_by_dependency_compiler"]
+        or reported_controls.get(cid, {}).get("observed_differ")
+        is not fresh_controls[cid]["observed_differ"]
+    ]
+    ck("controls_recomputed", not control_mismatches, control_mismatches)
     positive_ok = all(
-        controls.get(cid, {}).get("admitted_by_dependency_compiler") is True
-        for cid in GATE_CONTROLS
+        fresh_controls[cid]["admitted_by_dependency_compiler"] is True for cid in GATE_CONTROLS
     )
     negative_ok = all(
-        controls.get(cid, {}).get("admitted_by_dependency_compiler") is False
-        and controls.get(cid, {}).get("observed_differ") is True
+        fresh_controls[cid]["admitted_by_dependency_compiler"] is False
+        and fresh_controls[cid]["observed_differ"] is True
         for cid in GATE_COUNTEREXAMPLES
     )
     ck("positive_controls_admitted", positive_ok,
-       {cid: controls.get(cid, {}).get("admitted_by_dependency_compiler") for cid in GATE_CONTROLS})
+       {cid: fresh_controls[cid]["admitted_by_dependency_compiler"] for cid in GATE_CONTROLS})
     ck("counterexample_controls_refused", negative_ok,
-       {cid: controls.get(cid, {}).get("admitted_by_dependency_compiler")
+       {cid: fresh_controls[cid]["admitted_by_dependency_compiler"]
         for cid in GATE_COUNTEREXAMPLES})
     claims = compiler.get("claims") or {}
     ck("claims_qualified",
@@ -1725,20 +2014,52 @@ def main() -> int:
     witness_sep = ext_observe(witness_after[0], SEQ_OPS[WITNESS_SEPARATOR]) != ext_observe(
         witness_after[1], SEQ_OPS[WITNESS_SEPARATOR]
     )
+    # R3-B2: the bounded equivalence is not preserved by composition. Show which
+    # declared sequence already separates the successors, and whether the stable
+    # refinement therefore splits the witness pair.
+    witness_successor_split = [
+        SEQ_NAMES[k]
+        for k in range(len(SEQUENCES))
+        if ext_sig[index[witness_after[0]]][k] != ext_sig[index[witness_after[1]]][k]
+    ]
+    same_stable = stable_class_of[index[WITNESS_A]] == stable_class_of[index[WITNESS_B]]
     stability_witness = {
         "a": describe(WITNESS_A),
         "b": describe(WITNESS_B),
         "equal_on_all_sequences": len(witness_equal_on) == len(SEQUENCES),
         "equal_sequence_count": len(witness_equal_on),
         "sequence_count": len(SEQUENCES),
+        "bounded_classes": [
+            bounded_class_of[index[WITNESS_A]],
+            bounded_class_of[index[WITNESS_B]],
+        ],
+        "same_bounded_class": (
+            bounded_class_of[index[WITNESS_A]] == bounded_class_of[index[WITNESS_B]]
+        ),
+        "stable_classes": [
+            stable_class_of[index[WITNESS_A]],
+            stable_class_of[index[WITNESS_B]],
+        ],
+        "same_stable_class": (
+            stable_class_of[index[WITNESS_A]] == stable_class_of[index[WITNESS_B]]
+        ),
+        "successor_classes_after_chmod644": [
+            stable_class_of[index[witness_after[0]]],
+            stable_class_of[index[witness_after[1]]],
+        ],
+        "declared_sequences_separating_successors": witness_successor_split,
         "shared_prefix": "chmod644",
         "probe": WITNESS_SEPARATOR,
         "probe_in_declared_alphabet": WITNESS_SEPARATOR in SEQ_NAMES,
         "separated": witness_sep,
         "interpretation": (
-            "equal on every declared sequence; the separation appears only when the session "
-            "adds the probe, so a program whose operations include that pair is outside the "
-            "declared scope and needs the inode-binding fact in its key"
+            "the pair is equal on all declared sequences but not on their compositional "
+            "closure: the refinement splits it, because chmod644 maps it to two states that "
+            "the declared sequence fchmod_fd600_1 separates. Bounded equality on the declared "
+            "set is therefore not preserved by composition, and only the stable closure is "
+            "reusable across invocations"
+            if witness_successor_split and not same_stable
+            else "the pair is equal on all declared sequences and survives the stable closure"
         ),
         "a_after": {
             "final_mode": prediction_form(ext_observe(witness_after[0], SEQ_OPS[WITNESS_SEPARATOR]))
@@ -1821,9 +2142,24 @@ def main() -> int:
         "study": "TJ-R001",
         "model_version": MODEL_VERSION,
         "revision_note": (
-            "revision 3 is the targeted repair authorised after the second review of PR #80 "
-            "(R2-B1 to R2-B6)"
+            "revision 4 is the final targeted repair authorised after the third review of "
+            "PR #80 (R3-B1 to R3-B3); no further measurement was added beyond the frozen "
+            "confirmation experiment and the R3-B1 native regression"
         ),
+        "revision_findings": REVISION_FINDINGS,
+        "native_regressions": [
+            {
+                "finding": "R3-B1",
+                "sequence": "unlink",
+                "state": describe(S(0o555, 0o022, None, "parent", FD_NONE)),
+                "expected_events": [[-1, "ENOENT", None]],
+                "note": (
+                    "absent destination under a write-denied parent: the kernel returns "
+                    "ENOENT, because it discovers the entry does not exist before it needs "
+                    "write permission to remove it"
+                ),
+            }
+        ],
         "generated_by": "research/tj-r001/model/perm_model.py",
         "model_source_sha256": source_sha,
         "analysis_digest": analysis_sha,

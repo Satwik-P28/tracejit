@@ -376,24 +376,29 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
-- Revision 3, the targeted repair authorised by the second PR #80 review (five blocking findings
-  plus one evidence correction). The descriptor model now separates descriptor slots from open file
-  descriptions, applicability is an explicit observation, the native harness executes the declared
-  literals and instantiates orphaned descriptions, and the decision gate binds every artifact to
-  the model source and analysis digests. See `research/tj-r001/REPAIR_NOTES.md`.
+- Revision 4, the final targeted repair authorised by the third PR #80 review (three blocking
+  findings, one round only, then the frozen confirmation experiment). `unlink` now discovers an
+  absent destination before it checks parent write permission (`ENOENT`, not `EACCES`); the model and
+  the oracle had the same wrong rule, which is why the oracle agreed. Propositions 2 and 4 are
+  proved correctly, the witness claim is narrowed to the bounded set, and the gate recomputes compiler
+  pair counts, oracle disagreements, control outcomes and inode identity. See
+  `research/tj-r001/REPAIR_NOTES.md`.
 - No production change, no crate built, PR #79 read only. 4,266 states × 39 declared sequences =
-  166,374 evaluations (amended cap 250,000), 11.8 s CPU (cap 2 h); 81,054 transitions checked with
-  0 out-of-domain successors; 76/76 fixed native runs match on `ext4`, unprivileged, kernel
-  `7.0.0-38-generic`; an independent oracle agrees on all 166,374 evaluations.
+  166,374 evaluations (amended cap 250,000), 26.7 s CPU (cap 2 h) including the gate's own
+  recomputation; 81,054 transitions checked with 0 out-of-domain successors; 77/77 fixed native runs
+  match on `ext4`, unprivileged, kernel `7.0.0-38-generic`, including the `unlink` regression. Oracle
+  agreement is a coding check only; the kernel evidence is the probe and the native sample.
 - **Decision: FEASIBLE, for the bounded model only.** `Kstar_stable` has 850 classes (646 for the
   single-invocation quotient) with 13,264 sound merges, 0 unsound pairs, and a directly verified
-  congruence. The reference compiler (recorded evidence only) has 0 false acceptances and
-  8,974,800 false refusals (12.52 % of safe pairs); the exact-pre-state compiler refuses
-  71,396,049 sound merges. The gate self-test accepts the 2 committed artifacts and rejects 16
-  tampered copies.
+  congruence. The reference compiler (recorded evidence only) has 0 false acceptances and 9,081,072
+  false refusals (12.65 % of safe pairs); the exact-pre-state compiler refuses 71,502,321 sound
+  merges. The gate self-test accepts the 2 committed artifacts and rejects 19 tampered copies,
+  including fabricated compiler rows and contradictory inode identities.
 - The separating witness (orphaned vs bound description) runs natively with `fstat`/`stat`
-  identity: inodes differ (`531329` vs `531328`) and the final modes are `0o644` and `0o600`. It is
-  equal on all 39 declared sequences, so the binding obligation is occurrence-specific.
+  identity: inodes differ (`531347` vs `531346`) and the final modes are `0o644` and `0o600`. It is
+  equal on all 39 declared sequences (one bounded class) but the stable refinement splits it (two
+  classes), so bounded equality is not preserved by composition; the binding obligation stays
+  occurrence-specific.
 - Necessity is occurrence-specific: no dimension is necessary for every sequence; destination
   presence and mode lead at 27 and 22 of 39. `PC4` fails and is kept; `PC4b`, `PC4c`, `PC6` and the
   counterexample control `PCX1` replace the revision-2 control set.
@@ -401,8 +406,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   superiority over Riker, cache improvement. PR #80 cannot establish PR #79's production
   correctness and PR #79 cannot establish PR #80's minimality. Corrected-binary testing stays
   blocked until PR #79 is independently approved.
-- Revision-1 and revision-2 evidence is kept (`evidence/native_sample_v1_original_40.json`,
-  `evidence/superseded/*_v2.json`) and is not reused.
+- Revision-1, revision-2 and revision-3 evidence is kept
+  (`evidence/native_sample_v1_original_40.json`, `evidence/superseded/*_v2.json`,
+  `evidence/superseded/*_v3.json`) and is not reused.
 - `docs/`: none. Study artifacts: `research/tj-r001/{PROTOCOL,MODEL,PRIOR_ART,REPORT,REPAIR_NOTES}.md`,
   `model/*.py`, `evidence/*.json`, `ARTIFACTS.json`.
 - Next step (blocked by instruction): test the dependency rule on the corrected binary with the P0

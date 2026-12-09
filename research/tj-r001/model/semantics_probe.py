@@ -181,6 +181,25 @@ def main() -> int:
     os.chmod(d, 0o755)
     shutil.rmtree(d, ignore_errors=True)
 
+    # unlink: the kernel discovers an absent destination before it checks
+    # write permission on the parent (R3-B1). Revision 3 had the opposite order
+    # in the model and in the oracle.
+    for name, pm, dm in (
+        ("unlink absent dest, parent denied", 0o555, None),
+        ("unlink existing dest, parent denied", 0o555, 0o644),
+        ("unlink absent dest, parent writable", 0o755, None),
+        ("unlink existing dest, parent writable", 0o755, 0o644),
+    ):
+        d, p = mk(root, pm, dm)
+        try:
+            os.unlink(p)
+            outcome = "ok"
+        except OSError as exc:
+            outcome = code(exc)
+        row(name, pm, dm, "unlink(dest)", outcome, mode_of(p))
+        os.chmod(d, 0o755)
+        shutil.rmtree(d, ignore_errors=True)
+
     # Intermediate observation: stat before chmod sees the pre-state mode.
     for m in (0o644, 0o664, 0o666):
         d2, p2 = mk(root, 0o755, m)

@@ -51,16 +51,18 @@ def main() -> int:
 
     cases = []
 
-    def record_case(name, kind, gate, expect_rejection):
+    def record_case(name, kind, gate, expect_rejection, require_check=None):
         rejected = not gate["passed"]
+        named = require_check is None or require_check in gate["failed_checks"]
         cases.append(
             {
                 "case": name,
                 "artifact": kind,
                 "expected": "reject" if expect_rejection else "accept",
                 "observed": "reject" if rejected else "accept",
+                "required_failed_check": require_check,
                 "failed_checks": gate["failed_checks"],
-                "ok": rejected == expect_rejection,
+                "ok": rejected == expect_rejection and named,
             }
         )
 
@@ -69,17 +71,17 @@ def main() -> int:
     record_case("committed native artifact", "native", real_native, False)
     record_case("committed compiler artifact", "compiler", real_compiler, False)
 
-    def tampered_native(name, mutate):
+    def tampered_native(name, mutate, require_check=None):
         doc = copy.deepcopy(native)
         mutate(doc)
         gate = M.verify_native(doc, index, source_sha, analysis_sha, model_witness_differs)
-        record_case(name, "native", gate, True)
+        record_case(name, "native", gate, True, require_check)
 
-    def tampered_compiler(name, mutate):
+    def tampered_compiler(name, mutate, require_check=None):
         doc = copy.deepcopy(compiler)
         mutate(doc)
         gate = M.verify_compiler(doc, states, source_sha, analysis_sha)
-        record_case(name, "compiler", gate, True)
+        record_case(name, "compiler", gate, True, require_check)
 
     def drop_record(doc):
         doc["records"] = doc["records"][:-1]
@@ -149,13 +151,61 @@ def main() -> int:
             c for c in doc["controls"] if c["id"] not in M.GATE_COUNTEREXAMPLES
         ]
 
-    tampered_compiler("missing a sequence", drop_sequence)
-    tampered_compiler("totals inconsistent with records", drop_false_acceptance_count)
-    tampered_compiler("missing a gate control", drop_control_entry)
-    tampered_compiler("stale model version", stale_compiler_version)
-    tampered_compiler("stale model source digest", stale_compiler_source)
-    tampered_compiler("minimality overclaim", overclaim_minimality)
-    tampered_compiler("missing counterexample control", drop_counterexample)
+    tampered_compiler("missing a sequence", drop_sequence, "per_sequence_recomputed")
+    tampered_compiler("totals inconsistent with records", drop_false_acceptance_count,
+                      "per_sequence_recomputed")
+    tampered_compiler("missing a gate control", drop_control_entry, "controls_recomputed")
+    tampered_compiler("stale model version", stale_compiler_version, "model_version")
+    tampered_compiler("stale model source digest", stale_compiler_source,
+                      "model_source_sha256")
+    tampered_compiler("minimality overclaim", overclaim_minimality, "claims_qualified")
+    tampered_compiler("missing counterexample control", drop_counterexample,
+                      "controls_recomputed")
+
+    # R3-B3 bypass (A): every C_dep row replaced by a plausible pair of numbers,
+    # with 39 accepted pairs and no refusals in the totals. The revision-3 gate
+    # accepted this, because it only summed the reported rows. The gate now
+    # derives the counts from the states, the keys and the observations.
+    def fabricated_pairs(doc):
+        entry = [c for c in doc["compilers"] if c["compiler"] == "C_dep_dependency_rule"][0]
+        for row in entry["per_sequence"]:
+            row["merged_pairs"] = 1
+            row["accepted_pairs"] = 1
+            row["merged_minus_accepted"] = 0
+            row["false_acceptances"] = 0
+            row["false_refusals"] = 0
+        entry["totals"] = {
+            "merged_pairs": 39,
+            "accepted_pairs": 39,
+            "merged_minus_accepted": 0,
+            "false_acceptances": 0,
+            "false_refusals": 0,
+        }
+        doc["totals"] = dict(entry["totals"])
+
+    tampered_compiler("fabricated C_dep pair counts (bypass A)", fabricated_pairs,
+                      "per_sequence_recomputed")
+
+    # R3-B3 bypass (B): the inode numbers of the orphan witness run are made to
+    # describe the path's inode, while the summary booleans still claim the
+    # required separation. The gate now recomputes identity from the records.
+    def contradictory_identity(doc):
+        for record in doc["records"]:
+            if record.get("witness") == "orphan":
+                record["identity"]["dest_dev"] = record["identity"]["fd_dev"]
+                record["identity"]["dest_ino"] = record["identity"]["fd_ino"]
+
+    tampered_native("contradictory inode identity (bypass B)", contradictory_identity,
+                    "identity_recomputed")
+
+    # The same bypass carried one step further: the summary booleans are forged
+    # to match the inconsistent records. Identity is still recomputed.
+    def contradictory_identity_and_summary(doc):
+        contradictory_identity(doc)
+        doc["witness_check"]["orphan_same_inode"] = True
+
+    tampered_native("contradictory inode identity and forged summary (bypass B)",
+                    contradictory_identity_and_summary, "witness_identity_recomputed")
 
     document = {
         "study": "TJ-R001",

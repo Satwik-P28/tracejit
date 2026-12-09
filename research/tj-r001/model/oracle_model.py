@@ -10,6 +10,13 @@ matrices is a defect and is reported by `contract_compiler.py`.
 
 The rules encoded here were checked against the kernel by
 `model/semantics_probe.py`; see `evidence/semantics_probe.json`.
+
+A warning that this revision had to learn: two implementations of the same
+wrong rule agree. Revision 3 checked parent write permission before checking
+whether the destination exists for `unlink`, in this file and in the model, so
+it reported zero disagreements on a rule the kernel does not implement. The
+kernel checks are `semantics_probe.py` and the native sample; oracle agreement
+is a coding check, not kernel evidence.
 """
 
 from __future__ import annotations
@@ -115,10 +122,12 @@ def trans(st, op):
         return new, event(0, None, op[1])
 
     if name == "unlink":
-        if not owner_can_open_dir(st["parent"]):
-            return st, event(-1, "EACCES")
+        # Existence first, permission second (R3-B1). The lookup that reports
+        # ENOENT does not need write permission on the parent.
         if path is None:
             return st, event(-1, "ENOENT")
+        if not owner_can_open_dir(st["parent"]):
+            return st, event(-1, "EACCES")
         new["path"] = None
         unbind()
         return new, event(0, None)

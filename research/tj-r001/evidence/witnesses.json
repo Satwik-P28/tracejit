@@ -1,6 +1,6 @@
 {
   "study": "TJ-R001",
-  "model_version": "3.0.0-post-review-2",
+  "model_version": "4.0.0-post-review-3",
   "contract_witnesses": {
     "K0_identity_only": [
       {
@@ -575,10 +575,6 @@
             "difference": "observation"
           },
           {
-            "sequence": "unlink",
-            "difference": "observation"
-          },
-          {
             "sequence": "rename_over666",
             "difference": "observation"
           },
@@ -604,22 +600,6 @@
           },
           {
             "sequence": "create666_open_w",
-            "difference": "observation"
-          },
-          {
-            "sequence": "unlink_write_fd1",
-            "difference": "observation"
-          },
-          {
-            "sequence": "unlink_write_fd2",
-            "difference": "observation"
-          },
-          {
-            "sequence": "unlink_fchmod600_stat_1",
-            "difference": "observation"
-          },
-          {
-            "sequence": "unlink_fchmod600_stat_2",
             "difference": "observation"
           },
           {
@@ -2342,11 +2322,29 @@
     "equal_on_all_sequences": true,
     "equal_sequence_count": 39,
     "sequence_count": 39,
+    "bounded_classes": [
+      9,
+      9
+    ],
+    "same_bounded_class": true,
+    "stable_classes": [
+      12,
+      9
+    ],
+    "same_stable_class": false,
+    "successor_classes_after_chmod644": [
+      25,
+      22
+    ],
+    "declared_sequences_separating_successors": [
+      "fchmod_fd600_1",
+      "write_fd1_fchmod600_stat1"
+    ],
     "shared_prefix": "chmod644",
     "probe": "chmod644_fchmod600_1",
     "probe_in_declared_alphabet": false,
     "separated": true,
-    "interpretation": "equal on every declared sequence; the separation appears only when the session adds the probe, so a program whose operations include that pair is outside the declared scope and needs the inode-binding fact in its key",
+    "interpretation": "the pair is equal on all declared sequences but not on their compositional closure: the refinement splits it, because chmod644 maps it to two states that the declared sequence fchmod_fd600_1 separates. Bounded equality on the declared set is therefore not preserved by composition, and only the stable closure is reusable across invocations",
     "a_after": {
       "final_mode": {
         "events": [

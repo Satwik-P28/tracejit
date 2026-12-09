@@ -1,13 +1,13 @@
 {
   "study": "TJ-R001",
   "generated_by": "research/tj-r001/model/gate_selftest.py",
-  "model_version": "3.0.0-post-review-2",
-  "model_source_sha256": "14c32e734717e7f869d20cad5343346930200bdddb2fba8eaa464ba60f112f36",
-  "analysis_digest": "4c7fec133392a8e53f2de4d40ce504e27601c066c078b3650d1f206090b9783e",
+  "model_version": "4.0.0-post-review-3",
+  "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+  "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
   "binding": {
-    "model_version": "3.0.0-post-review-2",
-    "model_source_sha256": "14c32e734717e7f869d20cad5343346930200bdddb2fba8eaa464ba60f112f36",
-    "analysis_digest": "4c7fec133392a8e53f2de4d40ce504e27601c066c078b3650d1f206090b9783e"
+    "model_version": "4.0.0-post-review-3",
+    "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+    "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
   },
   "cases": [
     {
@@ -15,6 +15,7 @@
       "artifact": "native",
       "expected": "accept",
       "observed": "accept",
+      "required_failed_check": null,
       "failed_checks": [],
       "ok": true
     },
@@ -23,6 +24,7 @@
       "artifact": "compiler",
       "expected": "accept",
       "observed": "accept",
+      "required_failed_check": null,
       "failed_checks": [],
       "ok": true
     },
@@ -31,12 +33,15 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "run_count",
         "run_identities",
         "run_coverage",
         "predictions_recomputed",
-        "matches_recomputed"
+        "matches_recomputed",
+        "identity_recomputed",
+        "witness_runs_present"
       ],
       "ok": true
     },
@@ -45,12 +50,15 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "run_count",
         "run_identities",
         "run_coverage",
         "predictions_recomputed",
-        "matches_recomputed"
+        "matches_recomputed",
+        "identity_recomputed",
+        "witness_runs_present"
       ],
       "ok": true
     },
@@ -59,6 +67,7 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "model_version"
       ],
@@ -69,6 +78,7 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "model_source_sha256"
       ],
@@ -79,6 +89,7 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "analysis_digest"
       ],
@@ -89,6 +100,7 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "predictions_recomputed"
       ],
@@ -99,6 +111,7 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "matches_recomputed"
       ],
@@ -109,10 +122,11 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
-        "witness_identity",
-        "witness_separation",
-        "witness_modes"
+        "witness_identity_recomputed",
+        "witness_modes",
+        "witness_separation"
       ],
       "ok": true
     },
@@ -121,12 +135,15 @@
       "artifact": "native",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": null,
       "failed_checks": [
         "run_count",
         "run_identities",
         "run_coverage",
         "predictions_recomputed",
-        "matches_recomputed"
+        "matches_recomputed",
+        "identity_recomputed",
+        "witness_runs_present"
       ],
       "ok": true
     },
@@ -135,10 +152,9 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
       "failed_checks": [
-        "totals_recomputed",
-        "merged_vs_accepted_distinct",
-        "zero_false_acceptances"
+        "per_sequence_recomputed"
       ],
       "ok": true
     },
@@ -147,9 +163,9 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
       "failed_checks": [
-        "totals_recomputed",
-        "merged_vs_accepted_distinct"
+        "per_sequence_recomputed"
       ],
       "ok": true
     },
@@ -158,8 +174,9 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "controls_recomputed",
       "failed_checks": [
-        "positive_controls_admitted"
+        "controls_recomputed"
       ],
       "ok": true
     },
@@ -168,6 +185,7 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "model_version",
       "failed_checks": [
         "model_version"
       ],
@@ -178,6 +196,7 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "model_source_sha256",
       "failed_checks": [
         "model_source_sha256"
       ],
@@ -188,6 +207,7 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "claims_qualified",
       "failed_checks": [
         "claims_qualified"
       ],
@@ -198,8 +218,46 @@
       "artifact": "compiler",
       "expected": "reject",
       "observed": "reject",
+      "required_failed_check": "controls_recomputed",
       "failed_checks": [
-        "counterexample_controls_refused"
+        "controls_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "fabricated C_dep pair counts (bypass A)",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
+      "failed_checks": [
+        "per_sequence_recomputed",
+        "totals_recomputed",
+        "top_totals_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "contradictory inode identity (bypass B)",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "identity_recomputed",
+      "failed_checks": [
+        "identity_recomputed",
+        "witness_identity_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "contradictory inode identity and forged summary (bypass B)",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "witness_identity_recomputed",
+      "failed_checks": [
+        "identity_recomputed",
+        "witness_identity_recomputed"
       ],
       "ok": true
     }

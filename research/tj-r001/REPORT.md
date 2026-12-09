@@ -4,27 +4,28 @@ Report of the bounded study defined by `PROTOCOL.md`, modelled in `MODEL.md`, an
 `model/perm_model.py`, `model/oracle_model.py`, `model/contract_compiler.py`, `model/semantics_probe.py`,
 `model/native_probe.py` and `model/gate_selftest.py`.
 
-This is **revision 3**, the targeted repair authorised after the second review of PR #80 returned
-CHANGES REQUIRED with six findings (R2-B1 to R2-B6). It does not defend the revision-2 numbers: the
-revision-2 artifacts are kept unchanged in `evidence/superseded/`, and §9 states exactly which
-quantity they misdescribed. `REPAIR_NOTES.md` maps every finding to its change and its evidence.
+This is **revision 4**, the final targeted repair authorised after the third review of PR #80 returned
+CHANGES REQUIRED with three blocking findings (R3-B1 to R3-B3). It does not defend the revision-3
+numbers. The revision-2 and revision-3 artifacts are kept unchanged in `evidence/superseded/`, and §9
+states exactly which quantity revision 2 misdescribed. `REPAIR_NOTES.md` maps every finding to its
+change and its evidence.
 
 | | |
 | --- | --- |
 | Branch | `research/tj-r001-permission-contract` |
 | PR | #80 (this branch). PR #79 untouched: not built, not modified, not merged |
-| Model | revision `3.0.0-post-review-2` |
+| Model | revision `4.0.0-post-review-3` |
 | States × sequences | **4,266 × 39 = 166,374** evaluations (cap 250,000, amendment A-2) |
-| CPU | **11.1 s** of the 2-hour cap |
+| CPU | **26.7 s** of the 2-hour cap, including the gate's own recomputation |
 | Transition closure | **81,054** transitions checked, **0** out-of-domain successors |
 | Partition | `Kstar_bounded` **646** classes, `Kstar_stable` **850** classes of 4,266 |
 | Stability | 2 refinements; congruence **verified** on the final partition (0 violations) |
 | Soundness | `Kstar_stable`: 13,264 merges, **0 unsound** |
-| Reference compiler | 0 oracle disagreements, **0 false acceptances**, 8,974,800 false refusals |
-| Native sample | **76** fixed runs, **76/76** match, kernel `7.0.0-38-generic`, `ext4`, unprivileged |
+| Reference compiler | 0 oracle disagreements, **0 false acceptances**, 9,081,072 false refusals |
+| Native sample | **77** fixed runs, **77/77** match, kernel `7.0.0-38-generic`, `ext4`, unprivileged |
 | Witness | orphaned vs bound description, both **run natively**, identities checked |
-| Gate self-test | 18 cases: 2 artifacts accepted, 16 tampered copies **rejected** |
-| Superseded evidence | `evidence/native_sample_v1_original_40.json`, `evidence/superseded/*_v2.json` |
+| Gate self-test | 21 cases: 2 artifacts accepted, 19 tampered copies **rejected**, including both fabricated artifacts |
+| Superseded evidence | `evidence/native_sample_v1_original_40.json`, `evidence/superseded/*_v2.json`, `evidence/superseded/*_v3.json` |
 | Corrected-binary testing | **blocked; not attempted** |
 
 ## 1. Answer to the question
@@ -42,15 +43,20 @@ stable: 2 refinement rounds split it to 850. Congruence is verified directly on 
 recorded operation list and the permitted pre-state observations (`stat` of parent and destination,
 umask, process tree, and the inherited slots' validity, access mode and inode binding) produces keys
 with **0 false acceptances** against an independently written oracle that agrees on all 166,374
-evaluations. `C_obs` (the exact recorded pre-state) merges 287,898 pairs and refuses 71,396,049 sound
-ones. The dependency-and-observability rule (`C_dep`) merges 62,709,147 pairs and refuses 8,974,800
-sound ones, which is **12.52 %** of the pairs the partition proves safe.
+evaluations. `C_obs` (the exact recorded pre-state) merges 287,898 pairs and refuses 71,502,321 sound
+ones. The dependency-and-observability rule (`C_dep`) merges 62,709,147 pairs and refuses 9,081,072
+sound ones, which is **12.65 %** of the pairs the partition proves safe.
+
+Oracle agreement is a coding check, not kernel evidence. Revision 3 had one rule wrong in the model and
+in the oracle at the same time (the `unlink` check order), so the oracle agreed perfectly on a rule
+Linux does not implement. The kernel evidence is `semantics_probe.py` and the native sample, and both
+now contain that case.
 
 **(c) What is still not established.** That either key is minimal, that any key is cheap, or that
 PR #79's architecture is validated. `C_dep` is conservative by construction, and §9 states what the
 revision-2 numbers got wrong.
 
-The structural finding survives all three revisions but its statement changes again. Necessity is
+The structural finding survives all four revisions but its statement changes again. Necessity is
 **occurrence-specific and state-dependent**: no dimension is necessary for every sequence, and
 destination presence and destination mode are necessary for 27 and 22 of 39 sequences respectively.
 A per-command static field list is therefore either unsound or over-refusing.
@@ -61,17 +67,25 @@ A per-command static field list is therefore either unsound or over-refusing.
 | --- | --- | --- |
 | **R2-B1** native literal | Every creating operation executes `op[1]`, the literal the model declares. All three literals (`0666`, `0664`, `0600`) are exercised on an absent destination under all three umasks. | `native_probe.py` `create`/`create_trunc`/`create_excl`/`rename_over`/`child_create`; 9 creation rows in `native_sample.json` |
 | **R2-B2** slots vs descriptions | The descriptor is two slots plus one shared open file description. Operations name a fixed slot (fd1 = descriptor 3, fd2 = descriptor 4). No reference count. `PCX1` is a control the old model cannot pass. | `MODEL.md` §2.2, §7; 25 descriptor rows; `witness_check`; `counterexample_controls` |
-| **R2-B3** orphaned descriptions | Initially orphaned descriptions are instantiated (open, unlink, re-create the path), and identity is checked with `fstat` and `stat`. Both sides of the separating witness are run natively and the separation is required, not assumed. | `native_sample.json → witness_check`: inodes `531328` vs `531329`, `same_inode` false/true, final modes `0o644`/`0o600` |
-| **R2-B4** stale evidence | Both artifacts record the model version, the model source digest and the analysis digest (states, sequences, probes, primitives). The gate enforces the prescribed run count and run identities, recomputes every prediction and every aggregate, requires complete coverage and every control, and rejects stale artifacts. | `evidence/gate_selftest.json`: 18 cases, 16 rejections with named failed checks |
+| **R2-B3** orphaned descriptions | Initially orphaned descriptions are instantiated (open, unlink, re-create the path), and identity is checked with `fstat` and `stat`. Both sides of the separating witness are run natively and the separation is required, not assumed. | `native_sample.json → witness_check`: inodes `531346` vs `531347`, `same_inode` false/true, final modes `0o644`/`0o600` |
+| **R2-B4** stale evidence | Both artifacts record the model version, the model source digest and the analysis digest (states, sequences, probes, primitives). The gate enforces the prescribed run count and run identities, recomputes every prediction and every aggregate, requires complete coverage and every control, and rejects stale artifacts. | `evidence/gate_selftest.json`: 21 cases, 19 rejections with named failed checks |
 | **R2-B5** overstated propositions | Applicability is an explicit observation (`INAPPLICABLE`), soundness compares extended observations on all declared sequences, and Proposition 3 is stated on the stable closure. | `MODEL.md` §4, §5; `Kstar_bounded` 646 vs `Kstar_stable` 850 is the counterexample to the stronger claim |
 | **R2-B6** merged vs accepted | The artifact reports `merged_pairs`, `accepted_pairs` and `merged_minus_accepted` separately, and the gate requires the aggregates to agree with the records. §9 states the revision-2 error and the corrected proportion. | `compiler_evidence.json → totals`, `coverage`; `claims.merged_is_not_accepted` |
+
+## 2.1 Repair of the three third-review findings
+
+| Finding | Repair | Evidence |
+| --- | --- | --- |
+| **R3-B1** `unlink` check order | The kernel reports `ENOENT` for an absent destination before it needs write permission on the parent. The model and the oracle both had the opposite order, which is why the oracle agreed on a wrong rule. Both are corrected, the case is native run 26, and every dependent measurement is regenerated from the corrected matrix. | `MODEL.md` §3; `semantics_probe.json` (4 `unlink` rows); `native_sample.json` run 26 (`unlink`, state `(0555, 0022, absent)`, `ENOENT`); `model_evidence.json → native_regressions` |
+| **R3-B2** propositions and witness scope | Proposition 2 is proved with the equivalence closure of the union, not with intersections (a join by non-empty intersections is a common refinement). Proposition 4 claims conditional redundancy only, with a counterexample to the universal reading. The witness is scoped to the bounded set: the stable refinement splits it, so bounded equality is not compositional. | `MODEL.md` §5 propositions 2 and 4, §7; `model_evidence.json → stability_witness` (`same_bounded_class: true`, `same_stable_class: false`, classes 9 → 12 and 9) |
+| **R3-B3** gate integrity | The gate recomputes the compiler's per-sequence pair counts, totals, oracle disagreements and control outcomes from the states, the keys and the oracle's observations; it recomputes each descriptor's inode identity from the recorded device and inode numbers and from the declared binding, and it rebuilds the witness summary from the records. Fabricated rows, forged controls and contradictory identities are hard failures. | `evidence/gate_selftest.json`: 21 cases, including bypass A (fabricated `C_dep` rows) rejected by `per_sequence_recomputed` and bypass B (contradictory inode identity) rejected by `identity_recomputed` |
 
 ## 3. Contract measurements
 
 `merged` = unordered state pairs the contract treats as interchangeable. `unsound` = merged pairs with
 different extended observations on at least one declared sequence. `applicability-only` = pairs equal
 on every sequence that applies to both but not on the full extended observation; revision 2 excluded
-these from unsoundness, and revision 3 counts them as unsound *and* reports them separately.
+these from unsoundness; revision 4 counts them as unsound *and* reports them separately.
 
 | Contract | Classes / 4,266 | Merged | Sound | Unsound | Applicability-only |
 | --- | --- | --- | --- | --- | --- |
@@ -181,8 +195,8 @@ control fails. It is kept, with its failure, as evidence.
 
 The decision gate requires the seven positive controls to pass and `PCX1` to differ. `PCX1` is the
 reviewer's counterexample: with a shared description, closing fd1 makes fd1 `EBADF` while fd2 must
-still work. Revision 2's model could not separate those two states, and revision 3's gate fails if the
-model cannot either. `PC4` stays out of the gate and in the evidence, failed.
+still work. Revision 2's model could not separate those two states, and the gate fails if the model
+cannot either. `PC4` stays out of the gate and in the evidence, failed.
 
 ## 8. Stability, sessions and the separating witness
 
@@ -209,15 +223,27 @@ A = (0755, 0000, 0600, parent, (open, absent, (ro, orphan)))
 B = (0755, 0000, 0600, parent, (open, absent, (ro, bound)))
    A and B agree on 39 of 39 declared sequences
    probe (outside the declared alphabet): chmod(dest, 0644); fchmod(fd1, 0600)
-     A: path keeps 0644, and its inode is not the description's inode (531329 vs 531328)
-     B: path becomes 0600, and its inode is the description's inode (531328)
+     A: path keeps 0644, and its inode is not the description's inode (531347 vs 531346)
+     B: path becomes 0600, and its inode is the description's inode (531346)
 ```
 
 The gate requires both runs to match the model, the inode identities to differ in the required
-direction, and the final modes to be `0o644` and `0o600`. The scope is the finding: a contract that
-omits inode binding is sound for the declared alphabet and unsound for a program that contains this
-pair of operations. The obligation is conditional on the command, which is the strongest claim this
-evidence supports.
+direction, and the final modes to be `0o644` and `0o600`.
+
+The scope is the finding, and revision 3 stated it too broadly. The pair is equal on all 39 declared
+sequences and lies in one `Kstar_bounded` class (class 9), but the stable refinement splits it
+(classes 12 and 9), because `chmod644` maps the two states to a pair that the declared sequences
+`fchmod_fd600_1` and `write_fd1_fchmod600_stat1` separate. The correct claim is therefore:
+
+- equality on the bounded set `Σ` is not preserved by composition, so a session built from the
+declared primitives can leave a `Kstar_bounded` class; only the stable closure is reusable across
+invocations;
+- inode binding is observable, and a contract that omits it merges a pair that composition separates.
+
+The earlier wording — that omitting inode binding is sound for the declared alphabet — reads as a claim
+about every program built from the declared primitives, and that is false: the probe is the
+concatenation of two of them. The obligation is conditional on the command, which is the strongest
+claim this evidence supports.
 
 ## 9. Reference contract compiler (findings B4, R2-B4, R2-B6)
 
@@ -228,12 +254,12 @@ all **166,374** evaluations (0 disagreements), and the artifact states its cover
 
 | Compiler | Classes (range) | Merged | Accepted (oracle-confirmed) | False acceptances | False refusals |
 | --- | --- | --- | --- | --- | --- |
-| `C_obs` exact recorded pre-state | 1,360 | 287,898 | 287,898 | **0** | 71,396,049 |
-| `C_dep` dependency and observability | 2–42 per sequence | 62,709,147 | 62,709,147 | **0** | 8,974,800 |
+| `C_obs` exact recorded pre-state | 1,360 | 287,898 | 287,898 | **0** | 71,502,321 |
+| `C_dep` dependency and observability | 2–42 per sequence | 62,709,147 | 62,709,147 | **0** | 9,081,072 |
 
 `C_dep` keys carry 1–6 recorded facts (mean 1.0–4.8 by sequence). All seven gate controls are admitted;
 `PCX1` is refused because the pair really is distinguishable. The refusal share is
-`8,974,800 / (62,709,147 + 8,974,800) = 12.52 %`.
+`9,081,072 / (62,709,147 + 9,081,072) = 12.65 %`.
 
 **The revision-2 evidence correction (R2-B6).** Revision 2 reported 9,417,303 merged pairs and
 described them as all sound, while its own artifact recorded 9,391,842 accepted pairs. Merged pairs and
@@ -252,7 +278,7 @@ validated.
 
 ## 10. Native validation (findings B1, B7, R2-B1, R2-B2, R2-B3)
 
-`model/native_probe.py` runs 76 fixed native executions as ordinary unprivileged processes in a
+`model/native_probe.py` runs 77 fixed native executions as ordinary unprivileged processes in a
 directory on the workspace volume (`ext4`, recorded). It refuses to run with effective uid 0, it
 compares every run against the model, it reports a child's real errno through a pipe, and it exits
 non-zero on any mismatch or a missing witness. It builds, loads and runs no TraceJIT binary.
@@ -266,17 +292,23 @@ truncation; slot writes through `rw`, `ro`, `closed` and absent slots; `fchmod` 
 absent and duplicated slots; close of a valid and a closed slot; the duplicated-description lifetime
 cases (`close_fd1_write_fd1` `EBADF`, `close_fd1_write_fd2` ok, `close_fd2_write_fd1` ok, both closed
 then `EBADF`); write and `fchmod` after the path is unlinked; child creation with inherited and reset
-masks, with a denied parent, and over an existing destination; and both sides of the separating
-witness with inode identity checks.
+masks, with a denied parent, and over an existing destination; `unlink` on an absent destination under
+parent `0555` (the R3-B1 regression, run 26, `ENOENT`); and both sides of the separating witness with
+inode identity checks.
 
-**76/76 match**, 0 mismatches, kernel `7.0.0-38-generic`, `ext4`, unprivileged.
+**77/77 match**, 0 mismatches, kernel `7.0.0-38-generic`, `ext4`, unprivileged.
 
-The superseded samples are kept: `evidence/native_sample_v1_original_40.json` (40 runs, revision 1) and
-`evidence/superseded/native_sample_v2.json` (58 runs, revision 2). Neither validates revision 3.
+The superseded samples are kept: `evidence/native_sample_v1_original_40.json` (40 runs, revision 1),
+`evidence/superseded/native_sample_v2.json` (58 runs, revision 2) and
+`evidence/superseded/native_sample_v3.json` (76 runs, revision 3). None validates revision 4.
+
+Run 26 is the case the third review found missing: revision 3 covered an absent destination under a
+writable parent, and an existing destination under a non-writable parent, but not both at once. Its
+native record is a real `unlink` call that returns `ENOENT`.
 
 The syscall rules themselves are checked separately by `model/semantics_probe.py`
-(`evidence/semantics_probe.json`, 22 rows), which reproduces every contested case directly against the
-kernel.
+(`evidence/semantics_probe.json`, 26 rows, including four `unlink` rows), which reproduces every
+contested case directly against the kernel.
 
 ## 11. Evidence gates (findings B7, R2-B4)
 
@@ -287,22 +319,40 @@ probes and the primitives. A change to any of them invalidates the artifacts.
 The gate then enforces, for the native artifact: the prescribed run count and run identities, the
 sequence and state of every run, a fresh recomputation of every prediction from the current model,
 recomputed match flags, the unprivileged precondition, the absence of a binary under test, and the
-witness separation with inode identity. For the compiler artifact: complete coverage of all
-166,374 evaluations, zero oracle disagreements, recomputed totals for both compilers (merged,
-accepted, false acceptances, false refusals), zero false acceptances, every positive control admitted
-and the counterexample control refused.
+witness separation. For the compiler artifact: complete coverage of all 166,374 evaluations, zero
+oracle disagreements, and every pair measurement, total and control outcome recomputed from the
+states, the keys and the oracle's observations.
+
+Revision 3 trusted three things it could have recomputed, and the third review showed two ways past it.
+Revision 4 derives them instead:
+
+- **compiler pair counts.** Every per-sequence `merged_pairs`, `accepted_pairs`, `false_acceptances`,
+  `false_refusals`, class count and key-fact range is rebuilt by the gate with its own counting loops,
+  from the compiler's key rules and the oracle's observation matrix. A row that claims one pair per
+  sequence with 39 accepted pairs and no refusals is now rejected.
+- **oracle disagreements.** The gate recomputes all 166,374 comparisons between the model and the
+  oracle and compares its own count with the reported one, so a claimed zero cannot stand on its own.
+- **control outcomes.** Each control's `admitted_by_dependency_compiler` and `observed_differ` are
+  recomputed, and the required admit/refuse set is checked against the recomputed values.
+- **inode identity.** For every run with a descriptor, the gate recomputes `same_inode` from the
+  recorded device and inode numbers and requires it to equal both the record's own flag and the
+  binding declared by the model state. It rebuilds the witness summary from the two witness records.
+  Contradictory identity numbers are a hard failure even when the summary booleans still look right.
 
 `model/gate_selftest.py` checks that the gate accepts the committed artifacts and rejects mutated
-copies. All 18 cases behave as required: 16 tampered copies are rejected with named failed checks
-(missing run, missing middle run, every second run, stale model version, stale source digest, stale
-analysis digest, a prediction the model does not produce, a forged match flag, a missing witness
-check, a missing sequence, totals inconsistent with the records, a missing gate control, a missing
-counterexample control, a stale compiler version, a stale compiler source digest, and a minimality
-overclaim). `evidence/gate_selftest.json` records each case.
+copies. All 21 cases behave as required: the 2 committed artifacts are accepted and 19 tampered copies
+are rejected, each with the named check that must fail (missing run, missing middle run, every second
+run, stale model version, stale source digest, stale analysis digest, a prediction the model does not
+produce, a forged match flag, a missing witness check, a missing sequence, totals inconsistent with the
+records, a missing gate control, a missing counterexample control, a stale compiler version, a stale
+compiler source digest, a minimality overclaim, fabricated `C_dep` rows, contradictory inode identity,
+and a contradictory identity with a forged summary). `evidence/gate_selftest.json` records each case.
 
 The same gate rejected the revision-2 artifacts as soon as the model source changed, before they were
 regenerated: the first revision-3 run exited non-zero with `model_source_sha256` failed on both
-artifacts. That rejection is the behaviour R2-B4 requires, and it was observed, not asserted.
+artifacts. That rejection is the behaviour R2-B4 requires, and it was observed, not asserted. The
+revision-3 artifacts themselves were moved to `evidence/superseded/` unchanged before this round's
+regeneration, so they are kept but were not re-offered to the gate.
 
 ## 12. Decision
 
@@ -316,8 +366,8 @@ artifacts; every condition must hold or the program exits non-zero.
 | Congruence verified directly | 0 violations | 0 |
 | Positive controls | 7/7 (`PC1`, `PC2`, `PC3`, `PC4b`, `PC4c`, `PC5`, `PC6`) | all |
 | Counterexample control | `PCX1` refused | refused |
-| Native sample | 76/76, unprivileged, witness separated | all match |
-| Reference compiler | 0 false acceptances, 0 oracle disagreements, complete coverage | 0 |
+| Native sample | 77/77, unprivileged, R3-B1 regression present, witness separated | all match |
+| Reference compiler | 0 false acceptances, 0 oracle disagreements, complete coverage, all measurements recomputed by the gate | 0 |
 
 What the work may claim: a computed transition-stable permission-state equivalence with verified
 closure; descriptor and inode-binding counterexamples, including one reproduced natively with inode
@@ -336,8 +386,20 @@ and the corrected binary is still blocked by instruction until PR #79 is indepen
 
 ## 13. Deviations from the frozen protocol
 
-The protocol was frozen before revision 1. Revisions 2 and 3 are amendments, not silent changes:
-`PROTOCOL.md` §0 records amendment A-1 and §0.1 records amendment A-2.
+The protocol was frozen before revision 1. Revisions 2, 3 and 4 are amendments, not silent changes:
+`PROTOCOL.md` §0 records amendment A-1, §0.1 records amendment A-2 and §0.2 records amendment A-3.
+
+| Item | Revision 3 | Revision 4 | Reason |
+| --- | --- | --- | --- |
+| `unlink` rule | `EACCES` unless `can_dir`, then `ENOENT` | `ENOENT` first, then `EACCES` | R3-B1, kernel rows and native run 26 |
+| Native runs | 76 | **77** (cap 96) | the R3-B1 regression case |
+| Propositions 2 and 4 | join by intersections; unconditional redundancy | equivalence closure of the union; conditional redundancy | R3-B2 |
+| Witness claim | sound for `Σ`, unsound for the probe | bounded-equivalent, not compositionally equivalent; the stable refinement splits it | R3-B2 |
+| Compiler evidence in the gate | reported rows trusted, then summed | per-sequence counts, totals, oracle disagreements and controls recomputed from states, keys and observations | R3-B3 |
+| Inode identity in the gate | summary booleans trusted | recomputed from device and inode numbers and from the declared binding | R3-B3 |
+| Gate cases | 18 | **21** | two fabricated artifacts plus one forged summary |
+
+For reference, the revision-2 to revision-3 changes:
 
 | Item | Revision 2 | Revision 3 | Reason |
 | --- | --- | --- | --- |
@@ -359,7 +421,7 @@ revision-2 document already reported the same for 450 → 590.
 
 | Path | Role |
 | --- | --- |
-| `PROTOCOL.md` | preregistered protocol plus amendments A-1 and A-2 |
+| `PROTOCOL.md` | preregistered protocol plus amendments A-1, A-2 and A-3 |
 | `MODEL.md` | state space, rules, extended observation, propositions, dependency rule, limits |
 | `REPAIR_NOTES.md` | review finding → change → evidence |
 | `PRIOR_ART.md` | Riker (ATC'22, read), PR #79, P0 audit, qualified distinctions |
@@ -368,16 +430,17 @@ revision-2 document already reported the same for 450 → 590.
 | `model/oracle_model.py` | independent second implementation of the same rules |
 | `model/contract_compiler.py` | reference compiler and its evaluation |
 | `model/semantics_probe.py` | direct kernel check of the contested syscall rules |
-| `model/native_probe.py` | 76-run native fidelity sample with the witness |
+| `model/native_probe.py` | 77-run native fidelity sample with the witness and the R3-B1 regression |
 | `model/gate_selftest.py` | tampering test of the evidence gate |
 | `evidence/model_evidence.json` | contracts, ablations, dimensions, facets, controls, sessions, gates |
 | `evidence/witnesses.json` | counterexamples, including the failed control and the witness |
 | `evidence/compiler_evidence.json` | compiler totals, coverage, oracle check, controls |
 | `evidence/semantics_probe.json` | kernel rows for the corrected rules |
-| `evidence/native_sample.json` | every revision-3 native run, its prediction and identity data |
-| `evidence/gate_selftest.json` | 18 gate cases |
+| `evidence/native_sample.json` | every revision-4 native run, its prediction and identity data |
+| `evidence/gate_selftest.json` | 21 gate cases |
 | `evidence/native_sample_v1_original_40.json` | the revision-1 sample, kept unchanged |
 | `evidence/superseded/*_v2.json` | the revision-2 model, compiler, native and witness artifacts |
+| `evidence/superseded/*_v3.json` | the revision-3 model, compiler, native, witness, probe and gate artifacts |
 
 ```bash
 python3 research/tj-r001/model/semantics_probe.py --out research/tj-r001/evidence

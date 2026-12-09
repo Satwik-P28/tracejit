@@ -1,9 +1,10 @@
 # TJ-R001: permission-state correctness contract — preregistered protocol
 
 Status: **frozen before any measurement** (revision 1, commit `4c1f80f`), then **amended after the
-first PR #80 review** returned CHANGES REQUIRED with eight blocking findings, and again after the
-second review authorised one targeted repair. Amendment A-1 (§0) and amendment A-2 (§0.1) are part
-of this document: they record every parameter that changed and why. Measurements taken before an
+first PR #80 review** returned CHANGES REQUIRED with eight blocking findings, again after the second
+review authorised one targeted repair, and again after the third review authorised one final repair
+plus one frozen confirmation experiment. Amendments A-1 (§0), A-2 (§0.1) and A-3 (§0.2) are part of
+this document: they record every parameter that changed and why. Measurements taken before an
 amendment are superseded, and their failures are retained in the evidence.
 
 ## 0. Amendment A-1 (post-review repair)
@@ -60,6 +61,28 @@ The decision conditions are unchanged in kind and stricter in degree: transition
 stable partition, directly verified congruence, the controls, the native sample and the reference
 compiler. No condition was relaxed, and the revision-1 and revision-2 artifacts remain in the
 evidence.
+
+## 0.2 Amendment A-3 (third post-review repair, final round)
+
+The third review accepted all six R2 findings as closed and authorised exactly one more round: three
+blocking findings plus one frozen confirmation experiment. This amendment records the parameters that
+change. It adds no hypothesis, removes no decision condition, and starts no wider campaign.
+
+| Item | Revision 3 | Revision 4 (this document) | Reason |
+| --- | --- | --- | --- |
+| `unlink` success and failure rule | `EACCES` unless `can_dir`; `ENOENT` if absent | **`ENOENT` first** if absent; then `EACCES` unless `can_dir` | R3-B1: the kernel discovers the missing entry before it needs write permission on the parent. The same wrong rule was in the oracle, so the oracle agreed |
+| Native run list | 76 fixed runs | **77**: one `unlink` regression on an absent destination under parent `0555` | R3-B1; the earlier list covered each condition separately but not their intersection |
+| Proposition 2 | join by non-empty intersections | **equivalence closure of the union** of the stable sound relations, with soundness and stability proved for the closure | R3-B2: intersections give a common refinement, so the earlier proof did not establish coarseness |
+| Proposition 4 | a safe pair makes `d` unnecessary for the command | **conditional** redundancy only, with a counterexample to the universal reading | R3-B2: one safe pair does not make `d` unnecessary for the whole command |
+| Separating witness claim | binding is unnecessary on `Σ`, necessary for the probe | bounded-equivalent but **not compositionally equivalent**; the stable refinement splits the pair (class 9 → classes 12 and 9) | R3-B2: the probe is a concatenation of declared primitives, so the earlier wording over-generalised |
+| Gate inputs | compiler rows summed, oracle count and control booleans trusted, identity summary trusted | **all four derived by the gate**: per-sequence pair counts from states, keys and observations; the oracle disagreement count recomputed; control outcomes recomputed; inode identity recomputed from device and inode numbers | R3-B3 |
+| Gate self-test | 18 cases | **21** (both fabricated artifacts and a forged summary added) | R3-B3 |
+
+Measurements that depend on the corrected `unlink` rule are regenerated, not edited: all five
+programs were run again in the documented order, and the revision-3 artifacts are kept unchanged in
+`evidence/superseded/` with the `_v3` suffix. The `unlink` correction changes the compiler's false
+refusal count (8,974,800 → 9,081,072) and leaves the partition counts, the ablations, the dimension
+table and the descriptor facets unchanged.
 
 | Item | Value |
 | --- | --- |

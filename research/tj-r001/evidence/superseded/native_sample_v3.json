@@ -1,0 +1,3539 @@
+{
+  "study": "TJ-R001",
+  "generated_by": "research/tj-r001/model/native_probe.py",
+  "model_version": "3.0.0-post-review-2",
+  "model_source_sha256": "14c32e734717e7f869d20cad5343346930200bdddb2fba8eaa464ba60f112f36",
+  "analysis_digest": "4c7fec133392a8e53f2de4d40ce504e27601c066c078b3650d1f206090b9783e",
+  "binary_under_test": null,
+  "corrected_binary_blocked": true,
+  "tracjit_built_or_run": false,
+  "kernel": "7.0.0-38-generic",
+  "filesystem_type": "ext4",
+  "unprivileged": true,
+  "euid": 263745097,
+  "runs": 76,
+  "comparisons": 76,
+  "matches": 76,
+  "mismatches": [],
+  "elapsed_seconds": 0.017,
+  "witness_check": {
+    "present": true,
+    "orphan_run": 75,
+    "bound_run": 76,
+    "sequence": "chmod644_fchmod600_1",
+    "orphan_same_inode": false,
+    "bound_same_inode": true,
+    "orphan_fd_ino": 531334,
+    "orphan_dest_ino": 531335,
+    "bound_fd_ino": 531334,
+    "bound_dest_ino": 531334,
+    "orphan_final_mode": "0o644",
+    "bound_final_mode": "0o600",
+    "separated": true
+  },
+  "records": [
+    {
+      "run": 1,
+      "sequence": "create666",
+      "label": "absent dest, literal 0o666, umask 0o0",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 2,
+      "sequence": "create666",
+      "label": "absent dest, literal 0o666, umask 0o22",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 3,
+      "sequence": "create666",
+      "label": "absent dest, literal 0o666, umask 0o77",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 4,
+      "sequence": "create664",
+      "label": "absent dest, literal 0o664, umask 0o0",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 5,
+      "sequence": "create664",
+      "label": "absent dest, literal 0o664, umask 0o22",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 6,
+      "sequence": "create664",
+      "label": "absent dest, literal 0o664, umask 0o77",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 7,
+      "sequence": "create600",
+      "label": "absent dest, literal 0o600, umask 0o0",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 8,
+      "sequence": "create600",
+      "label": "absent dest, literal 0o600, umask 0o22",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 9,
+      "sequence": "create600",
+      "label": "absent dest, literal 0o600, umask 0o77",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 10,
+      "sequence": "create666",
+      "label": "create666 existing dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 11,
+      "sequence": "create_trunc666",
+      "label": "create_trunc666 existing dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 12,
+      "sequence": "create_excl666",
+      "label": "create_excl666 existing dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 13,
+      "sequence": "open_w",
+      "label": "open_w existing dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 14,
+      "sequence": "create664",
+      "label": "create0664 existing dest 0644",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 15,
+      "sequence": "create600",
+      "label": "create0600 existing dest 0644",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 16,
+      "sequence": "create666",
+      "label": "create666 absent dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 17,
+      "sequence": "create664",
+      "label": "create664 absent dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 18,
+      "sequence": "create600",
+      "label": "create600 absent dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 19,
+      "sequence": "create_excl666",
+      "label": "create_excl666 absent dest, parent 0555",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 20,
+      "sequence": "create666",
+      "label": "create666 read-only dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 21,
+      "sequence": "create664",
+      "label": "create664 read-only dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 22,
+      "sequence": "create_trunc666",
+      "label": "create_trunc666 read-only dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 23,
+      "sequence": "create_excl666",
+      "label": "create_excl666 read-only dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 24,
+      "sequence": "open_w",
+      "label": "open_w read-only dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 25,
+      "sequence": "open_r",
+      "label": "open_r read-only dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 26,
+      "sequence": "create_trunc666",
+      "label": "trunc dest 0o664 umask 0o0",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 27,
+      "sequence": "create_trunc666",
+      "label": "trunc dest 0o755 umask 0o22",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o755",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 28,
+      "sequence": "create_trunc666",
+      "label": "trunc dest 0o600 umask 0o22",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 29,
+      "sequence": "rename_over666",
+      "label": "rename umask 0o0",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 30,
+      "sequence": "rename_over666",
+      "label": "rename umask 0o22",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 31,
+      "sequence": "rename_over666",
+      "label": "rename umask 0o77",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 32,
+      "sequence": "rename_over666",
+      "label": "rename denied parent",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 33,
+      "sequence": "stat",
+      "label": "stat 0o600",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 34,
+      "sequence": "stat",
+      "label": "stat 0o644",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 35,
+      "sequence": "stat",
+      "label": "stat 0o664",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 36,
+      "sequence": "stat",
+      "label": "stat 0o755",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o755",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            493
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            493
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 37,
+      "sequence": "stat_chmod600",
+      "label": "stat then chmod from 0o644",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 38,
+      "sequence": "stat_chmod600",
+      "label": "stat then chmod from 0o664",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 39,
+      "sequence": "stat_chmod600",
+      "label": "stat then chmod from 0o666",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o666",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            438
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            438
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 40,
+      "sequence": "chmod600_create_trunc666",
+      "label": "chmod then trunc",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o755",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 41,
+      "sequence": "create666_chmod600",
+      "label": "create then chmod",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 42,
+      "sequence": "create666_stat",
+      "label": "create existing then stat",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 43,
+      "sequence": "create666_open_w",
+      "label": "create then open_w",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 44,
+      "sequence": "chmod644",
+      "label": "chmod 0644",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 45,
+      "sequence": "unlink",
+      "label": "unlink present",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 46,
+      "sequence": "unlink",
+      "label": "unlink absent",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 47,
+      "sequence": "unlink",
+      "label": "unlink denied parent",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 48,
+      "sequence": "child_create666",
+      "label": "child inherited mask",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 49,
+      "sequence": "child_create666",
+      "label": "child reset mask",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 50,
+      "sequence": "child_create666",
+      "label": "child denied parent",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 51,
+      "sequence": "child_create666",
+      "label": "child existing dest, denied parent",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_new",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 52,
+      "sequence": "write_fd1",
+      "label": "write through fd1 rw bound",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 53,
+      "sequence": "write_fd1",
+      "label": "write through fd1 ro bound",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 54,
+      "sequence": "write_fd1",
+      "label": "write without a descriptor",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 55,
+      "sequence": "write_fd1",
+      "label": "write through closed fd1",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "closed",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 56,
+      "sequence": "write_fd2",
+      "label": "write through fd2 of a duplicated descriptor",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 57,
+      "sequence": "write_fd2",
+      "label": "write through closed fd2",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "closed"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 58,
+      "sequence": "close_fd1",
+      "label": "close a closed fd1",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "closed",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 59,
+      "sequence": "close_fd1",
+      "label": "close a valid fd1",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 60,
+      "sequence": "close_fd2",
+      "label": "close an absent fd2",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 61,
+      "sequence": "close_fd1_write_fd1",
+      "label": "close fd1, then write fd1: EBADF although fd2 is open",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 62,
+      "sequence": "close_fd1_write_fd2",
+      "label": "close fd1, then write fd2: the description survives",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 63,
+      "sequence": "close_fd2_write_fd1",
+      "label": "close fd2, then write fd1: the description survives",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 64,
+      "sequence": "close_fd1_close_fd2_write_fd2",
+      "label": "close both slots, then write fd2: EBADF",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 65,
+      "sequence": "close_fd1_create666",
+      "label": "close one slot, then create over an existing dest",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 66,
+      "sequence": "close_fd1_fchmod600_stat2",
+      "label": "close fd1, fchmod through the surviving fd2",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 67,
+      "sequence": "fchmod_fd600_1",
+      "label": "fchmod via fd1 rw",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 68,
+      "sequence": "fchmod_fd600_1",
+      "label": "fchmod via fd1 ro",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 69,
+      "sequence": "fchmod_fd600_1",
+      "label": "fchmod without a descriptor",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": null
+    },
+    {
+      "run": 70,
+      "sequence": "fchmod_fd600_2",
+      "label": "fchmod via fd2 of a duplicated descriptor",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 71,
+      "sequence": "unlink_write_fd1",
+      "label": "write through fd1 after unlink",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 72,
+      "sequence": "unlink_write_fd2",
+      "label": "write through fd2 after unlink",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 73,
+      "sequence": "unlink_fchmod600_stat_1",
+      "label": "fchmod through an orphaned fd1, then stat",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 74,
+      "sequence": "write_fd2_fchmod600_stat2",
+      "label": "write, fchmod and stat through fd2",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "open"
+          ],
+          "ofd": {
+            "access": "rw",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      }
+    },
+    {
+      "run": 75,
+      "sequence": "chmod644_fchmod600_1",
+      "label": "witness: orphaned open file description",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": false
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531335,
+        "dest_dev": 64800,
+        "same_inode": false
+      },
+      "witness": "orphan"
+    },
+    {
+      "run": 76,
+      "sequence": "chmod644_fchmod600_1",
+      "label": "witness: bound open file description",
+      "state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true,
+      "identity": {
+        "slot": 1,
+        "descriptor": 3,
+        "fd_ino": 531334,
+        "fd_dev": 64800,
+        "dest_ino": 531334,
+        "dest_dev": 64800,
+        "same_inode": true
+      },
+      "witness": "bound"
+    }
+  ]
+}

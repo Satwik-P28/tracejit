@@ -158,6 +158,38 @@
       "final_mode": null
     },
     {
+      "case": "unlink absent dest, parent denied",
+      "parent_mode": "0o555",
+      "dest_mode": null,
+      "operation": "unlink(dest)",
+      "outcome": "ENOENT",
+      "final_mode": null
+    },
+    {
+      "case": "unlink existing dest, parent denied",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "unlink(dest)",
+      "outcome": "EACCES",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "unlink absent dest, parent writable",
+      "parent_mode": "0o755",
+      "dest_mode": null,
+      "operation": "unlink(dest)",
+      "outcome": "ENOENT",
+      "final_mode": null
+    },
+    {
+      "case": "unlink existing dest, parent writable",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "unlink(dest)",
+      "outcome": "ok",
+      "final_mode": null
+    },
+    {
       "case": "stat then chmod",
       "parent_mode": "0o755",
       "dest_mode": "0o644",

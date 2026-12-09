@@ -1,9 +1,9 @@
 {
   "study": "TJ-R001",
   "generated_by": "research/tj-r001/model/contract_compiler.py",
-  "model_version": "3.0.0-post-review-2",
-  "model_source_sha256": "14c32e734717e7f869d20cad5343346930200bdddb2fba8eaa464ba60f112f36",
-  "analysis_digest": "4c7fec133392a8e53f2de4d40ce504e27601c066c078b3650d1f206090b9783e",
+  "model_version": "4.0.0-post-review-3",
+  "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+  "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
   "states": 4266,
   "sequences": 39,
   "evaluations": 166374,
@@ -192,7 +192,7 @@
           "accepted_pairs": 7382,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 3529375,
+          "false_refusals": 3561127,
           "key_facts_min": 9,
           "key_facts_max": 9,
           "key_facts_mean": 9.0
@@ -372,7 +372,7 @@
           "accepted_pairs": 7382,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 2203810,
+          "false_refusals": 2224870,
           "key_facts_min": 9,
           "key_facts_max": 9,
           "key_facts_mean": 9.0
@@ -384,7 +384,7 @@
           "accepted_pairs": 7382,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 2203810,
+          "false_refusals": 2224870,
           "key_facts_min": 9,
           "key_facts_max": 9,
           "key_facts_mean": 9.0
@@ -396,7 +396,7 @@
           "accepted_pairs": 7382,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 1804075,
+          "false_refusals": 1820275,
           "key_facts_min": 9,
           "key_facts_max": 9,
           "key_facts_mean": 9.0
@@ -408,7 +408,7 @@
           "accepted_pairs": 7382,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 1804075,
+          "false_refusals": 1820275,
           "key_facts_min": 9,
           "key_facts_max": 9,
           "key_facts_mean": 9.0
@@ -539,7 +539,7 @@
         "accepted_pairs": 287898,
         "merged_minus_accepted": 0,
         "false_acceptances": 0,
-        "false_refusals": 71396049
+        "false_refusals": 71502321
       },
       "false_acceptance_examples": []
     },
@@ -673,7 +673,7 @@
           "accepted_pairs": 3536757,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 0,
+          "false_refusals": 31752,
           "key_facts_min": 3,
           "key_facts_max": 4,
           "key_facts_mean": 3.3
@@ -853,7 +853,7 @@
           "accepted_pairs": 1326672,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 884520,
+          "false_refusals": 905580,
           "key_facts_min": 4,
           "key_facts_max": 6,
           "key_facts_mean": 4.8
@@ -865,7 +865,7 @@
           "accepted_pairs": 1326672,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 884520,
+          "false_refusals": 905580,
           "key_facts_min": 4,
           "key_facts_max": 6,
           "key_facts_mean": 4.8
@@ -877,7 +877,7 @@
           "accepted_pairs": 1793961,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 17496,
+          "false_refusals": 33696,
           "key_facts_min": 4,
           "key_facts_max": 6,
           "key_facts_mean": 4.72
@@ -889,7 +889,7 @@
           "accepted_pairs": 1793961,
           "merged_minus_accepted": 0,
           "false_acceptances": 0,
-          "false_refusals": 17496,
+          "false_refusals": 33696,
           "key_facts_min": 4,
           "key_facts_max": 6,
           "key_facts_mean": 4.72
@@ -1020,7 +1020,7 @@
         "accepted_pairs": 62709147,
         "merged_minus_accepted": 0,
         "false_acceptances": 0,
-        "false_refusals": 8974800
+        "false_refusals": 9081072
       },
       "false_acceptance_examples": []
     }
@@ -1030,14 +1030,14 @@
     "accepted_pairs": 62709147,
     "merged_minus_accepted": 0,
     "false_acceptances": 0,
-    "false_refusals": 8974800
+    "false_refusals": 9081072
   },
   "obs_totals": {
     "merged_pairs": 287898,
     "accepted_pairs": 287898,
     "merged_minus_accepted": 0,
     "false_acceptances": 0,
-    "false_refusals": 71396049
+    "false_refusals": 71502321
   },
   "controls": [
     {

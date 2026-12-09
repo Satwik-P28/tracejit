@@ -16,6 +16,10 @@ Changes from revision 2:
   with fstat and stat (R2-B3);
 * both sides of the separating witness are run natively and the separation is
   checked, not assumed;
+* the R3-B1 regression is one of the fixed runs: `unlink` on an absent
+  destination under parent 0555 must return ENOENT, not EACCES. Revision 3
+  missed exactly that intersection, and so did its oracle, which is why the two
+  agreed;
 * the artifact records the model version, the model source digest and the
   analysis digest, and the model gate recomputes every prediction and every
   aggregate from these records (R2-B4);

@@ -1,10 +1,42 @@
 {
   "study": "TJ-R001",
-  "model_version": "3.0.0-post-review-2",
-  "revision_note": "revision 3 is the targeted repair authorised after the second review of PR #80 (R2-B1 to R2-B6)",
+  "model_version": "4.0.0-post-review-3",
+  "revision_note": "revision 4 is the final targeted repair authorised after the third review of PR #80 (R3-B1 to R3-B3); no further measurement was added beyond the frozen confirmation experiment and the R3-B1 native regression",
+  "revision_findings": [
+    "R3-B1",
+    "R3-B2",
+    "R3-B3"
+  ],
+  "native_regressions": [
+    {
+      "finding": "R3-B1",
+      "sequence": "unlink",
+      "state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "expected_events": [
+        [
+          -1,
+          "ENOENT",
+          null
+        ]
+      ],
+      "note": "absent destination under a write-denied parent: the kernel returns ENOENT, because it discovers the entry does not exist before it needs write permission to remove it"
+    }
+  ],
   "generated_by": "research/tj-r001/model/perm_model.py",
-  "model_source_sha256": "14c32e734717e7f869d20cad5343346930200bdddb2fba8eaa464ba60f112f36",
-  "analysis_digest": "4c7fec133392a8e53f2de4d40ce504e27601c066c078b3650d1f206090b9783e",
+  "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+  "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
   "state_space": {
     "parent_modes": [
       "0o755",
@@ -84,8 +116,8 @@
     "evaluation_cap": 250000,
     "states": 4266,
     "sequences": 39,
-    "wall_seconds": 11.809,
-    "cpu_seconds": 11.807,
+    "wall_seconds": 26.663,
+    "cpu_seconds": 26.661,
     "cpu_cap_seconds": 7200,
     "within_budget": true
   },
@@ -169,8 +201,8 @@
         {
           "sequence": "unlink",
           "merged_pairs": 9097245,
-          "equal_pairs": 3536757,
-          "differing_pairs": 5560488
+          "equal_pairs": 3568509,
+          "differing_pairs": 5528736
         },
         {
           "sequence": "rename_over666",
@@ -259,26 +291,26 @@
         {
           "sequence": "unlink_write_fd1",
           "merged_pairs": 9097245,
-          "equal_pairs": 2211192,
-          "differing_pairs": 6886053
+          "equal_pairs": 2232252,
+          "differing_pairs": 6864993
         },
         {
           "sequence": "unlink_write_fd2",
           "merged_pairs": 9097245,
-          "equal_pairs": 2211192,
-          "differing_pairs": 6886053
+          "equal_pairs": 2232252,
+          "differing_pairs": 6864993
         },
         {
           "sequence": "unlink_fchmod600_stat_1",
           "merged_pairs": 9097245,
-          "equal_pairs": 1811457,
-          "differing_pairs": 7285788
+          "equal_pairs": 1827657,
+          "differing_pairs": 7269588
         },
         {
           "sequence": "unlink_fchmod600_stat_2",
           "merged_pairs": 9097245,
-          "equal_pairs": 1811457,
-          "differing_pairs": 7285788
+          "equal_pairs": 1827657,
+          "differing_pairs": 7269588
         },
         {
           "sequence": "close_fd1_write_fd1",
@@ -602,8 +634,8 @@
         {
           "sequence": "unlink",
           "merged_pairs": 3030993,
-          "equal_pairs": 1177497,
-          "differing_pairs": 1853496
+          "equal_pairs": 1188081,
+          "differing_pairs": 1842912
         },
         {
           "sequence": "rename_over666",
@@ -692,26 +724,26 @@
         {
           "sequence": "unlink_write_fd1",
           "merged_pairs": 3030993,
-          "equal_pairs": 735642,
-          "differing_pairs": 2295351
+          "equal_pairs": 742662,
+          "differing_pairs": 2288331
         },
         {
           "sequence": "unlink_write_fd2",
           "merged_pairs": 3030993,
-          "equal_pairs": 735642,
-          "differing_pairs": 2295351
+          "equal_pairs": 742662,
+          "differing_pairs": 2288331
         },
         {
           "sequence": "unlink_fchmod600_stat_1",
           "merged_pairs": 3030993,
-          "equal_pairs": 602397,
-          "differing_pairs": 2428596
+          "equal_pairs": 607797,
+          "differing_pairs": 2423196
         },
         {
           "sequence": "unlink_fchmod600_stat_2",
           "merged_pairs": 3030993,
-          "equal_pairs": 602397,
-          "differing_pairs": 2428596
+          "equal_pairs": 607797,
+          "differing_pairs": 2423196
         },
         {
           "sequence": "close_fd1_write_fd1",
@@ -1117,8 +1149,8 @@
         {
           "sequence": "unlink",
           "merged_pairs": 7627581,
-          "equal_pairs": 3536757,
-          "differing_pairs": 4090824
+          "equal_pairs": 3568509,
+          "differing_pairs": 4059072
         },
         {
           "sequence": "rename_over666",
@@ -1207,26 +1239,26 @@
         {
           "sequence": "unlink_write_fd1",
           "merged_pairs": 7627581,
-          "equal_pairs": 2211192,
-          "differing_pairs": 5416389
+          "equal_pairs": 2232252,
+          "differing_pairs": 5395329
         },
         {
           "sequence": "unlink_write_fd2",
           "merged_pairs": 7627581,
-          "equal_pairs": 2211192,
-          "differing_pairs": 5416389
+          "equal_pairs": 2232252,
+          "differing_pairs": 5395329
         },
         {
           "sequence": "unlink_fchmod600_stat_1",
           "merged_pairs": 7627581,
-          "equal_pairs": 1811457,
-          "differing_pairs": 5816124
+          "equal_pairs": 1827657,
+          "differing_pairs": 5799924
         },
         {
           "sequence": "unlink_fchmod600_stat_2",
           "merged_pairs": 7627581,
-          "equal_pairs": 1811457,
-          "differing_pairs": 5816124
+          "equal_pairs": 1827657,
+          "differing_pairs": 5799924
         },
         {
           "sequence": "close_fd1_write_fd1",
@@ -1404,10 +1436,6 @@
               "difference": "observation"
             },
             {
-              "sequence": "unlink",
-              "difference": "observation"
-            },
-            {
               "sequence": "rename_over666",
               "difference": "observation"
             },
@@ -1433,22 +1461,6 @@
             },
             {
               "sequence": "create666_open_w",
-              "difference": "observation"
-            },
-            {
-              "sequence": "unlink_write_fd1",
-              "difference": "observation"
-            },
-            {
-              "sequence": "unlink_write_fd2",
-              "difference": "observation"
-            },
-            {
-              "sequence": "unlink_fchmod600_stat_1",
-              "difference": "observation"
-            },
-            {
-              "sequence": "unlink_fchmod600_stat_2",
               "difference": "observation"
             },
             {
@@ -4179,11 +4191,29 @@
     "equal_on_all_sequences": true,
     "equal_sequence_count": 39,
     "sequence_count": 39,
+    "bounded_classes": [
+      9,
+      9
+    ],
+    "same_bounded_class": true,
+    "stable_classes": [
+      12,
+      9
+    ],
+    "same_stable_class": false,
+    "successor_classes_after_chmod644": [
+      25,
+      22
+    ],
+    "declared_sequences_separating_successors": [
+      "fchmod_fd600_1",
+      "write_fd1_fchmod600_stat1"
+    ],
     "shared_prefix": "chmod644",
     "probe": "chmod644_fchmod600_1",
     "probe_in_declared_alphabet": false,
     "separated": true,
-    "interpretation": "equal on every declared sequence; the separation appears only when the session adds the probe, so a program whose operations include that pair is outside the declared scope and needs the inode-binding fact in its key",
+    "interpretation": "the pair is equal on all declared sequences but not on their compositional closure: the refinement splits it, because chmod644 maps it to two states that the declared sequence fchmod_fd600_1 separates. Bounded equality on the declared set is therefore not preserved by composition, and only the stable closure is reusable across invocations",
     "a_after": {
       "final_mode": {
         "events": [
@@ -4585,8 +4615,8 @@
         },
         "unlink": {
           "status": "state-dependent",
-          "differing_pairs": 2844,
-          "equal_pairs": 1422
+          "differing_pairs": 2592,
+          "equal_pairs": 1674
         },
         "rename_over666": {
           "status": "state-dependent",
@@ -4660,23 +4690,23 @@
         },
         "unlink_write_fd1": {
           "status": "state-dependent",
-          "differing_pairs": 2844,
-          "equal_pairs": 1422
+          "differing_pairs": 2592,
+          "equal_pairs": 1674
         },
         "unlink_write_fd2": {
           "status": "state-dependent",
-          "differing_pairs": 2844,
-          "equal_pairs": 1422
+          "differing_pairs": 2592,
+          "equal_pairs": 1674
         },
         "unlink_fchmod600_stat_1": {
           "status": "state-dependent",
-          "differing_pairs": 2844,
-          "equal_pairs": 1422
+          "differing_pairs": 2592,
+          "equal_pairs": 1674
         },
         "unlink_fchmod600_stat_2": {
           "status": "state-dependent",
-          "differing_pairs": 2844,
-          "equal_pairs": 1422
+          "differing_pairs": 2592,
+          "equal_pairs": 1674
         },
         "close_fd1_write_fd1": {
           "status": "redundant",
@@ -8271,7 +8301,7 @@
         },
         "model_version": {
           "passed": true,
-          "detail": "artifact 3.0.0-post-review-2 vs model 3.0.0-post-review-2"
+          "detail": "artifact 4.0.0-post-review-3 vs model 4.0.0-post-review-3"
         },
         "model_source_sha256": {
           "passed": true,
@@ -8295,7 +8325,7 @@
         },
         "run_count": {
           "passed": true,
-          "detail": "76 declared, 76 records, 76 required"
+          "detail": "77 declared, 77 records, 77 required"
         },
         "comparison_count": {
           "passed": true,
@@ -8321,22 +8351,45 @@
           "passed": true,
           "detail": null
         },
-        "witness_identity": {
+        "identity_recomputed": {
           "passed": true,
-          "detail": null
+          "detail": []
         },
-        "witness_separation": {
+        "witness_runs_present": {
           "passed": true,
-          "detail": null
+          "detail": [
+            "bound",
+            "orphan"
+          ]
+        },
+        "witness_identity_recomputed": {
+          "passed": true,
+          "detail": {
+            "declared": {
+              "orphan_same_inode": false,
+              "bound_same_inode": true
+            },
+            "recomputed": {
+              "orphan_same_inode": false,
+              "bound_same_inode": true
+            }
+          }
         },
         "witness_modes": {
+          "passed": true,
+          "detail": {
+            "orphan": "0o644",
+            "bound": "0o600"
+          }
+        },
+        "witness_separation": {
           "passed": true,
           "detail": null
         }
       },
       "failed_checks": [],
       "passed": true,
-      "runs": 76,
+      "runs": 77,
       "kernel": "7.0.0-38-generic",
       "filesystem_type": "ext4",
       "artifact": "research/tj-r001/evidence/native_sample.json"
@@ -8366,34 +8419,70 @@
         },
         "oracle_check": {
           "passed": true,
-          "detail": null
+          "detail": {
+            "reported": 0,
+            "recomputed": 0,
+            "examples": []
+          }
         },
-        "totals_recomputed": {
+        "per_sequence_recomputed": {
           "passed": true,
           "detail": {
-            "C_obs_prestate_identity": {
-              "merged": 287898,
-              "accepted": 287898,
-              "false_acceptances": 0,
-              "false_refusals": 71396049,
-              "accepted_not_merged": false
-            },
-            "C_dep_dependency_rule": {
-              "merged": 62709147,
-              "accepted": 62709147,
-              "false_acceptances": 0,
-              "false_refusals": 8974800,
-              "accepted_not_merged": false
+            "recomputed": {
+              "C_obs_prestate_identity": {
+                "merged_pairs": 287898,
+                "accepted_pairs": 287898,
+                "merged_minus_accepted": 0,
+                "false_acceptances": 0,
+                "false_refusals": 71502321
+              },
+              "C_dep_dependency_rule": {
+                "merged_pairs": 62709147,
+                "accepted_pairs": 62709147,
+                "merged_minus_accepted": 0,
+                "false_acceptances": 0,
+                "false_refusals": 9081072
+              }
             }
           }
         },
-        "merged_vs_accepted_distinct": {
+        "totals_recomputed": {
           "passed": true,
           "detail": null
         },
+        "merged_vs_accepted_distinct": {
+          "passed": true,
+          "detail": {
+            "merged_pairs": 62709147,
+            "accepted_pairs": 62709147,
+            "merged_minus_accepted": 0,
+            "false_acceptances": 0,
+            "false_refusals": 9081072
+          }
+        },
         "zero_false_acceptances": {
           "passed": true,
-          "detail": null
+          "detail": {
+            "merged_pairs": 62709147,
+            "accepted_pairs": 62709147,
+            "merged_minus_accepted": 0,
+            "false_acceptances": 0,
+            "false_refusals": 9081072
+          }
+        },
+        "top_totals_recomputed": {
+          "passed": true,
+          "detail": {
+            "merged_pairs": 62709147,
+            "accepted_pairs": 62709147,
+            "merged_minus_accepted": 0,
+            "false_acceptances": 0,
+            "false_refusals": 9081072
+          }
+        },
+        "controls_recomputed": {
+          "passed": true,
+          "detail": []
         },
         "positive_controls_admitted": {
           "passed": true,
@@ -8448,9 +8537,9 @@
       "reference_compiler": true
     },
     "binding": {
-      "model_version": "3.0.0-post-review-2",
-      "model_source_sha256": "14c32e734717e7f869d20cad5343346930200bdddb2fba8eaa464ba60f112f36",
-      "analysis_digest": "4c7fec133392a8e53f2de4d40ce504e27601c066c078b3650d1f206090b9783e"
+      "model_version": "4.0.0-post-review-3",
+      "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+      "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
     }
   },
   "decision": "FEASIBLE",
