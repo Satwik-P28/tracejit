@@ -76,6 +76,18 @@ cc -O2 -Wall -Wextra -Werror -o "$work/two_outputs" benchmarks/realworld/repro/t
 export GLIBC_TUNABLES=glibc.malloc.tcache_count=0
 export MALLOC_ARENA_MAX=1
 
+# The scenarios need an output filesystem whose identity this host can verify. Without it the
+# classifier reports UNKNOWN, no record is admissible, and the restore path is never reached. That
+# refusal is the documented contract, so report both scenarios as skipped instead of failing.
+TRACEJIT_CACHE_DIR="$state/cache-probe" tracejit_run run -- "$work/two_outputs" "$work" \
+  >/dev/null 2>"$state/probe.err" || true
+if grep -q "reuse disabled: output filesystem" "$state/probe.err"; then
+  reason="this host cannot verify an output filesystem identity"
+  printf 'RESULT phase-k4-soft-fail-retrace SKIP: %s\n' "$reason"
+  printf 'RESULT phase-k4-hard-kill-recovery SKIP: %s\n' "$reason"
+  exit 0
+fi
+
 # --- Scenario 1: soft fail. HIT, fail applying the second output, roll back, retrace. ---
 soft_cache="$state/cache-soft"
 export TRACEJIT_CACHE_DIR="$soft_cache"

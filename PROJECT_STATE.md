@@ -665,7 +665,14 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   panicked where the guard refuses it by design; they now skip through `live_mount_identity` when the
   kernel cannot report a mapping or the temporary filesystem is outside the allowlist, while the two
   id-mapping refusal assertions run on every kernel. The 66 other guards tests were already green.
-  The one remaining CI failure is `enforced_execution_is_proven_reused_and_invalidated` on
+  The `phase_k4_restore_fault.sh` harness now probes the host first and reports both scenarios as
+  `SKIP` when the plain report says `reuse disabled: output filesystem ...`, because the restore path
+  cannot be reached there; the Rust test requires exactly one `PASS` or `SKIP` per scenario, and all
+  five scenarios still pass on an ext4 volume. The Phase AE lifecycle probe remains open: on
+  `7.0.0-1020-azure` all four runs report `Skipped`/`UNKNOWN` with Landlock ABI 8 and `proven: true`,
+  so neither arm reaches reuse and two lifecycle assertions fail; `label_never_exceeds_capability`
+  and `enforce_commands_still_succeed` hold. The one remaining guard-CI failure is
+  `enforced_execution_is_proven_reused_and_invalidated` on
   `7.0.0-1018-aws`: its third run reports `Executed`/`Proven` with 205 guards passed and adopts the
   guarded record instead of the proven record of the previous enforced run, and `--verbose` reports no
   refusal for the skipped candidate. It passes on the build host and fails identically at `975ba6b`,

@@ -1211,7 +1211,8 @@ same code at `975ba6b` and at this tree, not on the runner's own log text.
 | Phase 11 matrix | `ubuntu-22.04 / 1.89 / debug`, `ubuntu-22.04 / stable / release` | `permission::tests::the_live_filesystem_identity_is_a_supported_writable_mount` and `permission::tests::a_mount_without_a_verified_absence_of_an_id_mapping_is_refused` panic with `the live mount is resolvable: this kernel does not report mount id mappings`; the 66 other guards tests pass | the two tests assumed a live mount that reports its id mapping; on that kernel the guard refuses the mount, which is the documented contract | test assumption defect — repaired (§13.5), guard untouched |
 | CI | `validate` / Tests | 93 passed, 1 failed: `enforced_execution_is_proven_reused_and_invalidated` | the third invocation reports `Executed`/`Proven`, 205 guards passed, `writes: 2`, `output_count: 1`, `decision_reason: executed under policy compiled from the guarded profile`: the guarded record was adopted and the proven record of the previous enforced run was not. The test passes on the build host and fails identically at `975ba6b`. `--verbose` prints no refusal line, so the CLI reports no admission refusal for the skipped candidate | unresolved eligibility/lookup regression in the enforce-to-reuse step on that image (`7.0.0-1018-aws`); guards pass, no incorrect hit; open |
 | Clean-checkout workspace reproduction | both `verify` jobs | workspace regression suite | same class | conservative refusal + test assumption |
-| Phase AE environment | `probe` / Enforcement lifecycle | two lifecycle assertions | producer arm expected guarded reuse the contract cannot serve; the same assertion fails identically with the `975ba6b` binary on an ext4 filesystem | test assumption — repaired (§13.5) |
+| Phase 11 matrix | `ubuntu-22.04 / stable / debug` | `phase_k4_restore_fault_harness_passes` fails; the harness reports `classified UNKNOWN` and `permission completeness: output paths {...} but recorded filesystem obligations {}` | that kernel does not report a mount id mapping, so the output identity is unresolved, the record is `UNKNOWN` and no restore is reached. The refusal chain is the documented contract | legitimate conservative refusal + test assumption — the harness now skips (§13.5) |
+| Phase AE environment | `probe` / Enforcement lifecycle | two lifecycle assertions; all four runs report `cache_decision: Skipped` and `classification: UNKNOWN` although `landlock_abi: 8` and `proven: true` | the records are not eligible on that runner, so neither arm reaches guarded or enforced reuse; `label_never_exceeds_capability` holds and `enforce_commands_still_succeed` holds. Same class as the proven-reuse failure: reuse not obtained, no incorrect hit | open eligibility question on that runner (`7.0.0-1020-azure`); not a guard failure and not an observed false hit |
 | Real-world benchmark v2 | `correctness` / Adversarial suite | `preserved_counterexamples_pass: false` | 9/13 preserved-counterexample cases pass; the same four cases fail identically with the `975ba6b` binary | pre-existing PR #79 eligibility regression, not R6 — open |
 
 The benchmark reported zero incorrect hits; its failure is an eligibility expectation, not an
@@ -1241,6 +1242,11 @@ where a host can verify an output filesystem, positive reuse is still asserted.
   `validate_filesystem` decides them on the recorded identity before it re-probes the mount. The 22.04
   failures are therefore resolved without weakening the guard: `permission::tests` is 13 passed under
   both a supported and an unsupported temporary filesystem.
+- `scripts/phase_k4_restore_fault.sh` probes the host before it injects a fault: when the plain
+  report says `reuse disabled: output filesystem <...>`, the restore path cannot be reached and both
+  scenarios report `RESULT ... SKIP` instead of failing. The Rust test requires exactly one `PASS` or
+  `SKIP` marker per scenario. On the ext4 volume the harness still runs all five scenarios and
+  passes; on an unverifiable temporary filesystem it reports the two skips.
 - The Phase 11 matrix now publishes the bounded test-failure summary that the main CI job already
   published, so a failing leg on an older image is diagnosable from the run page instead of from an
   unreadable log. The proven-reuse test also re-runs once with `--verbose` on a non-hit and includes
@@ -1261,6 +1267,9 @@ where a host can verify an output filesystem, positive reuse is still asserted.
 | `linux_integration`, `TMPDIR` on ext4 | 94 passed, 0 failed |
 | `linux_integration`, `TMPDIR=/tmp` (unverifiable output filesystem) | 94 passed, 0 failed, 39 skips |
 | `tracejit-guards --lib permission::tests`, supported and unsupported temporary filesystem | 13 passed, 0 failed in both |
+| `scripts/phase_k4_restore_fault.sh`, supported temporary filesystem | five `RESULT ... PASS` |
+| `scripts/phase_k4_restore_fault.sh`, unverifiable temporary filesystem | two `RESULT ... SKIP`, exit 0 |
+| `phase_k_crash_recovery`, both temporary filesystems | 1 passed, 0 failed in both |
 | `minimal_repro.py --expect sound --trials 2` | 14/14 sound, 0 failed |
 | `umask_return_repro.py --expect sound --trials 2` | 6/6 sound, 0 failed |
 | `revision2_repro.py --expect sound` | 20 trials, 0 failed |
