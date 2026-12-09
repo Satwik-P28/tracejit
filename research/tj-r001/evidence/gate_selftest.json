@@ -2,11 +2,11 @@
   "study": "TJ-R001",
   "generated_by": "research/tj-r001/model/gate_selftest.py",
   "model_version": "4.0.0-post-review-3",
-  "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+  "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
   "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
   "binding": {
     "model_version": "4.0.0-post-review-3",
-    "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+    "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
     "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
   },
   "cases": [
@@ -125,6 +125,7 @@
       "required_failed_check": null,
       "failed_checks": [
         "witness_identity_recomputed",
+        "witness_inode_numbers_recomputed",
         "witness_modes",
         "witness_separation"
       ],
@@ -245,7 +246,8 @@
       "required_failed_check": "identity_recomputed",
       "failed_checks": [
         "identity_recomputed",
-        "witness_identity_recomputed"
+        "witness_identity_recomputed",
+        "witness_inode_numbers_recomputed"
       ],
       "ok": true
     },
@@ -257,7 +259,41 @@
       "required_failed_check": "witness_identity_recomputed",
       "failed_checks": [
         "identity_recomputed",
-        "witness_identity_recomputed"
+        "witness_identity_recomputed",
+        "witness_inode_numbers_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "forged key_facts_mean (R4-B2)",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "per_sequence_recomputed",
+      "failed_checks": [
+        "per_sequence_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "zeroed obs_totals false refusals (R4-B2)",
+      "artifact": "compiler",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "obs_totals_recomputed",
+      "failed_checks": [
+        "obs_totals_recomputed"
+      ],
+      "ok": true
+    },
+    {
+      "case": "forged witness inode number (R4-B2)",
+      "artifact": "native",
+      "expected": "reject",
+      "observed": "reject",
+      "required_failed_check": "witness_inode_numbers_recomputed",
+      "failed_checks": [
+        "witness_inode_numbers_recomputed"
       ],
       "ok": true
     }

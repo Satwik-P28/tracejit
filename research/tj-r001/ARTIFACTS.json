@@ -6,7 +6,7 @@
   "branch": "research/tj-r001-permission-contract",
   "pr": 80,
   "base_main": "2dd1272711e09fea79c8fa3d803bc32425c66acb",
-  "review_status": "final targeted repair of the three blocking findings of the third PR #80 review (R3-B1 to R3-B3), plus the frozen confirmation experiment",
+  "review_status": "final targeted repair of the three blocking findings of the third PR #80 review (R3-B1 to R3-B3), plus the frozen confirmation experiment; a post-review-4 integrity cleanup (R4-B1, R4-B2) changed no measurement",
   "corrected_binary_blocked": true,
   "binary_or_crate_built": false,
   "pr79_modified": false,
@@ -47,12 +47,12 @@
     "native_passed": true,
     "compiler_passed": true,
     "gate_selftest_all_cases_ok": true,
-    "gate_selftest_cases": 21
+    "gate_selftest_cases": 24
   },
   "decision": "FEASIBLE (bounded model only)",
   "binding": {
     "model_version": "4.0.0-post-review-3",
-    "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+    "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
     "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
   },
   "superseded": {
@@ -86,8 +86,8 @@
     {
       "path": "research/tj-r001/REPORT.md",
       "role": "measurements, witnesses, controls, gates, decision",
-      "bytes": 33080,
-      "sha256": "d85149ceb7ad05ff8c88e8586d3ed20328e9e4399675a7577b7de73a345ac0e0"
+      "bytes": 35536,
+      "sha256": "81c68c2e6ab5d1c5a0a23289c2544cd39a30eaebc6f688047bd59e33c0cb7f07"
     },
     {
       "path": "research/tj-r001/PRIOR_ART.md",
@@ -98,14 +98,14 @@
     {
       "path": "research/tj-r001/REPAIR_NOTES.md",
       "role": "review finding to change to evidence map",
-      "bytes": 11600,
-      "sha256": "732dbb779098efa964a82ae37d5a6c7fa020c0066c8d339a79cd30ebf1dfd3a4"
+      "bytes": 13470,
+      "sha256": "b4f89b303a4f51c7b65a4c0ed6dd3d51ab533c756efabba7581020aedc69d9f3"
     },
     {
       "path": "research/tj-r001/model/perm_model.py",
       "role": "enumeration, contracts, ablations, stability, witness, recomputing gates",
-      "bytes": 91157,
-      "sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918"
+      "bytes": 93212,
+      "sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291"
     },
     {
       "path": "research/tj-r001/model/oracle_model.py",
@@ -134,14 +134,14 @@
     {
       "path": "research/tj-r001/model/gate_selftest.py",
       "role": "tampering test of the evidence gate",
-      "bytes": 9903,
-      "sha256": "188c116524bceacf6dff4f447ea5c64a7bf4048b002c33ed48c6a53eeff607f8"
+      "bytes": 10823,
+      "sha256": "5c4bdf07753ddd27a7cb233307d90e5fb22b08b64d2288c693603e79bc3cac26"
     },
     {
       "path": "research/tj-r001/evidence/model_evidence.json",
       "role": "contracts, ablations, dimensions, facets, controls, sessions, gates",
-      "bytes": 224223,
-      "sha256": "965eda68a951916d0117e1f230a516871e66fdace8b65c5e86449926e7caa5c3"
+      "bytes": 224870,
+      "sha256": "dd5e121b28ca33ce95e0265fe34d688fc0abdd0fe26b174e91da161ef1e7c99d"
     },
     {
       "path": "research/tj-r001/evidence/witnesses.json",
@@ -153,7 +153,7 @@
       "path": "research/tj-r001/evidence/compiler_evidence.json",
       "role": "compiler totals, coverage, oracle check, controls",
       "bytes": 32841,
-      "sha256": "a97b4c45b3e4ff4b1d11942b4f49fe68cdc10d956ef5c4b29e69d7524884d9ca"
+      "sha256": "7b036bbbdfed5e21af1ee215cdb6feee7de4f5204a11f45b9c3d23d5d8b5d958"
     },
     {
       "path": "research/tj-r001/evidence/semantics_probe.json",
@@ -165,13 +165,13 @@
       "path": "research/tj-r001/evidence/native_sample.json",
       "role": "every revision-4 native run, its prediction and identity data",
       "bytes": 67519,
-      "sha256": "2302c6ad984468d5e482dc20937c6fad832cabe35d4d0d82591307d92b932d7a"
+      "sha256": "ce6da2fb5389e0aeafe469c8abb4eb4684a86a787df6391ccb401e8c8119d4f3"
     },
     {
       "path": "research/tj-r001/evidence/gate_selftest.json",
-      "role": "21 gate cases: 2 accepted, 19 rejected",
-      "bytes": 7032,
-      "sha256": "fed8fca26e42ad6bed7f70af2e086a078ca5474e6c64b0300ad7510a4ec0290c"
+      "role": "24 gate cases: 2 accepted, 22 rejected",
+      "bytes": 8060,
+      "sha256": "f1f65ccf0a75d012e6fce47bcab7b8685f64e4907b1e79ccd086a3615df87953"
     },
     {
       "path": "research/tj-r001/evidence/native_sample_v1_original_40.json",

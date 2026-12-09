@@ -35,7 +35,7 @@
     }
   ],
   "generated_by": "research/tj-r001/model/perm_model.py",
-  "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+  "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
   "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
   "state_space": {
     "parent_modes": [
@@ -8375,6 +8375,31 @@
             }
           }
         },
+        "witness_inode_numbers_recomputed": {
+          "passed": true,
+          "detail": {
+            "declared_numbers": [
+              531346,
+              531347,
+              531346,
+              531346
+            ],
+            "recomputed_numbers": [
+              531346,
+              531347,
+              531346,
+              531346
+            ],
+            "declared_runs": [
+              76,
+              77
+            ],
+            "recorded_runs": [
+              76,
+              77
+            ]
+          }
+        },
         "witness_modes": {
           "passed": true,
           "detail": {
@@ -8449,6 +8474,10 @@
         "totals_recomputed": {
           "passed": true,
           "detail": null
+        },
+        "obs_totals_recomputed": {
+          "passed": true,
+          "detail": {}
         },
         "merged_vs_accepted_distinct": {
           "passed": true,
@@ -8538,7 +8567,7 @@
     },
     "binding": {
       "model_version": "4.0.0-post-review-3",
-      "model_source_sha256": "676b65152197c7a1a5ed2fa9bdb0bebee664a965c7a7d399687d7d9626a6e918",
+      "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
       "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3"
     }
   },

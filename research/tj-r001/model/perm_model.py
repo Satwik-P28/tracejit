@@ -377,8 +377,9 @@ def step(state, op):
         # The kernel resolves the entry before it asks for write permission on
         # the parent directory: an absent destination is ENOENT even when the
         # parent denies write (R3-B1). The opposite order was wrong in revision
-        # 3 and in the oracle. `semantics_probe.py` and native run 26 record the
-        # kernel's answer.
+        # 3 and in the oracle. `semantics_probe.py` and the native run labeled
+        # "R3-B1: unlink absent dest, parent 0555: ENOENT" (run 48) record the
+        # kernel's answer. Cite that label, not the ordinal: the ordinal shifts.
         if path is None:
             return state, ev(-1, "ENOENT")
         if not can_dir(pm):
@@ -1546,6 +1547,33 @@ def verify_native(native, states_index, source_sha, analysis_sha, model_witness_
             and recomputed_same["bound_same_inode"] is True,
             {"declared": declared_same, "recomputed": recomputed_same},
         )
+        # R4-B2: the witness summary repeats the numeric inode fields and the
+        # run numbers of the records. They are compared with the records they
+        # summarize, so a duplicated number cannot drift from its source.
+        def witness_numbers(rec):
+            ident = rec.get("identity") or {}
+            return (ident.get("fd_ino"), ident.get("dest_ino"))
+
+        declared_numbers = (
+            witness.get("orphan_fd_ino"),
+            witness.get("orphan_dest_ino"),
+            witness.get("bound_fd_ino"),
+            witness.get("bound_dest_ino"),
+        )
+        recomputed_numbers = witness_numbers(orphan) + witness_numbers(bound)
+        ck(
+            "witness_inode_numbers_recomputed",
+            declared_numbers == recomputed_numbers
+            and witness.get("orphan_run") == orphan.get("run")
+            and witness.get("bound_run") == bound.get("run")
+            and witness.get("sequence") == orphan.get("sequence") == bound.get("sequence"),
+            {
+                "declared_numbers": declared_numbers,
+                "recomputed_numbers": recomputed_numbers,
+                "declared_runs": [witness.get("orphan_run"), witness.get("bound_run")],
+                "recorded_runs": [orphan.get("run"), bound.get("run")],
+            },
+        )
         recomputed_modes = {
             "orphan": (orphan.get("kernel_native") or {}).get("final_mode"),
             "bound": (bound.get("kernel_native") or {}).get("final_mode"),
@@ -1734,6 +1762,7 @@ def verify_compiler(compiler, states, source_sha, analysis_sha):
         "false_refusals",
         "key_facts_min",
         "key_facts_max",
+        "key_facts_mean",
     )
     for name in ("C_obs_prestate_identity", "C_dep_dependency_rule"):
         entry = compilers.get(name)
@@ -1777,6 +1806,19 @@ def verify_compiler(compiler, states, source_sha, analysis_sha):
 
     ck("per_sequence_recomputed", rows_match and totals_recomputed, details)
     ck("totals_recomputed", totals_recomputed)
+    # R4-B2: `obs_totals` is published separately from the per-compiler totals,
+    # so it is validated against the gate's own totals, not trusted.
+    obs_declared = compiler.get("obs_totals") or {}
+    obs_wanted = fresh["totals"]["C_obs_prestate_identity"]
+    ck(
+        "obs_totals_recomputed",
+        all(obs_declared.get(field) == obs_wanted[field] for field in obs_wanted),
+        {
+            field: {"reported": obs_declared.get(field), "recomputed": obs_wanted[field]}
+            for field in obs_wanted
+            if obs_declared.get(field) != obs_wanted[field]
+        },
+    )
     dep = fresh["totals"]["C_dep_dependency_rule"]
     ck("merged_vs_accepted_distinct",
        dep["accepted_pairs"] <= dep["merged_pairs"] and dep["accepted_pairs"] > 0,

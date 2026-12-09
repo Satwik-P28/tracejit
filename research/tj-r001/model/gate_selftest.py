@@ -207,6 +207,27 @@ def main() -> int:
     tampered_native("contradictory inode identity and forged summary (bypass B)",
                     contradictory_identity_and_summary, "witness_identity_recomputed")
 
+    # R4-B2: three fields that the revision-4 gate recomputed or published but
+    # did not compare. Each mutation is a plausible single-number edit that a
+    # reader inspecting the artifact would not catch.
+    def forged_key_facts_mean(doc):
+        doc["compilers"][0]["per_sequence"][0]["key_facts_mean"] = 999
+
+    tampered_compiler("forged key_facts_mean (R4-B2)", forged_key_facts_mean,
+                      "per_sequence_recomputed")
+
+    def zeroed_obs_false_refusals(doc):
+        doc["obs_totals"]["false_refusals"] = 0
+
+    tampered_compiler("zeroed obs_totals false refusals (R4-B2)", zeroed_obs_false_refusals,
+                      "obs_totals_recomputed")
+
+    def forged_witness_inode_number(doc):
+        doc["witness_check"]["orphan_fd_ino"] = 999999
+
+    tampered_native("forged witness inode number (R4-B2)", forged_witness_inode_number,
+                    "witness_inode_numbers_recomputed")
+
     document = {
         "study": "TJ-R001",
         "generated_by": "research/tj-r001/model/gate_selftest.py",
