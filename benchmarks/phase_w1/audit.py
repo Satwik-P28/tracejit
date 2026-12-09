@@ -325,8 +325,18 @@ def main() -> int:
         # pass and not a deleted case: the refusal is recorded with the reason the report gives,
         # and the bytes are still compared with native. The case stays in the suite.
         refusal_reason = report.get("decision_reason") or ""
-        contract_refusal = (
-            case["expect_reuse"] and not reused and "permission" in refusal_reason
+        failed_guard = ((report.get("guards") or {}).get("failure") or {}).get("guard")
+        # The report names the guard either as a string or as a one-key object.
+        failed_guard_name = (
+            failed_guard
+            if isinstance(failed_guard, str)
+            else (next(iter(failed_guard), None) if isinstance(failed_guard, dict) else None)
+        )
+        # Two documented refusals can replace an expected reuse: the admission gate reports an
+        # incomplete permission manifest, and a `Permission` guard refuses at reuse time (for
+        # example when an inode was recycled). Both are fail-closed outcomes, not hits.
+        contract_refusal = case["expect_reuse"] and not reused and (
+            "permission" in refusal_reason or failed_guard_name == "Permission"
         )
         results.append(
             {
@@ -343,9 +353,7 @@ def main() -> int:
                     "kind": report.get("kind"),
                     "classification": report.get("classification"),
                     "cache_decision": decision,
-                    "failed_guard": (
-                        ((report.get("guards") or {}).get("failure") or {}).get("guard")
-                    ),
+                    "failed_guard": failed_guard,
                     "reasons": report.get("reasons"),
                 },
                 "expected_reuse": case["expect_reuse"],
