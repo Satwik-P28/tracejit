@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
-"""Reference contract compiler (review finding B4).
+"""Reference contract compiler, revision 3 (review findings R2-B2, R2-B4, R2-B6).
 
 The compiler sees only two inputs per invocation:
 
 1. the recorded operation list of the invocation, and
 2. the *permitted pre-state observations*: `stat` of the parent and of the
    destination, the inherited umask, the process tree shape, and the inherited
-   descriptor's validity, access mode, inode binding and reference count.
+   descriptors' slot validity, access mode and inode binding.
 
 It never reads the observation matrix. It emits a key built only from the facts
 the recorded operation list can reach, resolved with the recorded values. The
-result is evaluated against `oracle_model.py`, which recomputes every observation
-independently, and the report gives accepted pairs, false acceptances and false
-refusals.
+result is evaluated against `oracle_model.py`, which recomputes every
+observation independently.
 
-Two reference compilers are measured:
+Descriptor slots are per slot (R2-B2): every operation names one slot, so a key
+needs that slot's validity and, for a write, its access mode. No reference
+count is needed, because closing one slot does not change another slot's
+validity. The compiler never emits a key that depends on a slot the operation
+cannot reach, which is why the revision-2 reference-count fact is gone.
 
-* `C_obs` — the exact recorded pre-state: the coarsest key that needs no
-  dependency reasoning.
-* `C_dep` — the dependency-and-observability rule that replaces revision 1's
-  pass-through proposition (finding B5).
+Merged pairs and oracle-confirmed accepted pairs are reported separately
+(R2-B6): a merged pair can be refused by the oracle, and `merged - accepted`
+counts exactly those pairs.
 
 Usage:  python3 research/tj-r001/model/contract_compiler.py --out DIR
 Exit status is non-zero on any oracle disagreement or false acceptance.
@@ -31,7 +33,7 @@ import argparse
 import json
 import os
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import oracle_model as oracle  # noqa: E402
@@ -39,8 +41,15 @@ import perm_model as M  # noqa: E402
 
 
 def features(state):
-    """The permitted pre-state observations, as `stat` and `fcntl` give them."""
+    """The permitted pre-state observations, as `stat`/`fcntl` give them."""
     pm, um, path, tree, fd = state
+    s1, s2, ofd = fd
+
+    def slot(value):
+        if value != M.SLOT_OPEN or ofd is None:
+            return (False, None, False)
+        return (True, ofd[0], ofd[1])
+
     return {
         "dir_owner_write": bool((pm >> 6) & 0o2),
         "dir_owner_search": bool((pm >> 6) & 0o1),
@@ -52,10 +61,8 @@ def features(state):
         "dest_owner_read": None if path is None else bool(path & 0o400),
         "tree_child": tree != "parent",
         "child_umask": 0o077 if tree == "fork_new" else um,
-        "fd_valid": fd[0] == "open",
-        "fd_access": fd[1] if fd[0] == "open" else None,
-        "fd_bound": bool(fd[2]) if fd[0] == "open" else False,
-        "fd_refs": fd[3] if fd[0] == "open" else 0,
+        "fd1": slot(s1),
+        "fd2": slot(s2),
     }
 
 
@@ -72,21 +79,15 @@ def compile_dep(ops, facts):
     The plan is interpreted over *sets* of possible path states, so a failing
     operation leaves the pre-state in the possible set. A fact enters the key
     only when it can change a recorded observation or the final artifact state.
-    That is the replacement for revision 1's pass-through proposition (B5): the
-    exact pre-state mode is omitted only when neither it nor a distinguishable
-    consequence reaches an observation.
     """
     presence = {"yes"} if facts["dest_present"] else {"no"}
     modes = {"pre"} if facts["dest_present"] else {"absent"}
-    fd_valid = facts["fd_valid"]
-    fd_bound = facts["fd_bound"]
-    fd_refs = facts["fd_refs"]
+    slots = [facts["fd1"], facts["fd2"]]
     dir_ok = facts["dir_owner_write"] and facts["dir_owner_search"]
     deps = set()
     derived = {}
 
     def dep_created_mode(literal, mask, tag=""):
-        """Depend on the emitted mode, not on the umask that produced it."""
         name = f"{tag}emitted_mode_from_{literal:04o}"
         derived[name] = M.creation_mode(literal, mask)
         deps.add(name)
@@ -94,7 +95,23 @@ def compile_dep(ops, facts):
     def known(value):
         return ("k", value)
 
-    for op in ops:
+    def unbind():
+        slots[:] = [(v, a, False) if v else (v, a, b) for (v, a, b) in slots]
+
+    # A slot fact is named by the operation occurrence that reads it: the same
+    # fact has different values before and after a close, so a shared name would
+    # let a later step overwrite an earlier step's value.
+    step_no = 0
+
+    def dep_slot(i, *fields):
+        valid, access, bound = slots[i]
+        values = {"valid": valid, "access": access, "bound": bound}
+        for field in fields:
+            name = f"fd{i + 1}_{field}@{step_no}"
+            derived[name] = values[field]
+            deps.add(name)
+
+    for step_no, op in enumerate(ops):
         name = op[0]
         if name in ("create", "create_trunc"):
             deps.add("dest_present")
@@ -136,35 +153,37 @@ def compile_dep(ops, facts):
             if dir_ok:
                 presence = {"no"}
                 modes = {"absent"}
-                fd_bound = False
+                unbind()
         elif name == "rename_over":
             deps.update({"dir_owner_write", "dir_owner_search", "dest_present"})
             dep_created_mode(op[1], facts["umask"])
             if dir_ok:
                 presence = {"yes"}
                 modes = {known(M.creation_mode(op[1], facts["umask"]))}
-                fd_bound = False
+                unbind()
         elif name == "write_fd":
-            deps.add("fd_valid")
-            if fd_valid:
-                deps.add("fd_access")
+            i = op[1]
+            valid, _access, _bound = slots[i]
+            dep_slot(i, "valid")
+            if valid:
+                dep_slot(i, "access")
         elif name == "fchmod_fd":
-            deps.add("fd_valid")
-            if fd_valid:
-                deps.add("fd_bound")
-                if fd_bound and "yes" in presence:
+            i = op[2]
+            valid, _access, bound = slots[i]
+            dep_slot(i, "valid")
+            if valid:
+                dep_slot(i, "bound")
+                if bound and "yes" in presence:
                     new_modes = {known(op[1])}
                     if "no" in presence:
                         new_modes.add("absent")
                     modes = new_modes
         elif name == "close_fd":
-            deps.add("fd_valid")
-            if fd_valid:
-                deps.add("fd_refs")
-                fd_refs -= 1
-                if fd_refs == 0:
-                    fd_valid = False
-                    fd_bound = False
+            i = op[1]
+            valid = slots[i][0]
+            dep_slot(i, "valid")
+            if valid:
+                slots[i] = (False, None, False)
         elif name == "child_create":
             deps.add("tree_child")
             if facts["tree_child"]:
@@ -197,17 +216,16 @@ OBS_NAMES = [
     "dest_mode",
     "tree_child",
     "child_umask",
-    "fd_valid",
-    "fd_access",
-    "fd_bound",
-    "fd_refs",
+    "fd1",
+    "fd2",
 ]
 
 
 def compile_obs(ops, facts):
     return key_of(facts, OBS_NAMES), tuple(sorted(OBS_NAMES))
 
-def evaluate(name, compiler, states, oracle_matrix):
+
+def evaluate(name, compiler, states, ext_matrix):
     n_seq = len(M.SEQUENCES)
     per_sequence = []
     total_merged = total_accept = total_false_accept = total_false_refuse = 0
@@ -225,27 +243,23 @@ def evaluate(name, compiler, states, oracle_matrix):
         for i, k in enumerate(keys):
             by_key[k].append(i)
 
-        merged = comparable = accepted_safe = 0
+        merged = 0
+        accepted = 0
         for members in by_key.values():
             if len(members) < 2:
                 continue
             merged += M.combinations2(len(members))
-            by_obs = defaultdict(list)
-            for i in members:
-                obs = oracle_matrix[(i, j)]
-                if obs is not None:
-                    by_obs[obs].append(i)
-            comparable += M.combinations2(sum(len(g) for g in by_obs.values()))
-            accepted_safe += sum(M.combinations2(len(g)) for g in by_obs.values())
-        false_accept = comparable - accepted_safe
+            counts = Counter(ext_matrix[(i, j)] for i in members)
+            accepted += sum(M.combinations2(c) for c in counts.values())
+        false_accept = merged - accepted
 
         if false_accept and len(examples) < 6:
             for members in by_key.values():
                 if len(members) < 2:
                     continue
-                first = oracle_matrix[(members[0], j)]
+                first = ext_matrix[(members[0], j)]
                 for i in members[1:]:
-                    if first is not None and oracle_matrix[(i, j)] not in (None, first):
+                    if ext_matrix[(i, j)] != first:
                         examples.append(
                             {
                                 "sequence": seq_name,
@@ -253,7 +267,7 @@ def evaluate(name, compiler, states, oracle_matrix):
                                 "b": M.describe(states[i]),
                                 "observations": [
                                     repr(first),
-                                    repr(oracle_matrix[(i, j)]),
+                                    repr(ext_matrix[(i, j)]),
                                 ],
                             }
                         )
@@ -261,24 +275,20 @@ def evaluate(name, compiler, states, oracle_matrix):
                 if len(examples) >= 6:
                     break
 
-        by_obs_all = defaultdict(list)
+        by_obs = defaultdict(list)
         for i in range(len(states)):
-            obs = oracle_matrix[(i, j)]
-            if obs is not None:
-                by_obs_all[obs].append(i)
+            by_obs[ext_matrix[(i, j)]].append(i)
         false_refuse = 0
-        for members in by_obs_all.values():
+        for members in by_obs.values():
             if len(members) < 2:
                 continue
-            by_key_local = defaultdict(int)
-            for i in members:
-                by_key_local[keys[i]] += 1
+            by_key_local = Counter(keys[i] for i in members)
             false_refuse += M.combinations2(len(members)) - sum(
                 M.combinations2(c) for c in by_key_local.values()
             )
 
         total_merged += merged
-        total_accept += accepted_safe
+        total_accept += accepted
         total_false_accept += false_accept
         total_false_refuse += false_refuse
         per_sequence.append(
@@ -286,8 +296,8 @@ def evaluate(name, compiler, states, oracle_matrix):
                 "sequence": seq_name,
                 "classes": len(by_key),
                 "merged_pairs": merged,
-                "comparable_pairs": comparable,
-                "accepted_pairs": accepted_safe,
+                "accepted_pairs": accepted,
+                "merged_minus_accepted": merged - accepted,
                 "false_acceptances": false_accept,
                 "false_refusals": false_refuse,
                 "key_facts_min": min(sizes),
@@ -302,6 +312,7 @@ def evaluate(name, compiler, states, oracle_matrix):
         "totals": {
             "merged_pairs": total_merged,
             "accepted_pairs": total_accept,
+            "merged_minus_accepted": total_merged - total_accept,
             "false_acceptances": total_false_accept,
             "false_refusals": total_false_refuse,
         },
@@ -309,23 +320,27 @@ def evaluate(name, compiler, states, oracle_matrix):
     }
 
 
-def controls_admitted(states, index, oracle_matrix):
+def controls_admitted(states, index, ext_matrix):
     out = []
-    for control in M.POSITIVE_CONTROLS:
+    for control in M.POSITIVE_CONTROLS + M.COUNTEREXAMPLE_CONTROLS:
         a, b = control["a"], control["b"]
+        kind = "counterexample" if control in M.COUNTEREXAMPLE_CONTROLS else "positive"
         if a not in index or b not in index:
-            out.append({"id": control["id"], "admitted": None, "reason": "state not in domain"})
+            out.append({"id": control["id"], "kind": kind, "admitted": None,
+                        "reason": "state not in domain"})
             continue
         ops = M.SEQ_OPS[control["sequence"]]
         j = M.SEQ_NAMES.index(control["sequence"])
         key_a, _ = compile_dep(ops, features(a))
         key_b, _ = compile_dep(ops, features(b))
+        observed_differ = ext_matrix[(index[a], j)] != ext_matrix[(index[b], j)]
         out.append(
             {
                 "id": control["id"],
+                "kind": kind,
                 "sequence": control["sequence"],
                 "admitted_by_dependency_compiler": key_a == key_b,
-                "oracle_equal": oracle_matrix[(index[a], j)] == oracle_matrix[(index[b], j)],
+                "observed_differ": observed_differ,
                 "key_facts": len(key_a),
             }
         )
@@ -341,6 +356,9 @@ def main() -> int:
     index = {s: i for i, s in enumerate(states)}
     model_matrix = M.build_matrix(states)
     independent = oracle.matrix(states)
+    ext_matrix = {
+        key: (M.INAPPLICABLE if value is None else value) for key, value in independent.items()
+    }
 
     disagreements = []
     for key, value in model_matrix.items():
@@ -354,20 +372,36 @@ def main() -> int:
                 }
             )
 
-    obs_result = evaluate("C_obs_prestate_identity", compile_obs, states, independent)
-    dep_result = evaluate("C_dep_dependency_rule", compile_dep, states, independent)
-    controls = controls_admitted(states, index, independent)
+    obs_result = evaluate("C_obs_prestate_identity", compile_obs, states, ext_matrix)
+    dep_result = evaluate("C_dep_dependency_rule", compile_dep, states, ext_matrix)
+    controls = controls_admitted(states, index, ext_matrix)
+
+    source_sha = M.model_source_digest()
+    analysis_sha = M.analysis_digest(states)
+    evaluations = len(states) * len(M.SEQUENCES)
 
     document = {
         "study": "TJ-R001",
         "generated_by": "research/tj-r001/model/contract_compiler.py",
+        "model_version": M.MODEL_VERSION,
+        "model_source_sha256": source_sha,
+        "analysis_digest": analysis_sha,
         "states": len(states),
         "sequences": len(M.SEQUENCES),
-        "evaluations": len(model_matrix),
+        "evaluations": evaluations,
+        "coverage": {
+            "states_enumerated": len(states),
+            "sequences_declared": len(M.SEQUENCES),
+            "evaluations_expected": evaluations,
+            "evaluations_performed": len(independent),
+            "sequences_covered": [r["sequence"] for r in dep_result["per_sequence"]],
+            "complete": len(independent) == evaluations == len(model_matrix),
+        },
         "oracle_check": {
             "evaluations": len(model_matrix),
             "disagreements": len(disagreements),
             "examples": disagreements[:8],
+            "oracle_implementation": "research/tj-r001/model/oracle_model.py",
         },
         "compilers": [obs_result, dep_result],
         "totals": dep_result["totals"],
@@ -377,11 +411,12 @@ def main() -> int:
             "computed_from_recorded_evidence_only": True,
             "minimality_claimed": False,
             "pr79_architecture_validated": False,
+            "merged_is_not_accepted": True,
             "note": (
-                "The compiler keys come from recorded pre-state observations and the recorded "
-                "operation list, and are checked against an independently written oracle. No "
-                "claim is made that the dependency rule is minimal, that PR #79's architecture "
-                "is validated, or that production correctness follows."
+                "Merged pairs are pairs the key treats as interchangeable. Accepted pairs are "
+                "those the independent oracle confirms sound. The difference is counted in "
+                "merged_minus_accepted. No claim is made that the dependency rule is minimal, "
+                "that PR #79's architecture is validated, or that production correctness follows."
             ),
         },
     }
@@ -394,19 +429,30 @@ def main() -> int:
     print(
         json.dumps(
             {
+                "model_version": M.MODEL_VERSION,
                 "states": len(states),
                 "sequences": len(M.SEQUENCES),
+                "evaluations": evaluations,
                 "oracle_disagreements": len(disagreements),
                 "C_obs": obs_result["totals"],
                 "C_dep": dep_result["totals"],
                 "controls_admitted": [
                     c["id"] for c in controls if c.get("admitted_by_dependency_compiler")
                 ],
+                "counterexamples_refused": [
+                    c["id"] for c in controls
+                    if c["kind"] == "counterexample"
+                    and c.get("admitted_by_dependency_compiler") is False
+                ],
             },
             indent=2,
         )
     )
-    ok = len(disagreements) == 0 and dep_result["totals"]["false_acceptances"] == 0
+    ok = (
+        len(disagreements) == 0
+        and dep_result["totals"]["false_acceptances"] == 0
+        and document["coverage"]["complete"]
+    )
     return 0 if ok else 1
 
 

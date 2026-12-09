@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
-"""TJ-R001 permission-state model, revision 2 (post-review repair).
+"""TJ-R001 permission-state model, revision 3 (second post-review repair).
 
-Revision 1 was reviewed and rejected. This revision repairs the *semantics*; it
-does not enlarge the sample to hide a defect.
+Revision 2 was reviewed and one further targeted repair round was authorised.
+This revision answers the six findings of that review. It does not enlarge the
+sample to hide a defect and it does not defend the revision-2 numbers.
 
-  B1  An existing destination is opened without write permission on its parent;
-      exclusive create reports EEXIST before the parent check; the same split is
-      applied to child creation.
-  B2  The destination-mode domain includes every mode the modelled transitions
-      produce, and closure is verified for every state and operation.
-  B3  Descriptors carry validity, access mode, inode binding (path inode or
-      orphaned inode) and reference count. Close of an invalid descriptor is
-      EBADF, and fchmod through an orphaned descriptor does not touch the path.
-  B5  The pass-through claim is replaced by a dependency-and-observability rule;
-      intermediate `stat` observations are modelled explicitly.
-  B6  Session validation compares observations first, applies the transition
-      second, and then verifies successor equivalence.
-  B7  The decision is computed from the model evidence and the native artifact;
-      a failed condition exits non-zero.
-  B8  Every count in the documents is generated from this program.
+  R2-B1  The native harness executes the declared creation literal (`op[1]`)
+         for every creating operation, and covers all three literals on an
+         absent destination under all three umasks.
+  R2-B2  Descriptor *slots* are modelled individually (fd1 and fd2), and one
+         open file description may be shared by both slots (a duplicated
+         descriptor). Operations name a fixed slot, so closing fd1 and then
+         writing fd1 is EBADF while writing fd2 still succeeds.
+  R2-B3  The native harness instantiates initially orphaned descriptors and
+         both sides of the separating witness, and verifies descriptor and
+         destination identity with fstat and stat.
+  R2-B4  The decision gate binds every artifact to this model version, this
+         source digest and this analysis digest, checks complete coverage,
+         recomputes every aggregate from the individual records, and requires
+         the compiler controls.
+  R2-B5  Applicability is an explicit observation (`INAPPLICABLE`). Soundness
+         is equality of the extended observation on every declared sequence,
+         so the join of sound partitions is sound without extra assumptions.
+         Proposition 3 is stated on the stable closure, not on the bounded
+         signatures.
+  R2-B6  Merged pairs and oracle-confirmed accepted pairs are separate
+         quantities in the compiler artifact and in the report.
 
 Usage:  python3 research/tj-r001/model/perm_model.py --out research/tj-r001/evidence
         [--native research/tj-r001/evidence/native_sample.json]
@@ -28,55 +35,103 @@ Usage:  python3 research/tj-r001/model/perm_model.py --out research/tj-r001/evid
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
 import os
 import resource
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 
-MODEL_VERSION = "2.0.0-post-review"
+MODEL_VERSION = "3.0.0-post-review-2"
 
 # ---------------------------------------------------------------------------
-# Protocol parameters (PROTOCOL.md section 3, amendment A-1)
+# Protocol parameters (PROTOCOL.md section 3, amendments A-1 and A-2)
 # ---------------------------------------------------------------------------
 
 PARENT_MODES = [0o755, 0o775, 0o555]
 UMASKS = [0o000, 0o022, 0o077]
-# Initial destination modes: the four reviewer-framed modes plus 0444, which is
-# the only way to exercise a write-denied existing destination. 0666 is added
-# because the creation literal 0666 minus umask 0000 emits it (B2 closure).
+# Initial destination modes: the four reviewer-framed modes plus 0444, the only
+# write-denied destination, and 0666, which `0666 & ~0000` emits (closure).
 MODES = [0o600, 0o644, 0o664, 0o666, 0o755, 0o444]
 TREES = ["parent", "fork_same", "fork_new"]
 
-# Descriptor value: ("absent",), ("closed",), or
-# ("open", access, bound, refs), access in {ro, rw}, bound True when the
-# descriptor still refers to the inode the path names, refs in {1, 2}.
-FD_ABSENT = ("absent",)
-FD_CLOSED = ("closed",)
+# Descriptor state: two slots plus at most one open file description.
+#
+#   fd = (slot1, slot2, ofd)
+#   slot in {"absent", "closed", "open"}
+#   ofd  in {None, (access, bound)}, access in {"ro", "rw"}, bound in {True, False}
+#
+# Invariants (invalid combinations are not enumerated):
+#   * `ofd is None` iff no slot is "open";
+#   * `bound` is False when the path is absent (nothing names the inode).
+#
+# A duplicated descriptor is two "open" slots that share one `ofd`. Access mode
+# and inode binding belong to the open file description, not to the slot, so
+# both slots always agree on them. That is the R2-B2 repair: slot lifetime and
+# description lifetime are separate, and no reference count is needed, because
+# every operation names one slot.
+SLOT_ABSENT = "absent"
+SLOT_CLOSED = "closed"
+SLOT_OPEN = "open"
+SLOT_VALUES = (SLOT_ABSENT, SLOT_CLOSED, SLOT_OPEN)
+
+FD_NONE = (SLOT_ABSENT, SLOT_ABSENT, None)
 
 
-def fd_open(access: str, bound: bool, refs: int = 1):
-    return ("open", access, bound, refs)
+def fd_of(slot1=SLOT_ABSENT, slot2=SLOT_ABSENT, access=None, bound=False):
+    ofd = None if access is None else (access, bound)
+    return (slot1, slot2, ofd)
 
 
 def all_fd_values(path_present: bool):
-    values = [FD_ABSENT, FD_CLOSED]
+    values = []
+    for s1 in (SLOT_ABSENT, SLOT_CLOSED):
+        for s2 in (SLOT_ABSENT, SLOT_CLOSED):
+            values.append((s1, s2, None))
+    bounds = [True, False] if path_present else [False]
     for access in ("ro", "rw"):
-        for refs in (1, 2):
-            values.append(fd_open(access, False, refs))
-            if path_present:
-                values.append(fd_open(access, True, refs))
+        for bound in bounds:
+            for s1 in SLOT_VALUES:
+                for s2 in SLOT_VALUES:
+                    if SLOT_OPEN not in (s1, s2):
+                        continue
+                    values.append((s1, s2, (access, bound)))
     return values
 
 
-EVALUATION_CAP = 60_000
+def fd_valid(fd, path_present) -> bool:
+    s1, s2, ofd = fd
+    if s1 not in SLOT_VALUES or s2 not in SLOT_VALUES:
+        return False
+    open_slots = [s for s in (s1, s2) if s == SLOT_OPEN]
+    if ofd is None:
+        return not open_slots
+    if not isinstance(ofd, tuple) or len(ofd) != 2:
+        return False
+    access, bound = ofd
+    if access not in ("ro", "rw") or not isinstance(bound, bool):
+        return False
+    if bound and not path_present:
+        return False
+    return bool(open_slots)
+
+
+EVALUATION_CAP = 250_000
 CPU_CAP_SECONDS = 2 * 3600
 NATIVE_RUN_CAP = 96
 
 DIMENSIONS = ["parent_mode", "umask", "dest_presence", "dest_mode", "tree", "fd"]
-FD_FACETS = ["validity", "access", "binding", "refs"]
+FD_FACETS = [
+    "slot1_validity",
+    "slot2_validity",
+    "slot1_closed_vs_absent",
+    "slot2_closed_vs_absent",
+    "slot_count",
+    "access",
+    "binding",
+]
 
 MODE_OCT = {m: oct(m) for m in MODES}
 
@@ -91,9 +146,7 @@ def valid_state(s) -> bool:
         return False
     if path is not None and path not in MODES:
         return False
-    if fd not in all_fd_values(path is not None):
-        return False
-    return True
+    return fd_valid(fd, path is not None)
 
 
 def all_states():
@@ -101,13 +154,12 @@ def all_states():
     for pm, um, tree in itertools.product(PARENT_MODES, UMASKS, TREES):
         for path in [None] + MODES:
             for fd in all_fd_values(path is not None):
-                s = make_state(pm, um, path, tree, fd)
-                out.append(s)
+                out.append(make_state(pm, um, path, tree, fd))
     return out
 
 
 # ---------------------------------------------------------------------------
-# Kernel rules (MODEL.md section 2.3), each verified by model/semantics_probe.py
+# Kernel rules (MODEL.md section 2.3), each verified by semantics_probe.py
 # ---------------------------------------------------------------------------
 
 
@@ -134,8 +186,9 @@ def creation_mode(literal: int, umask_value: int) -> int:
     return literal & ~umask_value & 0o777
 
 
-# Primitive operations. A sequence is a tuple of operation tuples.
+# Primitive operations. A descriptor operation names one slot: 0 is fd1, 1 is fd2.
 SEQUENCES = [
+    # Single-operation sequences on the path.
     ("create666", (("create", 0o666),)),
     ("create664", (("create", 0o664),)),
     ("create600", (("create", 0o600),)),
@@ -148,53 +201,81 @@ SEQUENCES = [
     ("chmod644", (("chmod", 0o644),)),
     ("unlink", (("unlink",),)),
     ("rename_over666", (("rename_over", 0o666),)),
-    ("write_fd", (("write_fd",),)),
-    ("fchmod_fd600", (("fchmod_fd", 0o600),)),
-    ("close_fd", (("close_fd",),)),
     ("child_create666", (("child_create", 0o666),)),
+    # Single-operation sequences on one descriptor slot.
+    ("write_fd1", (("write_fd", 0),)),
+    ("write_fd2", (("write_fd", 1),)),
+    ("fchmod_fd600_1", (("fchmod_fd", 0o600, 0),)),
+    ("fchmod_fd600_2", (("fchmod_fd", 0o600, 1),)),
+    ("close_fd1", (("close_fd", 0),)),
+    ("close_fd2", (("close_fd", 1),)),
+    # Multi-operation sequences.
     ("create666_chmod600", (("create", 0o666), ("chmod", 0o600))),
     ("stat_chmod600", (("stat",), ("chmod", 0o600))),
     ("create666_stat", (("create", 0o666), ("stat",))),
     ("chmod600_create_trunc666", (("chmod", 0o600), ("create_trunc", 0o666))),
-    ("unlink_write_fd", (("unlink",), ("write_fd",))),
-    ("unlink_fchmod600_stat", (("unlink",), ("fchmod_fd", 0o600), ("stat",))),
     ("rename_over666_stat", (("rename_over", 0o666), ("stat",))),
-    ("close_fd_write_fd", (("close_fd",), ("write_fd",))),
-    ("close_fd_create666", (("close_fd",), ("create", 0o666))),
-    ("close_fd_close_fd_write_fd", (("close_fd",), ("close_fd",), ("write_fd",))),
-    ("write_fd_fchmod600_stat", (("write_fd",), ("fchmod_fd", 0o600), ("stat",))),
     ("create666_open_w", (("create", 0o666), ("open_w",))),
+    ("unlink_write_fd1", (("unlink",), ("write_fd", 0))),
+    ("unlink_write_fd2", (("unlink",), ("write_fd", 1))),
+    ("unlink_fchmod600_stat_1", (("unlink",), ("fchmod_fd", 0o600, 0), ("stat",))),
+    ("unlink_fchmod600_stat_2", (("unlink",), ("fchmod_fd", 0o600, 1), ("stat",))),
+    ("close_fd1_write_fd1", (("close_fd", 0), ("write_fd", 0))),
+    ("close_fd1_write_fd2", (("close_fd", 0), ("write_fd", 1))),
+    ("close_fd2_write_fd1", (("close_fd", 1), ("write_fd", 0))),
+    ("close_fd1_create666", (("close_fd", 0), ("create", 0o666))),
+    ("close_fd2_create666", (("close_fd", 1), ("create", 0o666))),
+    ("close_fd1_close_fd2_write_fd2", (("close_fd", 0), ("close_fd", 1), ("write_fd", 1))),
+    ("close_fd1_close_fd1_write_fd1", (("close_fd", 0), ("close_fd", 0), ("write_fd", 0))),
+    ("close_fd1_fchmod600_stat2", (("close_fd", 0), ("fchmod_fd", 0o600, 1), ("stat",))),
+    ("write_fd1_fchmod600_stat1", (("write_fd", 0), ("fchmod_fd", 0o600, 0), ("stat",))),
+    ("write_fd2_fchmod600_stat2", (("write_fd", 1), ("fchmod_fd", 0o600, 1), ("stat",))),
+]
+
+# Probes are runnable operation lists that are deliberately NOT part of the
+# declared alphabet: the witness is equal on the whole alphabet and separates
+# only under a probe. A contract for a program whose operations include the
+# probe therefore needs the binding fact, which is the point of the witness.
+PROBES = [
+    ("chmod644_fchmod600_1", (("chmod", 0o644), ("fchmod_fd", 0o600, 0))),
 ]
 
 SEQ_NAMES = [name for name, _ in SEQUENCES]
 SEQ_OPS = dict(SEQUENCES)
+SEQ_OPS.update(dict(PROBES))
 
 PRIMITIVE_OPS = [
-    ("create", 0o666),
-    ("create", 0o664),
-    ("create", 0o600),
-    ("create_excl", 0o666),
-    ("create_trunc", 0o666),
-    ("open_w",),
-    ("open_r",),
-    ("stat",),
-    ("chmod", 0o600),
-    ("chmod", 0o644),
-    ("unlink",),
-    ("rename_over", 0o666),
-    ("write_fd",),
-    ("fchmod_fd", 0o600),
-    ("close_fd",),
-    ("child_create", 0o666),
+    (op[0],) if len(op) == 1 else op for op in [
+        ("create", 0o666),
+        ("create", 0o664),
+        ("create", 0o600),
+        ("create_excl", 0o666),
+        ("create_trunc", 0o666),
+        ("open_w",),
+        ("open_r",),
+        ("stat",),
+        ("chmod", 0o600),
+        ("chmod", 0o644),
+        ("unlink",),
+        ("rename_over", 0o666),
+        ("child_create", 0o666),
+        ("write_fd", 0),
+        ("write_fd", 1),
+        ("fchmod_fd", 0o600, 0),
+        ("fchmod_fd", 0o600, 1),
+        ("close_fd", 0),
+        ("close_fd", 1),
+    ]
 ]
 
 SESSION_TRAJECTORIES = [
     ("create_then_excl_then_stat", ["create666", "create_excl666", "stat"]),
     ("trunc_then_chmod_then_stat", ["create_trunc666", "chmod600", "stat"]),
     ("unlink_then_create_then_stat", ["unlink", "create666", "stat"]),
-    ("close_then_write_then_close", ["close_fd", "write_fd", "close_fd"]),
+    ("close_then_write_then_close", ["close_fd1", "write_fd1", "close_fd1"]),
     ("chmod_then_trunc_then_excl", ["chmod600", "create_trunc666", "create_excl666"]),
     ("rename_then_stat_then_chmod", ["rename_over666", "stat", "chmod644"]),
+    ("dup_then_close_then_write_other", ["close_fd1", "write_fd2", "close_fd2"]),
 ]
 
 INAPPLICABLE = ("inapplicable",)
@@ -203,6 +284,13 @@ INAPPLICABLE = ("inapplicable",)
 # ---------------------------------------------------------------------------
 # Transition and observation
 # ---------------------------------------------------------------------------
+
+
+def _unbind(fd):
+    s1, s2, ofd = fd
+    if ofd is not None and ofd[1]:
+        ofd = (ofd[0], False)
+    return (s1, s2, ofd)
 
 
 def step(state, op):
@@ -221,7 +309,7 @@ def step(state, op):
             new_mode = creation_mode(literal, um)
             return make_state(pm, um, new_mode, tree, fd), ev(0, None, new_mode)
         # Existing entry: the kernel checks the file's write permission, not the
-        # directory's. This is the B1 correction.
+        # directory's (B1).
         if not can_write(path):
             return state, ev(-1, "EACCES")
         return state, ev(0, None, path)
@@ -265,8 +353,7 @@ def step(state, op):
             return state, ev(-1, "EACCES")
         if path is None:
             return state, ev(-1, "ENOENT")
-        new_fd = _unbind(fd)
-        return make_state(pm, um, None, tree, new_fd), ev(0, None)
+        return make_state(pm, um, None, tree, _unbind(fd)), ev(0, None)
 
     if kind == "rename_over":
         if not can_dir(pm):
@@ -275,24 +362,38 @@ def step(state, op):
         return make_state(pm, um, new_mode, tree, _unbind(fd)), ev(0, None, new_mode)
 
     if kind == "write_fd":
-        if fd[0] != "open" or fd[1] != "rw":
+        slot = op[1]
+        slots = fd[:2]
+        ofd = fd[2]
+        if slots[slot] != SLOT_OPEN:
+            return state, ev(-1, "EBADF")
+        if ofd is None or ofd[0] != "rw":
             return state, ev(-1, "EBADF")
         return state, ev(0, None, path)
 
     if kind == "fchmod_fd":
-        if fd[0] != "open":
+        mode = op[1]
+        slot = op[2]
+        slots = fd[:2]
+        ofd = fd[2]
+        if slots[slot] != SLOT_OPEN:
             return state, ev(-1, "EBADF")
-        if fd[2] and path is not None:
-            return make_state(pm, um, op[1], tree, fd), ev(0, None, op[1])
-        # Orphaned inode: the change is real but the path does not name it.
+        if ofd is not None and ofd[1] and path is not None:
+            return make_state(pm, um, mode, tree, fd), ev(0, None, mode)
+        # Orphaned open file description: the change is real but the path does
+        # not name that inode.
         return state, ev(0, None, path)
 
     if kind == "close_fd":
-        if fd[0] != "open":
+        slot = op[1]
+        slots = list(fd[:2])
+        ofd = fd[2]
+        if slots[slot] != SLOT_OPEN:
             return state, ev(-1, "EBADF")
-        refs = fd[3] - 1
-        new_fd = FD_CLOSED if refs == 0 else fd_open(fd[1], fd[2], refs)
-        return make_state(pm, um, path, tree, new_fd), ev(0, None)
+        slots[slot] = SLOT_CLOSED
+        if SLOT_OPEN not in slots:
+            ofd = None
+        return make_state(pm, um, path, tree, (slots[0], slots[1], ofd)), ev(0, None)
 
     if kind == "child_create":
         if tree == "parent":
@@ -309,12 +410,6 @@ def step(state, op):
         return state, ev(0, None, path)
 
     raise AssertionError(kind)
-
-
-def _unbind(fd):
-    if fd[0] == "open" and fd[2]:
-        return fd_open(fd[1], False, fd[3])
-    return fd
 
 
 def observe(state, sequence):
@@ -334,6 +429,12 @@ def observe(state, sequence):
     return (tuple(events), st[2] is not None, st[2])
 
 
+def ext_observe(state, sequence):
+    """Extended observation: inapplicability is an observable value (R2-B5)."""
+    o = observe(state, sequence)
+    return INAPPLICABLE if o is None else o
+
+
 def apply_named(state, name):
     st = state
     for op in SEQ_OPS[name]:
@@ -342,11 +443,6 @@ def apply_named(state, name):
             return None
         st, _ = result
     return st
-
-
-def signature(state, matrix, index):
-    i = index[state]
-    return tuple(matrix[(i, j)] for j in range(len(SEQUENCES)))
 
 
 # ---------------------------------------------------------------------------
@@ -402,76 +498,235 @@ ABLATIONS = {
     "A7_no_permission_state": k_identity,
 }
 
-# Revision-1 controls, re-evaluated under the corrected semantics. PC4 is the
-# original control and is expected to FAIL: closing an invalid descriptor is
-# EBADF, which revision 1 modelled as success (B3). The failure is kept.
+# Revision-1 control, re-evaluated under the corrected semantics. PC4 is
+# expected to FAIL: closing a descriptor that does not exist is EBADF, which
+# revision 1 modelled as success. The failure is kept as evidence.
 POSITIVE_CONTROLS = [
     {
         "id": "PC1",
         "label": "parent 0755 and 0775 agree for the owner",
-        "a": make_state(0o755, 0o022, 0o644, "parent", FD_ABSENT),
-        "b": make_state(0o775, 0o022, 0o644, "parent", FD_ABSENT),
+        "a": make_state(0o755, 0o022, 0o644, "parent", FD_NONE),
+        "b": make_state(0o775, 0o022, 0o644, "parent", FD_NONE),
         "sequence": "create666_stat",
         "revision": 1,
     },
     {
         "id": "PC2",
         "label": "a chmod overwrites the destination pre-state mode",
-        "a": make_state(0o755, 0o022, 0o644, "parent", FD_ABSENT),
-        "b": make_state(0o755, 0o022, 0o664, "parent", FD_ABSENT),
+        "a": make_state(0o755, 0o022, 0o644, "parent", FD_NONE),
+        "b": make_state(0o755, 0o022, 0o664, "parent", FD_NONE),
         "sequence": "create666_chmod600",
         "revision": 1,
     },
     {
         "id": "PC3",
         "label": "the 0600 literal has no bit the umask can clear",
-        "a": make_state(0o755, 0o022, None, "parent", FD_ABSENT),
-        "b": make_state(0o755, 0o077, None, "parent", FD_ABSENT),
+        "a": make_state(0o755, 0o022, None, "parent", FD_NONE),
+        "b": make_state(0o755, 0o077, None, "parent", FD_NONE),
         "sequence": "create600",
         "revision": 1,
     },
     {
         "id": "PC4",
-        "label": "revision 1: close a descriptor that may be invalid",
-        "a": make_state(0o755, 0o022, 0o644, "parent", fd_open("rw", True, 1)),
-        "b": make_state(0o755, 0o022, 0o644, "parent", FD_ABSENT),
-        "sequence": "close_fd_create666",
+        "label": "revision 1: close a descriptor that does not exist",
+        "a": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "b": make_state(0o755, 0o022, 0o644, "parent", FD_NONE),
+        "sequence": "close_fd1_create666",
         "revision": 1,
     },
     {
         "id": "PC4b",
-        "label": "corrected: a closed descriptor and a never-opened one are indistinguishable",
-        "a": make_state(0o755, 0o022, 0o644, "parent", FD_CLOSED),
-        "b": make_state(0o755, 0o022, 0o644, "parent", FD_ABSENT),
-        "sequence": "write_fd",
+        "label": "corrected: a closed slot and a never-opened slot are indistinguishable",
+        "a": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_CLOSED, SLOT_ABSENT)),
+        "b": make_state(0o755, 0o022, 0o644, "parent", FD_NONE),
+        "sequence": "write_fd1",
         "revision": 2,
     },
     {
         "id": "PC4c",
         "label": "corrected: the descriptor access mode is invisible to path operations",
-        "a": make_state(0o755, 0o022, 0o644, "parent", fd_open("rw", True, 2)),
-        "b": make_state(0o755, 0o022, 0o644, "parent", fd_open("ro", True, 2)),
-        "sequence": "close_fd_create666",
+        "a": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "b": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_ABSENT, "ro", True)),
+        "sequence": "close_fd1_create666",
         "revision": 2,
     },
     {
         "id": "PC5",
         "label": "rename replaces the destination inode and its mode",
-        "a": make_state(0o755, 0o022, 0o644, "parent", FD_ABSENT),
-        "b": make_state(0o755, 0o022, 0o600, "parent", FD_ABSENT),
+        "a": make_state(0o755, 0o022, 0o644, "parent", FD_NONE),
+        "b": make_state(0o755, 0o022, 0o600, "parent", FD_NONE),
         "sequence": "rename_over666",
         "revision": 1,
     },
+    {
+        "id": "PC6",
+        "label": "revision 3: an operation on fd1 does not depend on fd2",
+        "a": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "b": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_CLOSED, "rw", True)),
+        "sequence": "write_fd1",
+        "revision": 3,
+    },
 ]
 
-# The control set the decision gate requires: the revision-1 controls minus the
-# one the review invalidated, plus its corrected replacement.
-GATE_CONTROLS = ["PC1", "PC2", "PC3", "PC4b", "PC4c", "PC5"]
+# Controls that must be REFUSED. PCX1 is the reviewer's counterexample: with a
+# shared description, closing fd1 makes fd1 EBADF but fd2 must still work. A
+# model that treats the two slot numbers as one descriptor cannot separate the
+# two states, and the gate fails.
+COUNTEREXAMPLE_CONTROLS = [
+    {
+        "id": "PCX1",
+        "label": "closing fd1 leaves fd2 usable only when fd2 exists",
+        "a": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "b": make_state(0o755, 0o022, 0o644, "parent", fd_of(SLOT_OPEN, SLOT_CLOSED, "rw", True)),
+        "sequence": "close_fd1_write_fd2",
+    },
+]
+
+GATE_CONTROLS = ["PC1", "PC2", "PC3", "PC4b", "PC4c", "PC5", "PC6"]
+GATE_COUNTEREXAMPLES = ["PCX1"]
+
+# The separating witness of R2-B3. The two states differ only in whether the
+# open file description still names the inode the path names. They have equal
+# extended observations on every declared sequence, and the sequence below
+# separates them once the path mode changes.
+WITNESS_A = make_state(0o755, 0o000, 0o600, "parent", fd_of(SLOT_OPEN, SLOT_ABSENT, "ro", False))
+WITNESS_B = make_state(0o755, 0o000, 0o600, "parent", fd_of(SLOT_OPEN, SLOT_ABSENT, "ro", True))
+WITNESS_SEPARATOR = "chmod644_fchmod600_1"  # a probe, not a declared sequence
+
+
+# ---------------------------------------------------------------------------
+# Native run list (single source of truth for coverage and for the gate)
+# ---------------------------------------------------------------------------
+
+
+def S(pm, um, dest, tree="parent", fd=FD_NONE):
+    return make_state(pm, um, dest, tree, fd)
+
+
+def _native_runs():
+    runs = []
+
+    def add(sequence, state, label, witness=None):
+        if sequence not in SEQ_OPS:
+            raise AssertionError(sequence)
+        if not valid_state(state):
+            raise AssertionError(f"native run outside the domain: {state}")
+        run = {"id": len(runs) + 1, "sequence": sequence, "label": label}
+        if witness is not None:
+            run["witness"] = witness
+        runs.append(run)
+        runs[-1]["state_tuple"] = state
+
+    # R2-B1: every declared creation literal, on an absent destination, under
+    # every umask. The native harness must execute the literal, not a constant.
+    for literal, seq in ((0o666, "create666"), (0o664, "create664"), (0o600, "create600")):
+        for um in (0o000, 0o022, 0o077):
+            add(seq, S(0o755, um, None), f"absent dest, literal {oct(literal)}, umask {oct(um)}")
+    # Existing destination: file permission decides, not the parent (B1).
+    for seq in ("create666", "create_trunc666", "create_excl666", "open_w"):
+        add(seq, S(0o555, 0o022, 0o644), f"{seq} existing dest, parent 0555")
+    add("create664", S(0o755, 0o022, 0o644), "create0664 existing dest 0644")
+    add("create600", S(0o755, 0o022, 0o644), "create0600 existing dest 0644")
+    # Absent destination under a denied parent.
+    for seq in ("create666", "create664", "create600", "create_excl666"):
+        add(seq, S(0o555, 0o022, None), f"{seq} absent dest, parent 0555")
+    # A write-denied destination.
+    for seq in ("create666", "create664", "create_trunc666", "create_excl666", "open_w", "open_r"):
+        add(seq, S(0o755, 0o022, 0o444), f"{seq} read-only dest")
+    # Truncation preserves the existing mode.
+    for um, dest in ((0o000, 0o664), (0o022, 0o755), (0o022, 0o600)):
+        add("create_trunc666", S(0o755, um, dest), f"trunc dest {oct(dest)} umask {oct(um)}")
+    # Rename replaces the destination inode.
+    for um in (0o000, 0o022, 0o077):
+        add("rename_over666", S(0o755, um, 0o644), f"rename umask {oct(um)}")
+    add("rename_over666", S(0o555, 0o022, 0o644), "rename denied parent")
+    # stat, and the intermediate observation of stat before chmod.
+    for dest in (0o600, 0o644, 0o664, 0o755):
+        add("stat", S(0o755, 0o022, dest), f"stat {oct(dest)}")
+    for dest in (0o644, 0o664, 0o666):
+        add("stat_chmod600", S(0o755, 0o022, dest), f"stat then chmod from {oct(dest)}")
+    add("chmod600_create_trunc666", S(0o755, 0o022, 0o755), "chmod then trunc")
+    add("create666_chmod600", S(0o755, 0o022, 0o664), "create then chmod")
+    add("create666_stat", S(0o755, 0o022, 0o644), "create existing then stat")
+    add("create666_open_w", S(0o755, 0o022, None), "create then open_w")
+    add("chmod644", S(0o755, 0o022, 0o600), "chmod 0644")
+    # unlink.
+    add("unlink", S(0o755, 0o022, 0o644), "unlink present")
+    add("unlink", S(0o755, 0o022, None), "unlink absent")
+    add("unlink", S(0o555, 0o022, 0o644), "unlink denied parent")
+    # Child creation.
+    add("child_create666", S(0o755, 0o022, None, "fork_same"), "child inherited mask")
+    add("child_create666", S(0o755, 0o022, None, "fork_new"), "child reset mask")
+    add("child_create666", S(0o555, 0o022, None, "fork_same"), "child denied parent")
+    add("child_create666", S(0o555, 0o022, 0o644, "fork_new"), "child existing dest, denied parent")
+    # Descriptor slots: validity, access, binding (R2-B2).
+    add("write_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "write through fd1 rw bound")
+    add("write_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "ro", True)),
+        "write through fd1 ro bound")
+    add("write_fd1", S(0o755, 0o022, 0o644), "write without a descriptor")
+    add("write_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_CLOSED, SLOT_ABSENT)),
+        "write through closed fd1")
+    add("write_fd2", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "write through fd2 of a duplicated descriptor")
+    add("write_fd2", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_CLOSED, "rw", True)),
+        "write through closed fd2")
+    add("close_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_CLOSED, SLOT_ABSENT)),
+        "close a closed fd1")
+    add("close_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "close a valid fd1")
+    add("close_fd2", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "close an absent fd2")
+    # The reviewer's lifetime case, natively (R2-B2).
+    add("close_fd1_write_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "close fd1, then write fd1: EBADF although fd2 is open")
+    add("close_fd1_write_fd2", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "close fd1, then write fd2: the description survives")
+    add("close_fd2_write_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "close fd2, then write fd1: the description survives")
+    add("close_fd1_close_fd2_write_fd2",
+        S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "close both slots, then write fd2: EBADF")
+    add("close_fd1_create666", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "close one slot, then create over an existing dest")
+    add("close_fd1_fchmod600_stat2",
+        S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "ro", True)),
+        "close fd1, fchmod through the surviving fd2")
+    add("fchmod_fd600_1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "fchmod via fd1 rw")
+    add("fchmod_fd600_1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "ro", True)),
+        "fchmod via fd1 ro")
+    add("fchmod_fd600_1", S(0o755, 0o022, 0o644), "fchmod without a descriptor")
+    add("fchmod_fd600_2", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "ro", True)),
+        "fchmod via fd2 of a duplicated descriptor")
+    add("unlink_write_fd1", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "write through fd1 after unlink")
+    add("unlink_write_fd2", S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "write through fd2 after unlink")
+    add("unlink_fchmod600_stat_1", S(0o755, 0o022, 0o664, fd=fd_of(SLOT_OPEN, SLOT_ABSENT, "rw", True)),
+        "fchmod through an orphaned fd1, then stat")
+    add("write_fd2_fchmod600_stat2",
+        S(0o755, 0o022, 0o644, fd=fd_of(SLOT_OPEN, SLOT_OPEN, "rw", True)),
+        "write, fchmod and stat through fd2")
+    # R2-B3: both sides of the separating witness, with identity checks.
+    add(WITNESS_SEPARATOR, WITNESS_A, "witness: orphaned open file description", witness="orphan")
+    add(WITNESS_SEPARATOR, WITNESS_B, "witness: bound open file description", witness="bound")
+    return runs
+
+
+_native_runs_raw = _native_runs()
+NATIVE_RUNS = [{k: v for k, v in run.items() if k != "state_tuple"} for run in _native_runs_raw]
+NATIVE_RUN_STATES = [run["state_tuple"] for run in _native_runs_raw]
+WITNESS_LABELS = ("orphan", "bound")
 
 
 # ---------------------------------------------------------------------------
 # Analysis
 # ---------------------------------------------------------------------------
+
+
+def combinations2(n):
+    return n * (n - 1) // 2
 
 
 def build_matrix(states):
@@ -482,110 +737,109 @@ def build_matrix(states):
     return matrix
 
 
-def signature_quotient(states, matrix):
-    groups = defaultdict(list)
-    for i in range(len(states)):
-        sig = tuple(matrix[(i, j)] for j in range(len(SEQUENCES)))
-        groups[sig].append(i)
-    return groups
+def ext_signatures(matrix, n_states, n_seq):
+    return [
+        tuple(INAPPLICABLE if matrix[(i, j)] is None else matrix[(i, j)] for j in range(n_seq))
+        for i in range(n_states)
+    ]
 
 
-def combinations2(n):
-    return n * (n - 1) // 2
+def analyse_contract(name, keyfn, states, ext_sig):
+    """Merges, oracle-safe merges and unsound merges under the extended rule.
 
-
-def analyse_contract(name, keyfn, states, matrix):
-    """Count merges, safe merges and unsound merges.
-
-    Two states are only comparable on a sequence that applies to both. A pair
-    that differs only where one sequence is inapplicable is *not* an unsoundness
-    witness: those are different commands. Such pairs are counted separately as
-    `not_comparable_merges`.
+    A merged pair is sound only when the two states have the same extended
+    observation on *every* declared sequence. Inapplicability is an observed
+    value, so a pair that differs only in applicability is unsound here (R2-B5).
+    Such pairs are also counted separately as `applicability_only_pairs`, which
+    is the quantity revision 2 excluded from its unsoundness count.
     """
-    n_seq = len(SEQUENCES)
+    n_seq = len(ext_sig[0])
     by_key = defaultdict(list)
     for i, s in enumerate(states):
         by_key[keyfn(s)].append(i)
 
     merged = 0
     safe = 0
-    comparable_pairs = 0
+    jointly_equal = 0
     unsound_examples = []
-    for key, members in by_key.items():
-        if len(members) < 2:
+    for key, members in sorted(by_key.items(), key=lambda kv: repr(kv[0])):
+        n = len(members)
+        if n < 2:
             continue
-        merged += combinations2(len(members))
-        masks = defaultdict(list)
+        merged += combinations2(n)
+        groups = defaultdict(list)
         for i in members:
-            mask = frozenset(j for j in range(n_seq) if matrix[(i, j)] is not None)
-            masks[mask].append(i)
-        mask_items = sorted(masks.items(), key=lambda kv: sorted(kv[0]))
+            groups[ext_sig[i]].append(i)
+        class_safe = sum(combinations2(len(g)) for g in groups.values())
+        safe += class_safe
+        if combinations2(n) - class_safe > 0 and len(unsound_examples) < 6:
+            ordered = sorted(groups.items(), key=lambda kv: -len(kv[1]))
+            if len(ordered) >= 2:
+                a = ordered[0][1][0]
+                b = ordered[1][1][0]
+                differing = []
+                for j in range(n_seq):
+                    if ext_sig[a][j] != ext_sig[b][j]:
+                        seen = (
+                            "inapplicable"
+                            if ext_sig[a][j] == INAPPLICABLE or ext_sig[b][j] == INAPPLICABLE
+                            else "observation"
+                        )
+                        differing.append({"sequence": SEQ_NAMES[j], "difference": seen})
+                unsound_examples.append(
+                    {
+                        "a": describe(states[a]),
+                        "b": describe(states[b]),
+                        "differing_sequences": differing,
+                    }
+                )
+        # Applicability-only pairs: equal on every sequence that applies to both.
+        by_mask = defaultdict(list)
+        for i in members:
+            mask = tuple(j for j in range(n_seq) if ext_sig[i][j] != INAPPLICABLE)
+            by_mask[mask].append(i)
+        mask_items = sorted(by_mask.items(), key=lambda kv: len(kv[0]))
         for pos, (m1, g1) in enumerate(mask_items):
             for m2, g2 in mask_items[pos:]:
-                common = m1 & m2
+                common = m1 if len(m1) <= len(m2) else m2
                 order = sorted(common)
                 b1 = defaultdict(list)
-                b2 = defaultdict(list)
                 for i in g1:
-                    b1[tuple(matrix[(i, j)] for j in order)].append(i)
+                    b1[tuple(ext_sig[i][j] for j in order)].append(i)
                 if m1 is m2:
                     b2 = b1
                 else:
+                    b2 = defaultdict(list)
                     for i in g2:
-                        b2[tuple(matrix[(i, j)] for j in order)].append(i)
-                total = len(g1) * len(g2) if m1 is not m2 else combinations2(len(g1))
-                local_safe = 0
+                        b2[tuple(ext_sig[i][j] for j in order)].append(i)
                 for sig, members1 in b1.items():
                     members2 = b2.get(sig, [])
                     if m1 is m2:
-                        local_safe += combinations2(len(members1))
+                        jointly_equal += combinations2(len(members1))
                     else:
-                        local_safe += len(members1) * len(members2)
-                comparable_pairs += total
-                safe += local_safe
-                if total - local_safe > 0 and len(unsound_examples) < 6:
-                    groups = [g for g in b1.values() if g]
-                    if len(groups) >= 2:
-                        a, b = groups[0][0], groups[1][0]
-                        differing = [
-                            SEQ_NAMES[j]
-                            for j in order
-                            if matrix[(a, j)] != matrix[(b, j)]
-                        ]
-                        unsound_examples.append(
-                            {
-                                "a": describe(states[a]),
-                                "b": describe(states[b]),
-                                "differing_sequences": differing,
-                            }
-                        )
+                        jointly_equal += len(members1) * len(members2)
 
+    # Pairs that are equal on every sequence that applies to both. Pairs inside
+    # one mask are already counted in `safe`; only pairs whose masks differ add
+    # to this quantity, which is the one revision 2 excluded from unsoundness.
+    applicability_only = jointly_equal - safe
+    unsound = merged - safe
     per_sequence = []
     for j, seq_name in enumerate(SEQ_NAMES):
         pairs = 0
-        local_safe = 0
-        local_unsound = 0
-        for key, members in by_key.items():
+        equal = 0
+        for members in by_key.values():
             if len(members) < 2:
                 continue
-            by_obs = defaultdict(int)
-            for i in members:
-                obs = matrix[(i, j)]
-                if obs is None:
-                    continue
-                by_obs[obs] += 1
-            comparable = sum(by_obs.values())
-            pairs += combinations2(comparable)
-            local_safe += sum(combinations2(c) for c in by_obs.values())
-            local_unsound += combinations2(comparable) - sum(
-                combinations2(c) for c in by_obs.values()
-            )
+            counts = Counter(ext_sig[i][j] for i in members)
+            pairs += combinations2(len(members))
+            equal += sum(combinations2(c) for c in counts.values())
         per_sequence.append(
             {
                 "sequence": seq_name,
                 "merged_pairs": pairs,
-                "safe_merges": local_safe,
-                "unsound_pairs": local_unsound,
+                "equal_pairs": equal,
+                "differing_pairs": pairs - equal,
             }
         )
 
@@ -593,11 +847,10 @@ def analyse_contract(name, keyfn, states, matrix):
         "contract": name,
         "classes": len(by_key),
         "merged_pairs": merged,
-        "comparable_merged_pairs": comparable_pairs,
-        "not_comparable_merges": merged - comparable_pairs,
-        "globally_safe_merges": safe,
-        "unsound_pairs": comparable_pairs - safe,
-        "sound": comparable_pairs - safe == 0,
+        "sound_merges": safe,
+        "unsound_pairs": unsound,
+        "applicability_only_pairs": applicability_only,
+        "sound": unsound == 0,
         "per_sequence": per_sequence,
         "unsound_examples": unsound_examples,
     }
@@ -605,34 +858,29 @@ def analyse_contract(name, keyfn, states, matrix):
 
 def describe(s):
     pm, um, path, tree, fd = s
-    if fd[0] == "open":
-        fd_desc = f"open:{fd[1]}:{'bound' if fd[2] else 'orphan'}:refs{fd[3]}"
-    else:
-        fd_desc = fd[0]
+    s1, s2, ofd = fd
     return {
         "parent": oct(pm),
         "umask": oct(um),
         "dest": None if path is None else oct(path),
         "tree": tree,
-        "fd": fd_desc,
+        "fd": {
+            "slots": [s1, s2],
+            "ofd": None if ofd is None else {"access": ofd[0], "bound": ofd[1]},
+        },
     }
 
 
 def state_of_described(d):
-    fd = d["fd"]
-    if fd == "absent":
-        fdv = FD_ABSENT
-    elif fd == "closed":
-        fdv = FD_CLOSED
-    else:
-        _, access, binding, refs = fd.split(":")
-        fdv = fd_open(access, binding == "bound", int(refs[4:]))
+    fd_doc = d["fd"]
+    ofd_doc = fd_doc["ofd"]
+    ofd = None if ofd_doc is None else (ofd_doc["access"], bool(ofd_doc["bound"]))
     return (
         int(d["parent"], 8),
         int(d["umask"], 8),
         None if d["dest"] is None else int(d["dest"], 8),
         d["tree"],
-        fdv,
+        (fd_doc["slots"][0], fd_doc["slots"][1], ofd),
     )
 
 
@@ -667,7 +915,7 @@ def closure_check(states, index):
     }
 
 
-def stability_analysis(states, matrix, class_of, index):
+def stability_analysis(states, class_of, index):
     """Refine to the coarsest partition closed under every primitive."""
     successor = {}
     for i, s in enumerate(states):
@@ -699,9 +947,9 @@ def stability_analysis(states, matrix, class_of, index):
                 if class_of[ja] != class_of[jb]:
                     separating = None
                     for seq_name in SEQ_NAMES:
-                        oa = observe(states[ja], SEQ_OPS[seq_name])
-                        ob = observe(states[jb], SEQ_OPS[seq_name])
-                        if oa is not None and ob is not None and oa != ob:
+                        oa = ext_observe(states[ja], SEQ_OPS[seq_name])
+                        ob = ext_observe(states[jb], SEQ_OPS[seq_name])
+                        if oa != ob:
                             separating = {
                                 "sequence": seq_name,
                                 "a_observation": repr(oa),
@@ -714,7 +962,6 @@ def stability_analysis(states, matrix, class_of, index):
                             "b": describe(states[b]),
                             "operation": op[0],
                             "successor_classes": [class_of[ja], class_of[jb]],
-                            "same_bounded_class": class_of[a] == class_of[b],
                             "separating_sequence": separating,
                         }
                     )
@@ -788,62 +1035,95 @@ def stability_analysis(states, matrix, class_of, index):
     }
 
 
-def dimension_table(states, matrix):
-    pairs = {dim: [] for dim in DIMENSIONS}
-    for a, b in itertools.combinations(range(len(states)), 2):
-        sa, sb = states[a], states[b]
-        diff = [k for k in range(5) if sa[k] != sb[k]]
-        if len(diff) != 1:
-            continue
-        field = diff[0]
-        if field == 0:
-            pairs["parent_mode"].append((a, b))
-        elif field == 1:
-            pairs["umask"].append((a, b))
-        elif field == 2:
-            if sa[2] is None or sb[2] is None:
-                pairs["dest_presence"].append((a, b))
-            else:
-                pairs["dest_mode"].append((a, b))
-        elif field == 3:
-            pairs["tree"].append((a, b))
-        else:
-            pairs["fd"].append((a, b))
+def _pair_counts(states, ext_sig, eligible, group_of, sub_of):
+    """Per sequence: (pairs in one group with different sub-values, how many of
+    those pairs agree on the extended observation)."""
+    n_seq = len(ext_sig[0])
+    per_sequence = []
+    for j in range(n_seq):
+        group_n = Counter()
+        group_sub_n = defaultdict(Counter)
+        group_obs_n = Counter()
+        group_sub_obs_n = defaultdict(Counter)
+        for i, s in enumerate(states):
+            if not eligible(s):
+                continue
+            g = group_of(s)
+            sub = sub_of(s)
+            obs = ext_sig[i][j]
+            group_n[g] += 1
+            group_sub_n[g][sub] += 1
+            group_obs_n[(g, obs)] += 1
+            group_sub_obs_n[(g, obs)][sub] += 1
+        total = 0
+        for g, n in group_n.items():
+            total += combinations2(n) - sum(combinations2(c) for c in group_sub_n[g].values())
+        equal = 0
+        for key, n in group_obs_n.items():
+            equal += combinations2(n) - sum(
+                combinations2(c) for c in group_sub_obs_n[key].values()
+            )
+        per_sequence.append((total, equal))
+    return per_sequence
 
+
+def _status(differ, equal):
+    if differ and equal:
+        return "state-dependent"
+    if differ:
+        return "necessary"
+    if equal:
+        return "redundant"
+    return "not-exercised"
+
+
+def dimension_table(states, ext_sig):
+    specs = {
+        "parent_mode": (
+            lambda s: True,
+            lambda s: (s[1], s[3], s[2], s[4]),
+            lambda s: s[0],
+        ),
+        "umask": (
+            lambda s: True,
+            lambda s: (s[0], s[3], s[2], s[4]),
+            lambda s: s[1],
+        ),
+        "dest_presence": (
+            lambda s: True,
+            lambda s: (s[0], s[1], s[3], s[4]),
+            lambda s: s[2] is not None,
+        ),
+        "dest_mode": (
+            lambda s: s[2] is not None,
+            lambda s: (s[0], s[1], s[3], s[4]),
+            lambda s: s[2],
+        ),
+        "tree": (
+            lambda s: True,
+            lambda s: (s[0], s[1], s[2], s[4]),
+            lambda s: s[3],
+        ),
+        "fd": (
+            lambda s: True,
+            lambda s: (s[0], s[1], s[2], s[3]),
+            lambda s: s[4],
+        ),
+    }
     table = {}
     for dim in DIMENSIONS:
+        eligible, group_of, sub_of = specs[dim]
+        counts = _pair_counts(states, ext_sig, eligible, group_of, sub_of)
+        pairs_tested = sum(total for total, _equal in counts)
         per_sequence = {}
-        for j, name in enumerate(SEQ_NAMES):
-            differ = 0
-            equal = 0
-            example = None
-            for a, b in pairs[dim]:
-                oa, ob = matrix[(a, j)], matrix[(b, j)]
-                if oa is None or ob is None:
-                    continue
-                if oa == ob:
-                    equal += 1
-                else:
-                    differ += 1
-                    if example is None:
-                        example = {"a": describe(states[a]), "b": describe(states[b])}
-            status = (
-                "state-dependent"
-                if differ and equal
-                else "necessary"
-                if differ
-                else "redundant"
-                if equal
-                else "not-exercised"
-            )
-            per_sequence[name] = {
-                "status": status,
-                "differing_pairs": differ,
+        for j, (total, equal) in enumerate(counts):
+            per_sequence[SEQ_NAMES[j]] = {
+                "status": _status(total - equal, equal),
+                "differing_pairs": total - equal,
                 "equal_pairs": equal,
-                "example": example,
             }
         table[dim] = {
-            "pairs_tested": len(pairs[dim]),
+            "pairs_tested": pairs_tested,
             "necessary_sequences": [n for n, v in per_sequence.items() if v["status"] == "necessary"],
             "state_dependent_sequences": [
                 n for n, v in per_sequence.items() if v["status"] == "state-dependent"
@@ -856,43 +1136,69 @@ def dimension_table(states, matrix):
     return table
 
 
-def fd_facet_table(states, matrix):
-    """Which descriptor facet is observable, for pairs differing only in it."""
-    groups = {facet: [] for facet in FD_FACETS}
-    for a, b in itertools.combinations(range(len(states)), 2):
-        sa, sb = states[a], states[b]
-        if sa[:4] != sb[:4]:
-            continue
-        fa, fb = sa[4], sb[4]
-        if fa == fb:
-            continue
-        if fa[0] != "open" or fb[0] != "open":
-            groups["validity"].append((a, b))
-            continue
-        if fa[1] != fb[1]:
-            groups["access"].append((a, b))
-        elif fa[2] != fb[2]:
-            groups["binding"].append((a, b))
-        elif fa[3] != fb[3]:
-            groups["refs"].append((a, b))
+def fd_facet_table(states, ext_sig):
+    def s1(s):
+        return s[4][0]
 
+    def s2(s):
+        return s[4][1]
+
+    def ofd(s):
+        return s[4][2]
+
+    def is_open(v):
+        return v == SLOT_OPEN
+
+    specs = {
+        "slot1_validity": (
+            lambda s: ofd(s) is not None and is_open(s2(s)),
+            lambda s: (s[0], s[1], s[2], s[3], ofd(s), s2(s)),
+            lambda s: is_open(s1(s)),
+        ),
+        "slot2_validity": (
+            lambda s: ofd(s) is not None and is_open(s1(s)),
+            lambda s: (s[0], s[1], s[2], s[3], ofd(s), s1(s)),
+            lambda s: is_open(s2(s)),
+        ),
+        "slot1_closed_vs_absent": (
+            lambda s: not is_open(s1(s)),
+            lambda s: (s[0], s[1], s[2], s[3], ofd(s), s2(s)),
+            lambda s: s1(s),
+        ),
+        "slot2_closed_vs_absent": (
+            lambda s: not is_open(s2(s)),
+            lambda s: (s[0], s[1], s[2], s[3], ofd(s), s1(s)),
+            lambda s: s2(s),
+        ),
+        "slot_count": (
+            lambda s: ofd(s) is not None,
+            lambda s: (s[0], s[1], s[2], s[3], ofd(s)),
+            lambda s: is_open(s1(s)) and is_open(s2(s)),
+        ),
+        "access": (
+            lambda s: ofd(s) is not None,
+            lambda s: (s[0], s[1], s[2], s[3], s1(s), s2(s)),
+            lambda s: ofd(s)[0],
+        ),
+        "binding": (
+            lambda s: ofd(s) is not None,
+            lambda s: (s[0], s[1], s[2], s[3], s1(s), s2(s)),
+            lambda s: ofd(s)[1],
+        ),
+    }
     out = {}
-    for facet, index_pairs in groups.items():
-        per_sequence = {}
-        for j, name in enumerate(SEQ_NAMES):
-            differ = equal = 0
-            for a, b in index_pairs:
-                oa, ob = matrix[(a, j)], matrix[(b, j)]
-                if oa is None or ob is None:
-                    continue
-                if oa == ob:
-                    equal += 1
-                else:
-                    differ += 1
-            per_sequence[name] = {"differing_pairs": differ, "equal_pairs": equal}
+    for facet in FD_FACETS:
+        eligible, group_of, sub_of = specs[facet]
+        counts = _pair_counts(states, ext_sig, eligible, group_of, sub_of)
+        per_sequence = {
+            SEQ_NAMES[j]: {"differing_pairs": total - equal, "equal_pairs": equal}
+            for j, (total, equal) in enumerate(counts)
+        }
         out[facet] = {
-            "pairs_tested": len(index_pairs),
-            "necessary_sequences": [n for n, v in per_sequence.items() if v["differing_pairs"]],
+            "pairs_tested": sum(total for total, _equal in counts),
+            "necessary_sequences": [
+                n for n, v in per_sequence.items() if v["differing_pairs"]
+            ],
             "per_sequence": per_sequence,
         }
     return out
@@ -900,6 +1206,7 @@ def fd_facet_table(states, matrix):
 
 def session_check(states, class_of, trajectories):
     """Positive reuse across invocations; observations before transitions (B6)."""
+    index = {s: i for i, s in enumerate(states)}
     groups = defaultdict(list)
     for i, c in class_of.items():
         groups[c].append(i)
@@ -908,32 +1215,31 @@ def session_check(states, class_of, trajectories):
         failures = []
         compared = 0
         for members in groups.values():
+            if len(members) < 2:
+                continue
             for a, b in itertools.combinations(members, 2):
                 compared += 1
                 left, right = states[a], states[b]
                 dead = False
                 for seq_name in seq_names:
-                    oa, ob = observe(left, SEQ_OPS[seq_name]), observe(right, SEQ_OPS[seq_name])
-                    if (oa is None) != (ob is None):
-                        failures.append(
-                            {"pair": [describe(left), describe(right)], "step": seq_name,
-                             "reason": "applicability differs"}
-                        )
-                        dead = True
-                        break
-                    if oa is None:
-                        continue
+                    oa = ext_observe(left, SEQ_OPS[seq_name])
+                    ob = ext_observe(right, SEQ_OPS[seq_name])
                     if oa != ob:
                         failures.append(
-                            {"pair": [describe(left), describe(right)], "step": seq_name,
-                             "reason": "observations differ before the transition"}
+                            {
+                                "pair": [describe(left), describe(right)],
+                                "step": seq_name,
+                                "reason": "observations differ before the transition",
+                            }
                         )
                         dead = True
                         break
+                    if oa == INAPPLICABLE:
+                        continue
                     left, right = apply_named(left, seq_name), apply_named(right, seq_name)
                     if left is None or right is None:
                         continue
-                    if class_of[states.index(left)] != class_of[states.index(right)]:
+                    if class_of[index[left]] != class_of[index[right]]:
                         failures.append(
                             {
                                 "pair": [describe(states[a]), describe(states[b])],
@@ -948,14 +1254,17 @@ def session_check(states, class_of, trajectories):
             if len(failures) >= 6:
                 break
         results.append(
-            {"trajectory": name, "pairs_compared": compared, "sound": not failures,
-             "failures": failures[:6]}
+            {
+                "trajectory": name,
+                "pairs_compared": compared,
+                "sound": not failures,
+                "failures": failures[:6],
+            }
         )
     return results
 
 
 def simulate_session(state, seq_names):
-    """For evidence: observation sequence and final artifact mode."""
     st = state
     obs = []
     for name in seq_names:
@@ -969,8 +1278,8 @@ def simulate_session(state, seq_names):
 
 def minimise_witness(a, b, sequence, keyfn, index):
     """Greedy deterministic minimisation of a counterexample pair."""
-    oa, ob = observe(a, sequence), observe(b, sequence)
-    if oa is None or ob is None or oa == ob:
+    oa, ob = ext_observe(a, sequence), ext_observe(b, sequence)
+    if oa == ob:
         return None
     cur = tuple(a)
     for field in range(5):
@@ -983,8 +1292,8 @@ def minimise_witness(a, b, sequence, keyfn, index):
             continue
         if keyfn(cand) != keyfn(b):
             continue
-        co = observe(cand, sequence)
-        if co is None or co == ob:
+        co = ext_observe(cand, sequence)
+        if co == ob:
             continue
         cur = cand
     ops = list(sequence)
@@ -996,8 +1305,8 @@ def minimise_witness(a, b, sequence, keyfn, index):
                 cand_ops = tuple(ops[:start] + ops[end:])
                 if not cand_ops or len(cand_ops) >= len(ops):
                     continue
-                la, lb = observe(cur, cand_ops), observe(b, cand_ops)
-                if la is None or lb is None or la == lb:
+                la, lb = ext_observe(cur, cand_ops), ext_observe(b, cand_ops)
+                if la == lb:
                     continue
                 ops = list(cand_ops)
                 improved = True
@@ -1009,8 +1318,51 @@ def minimise_witness(a, b, sequence, keyfn, index):
         "b": describe(b),
         "sequence": [op[0] for op in ops],
         "observations": [
-            None if la is None else repr(la) for la in (observe(cur, tuple(ops)), observe(b, tuple(ops)))
+            repr(ext_observe(cur, tuple(ops))),
+            repr(ext_observe(b, tuple(ops))),
         ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Artifact binding (R2-B4)
+# ---------------------------------------------------------------------------
+
+
+def sha256_bytes(blob: bytes) -> str:
+    return hashlib.sha256(blob).hexdigest()
+
+
+def sha256_file(path: str) -> str:
+    with open(path, "rb") as fh:
+        return sha256_bytes(fh.read())
+
+
+def model_source_digest() -> str:
+    return sha256_file(os.path.abspath(__file__))
+
+
+def analysis_digest(states) -> str:
+    payload = json.dumps(
+        {
+            "model_version": MODEL_VERSION,
+            "sequences": [[name, [list(op) for op in ops]] for name, ops in SEQUENCES],
+            "probes": [[name, [list(op) for op in ops]] for name, ops in PROBES],
+            "primitives": [list(op) for op in PRIMITIVE_OPS],
+            "states": [describe(s) for s in states],
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return sha256_bytes(payload.encode("utf-8"))
+
+
+def prediction_form(o):
+    if o is None:
+        return None
+    return {
+        "events": [list(e) for e in o[0]],
+        "final_mode": None if o[2] is None else oct(o[2]),
     }
 
 
@@ -1019,6 +1371,174 @@ def load_json(path):
         return None
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _gate_result(checks, extra=None):
+    failed = [name for name, value in checks.items() if not value["passed"]]
+    result = {
+        "present": checks.get("present", {"passed": False})["passed"],
+        "checks": checks,
+        "failed_checks": failed,
+        "passed": not failed,
+    }
+    if extra:
+        result.update(extra)
+    return result
+
+
+def verify_native(native, states_index, source_sha, analysis_sha, model_witness_differs):
+    checks = {}
+
+    def ck(name, ok, detail=None):
+        checks[name] = {"passed": bool(ok), "detail": detail}
+
+    ck("present", native is not None)
+    if native is None:
+        return _gate_result(checks)
+
+    expected = NATIVE_RUNS
+    records = native.get("records") or []
+    ck("model_version", native.get("model_version") == MODEL_VERSION,
+       f"artifact {native.get('model_version')} vs model {MODEL_VERSION}")
+    ck("model_source_sha256", native.get("model_source_sha256") == source_sha)
+    ck("analysis_digest", native.get("analysis_digest") == analysis_sha)
+    ck("unprivileged", native.get("unprivileged") is True)
+    ck("no_binary_under_test",
+       native.get("tracjit_built_or_run") is False
+       and native.get("corrected_binary_blocked") is True)
+    ck("environment",
+       isinstance(native.get("kernel"), str) and bool(native.get("kernel"))
+       and isinstance(native.get("filesystem_type"), str) and bool(native.get("filesystem_type")))
+    ck("run_count", native.get("runs") == len(expected) and len(records) == len(expected),
+       f"{native.get('runs')} declared, {len(records)} records, {len(expected)} required")
+    ck("comparison_count", native.get("comparisons") == native.get("runs"))
+    ck("run_identities", [r.get("run") for r in records] == [r["id"] for r in expected])
+    ck("run_coverage",
+       len(records) == len(expected)
+       and all(
+           rec.get("sequence") == exp["sequence"] and rec.get("state") == describe(state)
+           for rec, exp, state in zip(records, expected, NATIVE_RUN_STATES)
+       ))
+    ck("run_domain", all(state in states_index for state in NATIVE_RUN_STATES))
+
+    predictions_fresh = len(records) == len(expected)
+    matches_recomputed = len(records) == len(expected)
+    if len(records) == len(expected):
+        for rec, exp, state in zip(records, expected, NATIVE_RUN_STATES):
+            fresh = prediction_form(observe(state, SEQ_OPS[exp["sequence"]]))
+            if rec.get("model_prediction") != fresh:
+                predictions_fresh = False
+            if not (rec.get("match") is True and rec.get("kernel_native") == fresh):
+                matches_recomputed = False
+    ck("predictions_recomputed", predictions_fresh)
+    ck("matches_recomputed",
+       matches_recomputed
+       and native.get("matches") == len(expected)
+       and not native.get("mismatches"))
+    witness = native.get("witness_check") or {}
+    ck("witness_identity",
+       witness.get("orphan_same_inode") is False and witness.get("bound_same_inode") is True)
+    ck("witness_separation",
+       witness.get("separated") is True and model_witness_differs is True)
+    ck("witness_modes",
+       witness.get("orphan_final_mode") == "0o644"
+       and witness.get("bound_final_mode") == "0o600")
+    return _gate_result(checks, {"runs": native.get("runs"), "kernel": native.get("kernel"),
+                                 "filesystem_type": native.get("filesystem_type")})
+
+
+def verify_compiler(compiler, states, source_sha, analysis_sha):
+    checks = {}
+
+    def ck(name, ok, detail=None):
+        checks[name] = {"passed": bool(ok), "detail": detail}
+
+    ck("present", compiler is not None)
+    if compiler is None:
+        return _gate_result(checks)
+
+    n_states = len(states)
+    n_seq = len(SEQUENCES)
+    evaluations = n_states * n_seq
+    ck("model_version", compiler.get("model_version") == MODEL_VERSION)
+    ck("model_source_sha256", compiler.get("model_source_sha256") == source_sha)
+    ck("analysis_digest", compiler.get("analysis_digest") == analysis_sha)
+    ck("coverage_counts",
+       compiler.get("states") == n_states
+       and compiler.get("sequences") == n_seq
+       and compiler.get("evaluations") == evaluations,
+       f"{compiler.get('states')}x{compiler.get('sequences')}={compiler.get('evaluations')}"
+       f" vs {n_states}x{n_seq}={evaluations}")
+    oracle = compiler.get("oracle_check") or {}
+    ck("oracle_check", oracle.get("evaluations") == evaluations and oracle.get("disagreements") == 0)
+
+    compilers = {c.get("compiler"): c for c in compiler.get("compilers") or []}
+    totals_recomputed = True
+    details = {}
+    for name in ("C_obs_prestate_identity", "C_dep_dependency_rule"):
+        entry = compilers.get(name)
+        if not entry:
+            totals_recomputed = False
+            details[name] = "missing"
+            continue
+        if [r["sequence"] for r in entry.get("per_sequence", [])] != SEQ_NAMES:
+            totals_recomputed = False
+            details[name] = "sequence coverage differs"
+            continue
+        merged = sum(r["merged_pairs"] for r in entry["per_sequence"])
+        accepted = sum(r["accepted_pairs"] for r in entry["per_sequence"])
+        false_accept = sum(r["false_acceptances"] for r in entry["per_sequence"])
+        false_refuse = sum(r["false_refusals"] for r in entry["per_sequence"])
+        declared = entry.get("totals", {})
+        ok = (
+            declared.get("merged_pairs") == merged
+            and declared.get("accepted_pairs") == accepted
+            and declared.get("false_acceptances") == false_accept
+            and declared.get("false_refusals") == false_refuse
+            and false_accept == 0
+            and accepted <= merged
+        )
+        if not ok:
+            totals_recomputed = False
+        details[name] = {
+            "merged": merged,
+            "accepted": accepted,
+            "false_acceptances": false_accept,
+            "false_refusals": false_refuse,
+            "accepted_not_merged": accepted != merged,
+        }
+    ck("totals_recomputed", totals_recomputed, details)
+    dep = details.get("C_dep_dependency_rule")
+    ck("merged_vs_accepted_distinct",
+       isinstance(dep, dict) and dep["accepted"] <= dep["merged"] and dep["accepted"] > 0)
+    ck("zero_false_acceptances",
+       isinstance(dep, dict) and dep["false_acceptances"] == 0)
+
+    controls = {c.get("id"): c for c in compiler.get("controls") or []}
+    positive_ok = all(
+        controls.get(cid, {}).get("admitted_by_dependency_compiler") is True
+        for cid in GATE_CONTROLS
+    )
+    negative_ok = all(
+        controls.get(cid, {}).get("admitted_by_dependency_compiler") is False
+        and controls.get(cid, {}).get("observed_differ") is True
+        for cid in GATE_COUNTEREXAMPLES
+    )
+    ck("positive_controls_admitted", positive_ok,
+       {cid: controls.get(cid, {}).get("admitted_by_dependency_compiler") for cid in GATE_CONTROLS})
+    ck("counterexample_controls_refused", negative_ok,
+       {cid: controls.get(cid, {}).get("admitted_by_dependency_compiler")
+        for cid in GATE_COUNTEREXAMPLES})
+    claims = compiler.get("claims") or {}
+    ck("claims_qualified",
+       claims.get("minimality_claimed") is False
+       and claims.get("pr79_architecture_validated") is False)
+    return _gate_result(checks)
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
 
 
 def main() -> int:
@@ -1033,87 +1553,126 @@ def main() -> int:
     start_wall = time.monotonic()
     start_cpu = resource.getrusage(resource.RUSAGE_SELF)
 
+    source_sha = model_source_digest()
     states = all_states()
     index = {s: i for i, s in enumerate(states)}
+    analysis_sha = analysis_digest(states)
     evaluations = len(states) * len(SEQUENCES)
     if evaluations > EVALUATION_CAP:
         print(f"refusing: {evaluations} evaluations exceed the cap {EVALUATION_CAP}", file=sys.stderr)
         return 2
 
     matrix = build_matrix(states)
+    ext_sig = ext_signatures(matrix, len(states), len(SEQUENCES))
     closure = closure_check(states, index)
 
     contract_results = {
-        name: analyse_contract(name, keyfn, states, matrix) for name, keyfn in CONTRACTS.items()
+        name: analyse_contract(name, keyfn, states, ext_sig) for name, keyfn in CONTRACTS.items()
     }
 
-    bounded_groups = signature_quotient(states, matrix)
+    bounded_groups = defaultdict(list)
+    for i in range(len(states)):
+        bounded_groups[ext_sig[i]].append(i)
     bounded_class_of = {}
     for cid, members in enumerate(bounded_groups.values()):
         for i in members:
             bounded_class_of[i] = cid
-    stability = stability_analysis(states, matrix, bounded_class_of, index)
+    stability = stability_analysis(states, bounded_class_of, index)
     partition = stability.pop("partition")
     stable_class_of = {i: partition[i] for i in range(len(states))}
 
     kstar_bounded = analyse_contract(
-        "Kstar_bounded", lambda s: bounded_class_of[index[s]], states, matrix
+        "Kstar_bounded", lambda s: bounded_class_of[index[s]], states, ext_sig
     )
     kstar_stable = analyse_contract(
-        "Kstar_stable", lambda s: stable_class_of[index[s]], states, matrix
+        "Kstar_stable", lambda s: stable_class_of[index[s]], states, ext_sig
     )
 
     ablation_results = {}
     for name, keyfn in ABLATIONS.items():
-        res = analyse_contract(name, keyfn, states, matrix)
+        res = analyse_contract(name, keyfn, states, ext_sig)
         witness = None
         if res["unsound_examples"]:
             example = res["unsound_examples"][0]
             a = state_of_described(example["a"])
             b = state_of_described(example["b"])
-            j = SEQ_NAMES.index(example["differing_sequences"][0])
-            witness = minimise_witness(a, b, SEQ_OPS[SEQ_NAMES[j]], keyfn, index)
+            first = example["differing_sequences"][0]
+            if first["difference"] == "observation":
+                j = SEQ_NAMES.index(first["sequence"])
+                witness = minimise_witness(a, b, SEQ_OPS[SEQ_NAMES[j]], keyfn, index)
+            else:
+                witness = {
+                    "a": describe(a),
+                    "b": describe(b),
+                    "sequence": [first["sequence"]],
+                    "reason": "the sequence does not apply to one of the states",
+                    "observations": [
+                        repr(ext_observe(a, SEQ_OPS[first["sequence"]])),
+                        repr(ext_observe(b, SEQ_OPS[first["sequence"]])),
+                    ],
+                }
         ablation_results[name] = {
             "merged_pairs": res["merged_pairs"],
-            "globally_safe_merges": res["globally_safe_merges"],
+            "sound_merges": res["sound_merges"],
             "unsound_pairs": res["unsound_pairs"],
             "sound": res["sound"],
             "classes": res["classes"],
             "minimised_witness": witness,
         }
 
-    dimensions = dimension_table(states, matrix)
-    fd_facets = fd_facet_table(states, matrix)
+    dimensions = dimension_table(states, ext_sig)
+    fd_facets = fd_facet_table(states, ext_sig)
 
     controls = []
+    control_status = {}
     for control in POSITIVE_CONTROLS:
         a, b = control["a"], control["b"]
         ia, ib = index[a], index[b]
         j = SEQ_NAMES.index(control["sequence"])
-        designated_equal = matrix[(ia, j)] == matrix[(ib, j)]
-        equal_on_all = [
-            SEQ_NAMES[k] for k in range(len(SEQUENCES)) if matrix[(ia, k)] == matrix[(ib, k)]
-        ]
-        controls.append(
-            {
-                "id": control["id"],
-                "label": control["label"],
-                "revision": control["revision"],
-                "a": describe(a),
-                "b": describe(b),
-                "sequence": control["sequence"],
-                "designated_sequence_equal": designated_equal,
-                "equal_on_all_sequences": len(equal_on_all) == len(SEQUENCES),
-                "equal_sequence_count": len(equal_on_all),
-                "sequence_count": len(SEQUENCES),
-                "observations": [
-                    None if matrix[(i, j)] is None else repr(matrix[(i, j)]) for i in (ia, ib)
-                ],
-                "status": "pass" if designated_equal else "fail",
-            }
-        )
-    control_status = {c["id"]: c for c in controls}
+        designated_equal = ext_sig[ia][j] == ext_sig[ib][j]
+        equal_on_all = [SEQ_NAMES[k] for k in range(len(SEQUENCES)) if ext_sig[ia][k] == ext_sig[ib][k]]
+        entry = {
+            "id": control["id"],
+            "kind": "positive",
+            "label": control["label"],
+            "revision": control["revision"],
+            "a": describe(a),
+            "b": describe(b),
+            "sequence": control["sequence"],
+            "designated_sequence_equal": designated_equal,
+            "equal_on_all_sequences": len(equal_on_all) == len(SEQUENCES),
+            "equal_sequence_count": len(equal_on_all),
+            "sequence_count": len(SEQUENCES),
+            "observations": [repr(ext_sig[ia][j]), repr(ext_sig[ib][j])],
+            "status": "pass" if designated_equal else "fail",
+        }
+        controls.append(entry)
+        control_status[entry["id"]] = entry
+
+    counterexamples = []
+    for control in COUNTEREXAMPLE_CONTROLS:
+        a, b = control["a"], control["b"]
+        ia, ib = index[a], index[b]
+        j = SEQ_NAMES.index(control["sequence"])
+        differs = ext_sig[ia][j] != ext_sig[ib][j]
+        entry = {
+            "id": control["id"],
+            "kind": "counterexample",
+            "label": control["label"],
+            "a": describe(a),
+            "b": describe(b),
+            "sequence": control["sequence"],
+            "observed_differ": differs,
+            "observations": [repr(ext_sig[ia][j]), repr(ext_sig[ib][j])],
+            "status": "pass" if differs else "fail",
+        }
+        counterexamples.append(entry)
+        control_status[entry["id"]] = entry
+
     gate_controls_pass = all(control_status[cid]["status"] == "pass" for cid in GATE_CONTROLS)
+    gate_counterexamples_pass = all(
+        control_status[cid]["status"] == "pass" for cid in GATE_COUNTEREXAMPLES
+    )
 
     sessions = {
         "K3_pr79_flat_no_fd": session_check(
@@ -1126,10 +1685,10 @@ def main() -> int:
         "Kstar_stable": session_check(states, stable_class_of, SESSION_TRAJECTORIES),
     }
 
-    # A dependency-rule demonstration: the intermediate `stat` observation.
+    # Intermediate observation: the stat-then-chmod counterexample (B5).
     intermediate = []
     for path in (0o644, 0o664, 0o666):
-        st = make_state(0o755, 0o022, path, "parent", FD_ABSENT)
+        st = make_state(0o755, 0o022, path, "parent", FD_NONE)
         observed = observe(st, SEQ_OPS["stat_chmod600"])
         successor = apply_named(st, "stat_chmod600")
         intermediate.append(
@@ -1154,51 +1713,54 @@ def main() -> int:
         ),
     }
 
+    # The separating witness (R2-B3, MODEL.md section 8).
+    witness_equal_on = [
+        SEQ_NAMES[k] for k in range(len(SEQUENCES))
+        if ext_sig[index[WITNESS_A]][k] == ext_sig[index[WITNESS_B]][k]
+    ]
+    witness_after = [
+        apply_named(WITNESS_A, "chmod644"),
+        apply_named(WITNESS_B, "chmod644"),
+    ]
+    witness_sep = ext_observe(witness_after[0], SEQ_OPS[WITNESS_SEPARATOR]) != ext_observe(
+        witness_after[1], SEQ_OPS[WITNESS_SEPARATOR]
+    )
+    stability_witness = {
+        "a": describe(WITNESS_A),
+        "b": describe(WITNESS_B),
+        "equal_on_all_sequences": len(witness_equal_on) == len(SEQUENCES),
+        "equal_sequence_count": len(witness_equal_on),
+        "sequence_count": len(SEQUENCES),
+        "shared_prefix": "chmod644",
+        "probe": WITNESS_SEPARATOR,
+        "probe_in_declared_alphabet": WITNESS_SEPARATOR in SEQ_NAMES,
+        "separated": witness_sep,
+        "interpretation": (
+            "equal on every declared sequence; the separation appears only when the session "
+            "adds the probe, so a program whose operations include that pair is outside the "
+            "declared scope and needs the inode-binding fact in its key"
+        ),
+        "a_after": {
+            "final_mode": prediction_form(ext_observe(witness_after[0], SEQ_OPS[WITNESS_SEPARATOR]))
+            if witness_sep else None
+        },
+        "b_after": {
+            "final_mode": prediction_form(ext_observe(witness_after[1], SEQ_OPS[WITNESS_SEPARATOR]))
+            if witness_sep else None
+        },
+    }
+    model_witness_differs = bool(
+        witness_sep
+        and prediction_form(ext_observe(witness_after[0], SEQ_OPS[WITNESS_SEPARATOR]))["final_mode"]
+        != prediction_form(ext_observe(witness_after[1], SEQ_OPS[WITNESS_SEPARATOR]))["final_mode"]
+    )
+
     native = load_json(args.native)
     compiler = load_json(args.compiler)
-
-    native_gate = {
-        "artifact": os.path.relpath(args.native) if args.native else None,
-        "present": native is not None,
-        "runs": None,
-        "mismatches": None,
-        "unprivileged": None,
-        "passed": False,
-    }
-    if native is not None:
-        native_gate.update(
-            {
-                "runs": native.get("runs"),
-                "mismatches": len(native.get("mismatches", [])),
-                "unprivileged": native.get("unprivileged"),
-                "kernel": native.get("kernel"),
-                "filesystem_type": native.get("filesystem_type"),
-            }
-        )
-        native_gate["passed"] = bool(
-            native.get("runs", 0) > 0
-            and len(native.get("mismatches", [])) == 0
-            and native.get("unprivileged") is True
-            and native.get("comparisons", 0) == native.get("runs", -1)
-        )
-
-    compiler_gate = {
-        "artifact": os.path.relpath(args.compiler),
-        "present": compiler is not None,
-        "passed": False,
-    }
-    if compiler is not None:
-        compiler_gate.update(
-            {
-                "false_acceptances": compiler.get("totals", {}).get("false_acceptances"),
-                "false_refusals": compiler.get("totals", {}).get("false_refusals"),
-                "oracle_disagreements": compiler.get("oracle_check", {}).get("disagreements"),
-            }
-        )
-        compiler_gate["passed"] = bool(
-            compiler_gate["oracle_disagreements"] == 0
-            and compiler_gate["false_acceptances"] == 0
-        )
+    native_gate = verify_native(native, index, source_sha, analysis_sha, model_witness_differs)
+    native_gate["artifact"] = os.path.relpath(args.native) if args.native else None
+    compiler_gate = verify_compiler(compiler, states, source_sha, analysis_sha)
+    compiler_gate["artifact"] = os.path.relpath(args.compiler)
 
     hypotheses = {
         "H1_identity_only_unsound": contract_results["K0_identity_only"]["unsound_pairs"] > 0,
@@ -1212,22 +1774,29 @@ def main() -> int:
         ),
         "H7_bounded_equivalence_stable": stability["stable_equals_bounded"],
         "H8_model_matches_kernel": native_gate["passed"],
+        "H9_slot_lifetime_observable": model_witness_differs
+        and gate_counterexamples_pass,
     }
 
     conditions = {
         "domain_closed_under_transitions": closure["closed"],
-        "kstar_stable_sound": kstar_stable["sound"],
+        "kstar_stable_sound": kstar_stable["unsound_pairs"] == 0,
         "congruence_verified": stability["congruence_verified"],
         "positive_controls": {"required": GATE_CONTROLS, "passed": gate_controls_pass},
+        "counterexample_controls": {
+            "required": GATE_COUNTEREXAMPLES,
+            "passed": gate_counterexamples_pass,
+        },
         "native_sample": native_gate["passed"],
         "reference_compiler": compiler_gate["passed"],
     }
     decision = "FEASIBLE" if all(
         [
             closure["closed"],
-            kstar_stable["sound"],
+            kstar_stable["unsound_pairs"] == 0,
             stability["congruence_verified"],
             gate_controls_pass,
+            gate_counterexamples_pass,
             native_gate["passed"],
             compiler_gate["passed"],
         ]
@@ -1251,19 +1820,31 @@ def main() -> int:
     evidence = {
         "study": "TJ-R001",
         "model_version": MODEL_VERSION,
-        "revision_note": "revision 2 repairs the eight blocking findings of the PR #80 review",
+        "revision_note": (
+            "revision 3 is the targeted repair authorised after the second review of PR #80 "
+            "(R2-B1 to R2-B6)"
+        ),
         "generated_by": "research/tj-r001/model/perm_model.py",
+        "model_source_sha256": source_sha,
+        "analysis_digest": analysis_sha,
         "state_space": {
             "parent_modes": [oct(m) for m in PARENT_MODES],
             "umasks": [oct(u) for u in UMASKS],
             "dest_modes": [oct(m) for m in MODES],
             "trees": TREES,
-            "fd_values": len(all_fd_values(True)),
+            "fd_values_path_present": len(all_fd_values(True)),
+            "fd_values_path_absent": len(all_fd_values(False)),
             "states": len(states),
-            "state_tuple": "(parent_mode, umask, dest_mode_or_None, tree, descriptor)",
+            "state_tuple": "(parent_mode, umask, dest_mode_or_None, tree, (slot1, slot2, ofd))",
+            "descriptor_slots": 2,
+            "descriptions_per_state": 1,
         },
         "sequences": SEQ_NAMES,
         "sequence_count": len(SEQUENCES),
+        "observation_rule": (
+            "the extended observation is the event tuple of each operation, the final "
+            "presence and the final mode, with inapplicability recorded as INAPPLICABLE"
+        ),
         "budget": budget,
         "closure": closure,
         "contracts": contract_results,
@@ -1278,16 +1859,19 @@ def main() -> int:
             "stable": {
                 "classes": kstar_stable["classes"],
                 "merged_pairs": kstar_stable["merged_pairs"],
-                "globally_safe_merges": kstar_stable["globally_safe_merges"],
+                "sound_merges": kstar_stable["sound_merges"],
                 "unsound_pairs": kstar_stable["unsound_pairs"],
                 "sound": kstar_stable["sound"],
             },
         },
+        "stability_witness": stability_witness,
         "ablations": ablation_results,
         "dimensions": dimensions,
         "fd_facets": fd_facets,
         "positive_controls": controls,
+        "counterexample_controls": counterexamples,
         "gate_controls": GATE_CONTROLS,
+        "gate_counterexamples": GATE_COUNTEREXAMPLES,
         "sessions": sessions,
         "intermediate_observation_demo": intermediate,
         "intermediate_observation_summary": intermediate_summary,
@@ -1296,6 +1880,11 @@ def main() -> int:
             "native": native_gate,
             "compiler": compiler_gate,
             "conditions": conditions,
+            "binding": {
+                "model_version": MODEL_VERSION,
+                "model_source_sha256": source_sha,
+                "analysis_digest": analysis_sha,
+            },
         },
         "decision": decision,
         "computational_model_of_use": (
@@ -1321,9 +1910,9 @@ def main() -> int:
                 "ablation_witnesses": {
                     name: res["minimised_witness"] for name, res in ablation_results.items()
                 },
-                "positive_control_failures": [
-                    c for c in controls if c["status"] == "fail"
-                ],
+                "positive_control_failures": [c for c in controls + counterexamples
+                                              if c["status"] == "fail"],
+                "stability_witness": stability_witness,
             },
             fh,
             indent=2,
@@ -1341,12 +1930,18 @@ def main() -> int:
                 "closure": closure["closed"],
                 "kstar_bounded_classes": kstar_bounded["classes"],
                 "kstar_stable_classes": kstar_stable["classes"],
-                "kstar_stable_sound": kstar_stable["sound"],
+                "kstar_stable_unsound": kstar_stable["unsound_pairs"],
                 "congruence": stability["congruence_verified"],
                 "gate_controls": {cid: control_status[cid]["status"] for cid in GATE_CONTROLS},
+                "gate_counterexamples": {
+                    cid: control_status[cid]["status"] for cid in GATE_COUNTEREXAMPLES
+                },
                 "pc4_original": control_status["PC4"]["status"],
+                "witness_separated": witness_sep,
                 "native_gate": native_gate["passed"],
+                "native_failed_checks": native_gate["failed_checks"],
                 "compiler_gate": compiler_gate["passed"],
+                "compiler_failed_checks": compiler_gate["failed_checks"],
                 "decision": decision,
             },
             indent=2,

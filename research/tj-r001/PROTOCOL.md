@@ -1,9 +1,10 @@
 # TJ-R001: permission-state correctness contract — preregistered protocol
 
 Status: **frozen before any measurement** (revision 1, commit `4c1f80f`), then **amended after the
-PR #80 review** returned CHANGES REQUIRED with eight blocking findings. Amendment A-1 (§0) is part
-of this document: it records every parameter that changed and why. Revision-1 measurements taken
-before the amendment are superseded, and their failures are retained in the evidence.
+first PR #80 review** returned CHANGES REQUIRED with eight blocking findings, and again after the
+second review authorised one targeted repair. Amendment A-1 (§0) and amendment A-2 (§0.1) are part
+of this document: they record every parameter that changed and why. Measurements taken before an
+amendment are superseded, and their failures are retained in the evidence.
 
 ## 0. Amendment A-1 (post-review repair)
 
@@ -31,6 +32,34 @@ requirements.
 
 This document, `MODEL.md` and the programs in `model/` are committed together at each revision. The
 commit that introduces a revision is the freeze point for that revision.
+
+## 0.1 Amendment A-2 (second post-review repair)
+
+The second review accepted the direction, closed B1, B2 and B5 fully, and authorised one further
+targeted repair rather than a restart. Its five blocking findings and one evidence correction are
+repaired here; no new research direction is started and no hypothesis is removed.
+
+| Item | Revision 2 | Revision 3 (this document) | Reason |
+| --- | --- | --- | --- |
+| Descriptor state | one abstract descriptor `open(access, binding, refs)` | **two slots plus one shared open file description**; operations name a slot (fd1, fd2) | R2-B2: a descriptor number is not an open file description |
+| Reference count | `refs ∈ {1, 2}` | **removed**: closing a slot never changes another slot's validity, so the count is not observable through the declared operations | consequence of R2-B2 |
+| Soundness | equal observations on jointly applicable sequences | **equal extended observation on every declared sequence**, with applicability an observed value (`INAPPLICABLE`) | R2-B5: the earlier relation was not transitive and its joins were not sound |
+| Proposition 3 | equality on the declared sequences gives a non-singleton stable class | stated **on the stable closure**; the `646 → 850` refinement is recorded as the counterexample to the stronger claim | R2-B5 |
+| Creation literals in the native harness | hardcoded `0666` | `op[1]` for every creating operation, all three literals × three umasks | R2-B1 |
+| Initially orphaned descriptors | excluded by an assertion | **instantiated**, with `fstat`/`stat` identity checks; both sides of the witness are run natively | R2-B3 |
+| Decision gates | declared counters | **digest binding, coverage, recomputation from records, control enforcement** | R2-B4 |
+| States | 1,782 | **4,266** | two-slot model |
+| Sequences | 28 | **39** declared, plus 1 probe outside the alphabet | slot lifetime, duplicated descriptions; the probe is the witness separator |
+| Evaluations | 49,896 | **166,374** | consequence of the above |
+| Evaluation cap | 60,000 | **250,000** | the two-slot model needs 166,374; the 2-hour CPU cap is unchanged |
+| Native cap | 96 (58 used) | 96 (**76** used) | literal, slot and witness rows |
+| Positive controls | `PC1`, `PC2`, `PC3`, `PC4b`, `PC4c`, `PC5` | those six plus `PC6`, and `PCX1` as a control that must be **refused** | R2-B2 |
+| Merged vs accepted pairs | one column, described as all sound | separate fields and separate report columns; the gate requires zero false acceptances | R2-B6 |
+
+The decision conditions are unchanged in kind and stricter in degree: transition closure, a sound
+stable partition, directly verified congruence, the controls, the native sample and the reference
+compiler. No condition was relaxed, and the revision-1 and revision-2 artifacts remain in the
+evidence.
 
 | Item | Value |
 | --- | --- |

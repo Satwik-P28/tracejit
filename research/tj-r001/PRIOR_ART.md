@@ -27,8 +27,9 @@ that revision 1 used.
 **(a) Exact metadata is sound but not minimal on this model.** Riker's metadata identity is
 `uid, gid, type, perms`; PR #79's pre-state obligation is the same idea with `nlink` and dev/ino
 added. Both are flat: the exact mode is always part of the decision. On the bounded model the flat
-exact-state contract has 1,782 classes and the coarsest stable sound contract has 590, with 2,669
-state pairs that the flat contract separates and whose observations are equal on all 28 sequences.
+exact-state contract has 4,266 classes and the coarsest stable sound contract has 850, with 13,264
+state pairs that the flat contract separates and whose observations are equal on all 39 declared
+sequences.
 That is a statement about an equivalence relation, not about cache-key size: the study measures no
 lookup cost and claims no reduction factor. Riker's own text shows the flat choice made
 deliberately, and it is a defensible choice for a build system that compares one predicate at a
@@ -56,9 +57,9 @@ architecture; it does not validate it, and revision 2 does not claim it does.
 | Prior claim | Status after TJ-R001 revision 2 |
 | --- | --- |
 | PR #79: "guard the exact output pre-state mode, the parent context, umask, and credentials" | Sound on this model when descriptor state is present or descriptor writes are refused (0 unsound pairs). Not minimal: parent exact mode is replaceable by its access decision, and destination exact mode is unnecessary for some sequences. No statement about the implementation. |
-| PR #79: "inherited-descriptor writes are `Unknown`" | Dropping descriptor state gives 7,398 unsound merges out of 7,695 (`A6`), so observing it or refusing it is necessary. The refusal cost as a share of the model's states is a property of this state space, not a workload distribution, and is not quoted as one. |
-| P0 audit: "umask is not in the reuse identity" | Reproduced as an unsound contract (`K1`, 523,378 unsound pairs). The model does not show that recording umask is the only remedy: recording the emitted mode is sound too, and the compiler's keys use the emitted mode rather than the umask. |
-| P0 audit: "`OutputPrestate` compares only the class" | Reproduced as unsound (`K2`, 1,317,070 unsound pairs; `A4`, 4,050). |
+| PR #79: "inherited-descriptor writes are `Unknown`" | Dropping descriptor state gives 44,145 unsound merges out of 47,169 (`A6`), so observing it or refusing it is necessary. The refusal cost as a share of the model's states is a property of this state space, not a workload distribution, and is not quoted as one. |
+| P0 audit: "umask is not in the reuse identity" | Reproduced as an unsound contract (`K1`, 3,019,073 unsound pairs). The model does not show that recording umask is the only remedy: recording the emitted mode is sound too, and the compiler's keys use the emitted mode rather than the umask. |
+| P0 audit: "`OutputPrestate` compares only the class" | Reproduced as unsound (`K2`, 7,609,931 unsound pairs; `A4`, 9,720). |
 | Riker: exact metadata identity + replay | Sound in its own setting. On this model the same choice is coarser than necessary for some sequences, and `PATHREF` access flags make the parent decision observable, which the model shows is the right observation for that object. |
 | "TraceIR models the whole POSIX filesystem" (Riker) | Consistent with the model: files, directories, absence and metadata are all needed. The model adds that mode is not needed uniformly, and that descriptor state, including inode binding, is a separate axis. |
 
@@ -67,9 +68,9 @@ architecture; it does not validate it, and revision 2 does not claim it does.
 - No claim that Riker is unsound, oversized or should change.
 - No claim that this study supersedes any prior reasoning, validates PR #79's architecture, proves
   production correctness, or measures a performance or size improvement.
-- No claim beyond the bounded model: 1,782 states, 28 sequences, one privilege level, one filesystem
-  family, one kernel (`7.0.0-38-generic`), with ACLs, capabilities, special bits, multiple
-  credentials and concurrent mutation excluded.
+- No claim beyond the bounded model: 4,266 states, 39 declared sequences, one privilege level, one
+  filesystem family, one kernel (`7.0.0-38-generic`), with ACLs, capabilities, special bits,
+  multiple credentials and concurrent mutation excluded.
 
 ## 5. Citations
 

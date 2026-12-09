@@ -1,17 +1,26 @@
 #!/usr/bin/env python3
-"""TJ-R001 fixed native sample, revision 2 (review findings B1, B3, B7).
+"""TJ-R001 fixed native sample, revision 3 (review findings R2-B1, R2-B2, R2-B3).
 
-Changes from revision 1:
+Changes from revision 2:
 
-* the run list exercises the corrected semantics: existing destination with a
-  non-writable parent, exclusive create over an existing entry, a read-only
-  destination, an invalid descriptor, a duplicated reference, and a descriptor
-  bound to an inode the path no longer names;
-* every run is compared against the model, there are no hardcoded
-  out-of-domain predictions, and a child reports its real errno through a pipe;
-* any mismatch is a failed validation and the program exits non-zero;
-* the program refuses to run with effective uid 0, because the modelled rules
-  assume an unprivileged single-credential caller.
+* every creating operation executes the literal the *model* declares (`op[1]`),
+  not a hardcoded 0666 (R2-B1), and all three literals are exercised on an
+  absent destination under all three umasks;
+* descriptor slots are fixed integers: fd1 is file descriptor 3, fd2 is file
+  descriptor 4. An operation always names its own slot, so closing fd1 and then
+  writing fd1 is EBADF even when fd2 still holds the same description (R2-B2).
+  There is no "first open descriptor" selection;
+* initially orphaned descriptors are instantiated: the descriptor is opened,
+  the path is unlinked, and the path is re-created, so the description and the
+  path name different inodes. Descriptor and destination identity is verified
+  with fstat and stat (R2-B3);
+* both sides of the separating witness are run natively and the separation is
+  checked, not assumed;
+* the artifact records the model version, the model source digest and the
+  analysis digest, and the model gate recomputes every prediction and every
+  aggregate from these records (R2-B4);
+* the run list is `perm_model.NATIVE_RUNS`, so coverage cannot drift from the
+  model.
 
 It builds, loads and runs no TraceJIT binary; the corrected-binary gate of
 PROTOCOL.md section 1 stays closed.
@@ -33,6 +42,9 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import perm_model as M  # noqa: E402
+
+SLOT_FD = {0: 3, 1: 4}
+TEMP_FD = 9
 
 
 def mode_of(path):
@@ -60,141 +72,94 @@ def fs_type(path):
         return best
 
 
-class Run:
-    def __init__(self, run_id, sequence, state, label):
-        self.run_id = run_id
-        self.sequence = sequence
-        self.state = state
-        self.label = label
+def setup_descriptor(work, dest, dest_mode, fd_state):
+    """Place the declared descriptor state on the fixed numbers 3 and 4.
 
+    Returns an identity record for an open file description, or None.
+    """
+    for num in (3, 4, TEMP_FD):
+        try:
+            os.close(num)
+        except OSError:
+            pass
 
-RUNS = []
+    s1, s2, ofd = fd_state
+    slots = (s1, s2)
 
+    # A slot that must look closed: give the number a real descriptor, then
+    # close it. This is exactly "the number was valid and is not any more".
+    for slot, num in SLOT_FD.items():
+        if slots[slot] == M.SLOT_CLOSED:
+            probe = os.open(work, os.O_RDONLY)
+            os.close(probe)
 
-def add(sequence, state, label):
-    if sequence not in M.SEQ_OPS:
-        raise AssertionError(sequence)
-    RUNS.append(Run(len(RUNS) + 1, sequence, state, label))
+    if ofd is None:
+        return None
 
-
-def S(pm, um, dest, tree="parent", fd=M.FD_ABSENT):
-    return M.make_state(pm, um, dest, tree, fd)
-
-
-def build_run_list():
-    # Creation mode = literal & ~umask.
-    for um in (0o000, 0o022, 0o077):
-        add("create666", S(0o755, um, None), f"create0666 umask {oct(um)}")
-    # Existing destination: file write permission, not directory permission (B1).
-    for seq in ("create666", "create_trunc666", "create_excl666", "open_w"):
-        add(seq, S(0o555, 0o022, 0o644), f"{seq} existing dest, parent 0555")
-    add("create666", S(0o555, 0o022, None), "create0666 absent dest, parent 0555")
-    add("create_excl666", S(0o555, 0o022, None), "create excl absent dest, parent 0555")
-    add("create600", S(0o755, 0o022, 0o644), "create0600 existing dest 0644")
-    # Truncation preserves the existing mode.
-    for um, dest in ((0o000, 0o664), (0o022, 0o755), (0o022, 0o600)):
-        add("create_trunc666", S(0o755, um, dest), f"trunc dest {oct(dest)} umask {oct(um)}")
-    # A write-denied destination.
-    add("create666", S(0o755, 0o022, 0o444), "create over read-only dest")
-    add("create_trunc666", S(0o755, 0o022, 0o444), "trunc over read-only dest")
-    add("create_excl666", S(0o755, 0o022, 0o444), "excl over read-only dest")
-    add("open_w", S(0o755, 0o022, 0o444), "open_w read-only dest")
-    add("open_r", S(0o755, 0o022, 0o444), "open_r read-only dest")
-    # Rename replaces the destination inode.
-    for um in (0o000, 0o022, 0o077):
-        add("rename_over666", S(0o755, um, 0o644), f"rename umask {oct(um)}")
-    add("rename_over666", S(0o555, 0o022, 0o644), "rename denied parent")
-    add("rename_over666_stat", S(0o755, 0o022, 0o664), "rename then stat")
-    # stat, and the intermediate observation of stat before chmod (B5).
-    for dest in (0o600, 0o644, 0o664, 0o755):
-        add("stat", S(0o755, 0o022, dest), f"stat {oct(dest)}")
-    for dest in (0o644, 0o664, 0o666):
-        add("stat_chmod600", S(0o755, 0o022, dest), f"stat then chmod from {oct(dest)}")
-    add("chmod600_create_trunc666", S(0o755, 0o022, 0o755), "chmod then trunc")
-    add("create666_chmod600", S(0o755, 0o022, 0o664), "create then chmod")
-    add("create666_stat", S(0o755, 0o022, 0o644), "create existing then stat")
-    add("create666_open_w", S(0o755, 0o022, None), "create then open_w")
-    add("chmod644", S(0o755, 0o022, 0o600), "chmod 0644")
-    # unlink.
-    add("unlink", S(0o755, 0o022, 0o644), "unlink present")
-    add("unlink", S(0o755, 0o022, None), "unlink absent")
-    add("unlink", S(0o555, 0o022, 0o644), "unlink denied parent")
-    # Child creation.
-    add("child_create666", S(0o755, 0o022, None, "fork_same"), "child inherited mask")
-    add("child_create666", S(0o755, 0o022, None, "fork_new"), "child reset mask")
-    add("child_create666", S(0o555, 0o022, None, "fork_same"), "child denied parent")
-    add("child_create666", S(0o555, 0o022, 0o644, "fork_new"), "child existing dest, denied parent")
-    # Descriptor validity, access, binding and lifetime (B3).
-    add("write_fd", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True)), "write through rw descriptor")
-    add("write_fd", S(0o755, 0o022, 0o644, fd=M.fd_open("ro", True)), "write through ro descriptor")
-    add("write_fd", S(0o755, 0o022, 0o644), "write without a descriptor")
-    add("write_fd", S(0o755, 0o022, 0o644, fd=M.FD_CLOSED), "write through closed descriptor")
-    add("close_fd", S(0o755, 0o022, 0o644, fd=M.FD_CLOSED), "close a closed descriptor")
-    add("close_fd", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True)), "close a valid descriptor")
-    add("close_fd_write_fd", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True)), "close then write")
-    add(
-        "close_fd_write_fd",
-        S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True, 2)),
-        "close one of two references, then write",
-    )
-    add(
-        "close_fd_close_fd_write_fd",
-        S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True, 1)),
-        "close twice, then write",
-    )
-    add("fchmod_fd600", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True)), "fchmod via rw descriptor")
-    add("fchmod_fd600", S(0o755, 0o022, 0o644, fd=M.fd_open("ro", True)), "fchmod via ro descriptor")
-    add("fchmod_fd600", S(0o755, 0o022, 0o644), "fchmod without a descriptor")
-    add("write_fd_fchmod600_stat", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True)),
-        "write, fchmod, stat through a bound descriptor")
-    add("unlink_write_fd", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True)), "write after unlink")
-    add("unlink_fchmod600_stat", S(0o755, 0o022, 0o664, fd=M.fd_open("rw", True)),
-        "fchmod through an orphaned descriptor, then stat")
-    add("close_fd_create666", S(0o755, 0o022, 0o644, fd=M.fd_open("rw", True, 2)),
-        "close one reference, then create existing")
-
-
-def setup_fd(work, dest, fd_state):
-    """Return the list of open descriptor numbers that model the fd state."""
-    try:
-        os.close(3)
-    except OSError:
-        pass
-    if fd_state[0] == "absent":
-        return []
-    if fd_state[0] == "closed":
-        fd = os.open(dest, os.O_WRONLY)
-        os.close(fd)
-        return []
-    _, access, bound, refs = fd_state
-    if not bound:
-        raise AssertionError("native setup only reaches bound descriptors")
+    access, bound = ofd
     flags = os.O_WRONLY if access == "rw" else os.O_RDONLY
-    fd = os.open(dest, flags)
-    os.dup2(fd, 3)
-    if fd != 3:
-        os.close(fd)
-    held = [3]
-    if refs == 2:
-        os.dup2(3, 4)
-        held.append(4)
-    return held
+
+    if bound:
+        base = os.open(dest, flags)
+    else:
+        # Orphaned: the description must outlive the path entry.
+        if dest_mode is None:
+            created = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            os.close(created)
+        base = os.open(dest, flags)
+        os.unlink(dest)
+        if dest_mode is not None:
+            created = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            os.close(created)
+            os.chmod(dest, dest_mode)
+
+    # Move the description out of the low range before pinning the slots.
+    os.dup2(base, TEMP_FD)
+    os.close(base)
+    base = TEMP_FD
+
+    open_slots = [slot for slot in (0, 1) if slots[slot] == M.SLOT_OPEN]
+    for slot in open_slots:
+        os.dup2(base, SLOT_FD[slot])
+    os.close(base)
+
+    probe_num = SLOT_FD[open_slots[0]]
+    fd_stat = os.fstat(probe_num)
+    identity = {
+        "slot": open_slots[0] + 1,
+        "descriptor": probe_num,
+        "fd_ino": fd_stat.st_ino,
+        "fd_dev": fd_stat.st_dev,
+    }
+    if dest_mode is not None:
+        dest_stat = os.stat(dest)
+        identity.update(
+            {
+                "dest_ino": dest_stat.st_ino,
+                "dest_dev": dest_stat.st_dev,
+                "same_inode": (fd_stat.st_dev, fd_stat.st_ino)
+                == (dest_stat.st_dev, dest_stat.st_ino),
+            }
+        )
+    else:
+        identity.update({"dest_ino": None, "dest_dev": None, "same_inode": False})
+    return identity
 
 
-def execute(run, root):
-    """Run the sequence natively; return (events, final present, final mode)."""
+def execute(state, sequence, root):
+    """Run the sequence natively; return (events, final mode, identity)."""
     work = tempfile.mkdtemp(dir=root)
     dest = os.path.join(work, "dest")
     src = os.path.join(work, "src")
-    pm, um, dest_mode, tree, fd_state = run.state
+    pm, um, dest_mode, tree, fd_state = state
 
     os.chmod(work, 0o700)
     if dest_mode is not None:
-        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        os.close(fd)
+        created = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(created)
         os.chmod(dest, dest_mode)
     saved_umask = os.umask(um)
-    open_fds = setup_fd(work, dest, fd_state)
+    identity = setup_descriptor(work, dest, dest_mode, fd_state)
     os.chmod(work, pm)
 
     events = []
@@ -212,25 +177,15 @@ def execute(run, root):
         f = os.open(dest, flags) if mode is None else os.open(dest, flags, mode)
         os.close(f)
 
-    def first_fd():
-        return open_fds[0] if open_fds else 3
-
-    def close_one():
-        fd = first_fd()
-        os.close(fd)
-        if fd in open_fds:
-            open_fds.remove(fd)
-        return fd
-
     try:
-        for op in M.SEQ_OPS[run.sequence]:
+        for op in M.SEQ_OPS[sequence]:
             name = op[0]
             if name == "create":
-                record(lambda: open_close(os.O_WRONLY | os.O_CREAT, 0o666))
+                record(lambda: open_close(os.O_WRONLY | os.O_CREAT, op[1]))
             elif name == "create_trunc":
-                record(lambda: open_close(os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o666))
+                record(lambda: open_close(os.O_WRONLY | os.O_CREAT | os.O_TRUNC, op[1]))
             elif name == "create_excl":
-                record(lambda: open_close(os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666))
+                record(lambda: open_close(os.O_WRONLY | os.O_CREAT | os.O_EXCL, op[1]))
             elif name == "open_w":
                 record(lambda: open_close(os.O_WRONLY))
             elif name == "open_r":
@@ -243,17 +198,17 @@ def execute(run, root):
                 record(lambda: os.unlink(dest))
             elif name == "rename_over":
                 def do_rename():
-                    s = os.open(src, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+                    s = os.open(src, os.O_WRONLY | os.O_CREAT | os.O_EXCL, op[1])
                     os.close(s)
                     os.rename(src, dest)
 
                 record(do_rename)
             elif name == "write_fd":
-                record(lambda: os.write(first_fd(), b"x"))
+                record(lambda: os.write(SLOT_FD[op[1]], b"x"))
             elif name == "fchmod_fd":
-                record(lambda: os.fchmod(first_fd(), op[1]))
+                record(lambda: os.fchmod(SLOT_FD[op[2]], op[1]))
             elif name == "close_fd":
-                record(close_one)
+                record(lambda: os.close(SLOT_FD[op[1]]))
             elif name == "child_create":
                 r, w = os.pipe()
                 pid = os.fork()
@@ -262,7 +217,7 @@ def execute(run, root):
                         os.close(r)
                         if tree == "fork_new":
                             os.umask(0o077)
-                        f = os.open(dest, os.O_WRONLY | os.O_CREAT, 0o666)
+                        f = os.open(dest, os.O_WRONLY | os.O_CREAT, op[1])
                         os.close(f)
                         os.write(w, b"0")
                     except OSError as exc:
@@ -285,9 +240,9 @@ def execute(run, root):
         final_mode = mode_of(dest)
     finally:
         os.umask(saved_umask)
-        for fd in open_fds:
+        for num in (3, 4):
             try:
-                os.close(fd)
+                os.close(num)
             except OSError:
                 pass
         try:
@@ -296,7 +251,7 @@ def execute(run, root):
         except OSError:
             pass
 
-    return tuple(events), final_mode is not None, final_mode
+    return tuple(events), final_mode, identity
 
 
 def main() -> int:
@@ -311,9 +266,8 @@ def main() -> int:
         )
         return 2
 
-    build_run_list()
-    if len(RUNS) > M.NATIVE_RUN_CAP:
-        print(f"refusing: {len(RUNS)} runs exceed the cap {M.NATIVE_RUN_CAP}", file=sys.stderr)
+    if len(M.NATIVE_RUNS) > M.NATIVE_RUN_CAP:
+        print(f"refusing: {len(M.NATIVE_RUNS)} runs exceed the cap {M.NATIVE_RUN_CAP}", file=sys.stderr)
         return 2
 
     os.makedirs(args.out, exist_ok=True)
@@ -323,41 +277,77 @@ def main() -> int:
     start = time.monotonic()
     records = []
     try:
-        for run in RUNS:
-            predicted = M.observe(run.state, M.SEQ_OPS[run.sequence])
-            actual_events, actual_present, actual_final = execute(run, root)
-            predicted_events = None if predicted is None else predicted[0]
-            match = predicted is not None and predicted_events == actual_events and predicted[2] == (
-                actual_final if actual_present else None
-            )
-            records.append(
-                {
-                    "run": run.run_id,
-                    "sequence": run.sequence,
-                    "label": run.label,
-                    "state": M.describe(run.state),
-                    "kernel_native": {
-                        "events": [list(e) for e in actual_events],
-                        "final_mode": None if actual_final is None else oct(actual_final),
-                    },
-                    "model_prediction": None
-                    if predicted is None
-                    else {
-                        "events": [list(e) for e in predicted_events],
-                        "final_mode": None if predicted[2] is None else oct(predicted[2]),
-                    },
-                    "match": match,
-                }
-            )
+        for run, state in zip(M.NATIVE_RUNS, M.NATIVE_RUN_STATES):
+            predicted = M.observe(state, M.SEQ_OPS[run["sequence"]])
+            actual_events, actual_final, identity = execute(state, run["sequence"], root)
+            predicted_form = M.prediction_form(predicted)
+            kernel_form = {
+                "events": [list(e) for e in actual_events],
+                "final_mode": None if actual_final is None else oct(actual_final),
+            }
+            match = predicted_form is not None and predicted_form == kernel_form
+            record = {
+                "run": run["id"],
+                "sequence": run["sequence"],
+                "label": run["label"],
+                "state": M.describe(state),
+                "kernel_native": kernel_form,
+                "model_prediction": predicted_form,
+                "match": match,
+                "identity": identity,
+            }
+            if "witness" in run:
+                record["witness"] = run["witness"]
+            records.append(record)
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
     elapsed = time.monotonic() - start
     mismatches = [r for r in records if not r["match"]]
+
+    # R2-B3: the two sides of the separating witness, checked natively.
+    by_witness = {r["witness"]: r for r in records if "witness" in r}
+    witness_check = {"present": set(by_witness) == set(M.WITNESS_LABELS)}
+    if witness_check["present"]:
+        orphan = by_witness["orphan"]
+        bound = by_witness["bound"]
+        orphan_ident = orphan.get("identity") or {}
+        bound_ident = bound.get("identity") or {}
+        orphan_final = orphan["kernel_native"]["final_mode"]
+        bound_final = bound["kernel_native"]["final_mode"]
+        witness_check.update(
+            {
+                "orphan_run": orphan["run"],
+                "bound_run": bound["run"],
+                "sequence": orphan["sequence"],
+                "orphan_same_inode": orphan_ident.get("same_inode"),
+                "bound_same_inode": bound_ident.get("same_inode"),
+                "orphan_fd_ino": orphan_ident.get("fd_ino"),
+                "orphan_dest_ino": orphan_ident.get("dest_ino"),
+                "bound_fd_ino": bound_ident.get("fd_ino"),
+                "bound_dest_ino": bound_ident.get("dest_ino"),
+                "orphan_final_mode": orphan_final,
+                "bound_final_mode": bound_final,
+            }
+        )
+        witness_check["separated"] = bool(
+            orphan_ident.get("same_inode") is False
+            and bound_ident.get("same_inode") is True
+            and orphan_final == "0o644"
+            and bound_final == "0o600"
+            and orphan["match"]
+            and bound["match"]
+        )
+    else:
+        witness_check["separated"] = False
+
+    states = M.all_states()
     document = {
         "study": "TJ-R001",
         "generated_by": "research/tj-r001/model/native_probe.py",
         "model_version": M.MODEL_VERSION,
+        "model_source_sha256": M.model_source_digest(),
+        "analysis_digest": M.analysis_digest(states),
         "binary_under_test": None,
         "corrected_binary_blocked": True,
         "tracjit_built_or_run": False,
@@ -370,6 +360,7 @@ def main() -> int:
         "matches": len(records) - len(mismatches),
         "mismatches": mismatches,
         "elapsed_seconds": round(elapsed, 3),
+        "witness_check": witness_check,
         "records": records,
     }
     with open(os.path.join(args.out, "native_sample.json"), "w", encoding="utf-8") as fh:
@@ -379,18 +370,37 @@ def main() -> int:
     print(
         json.dumps(
             {
+                "model_version": M.MODEL_VERSION,
                 "runs": document["runs"],
                 "matches": document["matches"],
                 "mismatches": len(mismatches),
                 "kernel": document["kernel"],
                 "filesystem_type": document["filesystem_type"],
                 "unprivileged": document["unprivileged"],
+                "witness_check": witness_check,
                 "elapsed_seconds": document["elapsed_seconds"],
             },
             indent=2,
         )
     )
-    return 0 if not mismatches else 1
+    if mismatches:
+        for record in mismatches:
+            print(
+                json.dumps(
+                    {
+                        "run": record["run"],
+                        "label": record["label"],
+                        "predicted": record["model_prediction"],
+                        "kernel": record["kernel_native"],
+                    }
+                ),
+                file=sys.stderr,
+            )
+        return 1
+    if not witness_check.get("separated"):
+        print("refusing: the separating witness was not reproduced natively", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

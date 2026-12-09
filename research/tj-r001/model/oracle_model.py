@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Independent oracle for the TJ-R001 permissions model (review finding B4).
+"""Independent oracle for the TJ-R001 permissions model, revision 3.
 
 This module recomputes every observation from the syscall rules in a different
-representation from `perm_model.py`: a dict state, digit-wise permission tests
-and an operation table. It shares only the *input* enumeration (the state tuples
-and sequence list are the protocol's declaration, not its logic). Any difference
-between the two matrices is a defect and is reported by `contract_compiler.py`.
+representation from `perm_model.py`: a dict state with two descriptor slots and
+one open file description, digit-wise permission tests and an operation table.
+It shares only the *input* enumeration (the state tuples and sequence list are
+the protocol's declaration, not its logic). Any difference between the two
+matrices is a defect and is reported by `contract_compiler.py`.
 
 The rules encoded here were checked against the kernel by
 `model/semantics_probe.py`; see `evidence/semantics_probe.json`.
@@ -22,16 +23,14 @@ import perm_model as M  # noqa: E402  (input enumeration only)
 
 def to_dict(state):
     pm, um, path, tree, fd = state
-    if fd[0] == "open":
-        descriptor = {"valid": True, "acc": fd[1], "bound": fd[2], "refs": fd[3]}
-    else:
-        descriptor = {"valid": False, "acc": None, "bound": False, "refs": 0}
+    s1, s2, ofd = fd
     return {
         "parent": pm,
         "umask": um,
         "path": path,
         "tree": tree,
-        "fd": descriptor,
+        "slots": [s1, s2],
+        "ofd": None if ofd is None else {"acc": ofd[0], "bound": ofd[1]},
     }
 
 
@@ -59,23 +58,28 @@ def trans(st, op):
     """Return (new_state, event) or None when inapplicable."""
     name = op[0]
     path = st["path"]
-    fd = st["fd"]
+    slots = st["slots"]
+    ofd = st["ofd"]
     new = {
         "parent": st["parent"],
         "umask": st["umask"],
         "path": path,
         "tree": st["tree"],
-        "fd": dict(fd),
+        "slots": list(slots),
+        "ofd": None if ofd is None else dict(ofd),
     }
 
     def event(ret, err, mode=None):
         return (ret, err, mode)
 
+    def unbind():
+        if new["ofd"] is not None and new["ofd"]["bound"]:
+            new["ofd"] = {"acc": new["ofd"]["acc"], "bound": False}
+
     if name in ("create", "create_trunc"):
         if path is not None:
-            if not owner_can_write(path):
-                return st, event(-1, "EACCES")
-            return st, event(0, None, path)
+            return (st, event(0, None, path)) if owner_can_write(path) else (
+                st, event(-1, "EACCES"))
         if not owner_can_open_dir(st["parent"]):
             return st, event(-1, "EACCES")
         new["path"] = apply_mask(op[1], st["umask"])
@@ -116,38 +120,39 @@ def trans(st, op):
         if path is None:
             return st, event(-1, "ENOENT")
         new["path"] = None
-        if new["fd"]["valid"]:
-            new["fd"]["bound"] = False
+        unbind()
         return new, event(0, None)
 
     if name == "rename_over":
         if not owner_can_open_dir(st["parent"]):
             return st, event(-1, "EACCES")
         new["path"] = apply_mask(op[1], st["umask"])
-        if new["fd"]["valid"]:
-            new["fd"]["bound"] = False
+        unbind()
         return new, event(0, None, new["path"])
 
     if name == "write_fd":
-        if not fd["valid"] or fd["acc"] != "rw":
+        slot = op[1]
+        if new["slots"][slot] != M.SLOT_OPEN or new["ofd"] is None:
             return st, event(-1, "EBADF")
-        return st, event(0, None, path)
+        return (st, event(0, None, path)) if new["ofd"]["acc"] == "rw" else (
+            st, event(-1, "EBADF"))
 
     if name == "fchmod_fd":
-        if not fd["valid"]:
+        mode, slot = op[1], op[2]
+        if new["slots"][slot] != M.SLOT_OPEN or new["ofd"] is None:
             return st, event(-1, "EBADF")
-        if fd["bound"] and path is not None:
-            new["path"] = op[1]
-            return new, event(0, None, op[1])
+        if new["ofd"]["bound"] and path is not None:
+            new["path"] = mode
+            return new, event(0, None, mode)
         return st, event(0, None, path)
 
     if name == "close_fd":
-        if not fd["valid"]:
+        slot = op[1]
+        if new["slots"][slot] != M.SLOT_OPEN:
             return st, event(-1, "EBADF")
-        if fd["refs"] > 1:
-            new["fd"]["refs"] = fd["refs"] - 1
-        else:
-            new["fd"] = {"valid": False, "acc": None, "bound": False, "refs": 0}
+        new["slots"][slot] = M.SLOT_CLOSED
+        if M.SLOT_OPEN not in new["slots"]:
+            new["ofd"] = None
         return new, event(0, None)
 
     if name == "child_create":
