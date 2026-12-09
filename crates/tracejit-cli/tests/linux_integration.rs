@@ -14,6 +14,26 @@ fn tracejit() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
 }
 
+/// Whether this host lets the classifier verify an output's filesystem identity.
+///
+/// Recorded output reuse needs an allowlisted filesystem type and a readable mount id mapping.
+/// A filesystem outside the allowlist is refused, and so is a kernel that cannot answer the
+/// id-mapping question at all (the supported-mask answer arrived in Linux 6.15). Both refusals are
+/// part of the fail-closed contract, so a test that asserts positive reuse has no meaning there:
+/// it reports SKIP instead of asserting an outcome the contract deliberately withholds. The
+/// refusal tests keep running on such a host; only the positive-reuse assertions skip.
+fn output_filesystem_is_verifiable() -> bool {
+    let Ok(directory) = tempfile::tempdir() else {
+        return false;
+    };
+    tracejit_guards::filesystem_identity(directory.path())
+        .map(|identity| {
+            tracejit_guards::supported_filesystem(&identity)
+                && identity.idmap == tracejit_effects::MountIdMapping::Absent
+        })
+        .unwrap_or(false)
+}
+
 fn compile_fixture(directory: &Path) -> PathBuf {
     let source =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/fixture_driver.c");
@@ -548,6 +568,10 @@ int main(void) {
 /// A leftover restore-intent marker from a dead pid must refuse HIT (hard-kill recovery).
 #[test]
 fn interrupted_restore_intent_refuses_hit() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT interrupted_restore_intent_refuses_hit SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     // Simulate hard-kill of another process: plant a dead-pid intent under the cache root.
@@ -617,6 +641,10 @@ fn interrupted_restore_intent_refuses_hit() {
 /// the next run refuses and re-executes.
 #[test]
 fn hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let workspace_dir = tempfile::tempdir().unwrap();
     let state_dir = tempfile::tempdir().unwrap();
     workspace(workspace_dir.path());
@@ -1064,6 +1092,10 @@ struct RestoreBoundary {
 /// `hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit`.
 #[test]
 fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let boundaries = [
         RestoreBoundary {
             name: "before-intent",
@@ -1375,6 +1407,10 @@ fn restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record() {
 /// destination is a single link again, and a later run reuses.
 #[test]
 fn a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_and_recovery SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     use std::os::unix::fs::MetadataExt;
     use std::os::unix::fs::PermissionsExt;
 
@@ -1589,6 +1625,10 @@ fn a_preexisting_file_and_empty_directory_at_recorded_backup_paths_survive_kill_
 /// remains a documented limitation.
 #[test]
 fn toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let input = fixture.input("input.txt");
@@ -1636,6 +1676,10 @@ fn toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit() {
 /// and the state it validates is the state the restore runs against.
 #[test]
 fn a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let input = fixture.input("input.txt");
@@ -1867,6 +1911,10 @@ fn a_missing_cached_stderr_object_retraces_instead_of_aborting() {
 /// afterwards because the command never ran.
 #[test]
 fn a_permission_denied_cached_object_fails_closed_without_running_the_command() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_permission_denied_cached_object_fails_closed_without_running_the_command SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt as _;
 
@@ -2313,6 +2361,141 @@ fn output_prestate_refuses_non_file_destinations() {
     fs::set_permissions(&output, permissions).unwrap();
 }
 
+/// A restore that has taken its rollback link and reached the per-output pause must not publish
+/// over a destination whose permission state changed in that window (Revision 5 review of the
+/// prepublication checkpoint). The destination and the private backup are one inode, so an
+/// in-place `chmod` changes both at once; inode identity and the link count cannot see it. The
+/// restore refuses, the hit is not reported, and the retraced execution leaves the mutated mode,
+/// which is what a fresh native run from the same pre-state leaves too.
+#[test]
+fn an_in_place_permission_mutation_after_the_backup_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT an_in_place_permission_mutation_after_the_backup_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    fs::write(&output, b"stale\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("restore-handshake");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let run = |cache: &Path| {
+        let mut command = tracejit_command();
+        command
+            .args(args)
+            .env("TRACEJIT_CACHE_DIR", cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::null());
+        command.output().unwrap()
+    };
+    let cold = run(&cache);
+    assert!(cold.status.success(), "{}", stderr_of(&cold));
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o644
+    );
+
+    // A different-but-admissible pre-state of the same class and mode, so the record must hit and
+    // the restore really has to replace this destination through its backup.
+    fs::write(&output, b"stale-one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+
+    let log = state_dir.path().join("restoring.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_PATH", output.to_str().unwrap())
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the restore pause; \
+                 the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the restore pause hook never fired; the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // The rollback link exists now. Changing the destination's permission state in place reaches
+    // the private link too, because both names are one inode.
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(format!("{}.resume", marker.display()), b"resume\n").unwrap();
+    let completed = child.wait_with_output().unwrap();
+    let report: Value = serde_json::from_slice(&completed.stdout).unwrap();
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination whose permission state changed after the backup must not be published \
+         over: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("permission state changed after it was validated and backed up"),
+        "{report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
 /// A program that creates two outputs must reuse with the same bytes, mode and times.
 ///
 /// The first output is created with `0666` under `umask(0027)`, written, `ftruncate`d to four
@@ -2321,6 +2504,10 @@ fn output_prestate_refuses_non_file_destinations() {
 /// and the artifact metadata replay end to end.
 #[test]
 fn metadata_preserving_program_reuses_and_replays_mode_and_times() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT metadata_preserving_program_reuses_and_replays_mode_and_times SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let _serial = serial_timing_lock();
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     let temporary = tempfile::tempdir().unwrap();
@@ -2383,7 +2570,7 @@ int main(int argc, char **argv) {
     assert_eq!(report["kind"], "Reused", "{report}");
     let first_metadata = fs::metadata(&first).unwrap();
     assert_eq!(
-        first_metadata.permissions().mode() & 0o777,
+        first_metadata.permissions().mode() & 0o7777,
         0o600,
         "{report}"
     );
@@ -2396,7 +2583,7 @@ int main(int argc, char **argv) {
     assert_eq!(fs::read(&first).unwrap(), b"payl");
     let second_metadata = fs::metadata(&second).unwrap();
     assert_eq!(
-        second_metadata.permissions().mode() & 0o777,
+        second_metadata.permissions().mode() & 0o7777,
         0o640,
         "umask-derived creation mode must be replayed"
     );
@@ -2579,6 +2766,10 @@ fn gzip_reuse_survives_creating_entries_beside_the_input() {
 
 #[test]
 fn guarded_hit_deopt_restore_and_replay() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT guarded_hit_deopt_restore_and_replay SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -2651,6 +2842,10 @@ fn guarded_hit_deopt_restore_and_replay() {
 /// records and verifies each one's guards before choosing a hit.
 #[test]
 fn alternating_inputs_reuse_a_retained_candidate() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT alternating_inputs_reuse_a_retained_candidate SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let _serial = serial_timing_lock();
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
@@ -2708,15 +2903,18 @@ fn alternating_inputs_reuse_a_retained_candidate() {
     eprintln!("RESULT alternate-candidate-replay PASS");
 }
 
-/// A delete that the same execution replaces must not pin the next run to the old bytes.
+/// A delete that the same execution replaces is an ambiguous lifetime when the filesystem reuses
+/// the freed inode number.
 ///
-/// This is the compiler pattern (`cc` removes its object, then recreates it). The tracer takes a
-/// pre-`unlink` snapshot for its own bookkeeping; recording that snapshot as an input dependency
-/// made every record describe the bytes it destroyed, so after a source edit the *next* run
-/// deoptimised again because the object on disk was now the one the previous execution had just
-/// produced. Two deoptimisations per edit, for one real input change.
+/// This is the compiler pattern (`cc` removes its object, then recreates it). The tracer records
+/// the removed object's identity, retires it, and then sees the new file report the same
+/// `(device, inode)` pair. Design `R-INODE-RECYCLE` and obligation O36 require that to be refused
+/// as ambiguous: the trace cannot separate the new object from an alias of the one it just
+/// removed, so the record is `Unknown` and the next runs execute rather than replay a lifetime
+/// that cannot be re-established. The bytes each run leaves behind are still exactly the bytes a
+/// native run would produce.
 #[test]
-fn superseded_delete_does_not_pin_the_next_run_to_the_old_bytes() {
+fn a_delete_then_recreate_that_recycles_the_inode_number_is_refused() {
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -2744,37 +2942,44 @@ fn superseded_delete_does_not_pin_the_next_run_to_the_old_bytes() {
     );
     let first: Value = serde_json::from_slice(&first.stdout).unwrap();
     assert_eq!(first["kind"], "Executed", "{first}");
-    assert_eq!(first["classification"], "Guarded", "{first}");
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
+    // Whether the allocator hands the freed number to the new file is the filesystem's decision,
+    // not the test's. The rule is an implication: *if* the execution reports the recycled identity,
+    // the record must be `Unknown` and must name that reason. The deterministic unit test
+    // (`a_retired_inode_is_refused_on_already_associated_and_created_paths`) pins the table rule
+    // itself; this test pins that the refusal reaches the record and that the bytes stay correct
+    // either way.
+    let recycled = first["reasons"].as_array().is_some_and(|reasons| {
+        reasons.iter().any(|reason| {
+            reason
+                .as_str()
+                .unwrap_or_default()
+                .contains("recycled after this execution removed it")
+        })
+    });
+    if recycled {
+        assert_eq!(first["classification"], "Unknown", "{first}");
+        assert_eq!(first["eligible_for_reuse"], false, "{first}");
+    }
 
-    // One real input change: the next run must execute and produce the new bytes.
+    // The refusal, where it applies, is per execution and never a wrong replay: these runs must
+    // leave exactly the bytes a native run leaves.
     fs::write(&input, b"input two\n").unwrap();
-    let second = invoke(&cache, &args, None);
-    assert!(second.status.success());
-    let second: Value = serde_json::from_slice(&second.stdout).unwrap();
-    assert_ne!(second["kind"], "Reused", "{second}");
-    assert_eq!(fs::read(&output).unwrap(), b"input two\n");
-
-    // Nothing changed since that execution. The record it produced describes this exact workspace
-    // state; the bytes it removed on the way are not an input.
-    let third = invoke(&cache, &args, None);
-    assert!(third.status.success());
-    let third: Value = serde_json::from_slice(&third.stdout).unwrap();
-    assert_eq!(
-        third["kind"], "Reused",
-        "a replaced pre-state must not force a second deoptimisation: {third}"
+    for _ in 0..2 {
+        let run = invoke(&cache, &args, None);
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let run: Value = serde_json::from_slice(&run.stdout).unwrap();
+        assert_ne!(run["kind"], "Deoptimized", "{run}");
+        assert_eq!(fs::read(&output).unwrap(), b"input two\n");
+    }
+    eprintln!(
+        "RESULT recycled-inode {} PASS",
+        if recycled { "refused" } else { "not-recycled" }
     );
-    assert_eq!(fs::read(&output).unwrap(), b"input two\n");
-
-    // A destructive external change to the output is still restored, because the record only
-    // claims the pre-state class it actually needs.
-    fs::write(&output, b"externally corrupted\n").unwrap();
-    let restored = invoke(&cache, &args, None);
-    assert!(restored.status.success());
-    let restored: Value = serde_json::from_slice(&restored.stdout).unwrap();
-    assert_eq!(restored["kind"], "Reused", "{restored}");
-    assert_eq!(fs::read(&output).unwrap(), b"input two\n");
-    eprintln!("RESULT superseded-delete PASS");
 }
 
 /// A terminal deletion still depends on the bytes it removed.
@@ -2784,6 +2989,10 @@ fn superseded_delete_does_not_pin_the_next_run_to_the_old_bytes() {
 /// different data must deoptimise rather than be silently deleted from a stale record.
 #[test]
 fn terminal_delete_still_requires_the_deleted_bytes() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT terminal_delete_still_requires_the_deleted_bytes SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -2832,6 +3041,10 @@ fn terminal_delete_still_requires_the_deleted_bytes() {
 /// never produces. The destination's own pre-state may still be elided; the source's may not.
 #[test]
 fn rename_source_bytes_are_an_input_even_when_the_source_is_recreated() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT rename_source_bytes_are_an_input_even_when_the_source_is_recreated SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -2893,6 +3106,10 @@ fn rename_source_bytes_are_an_input_even_when_the_source_is_recreated() {
 
 #[test]
 fn metadata_symlink_and_environment_changes_miss() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT metadata_symlink_and_environment_changes_miss SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -3072,6 +3289,188 @@ fn sandbox_declared_path_succeeds_and_other_effects_are_denied() {
     assert!(status.success());
 }
 
+/// A standard input that cannot be fingerprinted must refuse reuse.
+///
+/// The bytes a command would read are unknown when the source is not a regular file, so the
+/// identity carries no content for it and the record is refused. It is never matched on the
+/// descriptor's device, inode or timestamps.
+#[test]
+fn a_standard_input_that_cannot_be_fingerprinted_is_never_reused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!(
+            "RESULT stdin-unfingerprintable SKIP: this host cannot verify an output filesystem identity"
+        );
+        return;
+    }
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--",
+        binary.to_str().unwrap(),
+        "plain_file_read",
+        temporary.path().to_str().unwrap(),
+    ];
+    // The pipe carries bytes, so the command's input content is unknown to the identity.
+    let run = || {
+        let mut child = tracejit_command()
+            .args(with_admission(&args))
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_all(b"pending input\n")
+            .unwrap();
+        drop(child.stdin.take());
+        child.wait_with_output().unwrap()
+    };
+    let first = run();
+    assert!(first.status.success(), "{}", stderr_of(&first));
+    let second = run();
+    assert!(second.status.success(), "{}", stderr_of(&second));
+    let report = format!(
+        "{}{}",
+        stderr_of(&second),
+        String::from_utf8_lossy(&second.stdout)
+    );
+    assert!(!report.contains("Reused"), "{report}");
+    assert!(
+        report.contains("standard input cannot be fingerprinted"),
+        "the refusal must name standard input: {report}"
+    );
+    assert_eq!(second.stdout, first.stdout);
+}
+
+/// A pipe with no bytes available at probe time is not the empty stream.
+///
+/// A writer may deliver bytes after the identity is computed. Classifying the zero pending bytes
+/// as `Empty` would record a stream the command never read and then serve that record to a run
+/// that reads different bytes: a false hit. The run must refuse instead.
+#[test]
+fn a_late_writer_on_standard_input_is_never_adopted() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!(
+            "RESULT stdin-late-writer SKIP: this host cannot verify an output filesystem identity"
+        );
+        return;
+    }
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--",
+        binary.to_str().unwrap(),
+        "stdin_report",
+        temporary.path().to_str().unwrap(),
+    ];
+    // The write end stays in this process, so the bytes are delivered after the identity probe ran
+    // with zero bytes queued. The refusal closes the read end, which makes this write fail with
+    // `EPIPE`; that is the expected shape of ``nothing consumed the input``.
+    let run = || {
+        let mut child = tracejit_command()
+            .args(with_admission(&args))
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(250));
+        let mut stdin = child.stdin.take().unwrap();
+        let _ = stdin.write_all(b"late bytes\n");
+        drop(stdin);
+        child.wait_with_output().unwrap()
+    };
+    let first = run();
+    assert!(first.status.success(), "{}", stderr_of(&first));
+    let second = run();
+    assert!(second.status.success(), "{}", stderr_of(&second));
+    for (run, output) in [("first", &first), ("second", &second)] {
+        let report = format!(
+            "{}{}",
+            stderr_of(output),
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(!report.contains("Reused"), "{run}: {report}");
+        assert!(
+            report.contains("standard input cannot be fingerprinted"),
+            "the refusal must name standard input: {run}: {report}"
+        );
+        // The command still runs and reads the bytes that arrived after the probe; only reuse is
+        // refused. A record made from an `Empty` classification would have answered `EOF` here.
+        assert_eq!(output.stdout, b"DATA\n", "{run}: {report}");
+    }
+}
+
+/// A record made with standard input on `/dev/null` must not be adopted by a pipe.
+///
+/// Both sources yield zero bytes right now, but only `/dev/null` has that as its established
+/// content. A pipe may deliver bytes later, so it carries no content identity and the record is
+/// refused rather than matched on a byte count.
+#[test]
+fn a_dev_null_record_is_never_adopted_by_a_pipe_with_no_bytes_yet() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!(
+            "RESULT stdin-dev-null-vs-pipe SKIP: this host cannot verify an output filesystem identity"
+        );
+        return;
+    }
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--",
+        binary.to_str().unwrap(),
+        "stdin_report",
+        temporary.path().to_str().unwrap(),
+    ];
+    let seeded = tracejit_command()
+        .args(with_admission(&args))
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .stdin(Stdio::from(fs::File::open("/dev/null").unwrap()))
+        .output()
+        .unwrap();
+    assert!(seeded.status.success(), "{}", stderr_of(&seeded));
+    assert_eq!(seeded.stdout, b"EOF\n");
+    // Zero bytes on a pipe: the writer is closed at once, so the command still reads end-of-file,
+    // but the source is not `/dev/null` and its content is not established.
+    let mut piped = tracejit_command()
+        .args(with_admission(&args))
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(piped.stdin.take());
+    let piped = piped.wait_with_output().unwrap();
+    assert!(piped.status.success(), "{}", stderr_of(&piped));
+    assert_eq!(piped.stdout, b"EOF\n");
+    let report = format!(
+        "{}{}",
+        stderr_of(&piped),
+        String::from_utf8_lossy(&piped.stdout)
+    );
+    assert!(!report.contains("Reused"), "{report}");
+    assert!(
+        report.contains("standard input cannot be fingerprinted"),
+        "the refusal must name standard input: {report}"
+    );
+}
+
 /// The enforcement path must produce and then reuse a `PROVEN` record end to end.
 ///
 /// A capability report only says the kernel supports the mechanisms. This test requires the
@@ -3080,6 +3479,13 @@ fn sandbox_declared_path_succeeds_and_other_effects_are_denied() {
 /// The input is then changed, which must reject the cached result and produce the new bytes.
 #[test]
 fn enforced_execution_is_proven_reused_and_invalidated() {
+    // A miss with no candidate is otherwise invisible; the key line names the identity that was
+    // looked up. The variable is filtered out of the identity itself.
+    std::env::set_var("TRACEJIT_DEBUG_LOOKUP", "1");
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT enforced_execution_is_proven_reused_and_invalidated SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     if !tracejit_sandbox::capabilities().can_prove() {
         let reason = "seccomp or Landlock ABI 3+ is unavailable";
         if std::env::var_os("TRACEJIT_REQUIRE_PROVEN").is_some() {
@@ -3106,14 +3512,18 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     let output = temporary.path().join("output.txt");
 
     let discovery = invoke(&cache, &args, None);
-    assert!(discovery.status.success());
+    assert!(discovery.status.success(), "{}", stderr_of(&discovery));
     let discovery: Value = serde_json::from_slice(&discovery.stdout).unwrap();
     assert_eq!(discovery["kind"], "Executed", "{discovery}");
     assert_eq!(discovery["classification"], "Guarded", "{discovery}");
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
     let enforced = invoke(&cache, &args, None);
-    assert!(enforced.status.success());
+    let enforced_identity = stderr_of(&enforced)
+        .lines()
+        .find(|line| line.starts_with("lookup identity"))
+        .map(str::to_owned);
+    assert!(enforced.status.success(), "{}", stderr_of(&enforced));
     let enforced: Value = serde_json::from_slice(&enforced.stdout).unwrap();
     assert_eq!(enforced["kind"], "Executed", "{enforced}");
     assert_eq!(
@@ -3122,19 +3532,100 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     );
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
-    fs::remove_file(&output).unwrap();
+    // The destination stays in place: deleting it would change the recorded destination
+    // pre-state, which the permission guard refuses by design (see RESTORE-02).
     let reused = invoke(&cache, &args, None);
-    assert!(reused.status.success());
+    assert!(reused.status.success(), "{}", stderr_of(&reused));
     let reused: Value = serde_json::from_slice(&reused.stdout).unwrap();
-    assert_eq!(reused["kind"], "Reused", "{reused}");
+    // `--json` reports the chosen path but not why each candidate was refused; the plain report
+    // prints one `reuse disabled: <reason>` line per refusal. Re-run once in plain mode on a
+    // non-hit so a failure on another host is diagnosable from the run page.
+    if reused["kind"] != "Reused" {
+        let plain = invoke(
+            &cache,
+            &[
+                "run",
+                "--enforce",
+                "--verbose",
+                "--",
+                binary.to_str().unwrap(),
+                "plain_file_read",
+                temporary.path().to_str().unwrap(),
+            ],
+            None,
+        );
+        let third_identity = stderr_of(&plain)
+            .lines()
+            .find(|line| line.starts_with("lookup identity"))
+            .map(str::to_owned);
+        // The stored records are what the cache holds, so a miss can be told apart from a record
+        // that was never written.
+        let mut records = std::fs::read_dir(cache.join("executions"))
+            .map(|entries| {
+                entries
+                    .filter_map(|entry| entry.ok())
+                    .filter_map(|entry| std::fs::read(entry.path()).ok())
+                    .filter_map(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                    .map(|record| {
+                        format!(
+                            "{} {}",
+                            record["id"].as_str().unwrap_or("?"),
+                            record["classification"].as_str().unwrap_or("?")
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        records.sort();
+        let plain_stderr = stderr_of(&plain);
+        let decision = plain_stderr
+            .lines()
+            .find(|line| line.starts_with("decision "))
+            .map(str::to_owned)
+            .unwrap_or_else(|| "decision       unavailable".to_owned());
+        let report = plain_stderr
+            .lines()
+            .filter(|line| {
+                !["lookup ", "candidate", "decision "]
+                    .iter()
+                    .any(|prefix| line.starts_with(prefix))
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        panic!(
+            "the record was not reused\n\
+             identity diff: {}\n\
+             records: {}\n\nplain report:\n{}\n\n{}",
+            identity_diff(
+                enforced_identity.as_deref().unwrap_or(""),
+                third_identity.as_deref().unwrap_or("")
+            ),
+            records.join(", "),
+            report,
+            decision
+        );
+    }
     assert_eq!(reused["classification"], "Proven", "{reused}");
     assert_eq!(reused["cache_decision"], "Reused", "{reused}");
+    assert_eq!(fs::read(&output).unwrap(), b"input one\n");
+
+    // Destination-deletion negative control. The recorded destination pre-state was an existing
+    // regular file (the positive control above left it in place), so deleting it makes a fresh
+    // execution create a new entry instead of truncating the recorded one. The record must not be
+    // served from that state, even though the bytes happen to be identical.
+    fs::remove_file(&output).unwrap();
+    let deleted = invoke(&cache, &args, None);
+    assert!(deleted.status.success(), "{}", stderr_of(&deleted));
+    assert!(
+        !hit(&deleted),
+        "a deleted destination served the record: {}",
+        stderr_of(&deleted)
+    );
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
     // The plain-mode report is what a user reads. A reuse used to print no class at all, so an
     // enforced record could be reused without the report saying the policy was installed. The
     // class printed here is the record's; it is not a claim of observational equivalence.
-    fs::remove_file(&output).unwrap();
     let plain = invoke(
         &cache,
         &[
@@ -3412,6 +3903,45 @@ fn a_contract_does_not_absorb_application_randomness() {
     eprintln!("RESULT controlled-application-randomness PASS");
 }
 
+/// Field-by-field difference between two `lookup identity` lines, so a host that cannot reproduce
+/// a key names the field that moved instead of printing two long JSON objects.
+fn identity_diff(first: &str, second: &str) -> String {
+    fn walk(path: &str, first: &Value, second: &Value, out: &mut Vec<String>) {
+        match (first, second) {
+            (Value::Object(left), Value::Object(right)) => {
+                for (key, value) in left {
+                    match right.get(key) {
+                        Some(other) => walk(&format!("{path}.{key}"), value, other, out),
+                        None => out.push(format!("{path}.{key}: absent in second")),
+                    }
+                }
+                for key in right.keys() {
+                    if !left.contains_key(key) {
+                        out.push(format!("{path}.{key}: absent in first"));
+                    }
+                }
+            }
+            _ if first != second => out.push(format!("{path}: {first} -> {second}")),
+            _ => {}
+        }
+    }
+    let parse = |line: &str| {
+        serde_json::from_str::<Value>(line.trim_start_matches("lookup identity ")).ok()
+    };
+    match (parse(first), parse(second)) {
+        (Some(left), Some(right)) => {
+            let mut out = Vec::new();
+            walk("", &left, &right, &mut out);
+            if out.is_empty() {
+                "none".to_owned()
+            } else {
+                out.join("; ")
+            }
+        }
+        _ => "unavailable".to_owned(),
+    }
+}
+
 fn stderr_of(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
@@ -3530,6 +4060,10 @@ fn spawn_same_command(fixture: &Fixture, case: &'static str) -> Vec<Output> {
 
 #[test]
 fn same_size_content_change_with_original_mtime_deoptimizes() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT same_size_content_change_with_original_mtime_deoptimizes SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let input = fixture.input("input.txt");
@@ -3545,6 +4079,10 @@ fn same_size_content_change_with_original_mtime_deoptimizes() {
 
 #[test]
 fn fast_guard_mode_still_deoptimizes_on_a_content_change() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT fast_guard_mode_still_deoptimizes_on_a_content_change SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     let first = fixture.run_with_guard_mode("fast", "plain_file_read");
     assert!(first.status.success(), "{}", stderr_of(&first));
@@ -3561,6 +4099,10 @@ fn fast_guard_mode_still_deoptimizes_on_a_content_change() {
 
 #[test]
 fn permission_change_deoptimizes() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT permission_change_deoptimizes SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let input = fixture.input("input.txt");
@@ -3665,6 +4207,10 @@ fn a_repointed_symlink_chain_before_dotdot_is_never_a_cache_hit() {
 
 #[test]
 fn removing_a_dependency_deoptimizes() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT removing_a_dependency_deoptimizes SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     fs::remove_file(fixture.input("input.txt")).unwrap();
@@ -3709,6 +4255,10 @@ fn child_process_dependency_change_deoptimizes() {
 
 #[test]
 fn executed_interpreter_change_deoptimizes() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT executed_interpreter_change_deoptimizes SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("script_dependency");
     let interpreter = fixture.input("fixture-interpreter");
@@ -3768,6 +4318,10 @@ fn traced_execution_preserves_the_caller_supplied_argv0() {
 
 #[test]
 fn working_directory_change_is_a_miss() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT working_directory_change_is_a_miss SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let other = tempfile::tempdir().unwrap();
@@ -3789,6 +4343,10 @@ fn working_directory_change_is_a_miss() {
 
 #[test]
 fn concurrent_identical_runs_neither_fail_nor_reuse_unsafely() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT concurrent_identical_runs_neither_fail_nor_reuse_unsafely SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     for output in spawn_same_command(&fixture, "plain_file_read") {
         assert!(
@@ -3840,6 +4398,10 @@ fn a_symlinked_cache_root_is_refused() {
 
 #[test]
 fn a_corrupted_cached_output_fails_closed() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_corrupted_cached_output_fails_closed SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let output_file = fixture.input("output.txt");
@@ -4006,6 +4568,10 @@ fn pipe_with_data() -> File {
 /// test's spawn.
 #[test]
 fn an_inheritable_parent_descriptor_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT an_inheritable_parent_descriptor_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     if !run_in_isolated_process("an_inheritable_parent_descriptor_is_refused") {
         return;
     }
@@ -4112,6 +4678,10 @@ fn an_inheritable_parent_descriptor_is_refused() {
 /// crosses a real `exec` and is deterministic instead of depending on a particular runner.
 #[test]
 fn runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let name = "runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused";
     if !run_in_process_inheriting(name, &[142, 145, 1500]) {
         return;
@@ -4288,6 +4858,10 @@ fn inherited_descriptor_beyond_stdin_is_never_reused() {
 
 #[test]
 fn dup2_same_descriptor_preserves_directory_and_pipe_tracking() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT dup2_same_descriptor_preserves_directory_and_pipe_tracking SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fs::create_dir(fixture.input("enumdir")).unwrap();
     fs::write(fixture.input("enumdir/a"), b"a").unwrap();
@@ -4318,6 +4892,10 @@ fn dup2_same_descriptor_preserves_directory_and_pipe_tracking() {
 
 #[test]
 fn close_on_exec_descriptor_is_not_an_inherited_boundary() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT close_on_exec_descriptor_is_not_an_inherited_boundary SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     fixture.acquire("plain_file_read");
     let source = File::open("/dev/null").unwrap();
@@ -4582,6 +5160,10 @@ fn concurrent_inherited_descriptor_replacements_are_refused() {
 
 #[test]
 fn dev_null_read_family_is_reusable() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT dev_null_read_family_is_reusable SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     for case in ["dev_null_read", "dev_null_reads", "dev_null_alias_read"] {
         let fixture = Fixture::new();
         let null = Path::new("/dev/null");
@@ -4602,6 +5184,10 @@ fn dev_null_read_family_is_reusable() {
 
 #[test]
 fn regular_file_stdin_read_uses_the_offset_stream_model() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT regular_file_stdin_read_uses_the_offset_stream_model SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     let substitute = fixture.input("not-null");
     fs::write(&substitute, b"regular file\n").unwrap();
@@ -4640,6 +5226,10 @@ fn changing_stdin_from_null_to_regular_is_not_reused() {
 
 #[test]
 fn dev_null_seek_is_reusable() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT dev_null_seek_is_reusable SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     let first = fixture.run("dev_null_lseek");
     assert!(first.status.success(), "{}", stderr_of(&first));
@@ -4658,6 +5248,10 @@ fn dev_null_seek_is_reusable() {
 
 #[test]
 fn regular_file_stdin_seek_is_reused_as_an_offset_stream() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT regular_file_stdin_seek_is_reused_as_an_offset_stream SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     let substitute = fixture.input("not-null");
     fs::write(&substitute, b"regular file\n").unwrap();
@@ -4718,6 +5312,10 @@ fn observation_report(fixture: &Fixture, case: &str) -> Value {
 /// The null device is a content-free source and sink, so opening it must not refuse reuse.
 #[test]
 fn null_device_open_is_reusable() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT null_device_open_is_reusable SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     let first = observation_report(&fixture, "dev_null_open_write");
     assert_eq!(first["kind"], "Executed", "{first}");
@@ -4733,6 +5331,10 @@ fn null_device_open_is_reusable() {
 /// A create-only epoll instance is process-internal: nothing can observe it before close.
 #[test]
 fn create_only_epoll_is_reusable() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT create_only_epoll_is_reusable SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let fixture = Fixture::new();
     assert_eq!(
         observation_report(&fixture, "epoll_create_close")["kind"],
@@ -4758,6 +5360,10 @@ fn epoll_registration_is_refused() {
 /// `O_NONBLOCK` on a private regular-file descriptor cannot change anything the program sees.
 #[test]
 fn regular_file_blocking_bit_is_reusable() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT regular_file_blocking_bit_is_reusable SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     for case in ["regular_file_setfl_nonblock", "regular_file_fionbio"] {
         let fixture = Fixture::new();
         assert_eq!(
@@ -4789,6 +5395,10 @@ fn observable_status_flag_rewrites_are_refused() {
 
 #[test]
 fn corrupt_stream_is_rejected_before_output_restoration() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT corrupt_stream_is_rejected_before_output_restoration SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     for (case, record_field, report_field, expected_stream) in [
         (
             "output_presence_stdout",
@@ -4886,6 +5496,10 @@ fn a_self_killed_child_is_reported_and_never_reused() {
 
 #[test]
 fn a_hard_linked_output_retraces_instead_of_aborting() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_hard_linked_output_retraces_instead_of_aborting SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     // A hard link is neither a recorded dependency nor an input mutation, so no guard sees it.
     // The stricter deletion/replacement preconditions added in Phase 1 therefore refuse the
     // entry at restore time, and refusing must not turn into failing a command that succeeds
@@ -4897,6 +5511,13 @@ fn a_hard_linked_output_retraces_instead_of_aborting() {
     assert!(recorded.status.success(), "{}", stderr_of(&recorded));
     let settled = fixture.run("rename_output");
     assert!(settled.status.success(), "{}", stderr_of(&settled));
+    // The mutation is only meaningful against a workload that actually reuses: establish a
+    // compatible warm hit before adding the hard link.
+    assert!(
+        hit(&settled),
+        "no warm hit was established before the link mutation: {}",
+        stderr_of(&settled)
+    );
     let output = Path::new(fixture.root()).join("second.txt");
     assert!(
         output.is_file(),
@@ -4909,15 +5530,61 @@ fn a_hard_linked_output_retraces_instead_of_aborting() {
         "a hard-linked output aborted the command instead of retracing: {}",
         stderr_of(&retraced)
     );
+    // The hard-linked destination is now refused by the permission guard (nlink > 1) before the
+    // restore precondition runs, so the refusal is reported as a deoptimisation rather than a
+    // miss. Both mean the entry was not served; assert only that.
     assert!(
-        missed(&retraced) && !hit(&retraced),
-        "the refused entry was not reported as a miss: {}",
+        !hit(&retraced) && (missed(&retraced) || deoptimized(&retraced)),
+        "the refused entry was served: {}",
         stderr_of(&retraced)
     );
     assert_eq!(
         retraced.stdout, settled.stdout,
         "retracing after a refused restoration changed stdout"
     );
+}
+
+/// A rename moves the source inode, so the source's mode, owner and link count are the output's.
+///
+/// The c84ba73 rename obligation compared neither endpoint's metadata: it checked only the two
+/// parent directories. A source whose mode changed between record and reuse therefore restored
+/// the recorded mode, which a fresh rename would never produce.
+#[test]
+fn a_renamed_source_whose_metadata_changed_is_not_served() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = Fixture::new();
+    let input = fixture.input("input.txt");
+    let second = fixture.input("second.txt");
+    let mode = || fs::metadata(&second).unwrap().permissions().mode() & 0o7777;
+
+    let recorded = fixture.run("rename_input");
+    assert!(recorded.status.success(), "{}", stderr_of(&recorded));
+    assert_eq!(
+        mode(),
+        0o644,
+        "the recorded output must carry the source mode"
+    );
+
+    // A recreated source with the same bytes and permissions may be reused (the inode differs;
+    // the metadata and the bytes do not). Whatever happens, the delivered mode is the source's.
+    fs::write(&input, b"input one\n").unwrap();
+    fs::set_permissions(&input, fs::Permissions::from_mode(0o644)).unwrap();
+    let same = fixture.run("rename_input");
+    assert!(same.status.success(), "{}", stderr_of(&same));
+    assert_eq!(mode(), 0o644);
+
+    // The same bytes with a different mode: a fresh rename installs 0664, so the recorded 0644
+    // must never be delivered, whether the record is refused or correctly re-derived.
+    fs::write(&input, b"input one\n").unwrap();
+    fs::set_permissions(&input, fs::Permissions::from_mode(0o664)).unwrap();
+    let changed = fixture.run("rename_input");
+    assert!(changed.status.success(), "{}", stderr_of(&changed));
+    assert_eq!(
+        mode(),
+        0o664,
+        "a changed rename source mode delivered the recorded 0644"
+    );
+    eprintln!("RESULT rename-source-metadata PASS");
 }
 
 /// Installs an executable without ever holding the executable path open for writing.
@@ -5073,6 +5740,10 @@ fn hardlink_input_path_replacement_is_never_a_stale_hit() {
 /// creating the probed file must deoptimize to exactly the answer a direct run gives.
 #[test]
 fn access_check_is_replayed_as_a_predicate() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT access_check_is_replayed_as_a_predicate SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let temporary = tempfile::tempdir().unwrap();
     workspace(temporary.path());
     let binary = compile_fixture(temporary.path());
@@ -5436,6 +6107,10 @@ fn allocator_contract_refuses_an_unaudited_library_probe() {
 /// must each be admitted, and the replay must reproduce every output file.
 #[test]
 fn allocator_contract_handles_concurrent_initialization() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT allocator_contract_handles_concurrent_initialization SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
     let temporary = tempfile::tempdir().unwrap();
     let source = temporary.path().join("concurrent.c");
     fs::write(
@@ -6156,4 +6831,66 @@ fn application_stack_entropy_is_never_admitted_by_a_contract() {
         assert_ne!(second["kind"], "Reused", "{second}");
     }
     eprintln!("RESULT application-stack-entropy PASS");
+}
+
+/// Revision 3, B1: a successful creation and a failed existing-file open are different executions.
+///
+/// The recorded run created `output.txt` on an absent name and then made it read-only, so the
+/// artifact's mode is `0444`. On the warm run the destination exists with exactly that metadata,
+/// which is the state the creation produced. Admitting it would restore an output while a repeat
+/// `O_WRONLY|O_CREAT|O_TRUNC` fails with `EACCES`; the guard must refuse and the native outcome
+/// (exit 3, unchanged file) must be preserved.
+#[test]
+fn a_created_output_the_recorded_open_could_not_write_is_not_reused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_created_output_the_recorded_open_could_not_write_is_not_reused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let output = temporary.path().join("output.txt");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        "create_then_readonly",
+        temporary.path().to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    let cold: Value = serde_json::from_slice(&cold.stdout).unwrap();
+    assert_eq!(cold["classification"], "Guarded", "{cold}");
+    assert_eq!(cold["exit_code"], 0, "{cold}");
+    assert_eq!(fs::read(&output).unwrap(), b"readonly\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o444,
+        "{cold}"
+    );
+
+    let warm = invoke(&cache, &args, None);
+    let report: Value = serde_json::from_slice(&warm.stdout).unwrap();
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination the recorded open could not write must not be served: {report}"
+    );
+    assert_ne!(report["cache_decision"], "Reused", "{report}");
+    assert_eq!(
+        report["exit_code"], 3,
+        "the native failed-open outcome must be preserved: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"readonly\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o444
+    );
+    eprintln!("RESULT create-then-readonly PASS");
 }

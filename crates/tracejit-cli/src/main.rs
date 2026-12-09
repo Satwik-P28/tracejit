@@ -683,6 +683,11 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
         }
         if verbose {
             let _ = writeln!(text, "execution      {}", report.execution_id);
+            // A run that executed can still have refused a stored record; that reason used to be
+            // visible only when the record was ineligible.
+            if let Some(reason) = &report.decision_reason {
+                let _ = writeln!(text, "decision       {reason}");
+            }
             let _ = writeln!(text, "processes      {}", report.process_count);
             let _ = writeln!(
                 text,
@@ -843,6 +848,14 @@ fn guard_line(guard: &Guard) -> String {
             format!("working directory {}", expected.display())
         }
         Guard::RuntimeIdentity { .. } => "runtime identity".into(),
+        Guard::Permission { id, .. } => format!(
+            "output permission {} {}",
+            id.operation.name(),
+            id.path.display()
+        ),
+        Guard::ProcessUmask { .. } => "process umask".into(),
+        Guard::CredentialDomain { .. } => "credential domain".into(),
+        Guard::FilesystemContext { .. } => "filesystem context".into(),
         Guard::NoUnexpectedEffects => {
             "marker only; classification rejects unmodeled effects before reuse".into()
         }
@@ -938,6 +951,8 @@ mod tests {
                 path: PathBuf::from("output.bin"),
                 kind: OutputKind::File,
                 content: None,
+                unix_file_type: Some(0o100000),
+                permission: None,
                 unix_mode: None,
                 unix_uid: None,
                 unix_gid: None,

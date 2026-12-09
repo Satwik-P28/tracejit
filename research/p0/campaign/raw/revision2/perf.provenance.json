@@ -1,0 +1,27 @@
+{
+  "note": "Provenance for perf.json and perf-run1..3.json. The perf harness records only measurements; the binaries it measured and the exact commands are recorded here.",
+  "git_head": "132a49140d0ef19a5d0442872a6709e8fed79c74",
+  "old_binary": {
+    "path": "target/old/tracejit-c84ba73",
+    "sha256": "a86273f5edee5023dcf2a0d7856883a65720ecf4c3c228454cea77dcd4b3008e",
+    "source": "commit c84ba73d6fdd27d3f0b09dc3239ccfc9a7b477af, built with cargo build --release -p tracejit-cli"
+  },
+  "new_binary": {
+    "path": "target/release/tracejit",
+    "sha256": "9e7bd5be398df259d1baf99a22ff2efb10052b8d8d31f1257963c175b4119c1f",
+    "source": "commit 132a49140d0ef19a5d0442872a6709e8fed79c74, cargo build --release -p tracejit-cli"
+  },
+  "host": {
+    "kernel": "7.0.0-38-generic",
+    "tmpdir": "$PWD/target/testtmp",
+    "tmpdir_filesystem": "ext4",
+    "privileges": "unprivileged user (no CAP_CHOWN, no CAP_SYS_ADMIN)"
+  },
+  "commands": [
+    "python3 research/p0/campaign/perf_compare.py --base <old> --corrected <new> --trials 20 --out perf.json",
+    "python3 research/p0/campaign/perf_compare.py --base <old> --corrected <new> --trials 20 --out perf-run1.json",
+    "python3 research/p0/campaign/perf_compare.py --base <new> --corrected <old> --trials 20 --out perf-run2.json",
+    "python3 research/p0/campaign/perf_compare.py --base <old> --corrected <new> --trials 20 --out perf-run3.json"
+  ],
+  "roles_alternate": "perf-run2.json swaps base and corrected so that ordering and warm-up drift do not favour one binary"
+}

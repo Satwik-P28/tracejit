@@ -1,0 +1,166 @@
+{
+ "campaign_version": 4,
+ "case_count": 1,
+ "control_populations": {
+  "families": {
+   "restoration_state": {
+    "partial": {
+     "cases": 0,
+     "controlled_hits_unverified_equivalence": 0,
+     "demonstrated_invalidations": 0,
+     "demonstrated_isolation": 0,
+     "forced_invalidation_cases": 0,
+     "isolation_cases": 0,
+     "native_core_matching_positive_hits": 0,
+     "non_reuse_without_warm_hit": 0,
+     "planted_controls": 0,
+     "planted_controls_detected": 0,
+     "positive_hit_controls": 0,
+     "positive_hit_failures": 0,
+     "positive_hits_unverified_observation": 0,
+     "reuse_after_warm_hit": 0
+    },
+    "verified": {
+     "cases": 1,
+     "controlled_hits_unverified_equivalence": 0,
+     "demonstrated_invalidations": 0,
+     "demonstrated_isolation": 0,
+     "forced_invalidation_cases": 0,
+     "isolation_cases": 0,
+     "native_core_matching_positive_hits": 0,
+     "non_reuse_without_warm_hit": 0,
+     "planted_controls": 0,
+     "planted_controls_detected": 0,
+     "positive_hit_controls": 1,
+     "positive_hit_failures": 1,
+     "positive_hits_unverified_observation": 0,
+     "reuse_after_warm_hit": 0
+    }
+   }
+  },
+  "observed_invalidation_transitions": 0,
+  "observed_transition_definition": "warm hit followed by decision-stage non-reuse, counted regardless of reconstruction validity; not the verified-control count",
+  "partial": {
+   "cases": 0,
+   "controlled_hits_unverified_equivalence": 0,
+   "demonstrated_invalidations": 0,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 0,
+   "isolation_cases": 0,
+   "native_core_matching_positive_hits": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 0,
+   "positive_hit_failures": 0,
+   "positive_hits_unverified_observation": 0,
+   "reuse_after_warm_hit": 0
+  },
+  "verified": {
+   "cases": 1,
+   "controlled_hits_unverified_equivalence": 0,
+   "demonstrated_invalidations": 0,
+   "demonstrated_isolation": 0,
+   "forced_invalidation_cases": 0,
+   "isolation_cases": 0,
+   "native_core_matching_positive_hits": 0,
+   "non_reuse_without_warm_hit": 0,
+   "planted_controls": 0,
+   "planted_controls_detected": 0,
+   "positive_hit_controls": 1,
+   "positive_hit_failures": 1,
+   "positive_hits_unverified_observation": 0,
+   "reuse_after_warm_hit": 0
+  }
+ },
+ "counts": {
+  "cases": 1,
+  "control:positive_hit_failed": 1,
+  "controls_unsatisfied": 1,
+  "positive_hit_failed": 1,
+  "prediction_deviation_stage_decision": 1,
+  "prediction_deviation_stage_warm": 1,
+  "prediction_deviations": 1,
+  "refusals": 1,
+  "warm_control_failed": 1
+ },
+ "distinct_specifications": 109,
+ "duplicate_records": [],
+ "duration_s": 0.06,
+ "environment": {
+  "campaign_version": 2,
+  "cpu_count": 4,
+  "default_umask": "0o22",
+  "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+  "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+  "gcc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "harness_model_sha256": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+  "harness_sha256": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083",
+  "kernel_machine": "x86_64",
+  "kernel_release": "7.0.0-38-generic",
+  "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+  "matrix_path": "research/p0/campaign/matrix_v2.json",
+  "matrix_sha256": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+  "original_matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+  "python": "3.12.3",
+  "repo_head": "143a45a188f35eea136ab9ea8bb7bb8437ad3145",
+  "reviewed_base": "8718b9a466ac75d673c86a820af9726843d595ed",
+  "run_id": "attribution-r4",
+  "started_utc": "2026-12-08T04:03:59Z",
+  "tested_sources": {
+   "matrix_v2.json": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+   "p0_driver.c": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+   "p0_harness.py": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+   "run_campaign.py": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083"
+  },
+  "tracejit_sha256": "28a73e2a1144f68596504e1ce79232cba3e56aa7c259edc722ca88dc5b4005d8",
+  "tracejit_version": "tracejit 0.3.0-beta.1",
+  "worktree_changes": [],
+  "worktree_clean": true,
+  "yama_ptrace_scope": "1"
+ },
+ "false_hits": [],
+ "families": {
+  "restoration_state": {
+   "no_hit": 1
+  }
+ },
+ "matrix_amends_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+ "matrix_version": 2,
+ "planted_controls": [],
+ "prediction_deviations": [
+  {
+   "deviations": [
+    "warm: predicted HIT, observed REFUSED",
+    "decision: predicted HIT, observed REFUSED"
+   ],
+   "id": "RESTORE-06",
+   "stages": {
+    "decision": true,
+    "observation": false,
+    "warm": true
+   }
+  }
+ ],
+ "prediction_deviations_by_stage": {
+  "decision": 1,
+  "observation": 0,
+  "warm": 1
+ },
+ "reconstruction_not_valid": [],
+ "reconstruction_status": {
+  "valid": 1
+ },
+ "timestamp_accounting": {
+  "full_equality": {
+   "diverged": [],
+   "documented_output_timestamp_boundary": [],
+   "exact": [],
+   "measurement_induced_atime_only": [],
+   "unexplained_timestamp_difference": [],
+   "unverified_content": []
+  },
+  "hits_with_output_timestamp_differences": [],
+  "hits_with_unexplained_timestamp_differences": []
+ }
+}

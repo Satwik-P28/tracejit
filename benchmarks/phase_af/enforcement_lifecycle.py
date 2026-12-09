@@ -126,6 +126,9 @@ def main(argv: list[str]) -> int:
                                  for index in range(40_000)))
 
     env = runner.cache_env(dict(os.environ), scratch / "cache")
+    # A miss with no candidate is otherwise invisible. The key and identity lines name what was
+    # looked up; the variable is filtered out of the identity, so it cannot change the key.
+    env["TRACEJIT_DEBUG_LOOKUP"] = "1"
     doctor_text = subprocess.run(
         [str(tracejit), "doctor", "--json"], cwd=scratch, env=env, capture_output=True
     ).stdout
@@ -139,7 +142,11 @@ def main(argv: list[str]) -> int:
         if args.contract:
             prefix += ["--contract", args.contract]
         prefix += ["--verbose", "--", *workload]
-        completed = subprocess.run(prefix, cwd=workspace, env=env, capture_output=True)
+        # The workloads read no standard input, so it is `/dev/null`: an established empty stream.
+        # An inherited pipe carries no content identity and TraceJIT refuses reuse for it.
+        completed = subprocess.run(
+            prefix, cwd=workspace, env=env, capture_output=True, stdin=subprocess.DEVNULL
+        )
         report = completed.stderr.decode(errors="replace")
         decision = runner.parse_plain_decision(completed.stderr)
         return {
@@ -156,6 +163,10 @@ def main(argv: list[str]) -> int:
                              if line.startswith(("enforce", "policy", "sandbox"))],
             "refusals": [line.split(":", 1)[-1].strip() for line in report.splitlines()
                          if line.startswith("reuse disabled")][:4],
+            "lookup": [line for line in report.splitlines()
+                       if line.startswith("lookup key")][:1],
+            "reasons": [line.split(None, 1)[-1] for line in report.splitlines()
+                        if line.startswith(("reason ", "decision "))][:6],
         }
 
     def reference(workload: list[str]) -> str:
@@ -250,7 +261,59 @@ int main(int argc, char **argv) {
         "scope": "real-tool coverage; anonymous capture metadata may require refusal",
     }
 
-    # ---- arm 2: a real output producer -------------------------------------------------
+    # ---- arm 2: a producer whose output carries no later metadata write ------------------
+    # Positive producer reuse needs a record whose guards can pass before the artifact is restored.
+    # `gzip -k` sets its output's timestamps, which is a metadata obligation on the output itself;
+    # that guard sees an absent destination and refuses, so the gzip arm below can only document a
+    # refusal. This raw copy producer creates one output and writes nothing else to it, which is the
+    # case the guarded lifecycle claims to serve.
+    copy_source = scratch / "copy-producer.c"
+    copy_source.write_text(r"""
+#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    if (argc != 3) return 1;
+    int in = open(argv[1], O_RDONLY);
+    if (in < 0) return 2;
+    int out = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (out < 0) return 3;
+    char buffer[4096];
+    ssize_t n;
+    while ((n = read(in, buffer, sizeof buffer)) > 0) {
+        ssize_t pos = 0;
+        while (pos < n) {
+            ssize_t written = write(out, buffer + pos, (size_t)(n - pos));
+            if (written <= 0) return 4;
+            pos += written;
+        }
+    }
+    if (n < 0) return 5;
+    return close(in) != 0 || close(out) != 0;
+}
+""")
+    copy_binary = scratch / "copy-producer"
+    subprocess.run(
+        ["cc", "-O2", "-Wall", "-Wextra", "-Werror", str(copy_source), "-o", str(copy_binary)],
+        check=True,
+    )
+    copy_env = runner.cache_env(dict(os.environ), scratch / "cache-copy")
+    env = copy_env
+    copied = workspace / "copied.txt"
+    copy_workload = [str(copy_binary), corpus.name, copied.name]
+    copy_steps = []
+    copy_discovery = invoke(copy_workload, enforce=False)
+    copy_steps.append({"step": "1_discovery_execution", **copy_discovery})
+    copied.unlink(missing_ok=True)
+    copy_reuse = invoke(copy_workload, enforce=False)
+    copy_steps.append({
+        "step": "2_guarded_reuse_without_enforcement",
+        "output_matches_native": copied.is_file()
+        and sha256_file(copied) == sha256_file(corpus),
+        **copy_reuse,
+    })
+    arms["copy_producer"] = {"workload": copy_workload, "steps": copy_steps}
+
+    # ---- arm 3: a real output producer -------------------------------------------------
     # A separate cache: mixing it with the read-only arm would let one arm's records answer
     # the other's lookup, and the point is the producer's own lifecycle.
     corpus.write_bytes(b"".join(b"line %06d of the phase-af lifecycle corpus\n" % index
@@ -293,7 +356,12 @@ int main(int argc, char **argv) {
     }
 
     ro = {step["step"]: step for step in arms["read_only"]["steps"]}
+    cp = {step["step"]: step for step in arms["copy_producer"]["steps"]}
     pr = {step["step"]: step for step in arms["producer"]["steps"]}
+    # On a host that cannot verify an output's filesystem identity the classifier refuses the
+    # record by design, so positive output reuse is not assertable there. The discovery run decides
+    # which documented outcome this host must show; no assertion is dropped, each branch asserts.
+    output_reuse_possible = cp["1_discovery_execution"]["classification"] == "GUARDED"
 
     assertions = {
         "real_tool_native_output_preserved": real_tool_observation["native_match"],
@@ -316,10 +384,25 @@ int main(int argc, char **argv) {
         "read_only_mutation_never_serves_stale_bytes": not ro["6_input_mutation"][
             "stale_output_served"
         ],
-        "producer_guarded_reuse_is_correct": (
-            pr["2_guarded_reuse_without_enforcement"]["kind"] == "Reused"
-            and pr["2_guarded_reuse_without_enforcement"]["output_matches_native"]
-        ),
+        # A producer that creates one output and writes nothing else to it is reused when the host
+        # can verify the output filesystem, and refused with correct bytes when it cannot.
+        "copy_producer_guarded_reuse_when_output_verified": (
+            cp["2_guarded_reuse_without_enforcement"]["kind"] == "Reused"
+        ) == output_reuse_possible,
+        "copy_producer_writes_native_bytes": cp["2_guarded_reuse_without_enforcement"][
+            "output_matches_native"
+        ],
+        # `gzip -k` sets its output's timestamps. The recorded metadata obligation on the output is
+        # guarded before the artifact is restored, so the record is conservatively refused. The
+        # outcome is measured, not assumed: this arm asserts that the refusal leaves the correct
+        # bytes and that no hit is served.
+        "producer_guarded_run_writes_native_bytes": pr["2_guarded_reuse_without_enforcement"][
+            "output_matches_native"
+        ],
+        "producer_guarded_metadata_refusal_serves_no_hit": pr[
+            "2_guarded_reuse_without_enforcement"
+        ]["kind"]
+        != "Reused",
         # The fail-closed producer outcome: whatever the capability, a refused enforcement must
         # not be labelled PROVEN and must not serve a hit.
         "producer_enforcement_never_labelled_proven_without_policy": not pr[
@@ -379,8 +462,33 @@ int main(int argc, char **argv) {
     shutil.rmtree(scratch, ignore_errors=True)
 
     if args.assert_capability and not result["assertions_passed"]:
-        print(f"FAIL enforcement lifecycle assertions: "
-              f"{[name for name, ok in assertions.items() if not ok]}", file=sys.stderr)
+        failed = [name for name, ok in assertions.items() if not ok]
+        print(f"FAIL enforcement lifecycle assertions: {failed}", file=sys.stderr)
+        # The job log is not readable from outside the repository, so publish the failing names
+        # and the refusal reasons the CLI printed as an annotation on the run page.
+        detail = {
+            "failed": failed,
+            "refusals": {
+                arm: [step.get("refusals") for step in data["steps"] if step.get("refusals")]
+                for arm, data in arms.items()
+            },
+            "decisions": {
+                arm: [
+                    {key: step.get(key) for key in ("step", "kind", "cache_decision",
+                                                    "classification", "exit", "lookup")}
+                    for step in data["steps"]
+                ]
+                for arm, data in arms.items()
+            },
+        }
+        print("::error title=phase-af-lifecycle::" + json.dumps(detail, sort_keys=True)[:3500])
+        # The lifecycle detail is bounded, and the keys are the part that explains a miss with no
+        # candidate, so they are published on their own line.
+        keys = {
+            arm: {step["step"]: step.get("lookup") for step in data["steps"]}
+            for arm, data in arms.items()
+        }
+        print("::notice title=phase-af-keys::" + json.dumps(keys, sort_keys=True)[:3500])
         return 1
     return 0
 

@@ -1,0 +1,32 @@
+{
+ "campaign_version": 2,
+ "cpu_count": 4,
+ "default_umask": "0o22",
+ "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+ "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+ "gcc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+ "harness_model_sha256": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+ "harness_sha256": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083",
+ "kernel_machine": "x86_64",
+ "kernel_release": "7.0.0-38-generic",
+ "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+ "matrix_path": "research/p0/campaign/matrix_v2.json",
+ "matrix_sha256": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+ "original_matrix_sha256": "5a6beae96d590ac2b806579b286f853e45262b8dfa413a933e7daada605e681c",
+ "python": "3.12.3",
+ "repo_head": "143a45a188f35eea136ab9ea8bb7bb8437ad3145",
+ "reviewed_base": "8718b9a466ac75d673c86a820af9726843d595ed",
+ "run_id": "campaign",
+ "started_utc": "2026-12-08T04:02:00Z",
+ "tested_sources": {
+  "matrix_v2.json": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+  "p0_driver.c": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+  "p0_harness.py": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+  "run_campaign.py": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083"
+ },
+ "tracejit_sha256": "d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4",
+ "tracejit_version": "tracejit 0.3.0-beta.1",
+ "worktree_changes": [],
+ "worktree_clean": true,
+ "yama_ptrace_scope": "1"
+}

@@ -1,0 +1,1152 @@
+{
+ "expectation": "sound",
+ "failures": [],
+ "provenance": {
+  "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+  "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+  "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+  "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+  "git_status_clean": true,
+  "kernel_release": "7.0.0-38-generic",
+  "label": "reviewed 0e4281b",
+  "python": "3.12.3",
+  "tmpdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp",
+  "tmpdir_filesystem": "ext2/ext3"
+ },
+ "results": [
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "4b40f1784ab4575b",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Unknown",
+    "decision": "Deoptimized",
+    "execution_id": "54cd18460c097402",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "46ca895be3a18fb50c1c6b5a3bd2e97fb637b35a22924c2f3dea3cf09e9e2e74",
+    "exit": 0,
+    "mode": "0444",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0444",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B1-ACCESS",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "46ca895be3a18fb50c1c6b5a3bd2e97fb637b35a22924c2f3dea3cf09e9e2e74",
+    "exit": 0,
+    "mode": "0444",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+   },
+   "restored_mode": "0444",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "4b40f1784ab4575b",
+    "kind": "Reused"
+   },
+   "why": "recorded absent; reuse destination exists but is not writable (0444)",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-ACCESS-1-vqytyw0n"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "59b8913f52b29dff",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Unknown",
+    "decision": "Deoptimized",
+    "execution_id": "d389638c64782037",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "46ca895be3a18fb50c1c6b5a3bd2e97fb637b35a22924c2f3dea3cf09e9e2e74",
+    "exit": 0,
+    "mode": "0444",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0444",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B1-ACCESS",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "46ca895be3a18fb50c1c6b5a3bd2e97fb637b35a22924c2f3dea3cf09e9e2e74",
+    "exit": 0,
+    "mode": "0444",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "c54b43a8cc543649f69e0a1cb031f77043c35c3a7821b3f63afbd1878735aaea"
+   },
+   "restored_mode": "0444",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "59b8913f52b29dff",
+    "kind": "Reused"
+   },
+   "why": "recorded absent; reuse destination exists but is not writable (0444)",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-ACCESS-2-jsgozlbu"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "99268a7067273fa4",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "737d20a4d006d95c",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B1-MODE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "99268a7067273fa4",
+    "kind": "Reused"
+   },
+   "why": "recorded destination absent (0644); reuse destination exists with mode 0600",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-MODE-1-xcif7ur2"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "c643d8c579bf1492",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "826398a7e8f62969",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B1-MODE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "c643d8c579bf1492",
+    "kind": "Reused"
+   },
+   "why": "recorded destination absent (0644); reuse destination exists with mode 0600",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-MODE-2-oh02s_ts"
+  },
+  {
+   "expectation": "sound",
+   "id": "R2-B1-OWNER",
+   "reason": "an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-OWNER-1-uubkgy2s/work/out.txt'",
+   "result": "skipped",
+   "trial": 1
+  },
+  {
+   "expectation": "sound",
+   "id": "R2-B1-OWNER",
+   "reason": "an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B1-OWNER-2-b7gy0bes/work/out.txt'",
+   "result": "skipped",
+   "trial": 2
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "9c1b4745b58c9ddb",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "1b09b2ce19f3f258",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B3-RENAME-DEST",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "9c1b4745b58c9ddb",
+    "kind": "Reused"
+   },
+   "why": "rename replaces the destination; destination metadata changed (negative result)",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-DEST-1-q7q72rxx"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "bd796343a111c235",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "add15a365428ed12",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B3-RENAME-DEST",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "bd796343a111c235",
+    "kind": "Reused"
+   },
+   "why": "rename replaces the destination; destination metadata changed (negative result)",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-DEST-2-3pk02ytp"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "ee68df41b6f654fe",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "2b43e95866111132",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0664",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B3-RENAME-SOURCE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "restored_mode": "0664",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "ee68df41b6f654fe",
+    "kind": "Reused"
+   },
+   "why": "rename moves the source mode; source mode changed between record and reuse",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-SOURCE-1-m7c6tiid"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "0e9b9b44becb5544",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "6a8888991154cbf8",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0664",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B3-RENAME-SOURCE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "d4e4877bac978b7952f0d544fc52ebff5411d351d129f1f056fa43f11da9af2b",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "4633641bc8c472b8de1768d6f1a407812fdbce6161f114383c4f51411f34d98f"
+   },
+   "restored_mode": "0664",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "0e9b9b44becb5544",
+    "kind": "Reused"
+   },
+   "why": "rename moves the source mode; source mode changed between record and reuse",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B3-RENAME-SOURCE-2-iaz3wdg8"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "9ba97d1ba1049d45",
+    "kind": "Executed",
+    "reasons": [
+     "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-1-l3n796ag/work/setuid-driver carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal"
+    ]
+   },
+   "cold_eligible": false,
+   "content_equal": true,
+   "decision": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "execution_id": "76d53746f06c96e4",
+    "kind": "Executed",
+    "reason": "no eligible cached execution matched the pre-execution identity"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B6-SETUID-EXEC",
+   "mode_equal": true,
+   "observer": "eligibility",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "0b2221f2493fef26",
+    "kind": "Executed"
+   },
+   "why": "executable carries set-user-ID; traced/native credential equality is not established",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-1-l3n796ag"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "44f619ba996ba9b0",
+    "kind": "Executed",
+    "reasons": [
+     "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-2-ki8pcjv_/work/setuid-driver carries set-user-ID/set-group-ID bits or security.capability, so traced and native credentials cannot be established as equal"
+    ]
+   },
+   "cold_eligible": false,
+   "content_equal": true,
+   "decision": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "execution_id": "961f74d3d2d3355e",
+    "kind": "Executed",
+    "reason": "no eligible cached execution matched the pre-execution identity"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B6-SETUID-EXEC",
+   "mode_equal": true,
+   "observer": "eligibility",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "b96561adafbd1f52",
+    "kind": "Executed"
+   },
+   "why": "executable carries set-user-ID; traced/native credential equality is not established",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B6-SETUID-EXEC-2-ki8pcjv_"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "6ad8bd431925b7f3",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs",
+     "the output carries a POSIX access ACL; this execution is not cacheable"
+    ]
+   },
+   "cold_eligible": false,
+   "content_equal": true,
+   "decision": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "execution_id": "bc78881353a5e7f8",
+    "kind": "Executed",
+    "reason": "permission completeness: output paths {} but recorded filesystem obligations {\"/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-1-zvw8dgsw/work/out.txt\"}"
+   },
+   "decision_observation": {
+    "acl": true,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0640",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0640",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B7-ACL-OUTPUT",
+   "mode_equal": true,
+   "observer": "eligibility",
+   "oracle_observation": {
+    "acl": true,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0640",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0640",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "36938dd4feb7e683",
+    "kind": "Executed"
+   },
+   "why": "output carries an access ACL the v3 artifact cannot restore",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-1-zvw8dgsw"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "295168d0a4afac95",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs",
+     "the output carries a POSIX access ACL; this execution is not cacheable"
+    ]
+   },
+   "cold_eligible": false,
+   "content_equal": true,
+   "decision": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "execution_id": "84f80988f44d7a06",
+    "kind": "Executed",
+    "reason": "permission completeness: output paths {} but recorded filesystem obligations {\"/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-2-aml6v5_1/work/out.txt\"}"
+   },
+   "decision_observation": {
+    "acl": true,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0640",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0640",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-B7-ACL-OUTPUT",
+   "mode_equal": true,
+   "observer": "eligibility",
+   "oracle_observation": {
+    "acl": true,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0640",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0640",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "02b774e1b5f0b4d5",
+    "kind": "Executed"
+   },
+   "why": "output carries an access ACL the v3 artifact cannot restore",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-B7-ACL-OUTPUT-2-aml6v5_1"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "63722c0034cacfbe",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "e8c8c3fb129776c8",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-INVAL-DELETE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "63722c0034cacfbe",
+    "kind": "Reused"
+   },
+   "why": "recorded destination existed (0600); reuse destination deleted, so a fresh run creates 0644",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-INVAL-DELETE-1-zpgm0n51"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "e2298c7b72824254",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Deoptimized",
+    "execution_id": "f3ed10acb15bb9e5",
+    "kind": "Executed",
+    "reason": "cached execution deoptimized"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-INVAL-DELETE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "e2298c7b72824254",
+    "kind": "Reused"
+   },
+   "why": "recorded destination existed (0600); reuse destination deleted, so a fresh run creates 0644",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-INVAL-DELETE-2-jwm_v239"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "5a3e7bae62af1f34",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Reused",
+    "execution_id": "5a3e7bae62af1f34",
+    "kind": "Reused",
+    "reason": "all guards passed and cached outputs were restored"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-POS-CREATE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "5a3e7bae62af1f34",
+    "kind": "Reused"
+   },
+   "why": "positive control: an unchanged supported create must be a real hit",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-CREATE-1-qc9ukd4q"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "2ec778dc8216154d",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Reused",
+    "execution_id": "2ec778dc8216154d",
+    "kind": "Reused",
+    "reason": "all guards passed and cached outputs were restored"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-POS-CREATE",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "2ec778dc8216154d",
+    "kind": "Reused"
+   },
+   "why": "positive control: an unchanged supported create must be a real hit",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-CREATE-2-a4i2xkk5"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "0f7c9fc5523ecc6e",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Reused",
+    "execution_id": "0f7c9fc5523ecc6e",
+    "kind": "Reused",
+    "reason": "all guards passed and cached outputs were restored"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "6dfe28126ca43bf85100c8726096b7b8a0ef7d7b131fb77505510e482e573920"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-POS-UMASK",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "6dfe28126ca43bf85100c8726096b7b8a0ef7d7b131fb77505510e482e573920"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "0f7c9fc5523ecc6e",
+    "kind": "Reused"
+   },
+   "why": "positive control: a program that sets its own umask must still reuse",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-UMASK-1-0zgaxlac"
+  },
+  {
+   "accepted": true,
+   "binary": "/workspace/chats/6f9cd233402957a281543fda/target/campaign/r4/tracejit-0e4281b",
+   "binary_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32",
+   "cold": {
+    "classification": "Guarded",
+    "decision": "Executed",
+    "eligible_for_reuse": true,
+    "execution_id": "4f46c34c79dbfc48",
+    "kind": "Executed",
+    "reasons": [
+     "all observed dependencies are guardable or captured outputs"
+    ]
+   },
+   "cold_eligible": true,
+   "content_equal": true,
+   "decision": {
+    "classification": "Guarded",
+    "decision": "Reused",
+    "execution_id": "4f46c34c79dbfc48",
+    "kind": "Reused",
+    "reason": "all guards passed and cached outputs were restored"
+   },
+   "decision_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "6dfe28126ca43bf85100c8726096b7b8a0ef7d7b131fb77505510e482e573920"
+   },
+   "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "git_head": "e0f272728f053ac34685373c04fe07ceb9dbfaef",
+   "id": "R2-POS-UMASK",
+   "mode_equal": true,
+   "observer": "output",
+   "oracle_observation": {
+    "acl": false,
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "6dfe28126ca43bf85100c8726096b7b8a0ef7d7b131fb77505510e482e573920"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Reused",
+    "execution_id": "4f46c34c79dbfc48",
+    "kind": "Reused"
+   },
+   "why": "positive control: a program that sets its own umask must still reuse",
+   "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/testtmp/r2-R2-POS-UMASK-2-fedajsav"
+  }
+ ]
+}

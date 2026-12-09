@@ -530,6 +530,26 @@ int main(int argc, char **argv) {
     close(fd);
     return rename(output, second);
   }
+  if (!strcmp(name, "create_then_readonly")) {
+    /* P0-F1 Revision 3: the recorded creation succeeded on an absent name, and the program then
+       made the result read-only. A repeat run's `O_WRONLY|O_CREAT|O_TRUNC` on the restored
+       destination fails with EACCES, so a record whose live destination merely equals the state
+       the creation produced must not be admitted. Exit 3 is the native failed-open outcome. */
+    int fd = open(output, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return errno == EACCES ? 3 : 1;
+    if (write(fd, "readonly\n", 9) != 9) {
+      close(fd);
+      return 1;
+    }
+    close(fd);
+    return chmod(output, 0444) != 0;
+  }
+  if (!strcmp(name, "rename_input")) {
+    /* P0-F1: an external source renamed into place. The source's metadata travels with the
+       inode, so a source whose mode changed must not be served from the recorded output. */
+    if (rename(input, second) != 0) return 1;
+    return 0;
+  }
   if (!strcmp(name, "rename_exchange")) {
     /* RENAME_EXCHANGE swaps two existing paths. Modeling it as delete(from)+rename(to)
        would restore the wrong Obs on a cache hit; classification must refuse. */
@@ -791,6 +811,13 @@ int main(int argc, char **argv) {
     if (fd == 9 && close(fd) != 0) return 4;
     copy_file(input, output);
     return 0;
+  }
+  if (!strcmp(name, "stdin_report")) {
+    char buffer[8];
+    ssize_t count = read(STDIN_FILENO, buffer, sizeof(buffer));
+    if (count < 0) return 2;
+    if (count == 0) return write(STDOUT_FILENO, "EOF\n", 4) != 4;
+    return write(STDOUT_FILENO, "DATA\n", 5) != 5;
   }
   if (!strcmp(name, "inherited_read_probe")) {
     char buffer[8];

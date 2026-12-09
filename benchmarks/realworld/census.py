@@ -747,8 +747,13 @@ def workloads(fixture_source: Path) -> list[Workload]:
     ]
 
 
+# The census workloads are non-interactive and read no standard input, so every arm gets
+# `/dev/null`: an established empty stream. An inherited pipe has no content identity, and TraceJIT
+# refuses reuse for it by design.
 def run_command(command: list[str], cwd: Path, env: dict[str, str]) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(command, cwd=cwd, env=env, capture_output=True, check=False)
+    return subprocess.run(
+        command, cwd=cwd, env=env, capture_output=True, check=False, stdin=subprocess.DEVNULL
+    )
 
 
 def timed(command: list[str], cwd: Path, env: dict[str, str]) -> tuple[int, subprocess.CompletedProcess[bytes]]:

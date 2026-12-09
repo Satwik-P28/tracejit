@@ -2,12 +2,12 @@ use serde::{Deserialize, Serialize};
 use std::ffi::{CStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Read};
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::path::{Path, PathBuf};
 use tracejit_effects::{
-    DirectoryEnumerationRequest, ExecutionIdentity, FileDescriptorIdentity, FileFingerprint,
-    FilesystemStats, FilesystemStatsSource, Hash, InputDependency, NamespaceIdentity,
-    RuntimeIdentity,
+    DirectoryEnumerationRequest, ExecutionIdentity, FileFingerprint, FilesystemStats,
+    FilesystemStatsSource, Hash, InputDependency, NamespaceIdentity, RuntimeIdentity,
+    StdinIdentity,
 };
 
 mod profile;
@@ -46,6 +46,15 @@ pub enum GuardMode {
     #[default]
     Strict,
 }
+
+mod permission;
+
+pub use permission::{
+    anchor_present, compile as compile_permission_guards, credential_domain_self,
+    filesystem_identity, lifetime_anchored, probe_parent, probe_path_state, supported_filesystem,
+    unique_ids, validate_credential_domain, validate_filesystem, validate_permission,
+    validate_process_umask, PermissionFailure, UmaskChangeRecord, UmaskCreation, UmaskExpectation,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum Guard {
@@ -88,6 +97,28 @@ pub enum Guard {
     OutputPrestate {
         path: PathBuf,
         expected: tracejit_effects::OutputPrestateClass,
+    },
+    /// One ordered output-permission occurrence (P0-F1). `expected` is re-derived from the live
+    /// filesystem; the guard never recomputes a mode.
+    Permission {
+        id: tracejit_effects::ObligationId,
+        expected: tracejit_effects::PermissionExpectation,
+    },
+    /// Process-level umask state: the inherited mask, the ordered `umask(2)` calls and the mask
+    /// each creation actually used.
+    ProcessUmask {
+        expectations: Vec<UmaskExpectation>,
+        changes: Vec<UmaskChangeRecord>,
+        creations: Vec<UmaskCreation>,
+    },
+    /// The supported credential domain: digest, `CapBnd`/inherited `NoNewPrivs`, user namespace, id maps
+    /// and LSM label.
+    CredentialDomain {
+        expected: tracejit_effects::CredentialDomain,
+    },
+    /// The filesystem and mount identity of every affected output filesystem.
+    FilesystemContext {
+        expected: Vec<tracejit_effects::FilesystemIdentity>,
     },
     /// A directory enumeration replayed byte for byte.
     DirectoryEnumerated {
@@ -453,6 +484,130 @@ fn enumeration_error(operation: &str, error: io::Error) -> GuardError {
     GuardError::DescriptorEnumeration(format!("/proc/self/fd {operation}: {error}"))
 }
 
+/// What `stdin_link` (normally `/proc/self/fd/0`) delivers, expressed by content.
+///
+/// A regular file is read through a second open of the same link, so the command's own offset is
+/// untouched, and only the length and the digest of its bytes enter the identity. A source that
+/// always yields end-of-file without bytes has exactly one content: none. A non-seekable source
+/// cannot be read without consuming what the command will read, so it carries no content identity
+/// and any record that holds it is refused; descriptor metadata is never used as a fallback.
+pub fn stdin_identity_for(stdin_link: &Path) -> Result<StdinIdentity, GuardError> {
+    let metadata = fs::metadata(stdin_link)
+        .map_err(|error| GuardError::Runtime(format!("could not inspect stdin: {error}")))?;
+    if metadata.is_file() {
+        let mut file = File::open(stdin_link)
+            .map_err(|error| GuardError::Runtime(format!("could not read stdin: {error}")))?;
+        let mut hasher = blake3::Hasher::new();
+        let mut length = 0_u64;
+        let mut buffer = [0_u8; 64 * 1024];
+        loop {
+            let read = file
+                .read(&mut buffer)
+                .map_err(|error| GuardError::Runtime(format!("could not read stdin: {error}")))?;
+            if read == 0 {
+                break;
+            }
+            hasher.update(&buffer[..read]);
+            length += read as u64;
+        }
+        return Ok(StdinIdentity::Content {
+            length,
+            digest: Hash::from(hasher.finalize()),
+        });
+    }
+    // `/dev/null` is the one non-regular source with a known content, and the file type establishes
+    // it: the character device number matches the null device. A byte count cannot establish it: a
+    // pipe or FIFO with no bytes available now is not the empty stream, because a writer may
+    // deliver bytes after the probe. The device is matched by number, so a symlink or bind mount
+    // of it counts.
+    if metadata.file_type().is_char_device() {
+        if let Ok(null) = fs::metadata("/dev/null") {
+            if null.rdev() == metadata.rdev() {
+                return Ok(StdinIdentity::Empty);
+            }
+        }
+    }
+
+    Ok(StdinIdentity::Unfingerprintable {
+        reason: format!(
+            "standard input is not a regular file, so its bytes cannot be read without consuming \
+             them ({} mode {:#o})",
+            fs::read_link(stdin_link)
+                .map(|target| target.display().to_string())
+                .unwrap_or_else(|_| "unknown target".to_owned()),
+            metadata.mode()
+        ),
+    })
+}
+
+#[cfg(test)]
+mod stdin_identity_tests {
+    use super::*;
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::io::{AsRawFd, FromRawFd};
+
+    #[test]
+    fn the_stdin_identity_is_the_content_and_never_the_descriptor() {
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        let a = first.path().join("a.bin");
+        let b = second.path().join("b.bin");
+        fs::write(&a, b"payload one\n").unwrap();
+        fs::write(&b, b"payload one\n").unwrap();
+        let left = stdin_identity_for(&a).unwrap();
+        // Identical bytes in two different files, with different inodes and times, are one input.
+        assert_eq!(left, stdin_identity_for(&b).unwrap());
+        // Different bytes are a different input, so a record for one can never serve the other.
+        fs::write(&b, b"payload two\n").unwrap();
+        assert_ne!(left, stdin_identity_for(&b).unwrap());
+        // A non-seekable source carries no content identity and is refused, never matched on
+        // descriptor metadata.
+        let fifo = first.path().join("fifo");
+        let path = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
+        // SAFETY: the path is a valid NUL-terminated string and mkfifo has no other precondition.
+        assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+        // A FIFO with no bytes available now is not the empty stream: a writer may deliver bytes
+        // after this probe. It must carry no content identity, so no record can be adopted.
+        match stdin_identity_for(&fifo).unwrap() {
+            StdinIdentity::Unfingerprintable { reason } => {
+                assert!(reason.contains("not a regular file"), "{reason}");
+            }
+            other => panic!("a pipe must not be fingerprinted: {other:?}"),
+        }
+        // A socket has no readable content either, so an unresolved source refuses instead of
+        // falling back to descriptor metadata.
+        let mut pair = [-1; 2];
+        // SAFETY: the array has room for both descriptors and a successful socketpair initializes
+        // them.
+        assert_eq!(
+            unsafe { libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM, 0, pair.as_mut_ptr()) },
+            0
+        );
+        // SAFETY: ownership of each successful socket descriptor is transferred exactly once.
+        let socket = unsafe { std::fs::File::from_raw_fd(pair[0]) };
+        // SAFETY: the second descriptor is closed exactly once here.
+        drop(unsafe { std::fs::File::from_raw_fd(pair[1]) });
+        let link = format!("/proc/self/fd/{}", socket.as_raw_fd());
+        match stdin_identity_for(Path::new(&link)).unwrap() {
+            StdinIdentity::Unfingerprintable { .. } => {}
+            other => panic!("a socket must not be fingerprinted: {other:?}"),
+        }
+        // A directory cannot be read as a stream. The probe cannot resolve a content, so the
+        // source refuses rather than falling back to descriptor metadata.
+        let directory = std::fs::File::open(first.path()).unwrap();
+        let link = format!("/proc/self/fd/{}", directory.as_raw_fd());
+        match stdin_identity_for(Path::new(&link)).unwrap() {
+            StdinIdentity::Unfingerprintable { .. } => {}
+            other => panic!("a directory must not be fingerprinted: {other:?}"),
+        }
+        // `/dev/null` has exactly one content: none, and its file type establishes it.
+        assert_eq!(
+            stdin_identity_for(Path::new("/dev/null")).unwrap(),
+            StdinIdentity::Empty
+        );
+    }
+}
+
 pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
     #[cfg(unix)]
     {
@@ -493,16 +648,7 @@ pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
         let stdin_link = Path::new("/proc/self/fd/0");
         #[cfg(not(target_os = "linux"))]
         let stdin_link = Path::new("/dev/fd/0");
-        let stdin_target = fs::read_link(stdin_link)
-            .map_err(|error| GuardError::Runtime(format!("could not inspect stdin: {error}")))?;
-        // Access time is not an input to the command. Reading a fresh regular file can update it,
-        // which would change the lookup key between two identical invocations and turn a sound
-        // hit into a miss (`tr` was the reported case). Metadata a program can actually observe
-        // through `fstat(0)` is recorded separately as its own dependency and guarded there.
-        let stdin_fingerprint = fingerprint(stdin_link).ok().map(|mut fingerprint| {
-            fingerprint.accessed_ns = 0;
-            fingerprint
-        });
+        let stdin = stdin_identity_for(stdin_link)?;
         Ok(RuntimeIdentity {
             os: field(&info.sysname),
             architecture: field(&info.machine),
@@ -526,10 +672,7 @@ pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
             as_limit_hard: as_limit.rlim_max,
             rss_limit_soft: rss_limit.rlim_cur,
             rss_limit_hard: rss_limit.rlim_max,
-            stdin: FileDescriptorIdentity {
-                target: stdin_target,
-                fingerprint: stdin_fingerprint,
-            },
+            stdin,
         })
     }
     #[cfg(not(unix))]
@@ -561,6 +704,10 @@ impl Guard {
             Self::WorkingDirectory { .. } => 14,
             Self::RuntimeIdentity { .. } => 15,
             Self::NoUnexpectedEffects => 16,
+            Self::Permission { .. } => 17,
+            Self::ProcessUmask { .. } => 18,
+            Self::CredentialDomain { .. } => 19,
+            Self::FilesystemContext { .. } => 20,
         }
     }
 
@@ -580,9 +727,13 @@ impl Guard {
             | Self::AccessCheck { path, .. } => Some(path),
             Self::ControlledEntropy { library, .. } => Some(library),
             Self::ControlledRuntime { executable, .. } => Some(executable),
+            Self::Permission { id, .. } => Some(&id.path),
             Self::EnvironmentValue { .. }
             | Self::WorkingDirectory { .. }
             | Self::RuntimeIdentity { .. }
+            | Self::ProcessUmask { .. }
+            | Self::CredentialDomain { .. }
+            | Self::FilesystemContext { .. }
             | Self::NoUnexpectedEffects => None,
         }
     }
@@ -1304,6 +1455,52 @@ impl Guard {
                         expected: describe_access(*expected),
                         actual: describe_access(actual),
                     })
+                }
+            }
+            Self::Permission { id, expected } => {
+                match permission::validate_permission(id, expected) {
+                    Ok(()) => Ok(()),
+                    Err(failure) => Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: failure.reason,
+                        expected: failure.expected,
+                        actual: failure.actual,
+                    }),
+                }
+            }
+            Self::ProcessUmask {
+                expectations,
+                changes,
+                creations,
+            } => match permission::validate_process_umask(expectations, changes, creations) {
+                Ok(()) => Ok(()),
+                Err(failure) => Err(GuardFailure {
+                    guard: Box::new(self.clone()),
+                    reason: failure.reason,
+                    expected: failure.expected,
+                    actual: failure.actual,
+                }),
+            },
+            Self::CredentialDomain { expected } => {
+                match permission::validate_credential_domain(expected) {
+                    Ok(()) => Ok(()),
+                    Err(failure) => Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: failure.reason,
+                        expected: failure.expected,
+                        actual: failure.actual,
+                    }),
+                }
+            }
+            Self::FilesystemContext { expected } => {
+                match permission::validate_filesystem(expected) {
+                    Ok(()) => Ok(()),
+                    Err(failure) => Err(GuardFailure {
+                        guard: Box::new(self.clone()),
+                        reason: failure.reason,
+                        expected: failure.expected,
+                        actual: failure.actual,
+                    }),
                 }
             }
             Self::NoUnexpectedEffects => Ok(()),

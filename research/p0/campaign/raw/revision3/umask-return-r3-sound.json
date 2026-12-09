@@ -1,0 +1,151 @@
+{
+ "expectation": "sound",
+ "failures": [],
+ "provenance": {
+  "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+  "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+  "kernel_release": "7.0.0-38-generic",
+  "python": "3.12.3",
+  "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+ },
+ "results": [
+  {
+   "accepted": true,
+   "cold": "Executed",
+   "decision_cache": "Reused",
+   "decision_kind": "Reused",
+   "decision_mode": "0666",
+   "decision_stdout": "previous=022\n",
+   "expectation": "sound",
+   "id": "R-UMASK-BITS-07111",
+   "matches": true,
+   "oracle_mode": "0666",
+   "oracle_stdout": "previous=022\n",
+   "provenance": {
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+   },
+   "result": "sound",
+   "trial": 1,
+   "warm": "Reused"
+  },
+  {
+   "accepted": true,
+   "cold": "Executed",
+   "decision_cache": "Reused",
+   "decision_kind": "Reused",
+   "decision_mode": "0666",
+   "decision_stdout": "previous=022\n",
+   "expectation": "sound",
+   "id": "R-UMASK-BITS-07111",
+   "matches": true,
+   "oracle_mode": "0666",
+   "oracle_stdout": "previous=022\n",
+   "provenance": {
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+   },
+   "result": "sound",
+   "trial": 2,
+   "warm": "Reused"
+  },
+  {
+   "accepted": true,
+   "cold": "Executed",
+   "decision_cache": "Ineligible",
+   "decision_kind": "Executed",
+   "decision_mode": "0000",
+   "decision_stdout": "previous=022\n",
+   "expectation": "sound",
+   "id": "R-UMASK-BITS-07777",
+   "matches": true,
+   "oracle_mode": "0000",
+   "oracle_stdout": "previous=022\n",
+   "provenance": {
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+   },
+   "result": "sound",
+   "trial": 1,
+   "warm": "Ineligible"
+  },
+  {
+   "accepted": true,
+   "cold": "Executed",
+   "decision_cache": "Ineligible",
+   "decision_kind": "Executed",
+   "decision_mode": "0000",
+   "decision_stdout": "previous=022\n",
+   "expectation": "sound",
+   "id": "R-UMASK-BITS-07777",
+   "matches": true,
+   "oracle_mode": "0000",
+   "oracle_stdout": "previous=022\n",
+   "provenance": {
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+   },
+   "result": "sound",
+   "trial": 2,
+   "warm": "Ineligible"
+  },
+  {
+   "accepted": true,
+   "cold": "Executed",
+   "decision_cache": "Deoptimized",
+   "decision_kind": "Executed",
+   "decision_mode": null,
+   "decision_stdout": "077\n",
+   "expectation": "sound",
+   "id": "R-UMASK-RETURN",
+   "matches": true,
+   "oracle_mode": null,
+   "oracle_stdout": "077\n",
+   "provenance": {
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+   },
+   "result": "sound",
+   "trial": 1,
+   "warm": "Reused"
+  },
+  {
+   "accepted": true,
+   "cold": "Executed",
+   "decision_cache": "Deoptimized",
+   "decision_kind": "Executed",
+   "decision_mode": null,
+   "decision_stdout": "077\n",
+   "expectation": "sound",
+   "id": "R-UMASK-RETURN",
+   "matches": true,
+   "oracle_mode": null,
+   "oracle_stdout": "077\n",
+   "provenance": {
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "c0726744dbc2b22e89453d2cff3137c435529d6f155e6d4341df86d0e189dc32"
+   },
+   "result": "sound",
+   "trial": 2,
+   "warm": "Reused"
+  }
+ ]
+}

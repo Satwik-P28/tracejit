@@ -1,0 +1,139 @@
+{
+  "counts": {
+    "failed": 0,
+    "reproduced": 0,
+    "skipped": 0,
+    "sound": 2,
+    "trials": 2
+  },
+  "failures": [],
+  "provenance": {
+    "binary": "/workspace/chats/6f9cd233402957a281543fda/target/release/tracejit",
+    "binary_sha256": "d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4",
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+    "driver_source_sha256": "65a14385f1c430725310a077e6b55236b87c6302b53a13d455bbcf84532733d0",
+    "expectation": "sound",
+    "git_head": "143a45a188f35eea136ab9ea8bb7bb8437ad3145",
+    "git_status_clean": false,
+    "kernel_release": "7.0.0-38-generic",
+    "label": "Revision 5 (143a45a)",
+    "python": "3.12.3",
+    "tmpdir": "/workspace/chats/6f9cd233402957a281543fda/target/campaign-tmp",
+    "tmpdir_filesystem": "ext2/ext3"
+  },
+  "skipped": {
+    "R5-B7-CREATION-TRANSITION": {
+      "reason": "an honest CLI record cannot expose it: the revision 4 rewrite only fired when the two states differed, and the metadata operation that changed the state is recorded in that case, so the rewrite always coincided with a real transition. Reaching the defect needs a stored record whose artifact metadata no recorded transition reaches",
+      "unit_test": "permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition",
+      "why": "the artifact's final metadata must not be written into the creation's own descriptor-observed state; the two states are kept apart and the artifact must be reached by recorded metadata observations"
+    }
+  },
+  "trials": [
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/release/tracejit",
+      "binary_sha256": "d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "kind": "Executed"
+      },
+      "content_equal": true,
+      "decision": {
+        "decision": "Executed",
+        "kind": "Executed",
+        "reason": "cached output precondition failed at /workspace/chats/6f9cd233402957a281543fda/target/campaign-tmp/r5-R5-B7-PREPUBLICATION-PERMISSION-1-xrhayoc5/work/out.txt: the destination's permission state changed after it was validated and backed up (validated 0644 117134275:1001, now 0600 117134275:1001); retracing"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0600",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+      "expectation": "sound",
+      "fresh_mode": "0600",
+      "git_head": "143a45a188f35eea136ab9ea8bb7bb8437ad3145",
+      "id": "R5-B7-PREPUBLICATION-PERMISSION",
+      "mode_equal": true,
+      "mutated_inode_survived": true,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0600",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "0600",
+      "result": "sound",
+      "trial": 1,
+      "why": "the restore is paused after the backups; the destination's permission state is changed in place, which changes the private backup too because they are one inode",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/campaign-tmp/r5-R5-B7-PREPUBLICATION-PERMISSION-1-xrhayoc5"
+    },
+    {
+      "accepted": true,
+      "binary": "/workspace/chats/6f9cd233402957a281543fda/target/release/tracejit",
+      "binary_sha256": "d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4",
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "eligible_for_reuse": true,
+        "kind": "Executed"
+      },
+      "content_equal": true,
+      "decision": {
+        "decision": "Executed",
+        "kind": "Executed",
+        "reason": "cached output precondition failed at /workspace/chats/6f9cd233402957a281543fda/target/campaign-tmp/r5-R5-B7-PREPUBLICATION-PERMISSION-2-586tpghp/work/out.txt: the destination's permission state changed after it was validated and backed up (validated 0644 117134275:1001, now 0600 117134275:1001); retracing"
+      },
+      "decision_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0600",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "driver_sha256": "86bc253b279304cc68ff7ab0729d6e88caccbe9dbab769446561b279a6534785",
+      "expectation": "sound",
+      "fresh_mode": "0600",
+      "git_head": "143a45a188f35eea136ab9ea8bb7bb8437ad3145",
+      "id": "R5-B7-PREPUBLICATION-PERMISSION",
+      "mode_equal": true,
+      "mutated_inode_survived": true,
+      "observer": "output",
+      "oracle_observation": {
+        "acl": false,
+        "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+        "exit": 0,
+        "mode": "0600",
+        "present": true,
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "restored_mode": "0600",
+      "result": "sound",
+      "trial": 2,
+      "why": "the restore is paused after the backups; the destination's permission state is changed in place, which changes the private backup too because they are one inode",
+      "workdir": "/workspace/chats/6f9cd233402957a281543fda/target/campaign-tmp/r5-R5-B7-PREPUBLICATION-PERMISSION-2-586tpghp"
+    }
+  ],
+  "unit_level": {
+    "R5-B7-CREATION-TRANSITION": [
+      "permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition"
+    ],
+    "R5-B7-PREPUBLICATION-PERMISSION": [
+      "permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication",
+      "linux_integration::an_in_place_permission_mutation_after_the_backup_is_refused"
+    ]
+  }
+}

@@ -18,6 +18,32 @@ fn tracejit() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
 }
 
+/// Whether this host lets the classifier verify an output's filesystem identity.
+///
+/// Recorded output reuse needs an allowlisted filesystem type and a readable mount id mapping; a
+/// filesystem outside the allowlist, or a kernel that cannot answer the id-mapping question, is
+/// refused by design. A test that asserts positive reuse has no meaning there and reports SKIP.
+fn output_filesystem_is_verifiable() -> bool {
+    let Ok(directory) = tempfile::tempdir() else {
+        return false;
+    };
+    tracejit_guards::filesystem_identity(directory.path())
+        .map(|identity| {
+            tracejit_guards::supported_filesystem(&identity)
+                && identity.idmap == tracejit_effects::MountIdMapping::Absent
+        })
+        .unwrap_or(false)
+}
+
+/// Reports SKIP when this host cannot verify an output filesystem identity.
+fn require_verifiable_output_filesystem(test: &str) -> bool {
+    if output_filesystem_is_verifiable() {
+        return true;
+    }
+    eprintln!("RESULT {test} SKIP: this host cannot verify an output filesystem identity");
+    false
+}
+
 fn close_descriptors_above_stderr() {
     // Skip CLOEXEC fds so Rust's spawn-error channel survives `pre_exec` (see linux_integration).
     for fd in 3..1024 {
@@ -163,6 +189,9 @@ struct ScenarioResult {
 /// Adversarial mutations that must never produce a stale hit against fixture observables.
 #[test]
 fn phase_d_adversarial_scenarios_never_reuse_stale_observables() {
+    if !require_verifiable_output_filesystem("phase-d-adversarial") {
+        return;
+    }
     let mut results = Vec::new();
 
     // --- content change ---
@@ -493,6 +522,9 @@ fn phase_d_adversarial_scenarios_never_reuse_stale_observables() {
 
 #[test]
 fn phase_d_concurrent_identical_cmds_and_candidate_readers() {
+    if !require_verifiable_output_filesystem("phase-d-concurrency") {
+        return;
+    }
     let fixture = Arc::new(Fixture::new());
     // Cold concurrent discovery
     let mut cold_handles = Vec::new();
@@ -669,6 +701,9 @@ fn phase_d_concurrent_candidate_inserts_retain_safe_hits() {
 /// behaviour when destinations disagree with a cached record.
 #[test]
 fn phase_d_recovery_mixed_workspace_is_detectable_or_fail_closed() {
+    if !require_verifiable_output_filesystem("phase-d-recovery") {
+        return;
+    }
     let fixture = Fixture::new();
     // Use a multi-output style by priming plain_file_read then manually creating a second file
     // that a subsequent restore would touch. The fixture writes output.txt; we also stage a

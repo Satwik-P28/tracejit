@@ -1,0 +1,377 @@
+[
+ {
+  "id": "RENAME-04",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "RENAME-05",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "RENAME-06",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "RENAME-07",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT",
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RENAME-10",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "FD-03",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "FD-05",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "FD-06",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "ORDER-02",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "ORDER-05",
+  "deviations": [
+   "warm: predicted HIT, observed REFUSED",
+   "decision: predicted DEOPT, observed REFUSED"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "ORDER-09",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT",
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "META-03",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "META-05",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "META-12",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "NEG-02",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "NEG-08",
+  "deviations": [
+   "warm: predicted HIT, observed REFUSED",
+   "decision: predicted DEOPT, observed MISS"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "CONTRACT-05",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT",
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "HIDDEN-07",
+  "deviations": [
+   "decision: predicted DEOPT, observed MISS"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-02",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-03",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-04",
+  "deviations": [
+   "warm: predicted HIT, observed MISS",
+   "decision: predicted HIT, observed MISS"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-05",
+  "deviations": [
+   "warm: predicted HIT, observed REFUSED",
+   "decision: predicted HIT, observed REFUSED"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-06",
+  "deviations": [
+   "warm: predicted HIT, observed REFUSED",
+   "decision: predicted HIT, observed REFUSED"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-07",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT",
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-08",
+  "deviations": [
+   "warm: predicted HIT, observed REFUSED",
+   "decision: predicted DEOPT, observed REFUSED"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "RESTORE-09",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": false,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-01",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-02",
+  "deviations": [
+   "warm: predicted HIT, observed MISS",
+   "decision: predicted HIT, observed REFUSED"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-03",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-04",
+  "deviations": [
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-06",
+  "deviations": [
+   "decision: predicted HIT, observed MISS"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-07",
+  "deviations": [
+   "decision: predicted HIT, observed MISS"
+  ],
+  "stages": {
+   "warm": false,
+   "decision": true,
+   "observation": false
+  }
+ },
+ {
+  "id": "PROC-08",
+  "deviations": [
+   "warm: predicted HIT, observed DEOPT",
+   "decision: predicted HIT, observed DEOPT"
+  ],
+  "stages": {
+   "warm": true,
+   "decision": true,
+   "observation": false
+  }
+ }
+]

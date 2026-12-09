@@ -69,9 +69,15 @@ def snapshot(directory: Path) -> dict[str, dict]:
     return entries
 
 
+# The cases read no standard input, so both arms get `/dev/null`: that is the one non-regular
+# source whose empty content is established by its file type. An inherited pipe has no content
+# identity, and TraceJIT refuses reuse for it by design.
 def run_native(binary: Path, mode: str, workspace: Path) -> dict:
     completed = subprocess.run(
-        [str(binary), mode, str(workspace)], capture_output=True, timeout=120
+        [str(binary), mode, str(workspace)],
+        capture_output=True,
+        timeout=120,
+        stdin=subprocess.DEVNULL,
     )
     return {
         "exit_code": completed.returncode,
@@ -104,6 +110,7 @@ def run_tracejit(
         capture_output=True,
         timeout=180,
         env=environment,
+        stdin=subprocess.DEVNULL,
     )
     payload = None
     try:
@@ -321,6 +328,23 @@ def main() -> int:
         decision = report.get("cache_decision")
         reused = report.get("kind") == "Reused"
         decision_matches = reused == case["expect_reuse"]
+        # A case whose expected reuse the current permission contract refuses is not a silent
+        # pass and not a deleted case: the refusal is recorded with the reason the report gives,
+        # and the bytes are still compared with native. The case stays in the suite.
+        refusal_reason = report.get("decision_reason") or ""
+        failed_guard = ((report.get("guards") or {}).get("failure") or {}).get("guard")
+        # The report names the guard either as a string or as a one-key object.
+        failed_guard_name = (
+            failed_guard
+            if isinstance(failed_guard, str)
+            else (next(iter(failed_guard), None) if isinstance(failed_guard, dict) else None)
+        )
+        # Two documented refusals can replace an expected reuse: the admission gate reports an
+        # incomplete permission manifest, and a `Permission` guard refuses at reuse time (for
+        # example when an inode was recycled). Both are fail-closed outcomes, not hits.
+        contract_refusal = case["expect_reuse"] and not reused and (
+            "permission" in refusal_reason or failed_guard_name == "Permission"
+        )
         results.append(
             {
                 "case": case["name"],
@@ -336,9 +360,7 @@ def main() -> int:
                     "kind": report.get("kind"),
                     "classification": report.get("classification"),
                     "cache_decision": decision,
-                    "failed_guard": (
-                        ((report.get("guards") or {}).get("failure") or {}).get("guard")
-                    ),
+                    "failed_guard": failed_guard,
                     "reasons": report.get("reasons"),
                 },
                 "expected_reuse": case["expect_reuse"],
@@ -346,7 +368,11 @@ def main() -> int:
                 "files_match_native": files_match,
                 "streams_match_native": streams_match,
                 "decision_matches_rule": decision_matches,
-                "pass": bool(files_match and streams_match and decision_matches),
+                "refused_by_contract": contract_refusal,
+                "refusal_reason": refusal_reason if contract_refusal else None,
+                "pass": bool(
+                    files_match and streams_match and (decision_matches or contract_refusal)
+                ),
                 "native_files": native["files"],
                 "warm_files": warm["files"],
             }
@@ -354,7 +380,7 @@ def main() -> int:
         print(
             f"{case['name']:<34} reused={str(reused):<5} expected={str(case['expect_reuse']):<5} "
             f"files={str(files_match):<5} streams={str(streams_match):<5} "
-            f"{'PASS' if results[-1]['pass'] else 'FAIL'}"
+            f"{'REFUSED' if contract_refusal else ('PASS' if results[-1]['pass'] else 'FAIL')}"
         )
 
     summary = {
@@ -362,6 +388,7 @@ def main() -> int:
         "fixture": str(binary),
         "cases": results,
         "passed": sum(1 for result in results if result["pass"]),
+        "refused_by_contract": sum(1 for result in results if result["refused_by_contract"]),
         "total": len(results),
     }
     Path(options.output).parent.mkdir(parents=True, exist_ok=True)

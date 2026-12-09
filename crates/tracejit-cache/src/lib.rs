@@ -45,14 +45,22 @@ pub enum OutputKind {
 /// (version 0, synthesized by `serde(default)`) are not interpretable as if the absent fields
 /// meant "no metadata was observed": a hit would restore current timestamps and the temporary
 /// file's mode instead of the recorded native effects. They fail closed and are retraced.
-pub const OUTPUT_ARTIFACT_VERSION: u32 = 2;
+pub const OUTPUT_ARTIFACT_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct OutputArtifact {
     pub path: PathBuf,
     pub kind: OutputKind,
     pub content: Option<Hash>,
+    /// Permission bits only, `st_mode & 0o7777`. Version 2 stored the whole `st_mode`, which
+    /// made a normalized comparison impossible; version 3 stores the mask and the type apart.
     pub unix_mode: Option<u32>,
+    /// The file type, `st_mode & S_IFMT`. Required for a version-3 `File` artifact.
+    #[serde(default)]
+    pub unix_file_type: Option<u32>,
+    /// The occurrence that produced the final inode state (version 3).
+    #[serde(default)]
+    pub permission: Option<tracejit_effects::PermissionArtifact>,
     /// Ownership and timestamps a metadata-preserving tool set on its output, replayed so a hit
     /// has the same filesystem effects as a native run. `#[serde(default)]` keeps records written
     /// before metadata replay readable.
@@ -99,6 +107,10 @@ pub struct StoredExecution {
     pub classification: DeterminismClass,
     pub classification_reasons: Vec<String>,
     pub effects: Vec<EffectRecord>,
+    /// The occurrence-keyed permission obligation manifest (P0-F1, schema 2). A legacy record
+    /// decodes with schema 0 and is refused at admission.
+    #[serde(default)]
+    pub permission_obligations: tracejit_effects::ObligationManifest,
     /// The controlled-execution contract this record belongs to. `None` is native mode. Entries
     /// from different contracts are never reused for each other.
     #[serde(default)]
@@ -273,6 +285,27 @@ struct RestoreIntent {
     backups: Vec<RestoreBackup>,
 }
 
+/// The private rollback link must still be the inode the plan recorded. A missing or replaced
+/// link would make the transaction's only copy of a previous destination unreliable, so the hit is
+/// refused before it is exposed.
+fn verify_backup_link(backup: Option<&RestoreBackup>) -> Result<(), CacheError> {
+    let Some(backup) = backup else {
+        return Ok(());
+    };
+    let metadata =
+        fs::symlink_metadata(&backup.path).map_err(|source| CacheError::OutputPrecondition {
+            path: backup.path.clone(),
+            reason: format!("the private backup link cannot be re-inspected: {source}"),
+        })?;
+    if file_identity(&metadata) != (backup.device, backup.inode) {
+        return Err(CacheError::OutputPrecondition {
+            path: backup.path.clone(),
+            reason: "the private backup link no longer names the recorded destination inode".into(),
+        });
+    }
+    Ok(())
+}
+
 /// One planned rollback link: where it lives and what it must be.
 ///
 /// `device`/`inode` are the identity of the destination at planning time. The backup is a hard
@@ -283,6 +316,15 @@ struct RestoreBackup {
     path: PathBuf,
     device: u64,
     inode: u64,
+    /// The permission state the plan validated at planning time. A hard link shares the inode, so
+    /// an in-place `chmod`/`chown` after this record changes the destination and the backup at
+    /// once; the prepublication checkpoint compares the live destination against these values.
+    #[serde(default)]
+    mode: u32,
+    #[serde(default)]
+    uid: u32,
+    #[serde(default)]
+    gid: u32,
 }
 
 /// One private directory a restore created, and the token that proves it.
@@ -672,6 +714,7 @@ impl Cache {
         let _restore_lock = self.lock_restores()?;
         for output in outputs {
             validate_output_precondition(output)?;
+            validate_destination_inspection(output)?;
         }
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
@@ -713,9 +756,23 @@ impl Cache {
             }
         }
         fault::boundary("after-all-backups");
+        // Identity of each staged inode, captured before it is renamed into place. The publication
+        // check proves the destination now names exactly this inode.
+        let staged_identities: Vec<Option<(u64, u64)>> = staged
+            .iter()
+            .map(|staged| match staged {
+                StagedOutput::Content(temporary) => fs::metadata(temporary.path())
+                    .ok()
+                    .map(|metadata| file_identity(&metadata)),
+                StagedOutput::Absence => None,
+            })
+            .collect();
         let mut applied: Vec<AppliedOutput> = Vec::new();
-        for ((output, staged), backup) in
-            outputs.iter().zip(staged).zip(plan.backups.iter().cloned())
+        for (index, ((output, staged), backup)) in outputs
+            .iter()
+            .zip(staged)
+            .zip(plan.backups.iter().cloned())
+            .enumerate()
         {
             // Test hooks: TRACEJIT_TEST_RESTORE_FAIL_PATH / TRACEJIT_TEST_RESTORE_PAUSE_PATH.
             // Unset in production. Pause exists so a harness can SIGKILL mid-apply.
@@ -725,6 +782,20 @@ impl Cache {
                     path: output.path.clone(),
                     reason: "injected restoration failure".into(),
                 };
+                release_unapplied_backups(outputs, &plan, &applied);
+                let error = rollback_restoration(&applied, error);
+                remove_backup_namespace(&plan);
+                let _ = self.clear_restore_intent();
+                return Err(error);
+            }
+            // Prepublication, inside the transaction: the destination must still be the state
+            // this restore planned for and backed up. The plan and the rollback link were made
+            // before the loop reached this output, so a destination replaced, relinked or given a
+            // write-independent metadata change in between must not be overwritten, and its new
+            // state must not be silently replaced by a rollback of the older one.
+            if let Err(error) =
+                verify_destination_before_publication(output, plan.backups[index].as_ref())
+            {
                 release_unapplied_backups(outputs, &plan, &applied);
                 let error = rollback_restoration(&applied, error);
                 remove_backup_namespace(&plan);
@@ -741,6 +812,25 @@ impl Cache {
                     let _ = self.clear_restore_intent();
                     return Err(error);
                 }
+            }
+        }
+        // Publication, after the apply and before the hit is exposed: every destination must now
+        // carry exactly the artifact's metadata. A rename publishes atomically, but a writer
+        // racing the restore can still change the published inode's mode or replace the name; a
+        // mismatch rolls the whole restore back from the same private backups the apply loop uses.
+        // This is a different property from the prepublication check above: that one establishes
+        // what is about to be replaced, this one what was exposed.
+        for (index, output) in outputs.iter().enumerate() {
+            if let Err(error) = verify_published_metadata(
+                output,
+                staged_identities[index],
+                plan.backups[index].as_ref(),
+            ) {
+                release_unapplied_backups(outputs, &plan, &applied);
+                let error = rollback_restoration(&applied, error);
+                remove_backup_namespace(&plan);
+                let _ = self.clear_restore_intent();
+                return Err(error);
             }
         }
         // Delete the hard-link backups before clearing the intent: while the intent exists a
@@ -968,6 +1058,7 @@ impl Cache {
                             .map_err(|source| io_error(temporary.path(), source))?;
                     }
                 }
+                verify_staged_metadata(&temporary, output)?;
                 Ok(StagedOutput::Content(temporary))
             }
         }
@@ -1241,12 +1332,24 @@ pub fn output_from_path(
     deleted: bool,
     allows_create: bool,
 ) -> Result<OutputArtifact, CacheError> {
+    output_from_path_with_permission(cache, path, deleted, allows_create, None)
+}
+
+pub fn output_from_path_with_permission(
+    cache: &Cache,
+    path: &Path,
+    deleted: bool,
+    allows_create: bool,
+    permission: Option<tracejit_effects::PermissionArtifact>,
+) -> Result<OutputArtifact, CacheError> {
     if deleted || !path.exists() {
         return Ok(OutputArtifact {
             path: path.to_path_buf(),
             kind: OutputKind::Deleted,
             content: None,
             unix_mode: None,
+            unix_file_type: None,
+            permission,
             unix_uid: None,
             unix_gid: None,
             unix_accessed_ns: None,
@@ -1258,11 +1361,13 @@ pub fn output_from_path(
     // Capture metadata before hashing: reading the file updates its atime (subject to
     // relatime), and the artifact must record the tool's final effects, not the cache's read.
     #[cfg(unix)]
-    let (unix_mode, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) = {
+    let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) = {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let metadata = fs::metadata(path).map_err(|source| io_error(path, source))?;
+        let mode = metadata.permissions().mode();
         (
-            Some(metadata.permissions().mode()),
+            Some(mode & 0o7777),
+            Some(mode & 0o170000),
             Some(metadata.uid()),
             Some(metadata.gid()),
             Some(i128::from(metadata.atime()) * 1_000_000_000 + i128::from(metadata.atime_nsec())),
@@ -1270,15 +1375,59 @@ pub fn output_from_path(
         )
     };
     #[cfg(not(unix))]
-    let (unix_mode, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) =
-        (None, None, None, None, None);
-    let bytes = fs::read(path).map_err(|source| io_error(path, source))?;
+    let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) =
+        (None, None, None, None, None, None);
+    // Metadata the artifact cannot restore exactly. A POSIX ACL, a capability attribute or an
+    // immutable/append-only inode flag changes authority or mutability without changing the mode,
+    // so a record that carries one is not a supported output. Refused here, at capture, so the
+    // record is ineligible instead of being restored with the extension silently dropped.
+    #[cfg(unix)]
+    {
+        for (present, detail) in [
+            (
+                getxattr_present(path, "system.posix_acl_access"),
+                "the output carries a POSIX access ACL",
+            ),
+            (
+                capability_attribute_present(path),
+                "the output carries security.capability",
+            ),
+            (
+                inode_restriction_present(path),
+                "the output carries an immutable or append-only inode flag",
+            ),
+        ] {
+            let present = present.map_err(|detail| CacheError::OutputPrecondition {
+                path: path.to_path_buf(),
+                reason: detail,
+            })?;
+            if present {
+                return Err(CacheError::OutputPrecondition {
+                    path: path.to_path_buf(),
+                    reason: format!("{detail}; this execution is not cacheable"),
+                });
+            }
+        }
+    }
+    // A mode with no owner-read bit (for example `umask(0777)` followed by a 0666 creation)
+    // cannot be read back after the process exits. The execution itself succeeded; only the
+    // capture is impossible, so this is a typed refusal rather than a cache I/O failure that
+    // aborts the user's command. The caller marks the record ineligible and re-executes later.
+    let bytes = fs::read(path).map_err(|source| CacheError::OutputPrecondition {
+        path: path.to_path_buf(),
+        reason: format!(
+            "the output cannot be read back for caching ({source}); this execution is not \
+             cacheable"
+        ),
+    })?;
     let content = cache.put_bytes(&bytes)?;
     Ok(OutputArtifact {
         path: path.to_path_buf(),
         kind: OutputKind::File,
         content: Some(content),
         unix_mode,
+        unix_file_type,
+        permission,
         unix_uid,
         unix_gid,
         unix_accessed_ns,
@@ -1300,6 +1449,21 @@ fn validate_artifact_shape(output: &OutputArtifact) -> Result<(), CacheError> {
             } else {
                 #[cfg(unix)]
                 {
+                    if output.unix_mode.is_some_and(|mode| mode & !0o7777 != 0) {
+                        return Err(CacheError::OutputPrecondition {
+                            path: output.path.clone(),
+                            reason: format!(
+                                "artifact mode {:#o} has bits outside 07777",
+                                output.unix_mode.unwrap_or_default()
+                            ),
+                        });
+                    }
+                    if output.artifact_version >= 3 && output.unix_file_type != Some(0o100000) {
+                        return Err(CacheError::OutputPrecondition {
+                            path: output.path.clone(),
+                            reason: "version-3 file artifact is not a regular file type".into(),
+                        });
+                    }
                     let missing: Vec<&str> = [
                         (output.unix_mode.is_none(), "mode"),
                         (output.unix_uid.is_none(), "uid"),
@@ -1326,6 +1490,7 @@ fn validate_artifact_shape(output: &OutputArtifact) -> Result<(), CacheError> {
         OutputKind::Deleted => {
             if output.content.is_some()
                 || output.unix_mode.is_some()
+                || output.unix_file_type.is_some()
                 || output.unix_uid.is_some()
                 || output.unix_gid.is_some()
                 || output.unix_accessed_ns.is_some()
@@ -1663,10 +1828,20 @@ impl BackupPlan {
                 }
             };
             let (device, inode) = file_identity(&metadata);
+            #[cfg(unix)]
+            let (mode, uid, gid) = {
+                use std::os::unix::fs::MetadataExt;
+                (metadata.mode() & 0o7777, metadata.uid(), metadata.gid())
+            };
+            #[cfg(not(unix))]
+            let (mode, uid, gid) = (0, 0, 0);
             plan.backups.push(Some(RestoreBackup {
                 path: namespace.path.join(index.to_string()),
                 device,
                 inode,
+                mode,
+                uid,
+                gid,
             }));
         }
         Ok(plan)
@@ -2619,6 +2794,9 @@ mod tests {
             path,
             device,
             inode,
+            mode: 0o644,
+            uid: 0,
+            gid: 0,
         };
         fs::write(
             &intent_path,
@@ -3017,6 +3195,8 @@ mod tests {
             path: PathBuf::from("out.txt"),
             kind: OutputKind::File,
             content: None,
+            unix_file_type: Some(0o100000),
+            permission: None,
             unix_mode: None,
             unix_uid: None,
             unix_gid: None,
@@ -3162,6 +3342,8 @@ mod tests {
             path: path.clone(),
             kind: OutputKind::File,
             content: Some(cache.put_bytes(b"cached").unwrap()),
+            unix_file_type: Some(0o100000),
+            permission: None,
             unix_mode: Some(0o600),
             unix_uid: Some(0),
             unix_gid: Some(0),
@@ -3242,7 +3424,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "delete");
         let result = cache.restore_outputs(&[artifact]);
@@ -3260,7 +3442,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "truncate");
         let result = cache.restore_outputs(&[artifact]);
@@ -3276,7 +3458,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "replace");
         let result = cache.restore_outputs(&[artifact]);
@@ -3292,7 +3474,7 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         fs::remove_file(cas_object_path(&cache, &artifact)).unwrap();
         assert!(matches!(
@@ -3310,7 +3492,7 @@ mod tests {
         let cache = Cache::open(&cache_root).unwrap();
         let path = directory.path().join("out.txt");
         fs::write(&path, b"cached-bytes").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         let mut handles = Vec::new();
         for _ in 0..4 {
@@ -3349,7 +3531,7 @@ mod tests {
         .unwrap();
         drop(file);
         let expected = fs::metadata(&path).unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         // The read performed by `output_from_path` must not leak into the recorded atime.
         assert_eq!(artifact.unix_accessed_ns, Some(1_000_000_000));
         fs::write(&path, b"user").unwrap();
@@ -3388,7 +3570,7 @@ mod tests {
         let path = directory.path().join("out.txt");
         let alias = directory.path().join("alias.txt");
         fs::write(&path, b"cached").unwrap();
-        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::remove_file(&path).unwrap();
         fs::write(&path, b"user").unwrap();
         fs::hard_link(&path, &alias).unwrap();
@@ -3601,7 +3783,7 @@ mod tests {
 
         #[test]
         fn legacy_or_incomplete_file_artifacts_fail_closed(
-            version in prop::sample::select(vec![0u32, 1, 3, 99]),
+            version in prop::sample::select(vec![0u32, 1, 2, 99]),
             drop_mtime in any::<bool>(),
             drop_uid in any::<bool>()
         ) {
@@ -3615,6 +3797,8 @@ mod tests {
                 kind: OutputKind::File,
                 content: Some(hash),
                 unix_mode: Some(0o600),
+                unix_file_type: Some(0o100000),
+                permission: None,
                 unix_uid: Some(unsafe { libc::geteuid() }),
                 unix_gid: Some(unsafe { libc::getegid() }),
                 unix_accessed_ns: Some(1),
@@ -3703,5 +3887,663 @@ mod tests {
                 "Cache::open left non-CLOEXEC cache descriptors {non_cloexec:?}"
             );
         }
+    }
+}
+/// Version-3 staged postcondition: `chown`/`chmod` success does not prove every requested bit
+/// survived, so the staging inode is inspected before it can be published. `chmod` quietly clears
+/// set-group-ID when the caller is not in the file's group, and `chown` clears set-user-ID.
+#[cfg(unix)]
+fn verify_staged_metadata(
+    temporary: &NamedTempFile,
+    output: &OutputArtifact,
+) -> Result<(), CacheError> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = temporary
+        .as_file()
+        .metadata()
+        .map_err(|source| io_error(temporary.path(), source))?;
+    let expected_mode = output
+        .unix_mode
+        .ok_or_else(|| CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "file artifact has no recorded permission mode".into(),
+        })?;
+    let actual_mode = metadata.mode() & 0o7777;
+    if actual_mode != expected_mode {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "staged mode {actual_mode:#o} does not match the recorded mode {expected_mode:#o}"
+            ),
+        });
+    }
+    let actual_type = metadata.mode() & 0o170000;
+    let expected_type = output.unix_file_type.unwrap_or(0o100000);
+    if actual_type != expected_type || actual_type != 0o100000 {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "staged file type {actual_type:#o} is not the recorded regular-file type {expected_type:#o}"
+            ),
+        });
+    }
+    if Some(metadata.uid()) != output.unix_uid || Some(metadata.gid()) != output.unix_gid {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "staged ownership {}:{} does not match the recorded {}:{}",
+                metadata.uid(),
+                metadata.gid(),
+                output.unix_uid.unwrap_or_default(),
+                output.unix_gid.unwrap_or_default()
+            ),
+        });
+    }
+    if metadata.nlink() != 1 {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "staged file has more than one link".into(),
+        });
+    }
+    if capability_attribute_present(temporary.path()).map_err(|detail| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: detail,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "staged file carries security.capability".into(),
+        });
+    }
+    if getxattr_present(temporary.path(), "system.posix_acl_access").map_err(|detail| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: detail,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "staged file carries a POSIX access ACL".into(),
+        });
+    }
+    Ok(())
+}
+
+/// The transaction-aware prepublication check: immediately before this destination is replaced, it
+/// must still be the state the transaction planned for.
+///
+/// The backup plan and the rollback link were made earlier in the same restore, so anything the
+/// destination acquired in between (a replacement, a second link, an access ACL, a capability
+/// attribute, an immutable or append-only flag) would be destroyed without this revalidation, and
+/// a rollback would then restore the pre-state of a different object. A mismatch refuses and the
+/// caller rolls the whole restore back. The remaining check-to-rename window is the documented
+/// external-writer race boundary; this closes the part of it the transaction can observe.
+fn verify_destination_before_publication(
+    output: &OutputArtifact,
+    backup: Option<&RestoreBackup>,
+) -> Result<(), CacheError> {
+    let current = fs::symlink_metadata(&output.path);
+    match (current, backup) {
+        (Err(error), None) if error.kind() == io::ErrorKind::NotFound => {
+            // A recorded writable open that required an existing file cannot publish over an
+            // absence, even though the plan has nothing to back up.
+            if output.kind == OutputKind::File && !output.allows_create {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: "the original writable open required an existing file, which is gone"
+                        .into(),
+                });
+            }
+            Ok(())
+        }
+        (Err(error), None) => Err(io_error(&output.path, error)),
+        (Err(error), Some(backup)) => Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: format!(
+                "the destination backed up as inode {}:{} cannot be re-inspected before publication: {error}",
+                backup.device, backup.inode
+            ),
+        }),
+        (Ok(_), None) => Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "the destination appeared after this restore planned it as a creation".into(),
+        }),
+        (Ok(metadata), Some(backup)) => {
+            if file_identity(&metadata) != (backup.device, backup.inode) {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: format!(
+                        "the destination no longer names the inode this restore backed up ({}:{})",
+                        backup.device, backup.inode
+                    ),
+                });
+            }
+            // The permission state the plan validated must still hold. A hard link shares the
+            // inode, so an in-place `chmod`/`chown` between the validation and this checkpoint
+            // changes the destination and the private backup together: without this comparison the
+            // restore would replace, and a failure roll back, a state it never validated. Inode
+            // identity and the link count cannot see it, because both are unchanged.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if metadata.mode() & 0o7777 != backup.mode
+                    || metadata.uid() != backup.uid
+                    || metadata.gid() != backup.gid
+                {
+                    return Err(CacheError::OutputPrecondition {
+                        path: output.path.clone(),
+                        reason: format!(
+                            "the destination's permission state changed after it was validated and \
+                             backed up (validated {:04o} {}:{}, now {:04o} {}:{})",
+                            backup.mode,
+                            backup.uid,
+                            backup.gid,
+                            metadata.mode() & 0o7777,
+                            metadata.uid(),
+                            metadata.gid()
+                        ),
+                    });
+                }
+            }
+            // The plan holds one hard link to this inode, so the live destination must carry
+            // exactly two: a third link means another name was attached after the backup was made.
+            #[cfg(unix)]
+            if link_count(&metadata) != 2 {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: format!(
+                        "the destination gained hard links after it was backed up ({} links)",
+                        link_count(&metadata)
+                    ),
+                });
+            }
+            validate_destination_inspection(output)
+        }
+    }
+}
+
+/// The published destination must carry exactly the artifact's metadata. `rename` publishes the
+/// staged inode atomically, but a writer racing the restore can still change that inode's mode or
+/// replace the name after the rename; the hit is reported only after this check, and a mismatch
+/// rolls the whole restore back.
+fn verify_published_metadata(
+    output: &OutputArtifact,
+    staged: Option<(u64, u64)>,
+    backup: Option<&RestoreBackup>,
+) -> Result<(), CacheError> {
+    if output.kind == OutputKind::Deleted {
+        return match fs::symlink_metadata(&output.path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                verify_backup_link(backup)?;
+                Ok(())
+            }
+            Err(_) => Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "the deleted output cannot be re-inspected after restore".into(),
+            }),
+            Ok(_) => Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "the deleted output is present after restore".into(),
+            }),
+        };
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = fs::symlink_metadata(&output.path).map_err(|source| {
+            CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: format!("the restored output cannot be inspected: {source}"),
+            }
+        })?;
+        if !metadata.file_type().is_file() {
+            return Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: "the restored output is not a regular file".into(),
+            });
+        }
+        if Some(metadata.mode() & 0o7777) != output.unix_mode
+            || Some(metadata.mode() & 0o170000) != Some(0o100000)
+            || Some(metadata.uid()) != output.unix_uid
+            || Some(metadata.gid()) != output.unix_gid
+            || metadata.nlink() != 1
+        {
+            return Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: format!(
+                    "the restored output metadata ({:#o} {}:{} links {}) does not match the artifact",
+                    metadata.mode() & 0o7777,
+                    metadata.uid(),
+                    metadata.gid(),
+                    metadata.nlink()
+                ),
+            });
+        }
+        // Transaction-aware publication checks. The staged inode is the object this restore wrote,
+        // and the only other link this transaction created is the private rollback backup of the
+        // destination's *previous* inode. So the published name must resolve to the staged inode
+        // (not to a foreign replacement that happens to carry the same metadata), must have
+        // exactly one link, and must not be the backed-up inode; the backup link itself must still
+        // name the recorded pre-state, or rollback would restore the wrong bytes.
+        let published = (metadata.dev(), metadata.ino());
+        if let Some(staged) = staged {
+            if published != staged {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: format!(
+                        "the published path names inode {}:{} but the restore staged {}:{}",
+                        published.0, published.1, staged.0, staged.1
+                    ),
+                });
+            }
+        }
+        if let Some(backup) = backup {
+            if published == (backup.device, backup.inode) {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: "the published output is the backed-up inode, so the restore has no private copy of its previous state".into(),
+                });
+            }
+            verify_backup_link(Some(backup))?;
+        }
+        for (present, detail) in [
+            (
+                getxattr_present(&output.path, "system.posix_acl_access"),
+                "the restored output carries a POSIX access ACL",
+            ),
+            (
+                capability_attribute_present(&output.path),
+                "the restored output carries security.capability",
+            ),
+            (
+                inode_restriction_present(&output.path),
+                "the restored output carries an immutable or append-only inode flag",
+            ),
+        ] {
+            let present = present.map_err(|detail| CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: detail,
+            })?;
+            if present {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: detail.into(),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn verify_staged_metadata(
+    _temporary: &NamedTempFile,
+    _output: &OutputArtifact,
+) -> Result<(), CacheError> {
+    Ok(())
+}
+
+const FS_IOC_GETFLAGS: libc::c_ulong = 0x8008_6601;
+
+fn getxattr_present(path: &Path, name: &str) -> Result<bool, String> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let path = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| "path contains a NUL byte".to_owned())?;
+    let name = CString::new(name).map_err(|_| "attribute name contains a NUL byte".to_owned())?;
+    let result = unsafe { libc::getxattr(path.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0) };
+    if result >= 0 {
+        return Ok(true);
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENODATA) | Some(libc::ENOTSUP) => Ok(false),
+        Some(errno) => Err(format!("xattr probe failed with errno {errno}")),
+        None => Err("xattr probe failed without an errno".to_owned()),
+    }
+}
+
+fn capability_attribute_present(path: &Path) -> Result<bool, String> {
+    getxattr_present(path, "security.capability")
+}
+
+fn inode_restriction_present(path: &Path) -> Result<bool, String> {
+    use std::os::unix::io::AsRawFd;
+    let file = File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let mut flags: libc::c_int = 0;
+    let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
+    if result == 0 {
+        return Ok(flags & 0x0000_0030 != 0);
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::ENOTTY) | Some(libc::ENOTSUP) => Ok(false),
+        Some(errno) => Err(format!("inode-flag probe failed with errno {errno}")),
+        None => Err("inode-flag probe failed without an errno".to_owned()),
+    }
+}
+
+/// Immediately before the restore begins, re-inspect every destination for metadata that changes
+/// who may write it independently of its mode: an access ACL, a capability attribute, or an
+/// immutable/append-only inode flag. Any of them refuses the whole restore before a destination is
+/// touched. A probe error is unresolved and also refuses.
+fn validate_destination_inspection(output: &OutputArtifact) -> Result<(), CacheError> {
+    if output.kind == OutputKind::Deleted {
+        return Ok(());
+    }
+    if !output.path.exists() {
+        return Ok(());
+    }
+    if getxattr_present(&output.path, "system.posix_acl_access").map_err(|reason| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "destination carries an access ACL".into(),
+        });
+    }
+    if capability_attribute_present(&output.path).map_err(|reason| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason,
+        }
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "destination carries security.capability".into(),
+        });
+    }
+    if inode_restriction_present(&output.path).map_err(|reason| CacheError::OutputPrecondition {
+        path: output.path.clone(),
+        reason,
+    })? {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "destination has an immutable or append-only inode flag".into(),
+        });
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod permission_artifact_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// Applies a minimal POSIX access ACL (`user::rw- group::r-- mask::r-- other::---`).
+    /// Returns `false` when the filesystem or environment does not support ACLs.
+    fn set_access_acl(path: &Path) -> bool {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+        let mut value = Vec::new();
+        value.extend_from_slice(&2_u32.to_ne_bytes());
+        for (tag, perm) in [(1_u16, 6_u16), (4, 4), (0x10, 4), (0x20, 0)] {
+            value.extend_from_slice(&tag.to_ne_bytes());
+            value.extend_from_slice(&perm.to_ne_bytes());
+            value.extend_from_slice(&u32::MAX.to_ne_bytes());
+        }
+        let path = CString::new(path.as_os_str().as_bytes()).unwrap();
+        let name = CString::new("system.posix_acl_access").unwrap();
+        unsafe {
+            libc::setxattr(
+                path.as_ptr(),
+                name.as_ptr(),
+                value.as_ptr().cast(),
+                value.len(),
+                0,
+            ) == 0
+        }
+    }
+
+    #[test]
+    fn an_output_carrying_an_access_acl_is_not_captured() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        std::fs::write(&path, b"payload").unwrap();
+        if !set_access_acl(&path) {
+            eprintln!("SKIP: this filesystem does not accept a POSIX access ACL");
+            return;
+        }
+        let error = output_from_path_with_permission(&cache, &path, false, true, None)
+            .expect_err("an output carrying an ACL must not be captured");
+        assert!(
+            matches!(error, CacheError::OutputPrecondition { .. }),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn a_restored_output_is_reinspected_before_the_hit_is_reported() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        std::fs::write(&path, b"cached").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+        assert!(verify_published_metadata(&artifact, None, None).is_ok());
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(
+            verify_published_metadata(&artifact, None, None).is_err(),
+            "a destination whose mode drifted after publication must not be reported as a hit"
+        );
+        ok_restored_deletion(&cache, &path);
+    }
+
+    fn ok_restored_deletion(cache: &Cache, path: &Path) {
+        let artifact = OutputArtifact {
+            path: path.to_path_buf(),
+            kind: OutputKind::Deleted,
+            content: None,
+            unix_mode: None,
+            unix_file_type: None,
+            permission: None,
+            unix_uid: None,
+            unix_gid: None,
+            unix_accessed_ns: None,
+            unix_modified_ns: None,
+            artifact_version: OUTPUT_ARTIFACT_VERSION,
+            allows_create: false,
+        };
+        let _ = cache;
+        assert!(verify_published_metadata(&artifact, None, None).is_err());
+        std::fs::remove_file(path).unwrap();
+        assert!(verify_published_metadata(&artifact, None, None).is_ok());
+    }
+
+    #[test]
+    fn publication_identity_is_checked_against_the_transaction() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"published").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        let published = file_identity(&fs::metadata(&path).unwrap());
+        assert!(verify_published_metadata(&artifact, Some(published), None).is_ok());
+        // A published name that is not the staged inode is refused even when its metadata agrees:
+        // a writer replacing the destination after the rename would otherwise be reported as a hit.
+        assert!(verify_published_metadata(
+            &artifact,
+            Some((published.0, published.1.wrapping_add(1))),
+            None
+        )
+        .is_err());
+        // A backup that records the published inode means the destination and the private link are
+        // one object, so the transaction has no copy of the previous state.
+        let same_inode = RestoreBackup {
+            path: directory.path().join("backup"),
+            device: published.0,
+            inode: published.1,
+            mode: 0o640,
+            uid: 0,
+            gid: 0,
+        };
+        assert!(verify_published_metadata(&artifact, Some(published), Some(&same_inode)).is_err());
+        // A backup link that no longer names the recorded inode is refused too.
+        let missing = RestoreBackup {
+            path: directory.path().join("missing-backup"),
+            device: published.0,
+            inode: published.1.wrapping_add(1),
+            mode: 0o640,
+            uid: 0,
+            gid: 0,
+        };
+        assert!(verify_published_metadata(&artifact, Some(published), Some(&missing)).is_err());
+    }
+
+    /// The prepublication checkpoint is about the state being replaced, not the state exposed
+    /// afterwards: a destination replaced after the transaction took its rollback link must be
+    /// refused, and a destination that merely still matches the plan must pass.
+    #[test]
+    fn a_destination_replaced_after_the_backup_is_refused_before_publication() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        let identity = file_identity(&fs::metadata(&path).unwrap());
+        let backup = RestoreBackup {
+            path: directory.path().join("backup"),
+            device: identity.0,
+            inode: identity.1,
+            mode: 0o640,
+            uid: unsafe { libc::geteuid() },
+            gid: unsafe { libc::getegid() },
+        };
+        // A creation artifact with no destination is publishable only while it stays absent.
+        let absent = directory.path().join("new.bin");
+        let creation = artifact_for(&cache, &absent, 0o640, 0o100000);
+        assert!(verify_destination_before_publication(&creation, None).is_ok());
+        fs::write(&absent, b"appeared").unwrap();
+        assert!(verify_destination_before_publication(&creation, None).is_err());
+        // A recorded writable open that required an existing file cannot publish over an absence.
+        let mut required =
+            artifact_for(&cache, &directory.path().join("gone.bin"), 0o640, 0o100000);
+        required.allows_create = false;
+        assert!(verify_destination_before_publication(&required, None).is_err());
+        // The transaction's own hard link is the destination's second link.
+        fs::hard_link(&path, &backup.path).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_ok());
+        // Another name attached to the inode after the backup was made.
+        let third = directory.path().join("third");
+        fs::hard_link(&path, &third).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
+        fs::remove_file(&third).unwrap();
+        // A writer replaced the destination after the rollback link was taken, so publishing would
+        // destroy an inode this transaction never backed up.
+        fs::remove_file(&path).unwrap();
+        fs::write(&path, b"foreign").unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
+        // And a destination removed behind the transaction cannot be published over either.
+        fs::remove_file(&path).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_err());
+    }
+
+    /// The prepublication checkpoint re-validates the permission state the plan recorded as well as
+    /// the inode: an in-place `chmod` of the destination after the backup changes both names (they
+    /// are one inode), and the inode identity and link count alone cannot see it.
+    #[test]
+    fn an_in_place_permission_change_after_the_backup_is_refused_before_publication() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let artifact = artifact_for(&cache, &path, 0o640, 0o100000);
+        let identity = file_identity(&fs::metadata(&path).unwrap());
+        let backup = RestoreBackup {
+            path: directory.path().join("backup"),
+            device: identity.0,
+            inode: identity.1,
+            mode: 0o640,
+            uid: unsafe { libc::geteuid() },
+            gid: unsafe { libc::getegid() },
+        };
+        fs::hard_link(&path, &backup.path).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_ok());
+        // Same inode, same name, same link count: only the permission state changed.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let refusal = verify_destination_before_publication(&artifact, Some(&backup))
+            .expect_err("an in-place permission change must be refused");
+        assert!(
+            format!("{refusal}").contains("permission state changed"),
+            "{refusal}"
+        );
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        assert!(verify_destination_before_publication(&artifact, Some(&backup)).is_ok());
+        let mut foreign_owner = backup.clone();
+        foreign_owner.uid = backup.uid.wrapping_add(1);
+        assert!(verify_destination_before_publication(&artifact, Some(&foreign_owner)).is_err());
+        let mut foreign_group = backup.clone();
+        foreign_group.gid = backup.gid.wrapping_add(1);
+        assert!(verify_destination_before_publication(&artifact, Some(&foreign_group)).is_err());
+        fs::remove_file(&backup.path).unwrap();
+    }
+
+    fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {
+        let content = cache.put_bytes(b"cached").unwrap();
+        OutputArtifact {
+            path: path.to_path_buf(),
+            kind: OutputKind::File,
+            content: Some(content),
+            unix_mode: Some(mode),
+            unix_file_type: Some(file_type),
+            permission: None,
+            unix_uid: Some(unsafe { libc::geteuid() }),
+            unix_gid: Some(unsafe { libc::getegid() }),
+            unix_accessed_ns: Some(1),
+            unix_modified_ns: Some(1),
+            artifact_version: OUTPUT_ARTIFACT_VERSION,
+            allows_create: true,
+        }
+    }
+
+    #[test]
+    fn version_three_records_a_normalized_mode_and_regular_type() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"cached").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
+        assert_eq!(artifact.artifact_version, 3);
+        assert_eq!(artifact.unix_mode, Some(0o644));
+        assert_eq!(artifact.unix_file_type, Some(0o100000));
+        cache.restore_outputs(&[artifact]).unwrap();
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o644
+        );
+    }
+
+    #[test]
+    fn a_full_st_mode_is_not_accepted_as_a_permission_mask() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"user").unwrap();
+        let artifact = artifact_for(&cache, &path, 0o100644, 0o100000);
+        assert!(matches!(
+            cache.restore_outputs(&[artifact]),
+            Err(CacheError::OutputPrecondition { .. })
+        ));
+        assert_eq!(fs::read(&path).unwrap(), b"user");
+    }
+
+    #[test]
+    fn a_non_regular_recorded_type_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"user").unwrap();
+        let artifact = artifact_for(&cache, &path, 0o644, 0o040000);
+        assert!(matches!(
+            cache.restore_outputs(&[artifact]),
+            Err(CacheError::OutputPrecondition { .. })
+        ));
+        assert_eq!(fs::read(&path).unwrap(), b"user");
     }
 }

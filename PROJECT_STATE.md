@@ -374,6 +374,338 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   `research/p0/README.md`; evidence in `research/p0/campaign/raw/` (R3 populations in
   `raw/recomputed-r3/`).
 
+## P0-F1 output-permission design gate (branch `fix/output-prestate-permission-soundness`)
+
+- Base is the merged audit: `2dd1272711e09fea79c8fa3d803bc32425c66acb` (PR #78 approved at
+  `b9d3b7e`). This branch is **design only**: no `crates/` file is modified, no guard, cache or
+  restore behaviour changes, and no production implementation is authorized until the design is
+  independently approved.
+- Design: `docs/P0_F1_OUTPUT_PERMISSION_DESIGN.md`. It maps the seven accepted counterexamples to
+  three production gaps (truncating opens record no destination pre-state; umask is ignored as a
+  known internal syscall; restoration replays the recorded mode), then specifies a per-output
+  `OutputCreation` capture + guard with umask, destination prestate, parent setgid and ACL
+  obligations, artifact/record version gates for legacy records, an explicit refusal policy, and
+  the preregistered regression matrix.
+- Chosen over umask-in-identity (total key change and no existing-destination coverage),
+  mode-only guards (misses all umask cases), and mode recomputation at restore (racy umask, no ACL
+  model, violates recorded-metadata contract).
+- **Design review 01: CHANGES REQUIRED at `f8c858b`.** The six blocking findings (B1 observable
+  umask; B2 complete credential context; B3 ordered permission effects; B4 operation-specific
+  authorization; B5 special-bit and restoration postconditions; B6 structural completeness) are
+  closed in the revised `docs/P0_F1_OUTPUT_PERMISSION_DESIGN.md` (P0-F1-D2). The revision adds the
+  supported/refused/limitation contract, an ordered `PermissionTimeline` with inode lifetimes, a
+  typed `SYS_umask` model with entry/exit checks, enforced per-obligation credential digests,
+  per-operation parent/authorization obligations, staged-metadata verification before publication,
+  an obligation manifest with a construction/admission bijection, and the amended regression
+  matrix. Architecture retained; no production change.
+- **Design review 02: CHANGES REQUIRED at `38009aa`.** The six review-01 findings remain closed at
+  design level; review 02 asks for six bounded corrections and nine regression specifications, all
+  incorporated in the same document (P0-F1-D3). C1: decide shared `fs_struct` state from parsed
+  `clone`/`clone3` flags (not the ptrace event class, which follows the child's exit signal) and
+  normalize umask arguments and returns to `0777`. C2: separate `chmod` from `chown`
+  (`CAP_FOWNER` vs `CAP_CHOWN`) and define an enforceable credential domain over user namespace and
+  LSM label. C3: occurrence-specific obligation identities and logical inode lifetimes. C4: parent
+  access ACLs, parent inode flags, rename-destination ownership, recorded access mode,
+  filesystem/mount context and a confirmed-absence vs unresolved probe taxonomy; the default-ACL
+  precedence description is corrected. C5: compare normalized `07777` modes with a separate file
+  type, because the recorded `st_mode` includes `S_IFREG`. C6: reconcile ordinary effects,
+  observations and guards independently so a jointly omitted observation and guard still fails.
+  Nine new regression rows are indexed in §7.10. No production change; implementation still awaits
+  independent approval. Phase D requires reproducing all seven counterexamples on a freshly built
+  original-base binary and 14/14 sound acceptance trials on a freshly built corrected binary.
+
+### P0-F1 Phase D: permission layer implemented and measured (`fix/output-prestate-permission-soundness`)
+
+- Implemented the approved D3 design in production code: a permission effect/observation model with
+  ordered `ObligationId`s and an obligation manifest (schema 2), trace capture for write-capable
+  opens, `umask`, metadata changes, delete/rename and fork/exec credential state, four new guards
+  (`Permission`, `ProcessUmask`, `CredentialDomain`, `FilesystemContext`), output artifact version 3
+  with normalized mode and staged-metadata verification, and an admission gate that reconciles
+  ordinary effects, observations and compiled guards before any reuse.
+- Counterexamples: all seven reproduce 14/14 on a freshly built `2dd1272` binary. `R-UMASK-RETURN`
+  is also a real divergence and is covered by the inherited-mask guard. The corrected binary passes
+  14/14 sound acceptance trials and 6/6 umask/mask-normalization trials; `cargo test --workspace`
+  is green (including 91 `linux_integration` tests).
+- Performance: hit path +0.7 ms (filter) and +1.2 ms (output) median; cold path unchanged.
+- Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md`. Not merged; no self-approval.
+
+### P0-F1 Phase D, Implementation Revision 2 (review of `c84ba73`, findings B1–B8)
+
+- **B1 closed:** the creation guard no longer treats an absent and an existing destination as
+  interchangeable. It requires the recorded external destination class or the class the creation
+  itself produced (mode, uid, gid, type, `nlink`), and refuses everything else; exclusive creates
+  require confirmed absence. The review's predicted incorrect hit (record 0644 with an absent
+  destination, reuse with a 0600 destination under the same umask) reproduces on the reviewed
+  binary and is refused by Revision 2. Accessibility is a negative on `c84ba73` (already refused
+  by the output precondition); ownership cannot be created unprivileged and is skipped with its
+  `EPERM`.
+- **B2 closed:** admission anchors are occurrence-specific `(sequence, kind, path)` decisions, not
+  `(pid, path)`; creations count only for `O_CREAT` opens; the compiled guard vector must equal
+  `compile(manifest)` in order; artifacts must equal the manifest's final post-state. New
+  `permission_admission_tests` cover jointly omitted observations and guards, payload tampering,
+  missing intermediate operations and artifact mismatches.
+- **B3 closed:** rename validates both endpoints' type, metadata, ownership, link count, parents
+  (including sticky authorization) and metadata extensions; unsound internal transitions are
+  refused. The two rename differentials are negatives on `c84ba73` (the pre-existing fingerprint
+  refuses a recreated source and a changed destination), preserved as such; the new guard is
+  covered positively at unit and integration level. The earlier report that a rename test was
+  modified at `c84ba73` is withdrawn — it was not.
+- **B4 closed:** mount identity is real (`statfs` `f_type`/`fsid`, `st_dev`, kernel mount id,
+  `ro`/`idmapped`); pre-Revision-2 records without a mount id, id-mapped, read-only and
+  unsupported filesystems are refused; parent fallback only for confirmed absence. Bind-mount and
+  id-mapped differentials need `CAP_SYS_ADMIN` and are skipped.
+- **B5 closed:** entry capture and exit consistency for permission-relevant syscalls, descriptor-
+  bound open observations, lifetimes bound to `(dev, ino)`, ambiguous recycling refused.
+- **B6 closed:** set-user-ID/set-group-ID or capability-bearing executables are refused
+  independently of an observed credential change (reproduced as an eligibility gap on `c84ba73`).
+- **B7 closed:** ACL/capability/inode-flag outputs and parents are refused at capture; staged and
+  published metadata are verified with rollback; artifact↔obligation correspondence is exact
+  (reproduced as an eligibility gap on `c84ba73`).
+- **B8 closed:** raw records with provenance are committed under
+  `research/p0/campaign/raw/revision2/`; the harness selects the binary explicitly, compares every
+  decision against a fresh native execution, and preserves negative, skipped and positive-control
+  outcomes. Fourteen original trials 14/14 sound, umask trials 6/6 sound, `cargo test --workspace`
+  357 passed / 0 failed, strict Clippy `-D warnings` and `cargo fmt --check` clean.
+- **Performance, re-measured after the B1 removal:** five sessions with the roles swapped in one
+  of them (20 trials each): output-hit median 7.322 → 7.599 ms (+3.8% by median of session
+  medians; individual sessions −3.3% to +17.7%), filter-hit 4.204 → 3.857 ms (−8.3%), cold path
+  within noise. The reported +16.0% lies inside the session-to-session spread rather than being a
+  stable figure; a small residual output-hit cost is real and no optimisation was attempted
+  (deferred). Records: `research/p0/campaign/raw/revision2/perf*.json` plus
+  `perf.provenance.json`.
+- Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §8. Not merged; no self-approval.
+
+### P0-F1 Phase D, Implementation Revision 3 (review of `ac9de00`, findings B1–B5, B7, B8)
+
+- **B1 closed by establishing equivalence, not by deleting the rule:** a repeat creation onto a
+  present destination now also requires that the live destination opens with the recorded access
+  mode and credentials and carries no set-user-ID/set-group-ID/sticky bit; a creation whose produced
+  mode carries a special bit is refused at capture. The regression
+  `a_created_output_the_recorded_open_could_not_write_is_not_reused` (fixture case
+  `create_then_readonly`) distinguishes a successful creation from a failed existing-file open.
+  Both Revision 3 differentials are **negatives on `ac9de00`** — `R3-B1-READONLY` was already
+  refused by the Revision 1 restore precondition and `R3-B1-SPECIAL` produces no divergent output,
+  because the fixture's own final `chmod` restores the bit — but on `ac9de00` both records were
+  admitted (`cold_eligible: true`) and Revision 3 refuses them.
+- **B2 closed:** initial umask, credential domain, operation identities and lifetime classes are
+  derived independently in `ManifestDerivation` and reconciled separately in core (B == C, A == B ==
+  C, A ⊇ B, lifetime containment). One capture bug is fixed: the rename destination occurrence
+  recorded `RenameSource`, so both occurrences shared a kind. Three tests drop a required
+  observation together with its manifest entry and guard and require detection.
+- **B3 closed:** sticky replacement authorization uses the live entry owner on both endpoints; a
+  rename's internal source is validated against its creation anchor or refused.
+- **B4 closed:** `filesystem_identity` requires two agreeing non-zero `fdinfo` mount-id probes, one
+  fully understood `mountinfo` entry whose `major:minor` equals `st_dev`, and only allowlisted
+  optional fields; anything else is a refusal returned as a reason, not a fallback.
+- **B5 closed:** `LifetimeTable` binds created lifetimes to the descriptor's `(dev, ino)`,
+  revalidates existing path associations by identity, and refuses retired inodes; entry-time mask,
+  parent and credentials are sampled at entry and re-checked at exit.
+- **B7 closed:** publication is verified transaction-aware against the staged identity and the
+  private backup link; metadata outcomes are captured and must be `Succeeded`; artifact lifetime
+  correspondence is exact.
+- **B8 closed:** the Revision 2 corpus was re-run unchanged on both binaries (18 sound, 2 disclosed
+  `EPERM` skips, 4 real positive controls, 14 refusals, 0 failures on each), the original 14 minimal
+  trials and 6 umask trials are 14/14 and 6/6 sound, and the Revision 3 differentials are 4/4 sound
+  on Revision 3 and 4/4 negatives on `ac9de00`. Records: `research/p0/campaign/raw/revision3/`
+  beside the preserved `raw/revision2/`.
+- **Performance reconciled by pair:** `perf_reconcile.py` normalizes every committed session's
+  declared roles and reports base→R1, R1→R2 and R2→R3 separately. Base→R1 is the only pair with a
+  consistent sign across sessions (+0.43 ms filter, +0.63 ms output); R1→R2 and R2→R3 deltas change
+  sign across sessions and their ranges straddle zero, so the earlier “+3.8% output” figure is not a
+  stable cost on this host. Hits 20/20 in every session; no optimisation attempted.
+- Verification: `cargo test --workspace` 378 passed / 0 failed / 1 ignored, `linux_integration` 93,
+  strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md`
+  §9. Not merged; no self-approval.
+
+### P0-F1 Phase D, Implementation Revision 4 (review of `0e4281b`, findings B2, B4, B5, B7, B8)
+
+- **B2 closed by making one anchor name one class:** the ordinary `FileWrite` effect carries a
+  captured `FileWriteSemantic` (`Create`, `ExistingWrite`, `Metadata`, `Unrecorded`) instead of
+  `CreateOrModify`, and core requires observed class == effect class == exactly one class per
+  anchor; an `Unrecorded` anchor or an anchor that still admits several classes is a refusal. A
+  metadata-*preserving* change now records `ExistingWrite` (the strict rule caught that capture bug
+  in `metadata_preserving_program_reuses_and_replays_mode_and_times`). Regressions:
+  `a_captured_semantic_narrows_every_anchor_to_one_class`,
+  `an_unrecorded_semantic_is_refused_as_indistinguishable`,
+  `an_operation_that_contradicts_the_captured_semantic_is_refused`.
+- **B4 closed with a real predicate:** `MountIdMapping { Unverified, Absent, Present }` from
+  `statx(STATX_MNT_ID_UNIQUE)` + `statmount(457)` uidmap/gidmap/supported masks replaces the
+  `mountinfo` `idmapped` token (also removed from the allowlist), and only `Absent` is admissible.
+  A real id-mapped mount cannot be built here (nested user namespaces `EPERM`, `mount_setattr` idmap
+  `EINVAL`), recorded as a skip with the refusal pinned by
+  `a_mount_without_a_verified_absence_of_an_id_mapping_is_refused`.
+- **B5 closed throughout the table:** `retire()` purges path and inode associations, `existing()`
+  checks retirement before the cache, `created()` refuses a retired number, `inode_lifetime()`
+  refuses one. Reproduced end to end: `R4-B5-RETIRED-CREATE` is admitted (`Guarded`) on `0e4281b`
+  and refused as `Unknown` / `Ineligible` on Revision 4. Accepted cost: delete-then-recreate is no
+  longer recordable when the filesystem recycles the number (design `R-INODE-RECYCLE`), so
+  `superseded_delete_does_not_pin_the_next_run_to_the_old_bytes` became
+  `a_delete_then_recreate_that_recycles_the_inode_number_is_refused`.
+- **B7 prepublication closed:** `verify_destination_before_publication` runs inside the apply loop
+  after the backups and before `apply_output` (absence vs plan, backed-up identity, `nlink == 2`,
+  `allows_create`, ACL/capability/flag digests), with rollback of what was applied. Reproduced end
+  to end with the restore paused after the backups and a foreign replacement: `0e4281b` reuses,
+  destroys the foreign inode and publishes 0644 where the oracle leaves 0600; Revision 4 refuses,
+  the foreign inode survives and the delivered mode equals the oracle.
+- **B7 final metadata state closed:** `PermissionExpectation::Metadata` records the observed
+  post-operation `PathState` and core compares it with the artifact's final permission state, so a
+  success marker or the requested mode is no longer sufficient. The review's cleared-set-GID
+  construction needs `CAP_CHOWN` here and is a recorded skip.
+- **B8 closed:** Revision 2 corpus 18 sound / 2 skipped / 0 failures and Revision 3 differentials
+  4/4 sound on both binaries; the Revision 4 counterexamples are 4/4 reproduced on `0e4281b` and
+  4/4 sound on Revision 4. Records: `research/p0/campaign/raw/revision4/` (binary sha256, git head,
+  driver hashes, compiler, kernel, python, `TMPDIR` filesystem per file).
+- Verification: `cargo test --workspace` 387 passed / 0 failed / 1 ignored, `linux_integration` 93,
+  strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §10. Not merged; no self-approval; no optimisation attempted.
+
+### P0-F1 Phase D, Implementation Revision 5 (review of `1052ef6`, three corrections)
+
+- **Prepublication permission state closed:** `RestoreBackup` records the mode, UID and GID the
+  plan validated, and `verify_destination_before_publication` compares the live destination against
+  them next to the inode identity and link count. The destination and the rollback link are one
+  inode, so an in-place `chmod`/`chown` after validation was invisible to both. Reproduced
+  (`R5-B7-PREPUBLICATION-PERMISSION`): on the reviewed binary a paused restore publishes the
+  record's 0644 over a destination mutated to 0600 and destroys the mutated inode (2/2); Revision 5
+  refuses, the inode survives and the retraced run delivers the oracle's 0600 (2/2). Regressions:
+  `permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication`,
+  `linux_integration::an_in_place_permission_mutation_after_the_backup_is_refused`.
+- **Creation observations preserved:** `bind_creation_post_state`, which wrote the artifact's final
+  metadata into the creation's descriptor-observed `produced` and made the correspondence check
+  compare the artifact with a copy of itself, is removed. A later final state is carried in a
+  distinct `CreationTransition { sequence, final_state }`, filled only when recorded succeeded
+  metadata observations connect `produced` to it; the guard admits the transition state only then,
+  and correspondence re-walks the chain and refuses a payload it cannot reach. Regression:
+  `permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition`.
+  Honest records cannot expose the old behaviour (the rewrite only fired when a recorded transition
+  existed), so the construction attempt is a recorded `SKIPPED` entry.
+- **The original acceptance campaign is now executed on the final binary** (`143a45a`, release
+  sha256 `d7a137cb…`): the amended 111-record campaign (108 verified, 3 partial) gives 31 hits
+  (26 native core-matching, 1 controlled with unverified equivalence, 4 planted and detected),
+  **0 unsupported false hits**, 63 deoptimised, 12 identity misses, 5 refusals; the 14 minimal
+  trials are 14/14 sound and the 6 umask trials 6/6 sound. Control accounting recomputed from the
+  records (`recompute_r5.py`, `raw/revision5/control-accounting.json`): verified population 108 —
+  43 demonstrated invalidations of 54, 11 non-reuse without a warm hit, 26 native verified positive
+  hits, 1 controlled with unverified equivalence, 14 failed positives; partial population 3 — 3
+  observed transitions; 46 observed warm-hit→non-hit transitions overall. The seven supported false
+  hits of the pre-correction records are gone. `RESTORE-06` moved from a verified positive to a
+  refusal by Revision 4's `R-INODE-RECYCLE` rule; an attribution run on the same case reproduces
+  that refusal.
+- Verification: `cargo test --workspace` 390 passed / 0 failed / 1 ignored, `linux_integration` 94,
+  strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §11. Not merged; no self-approval; no optimisation attempted.
+
+### P0-F1 Phase D, review of `975ba6b` (three findings, no measurement re-run)
+
+- **R5-B1 strict transition chronology:** every metadata occurrence a `CreationTransition` names
+  must be strictly after the creation and strictly after the occurrence before it. The review's
+  reversed `[5, 4]` record is refused at admission.
+- **R5-B2 independent history:** `relevant_metadata_history` rebuilds the ordered metadata history of
+  the anchored lifetime from the obligation records alone and `walk_metadata_history` refuses an
+  unexplained input state and compares the terminal state with the artifact. The construction path
+  no longer skips non-matching occurrences, stops early or omits the transition, and an artifact
+  that equals the creation state while its lifetime records a later mutation is refused. Nine
+  malformed-record unit tests cover accept, reversed, duplicate, pre-creation, omitted mutation,
+  unexplained state, ignored mutation, wrong lifetime or pathname, and a failed metadata operation.
+- **R5-B3 descriptor target identity:** `fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)`
+  resolve through `descriptor_metadata_path`, which refuses a descriptor `/proc/<pid>/fd/<fd>` shows
+  as unlinked, unresolvable or naming a different inode than its stored path. An orphan and its
+  replacement have different inode numbers, so the retired-inode rule alone did not cover it.
+  Refusal only; no descriptor-state model. Unlink precedence is unchanged, as instructed.
+- **Merge:** PR #80 merged as `b3bbe9d`; this branch merged that commit with `PROJECT_STATE.md`
+  reconciled by keeping both sections. `git diff b3bbe9d -- research/tj-r001` is empty, so every PR
+  #80 artifact is unchanged, and the production crates are the reviewed #79 files plus these three
+  repairs. Both claim boundaries stand: neither PR establishes the other's claim.
+- **No measurement re-run and no reported number changed.** The campaign, corpora and verification
+  counts remain those of `975ba6b`. Verification: `cargo fmt --all -- --check` clean; strict Clippy
+  `-D warnings` exit 0; `cargo test --workspace -- --skip
+  signal_termination_is_numeric_and_never_zero` 399 passed / 0 failed / 1 ignored with `TMPDIR` on
+  the ext4 workspace volume; `linux_integration` 94 passed; the skipped test passes alone and hangs
+  in a full run on the untouched `975ba6b` too, so that hang is a host property. The authorised
+  regression suite is unchanged on a release build of this tree (sha256 `0a104add…`): minimal 14/14,
+  umask 6/6, corpora 26 sound / 2 skipped / 0 failed, prepublication differential 2/2 sound, and its
+  records went to `/tmp`, not over the committed evidence. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §12. Not merged; no self-approval; no optimisation attempted.
+- **Wording correction (round 6).** The bullets above describe R5-B2 as if it refused every
+  same-lifetime rename, re-creation and deletion inside the anchored lifetime. It did not: at
+  `975ba6b` those were refused only when they also changed the lifetime, and an occurrence of the
+  anchored lifetime at another pathname was discarded by the pathname filter. The implemented rule is
+  the one in the round-6 section below.
+
+### P0-F1 Phase D, review of `962d51a` (four findings, CI reconciliation, no measurement re-run)
+
+- **R6-B1 every guard-consumed transition is validated.** `admit_permission_manifest` calls
+  `guard_creation_transitions_are_established`, which walks the compiled permission guards and
+  re-establishes each `Creation` transition from the manifest's own occurrences before any artifact
+  anchoring. A record whose artifact is anchored to a later metadata occurrence no longer skips the
+  verifier. Two admission-path tests call `admit_permission_manifest` itself (reversed transition,
+  fabricated final state). Static admission-path repair; no executed production false hit claimed.
+- **R6-B2 the history refuses unsupported transitions.** `relevant_metadata_history` scans every file
+  occurrence after the creation: a same-lifetime rename, re-creation or deletion, an occurrence of the
+  anchored lifetime at another pathname, an entry at the pathname with another lifetime, and a
+  duplicated manifest occurrence are all refused. `establish_creation_transitions` uses the same two
+  functions, so construction and admission share one semantics. Six further malformed-record tests
+  cover rename, deletion, other pathname, duplicate occurrence, a chain returning to the creation
+  mode (accepted) and an empty transition payload.
+- **R6-B4 `utimensat` descriptor forms.** A null pathname, and an empty pathname with `AT_EMPTY_PATH`,
+  both take the descriptor identity check; an empty pathname without the flag and any unmodeled flag
+  are refused. The identity check stays point-in-time: a rename between the entry and exit readings
+  is not detected, and that limitation is now explicit in the code. No descriptor-state model.
+- **CI.** At this head five workflows failed; the same five failed at `975ba6b` and `main` is green,
+  so they are PR #79 properties, not R5/R6 regressions. Rust 1.89 strict Clippy rejected an
+  unnecessary `i64` cast — an actual defect, fixed. The integration suite now reports `SKIP` for the
+  39 positive-reuse tests when the host cannot verify an output filesystem identity (94 passed, 0
+  failed both on ext4 and on an unverifiable overlay), so the older-kernel expectation agrees with the
+  fail-closed contract; the mount-ID guard is untouched. The Phase AE lifecycle probe asserts the
+  documented conservative refusal of the `gzip` producer and adds a copy producer whose positive
+  guarded reuse it asserts when capability allows; it passes locally. Real-world benchmark v2 still
+  fails four preserved-counterexample eligibility expectations, identically with the `975ba6b`
+  binary; that is an open pre-existing eligibility regression, and it reported zero incorrect hits.
+  On `ubuntu-22.04` two `permission::tests` assumed a live mount that reports its id mapping and
+  panicked where the guard refuses it by design; they now skip through `live_mount_identity` when the
+  kernel cannot report a mapping or the temporary filesystem is outside the allowlist, while the two
+  id-mapping refusal assertions run on every kernel. The 66 other guards tests were already green.
+  The `phase_k4_restore_fault.sh` harness now probes the host first and reports both scenarios as
+  `SKIP` when the plain report says `reuse disabled: output filesystem ...`, because the restore path
+  cannot be reached there; the Rust test requires exactly one `PASS` or `SKIP` per scenario, and all
+  five scenarios still pass on an ext4 volume. The Phase AE lifecycle probe remains open: on
+  The three positive-reuse scenarios of `phase_d_verification` are gated the same way: on the
+  22.04 image they reported `Guarded`-reuse failures because the output identity is unresolved there,
+  and they now report `RESULT phase-d-* SKIP` while the three refusal tests still run. In Phase AE on
+  `7.0.0-1020-azure` all four runs report `Skipped`/`UNKNOWN` with Landlock ABI 8 and `proven: true`,
+  so neither arm reaches reuse and two lifecycle assertions fail; `label_never_exceeds_capability`
+  and `enforce_commands_still_succeed` hold.   The permission credential domain keeps `NoNewPrivs`, and both capture and validation read the
+  value the command **inherited**: capture reads it from the supervisor (`/proc/self/status`), not
+  from the tracee, because TraceJIT sets the bit in the tracee when it installs the enforcement
+  policy, and validation already ran in the supervisor, which never had the policy applied. An
+  earlier form compared the tracee's `1` with the supervisor's `0` and refused every `PROVEN`
+  record with `replay credentials changed`; removing the field would have lost the property, so the
+  field stays and both sides name the same inherited value. Phase AE
+  `read_only_enforced_reuse_when_capable` passes. `linux::tests::the_credential_domain_records_the_inherited_no_new_privs`
+  proves the recorded value comes from the supervisor.
+  The runtime identity now describes standard input by content, not by descriptor: a regular file
+  contributes its length and a BLAKE3 digest, and `/dev/null` is the empty stream because its
+  character-device type establishes that content. Nothing is classified by a byte count: a pipe,
+  FIFO or socket is unfingerprintable whether or not bytes are available now, so a writer that
+  starts after the probe cannot produce a reuse. Descriptor dev/ino/mtime are no longer part of the
+  lookup key. Four tests prove it: identical bytes in different files share one identity and
+  different bytes do not, a FIFO/socket/directory is unfingerprintable, a late writer on standard
+  input is never adopted, and a `/dev/null` record is never adopted by an empty pipe. The earlier failure of
+  `enforced_execution_is_proven_reused_and_invalidated` on
+  `7.0.0-1018-aws`: its third run reports `Executed`/`Proven` with 205 guards passed and adopts the
+  guarded record instead of the proven record of the previous enforced run, and `--verbose` reports no
+  refusal for the skipped candidate. It passes on the build host and fails identically at `975ba6b`,
+  so it is an unresolved eligibility/lookup regression of PR #79, not a guard failure and not an
+  observed incorrect hit.
+- **Evidence and records.** `docs/P0_F1_PHASE_D_EVIDENCE.md` §13 records the four repairs, the CI
+  classification and the §12.5 wording correction (the committed campaign was not re-run; the
+  targeted regression suites were). Regression records now live in
+  `research/p0/campaign/raw/revision6-regression/`: minimal 14/14, umask 6/6, revision 2 20 trials,
+  revisions 3–5 4/4, 4/4, 2/2, all sound, 0 failed, on release binary `f87a4cb1…`. Checks: `cargo fmt
+  --check` clean; strict Clippy 1.100 and 1.89 exit 0; workspace 408 passed / 0 failed / 1 ignored;
+  `linux_integration` 94 passed. The campaign counts stay those of `143a45a`/`d7a137cb`; nothing is
+  claimed for this tree beyond the targeted suites. Not merged; no self-approval; no optimisation.
+
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
 - Revision 4, the final targeted repair authorised by the third PR #80 review (three blocking

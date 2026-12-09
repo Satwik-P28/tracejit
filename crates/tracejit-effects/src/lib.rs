@@ -1,6 +1,16 @@
 mod cegar;
+mod permission;
 mod refinement;
 mod registry;
+
+pub use permission::{
+    derive_enforced, derive_observed, derive_required, final_observations, lifetime_consistency,
+    observations, AccessMode, CreationTransition, CredentialDomain, FilesystemIdentity,
+    LifetimeClass, LifetimeClasses, LifetimeId, ManifestDerivation, ManifestEntry,
+    MetadataOperation, MetadataOutcome, MountIdMapping, ObligationId, ObligationKind,
+    ObligationManifest, OperationClass, OperationClasses, ParentContext, PathState,
+    PermissionArtifact, PermissionExpectation, PermissionObservation, ProcessIdentity,
+};
 
 pub use cegar::{
     attach_retest, classify_hole, minimize, refine, reject_if_unsafe_model, CounterexampleInput,
@@ -126,6 +136,15 @@ impl Effect {
                 guardable: true,
                 cache_key_relevant: true,
             },
+            // A permission observation is a recorded obligation, not an input the program
+            // observed. It is enforced by its own guard and never participates in the content
+            // dependency key.
+            Self::Read(ReadEffect::Permission(_)) => EffectProperties {
+                observable: false,
+                reversible: true,
+                guardable: true,
+                cache_key_relevant: false,
+            },
             Self::Read(ReadEffect::ControlledEntropy(_)) => EffectProperties {
                 observable: false,
                 reversible: true,
@@ -173,7 +192,8 @@ impl Effect {
             },
             Self::Control(ControlEffect::Spawn(_))
             | Self::Control(ControlEffect::Exec(_))
-            | Self::Control(ControlEffect::Chdir(_)) => EffectProperties {
+            | Self::Control(ControlEffect::Chdir(_))
+            | Self::Control(ControlEffect::Umask(_)) => EffectProperties {
                 observable: true,
                 reversible: true,
                 guardable: true,
@@ -596,6 +616,8 @@ pub enum ReadEffect {
     FileMetadata(FileMetadataRead),
     DirectoryOpened(DirectoryOpen),
     OutputPrestate(OutputPrestateRead),
+    /// One ordered output-permission obligation (P0-F1). See [`permission`].
+    Permission(PermissionObservation),
     DirectoryEnumerated(DirectoryEnumerationRead),
     FilesystemStats(FilesystemStatsRead),
     InheritedStream(InheritedStreamRead),
@@ -620,12 +642,21 @@ pub enum WriteEffect {
     Ipc(IpcWrite),
 }
 
+/// One `umask(2)` call. Both values are normalized to `0o777`; `previous` is the value the kernel
+/// returned, which is an ordinary process observation even when no file is created.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UmaskEffect {
+    pub previous: u32,
+    pub set: u32,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum ControlEffect {
     Spawn(ProcessSpawn),
     Exec(ProcessExec),
     Chdir(PathBuf),
     Signal(SignalEffect),
+    Umask(UmaskEffect),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1011,6 +1042,37 @@ pub struct FileWrite {
     pub path: PathBuf,
     pub operation: FileWriteKind,
     pub allows_create: Option<bool>,
+    /// The operation the syscall actually establishes, captured from the syscall number and the
+    /// entry-time state of the target, independently of the permission observation.
+    ///
+    /// `CreateOrModify` and its `allows_create` flag describe what the write was *allowed* to do,
+    /// not what it did: an `O_CREAT` open of an absent name creates, the same open of an existing
+    /// name modifies, and a metadata write has the same ordinary shape as an existing-file write.
+    /// The permission completeness check needs the difference, so the ordinary stream records it.
+    /// A record written before this field existed decodes as `Unrecorded` and is refused rather
+    /// than merged back into an admissible set.
+    #[serde(default)]
+    pub semantic: FileWriteSemantic,
+}
+
+/// What one ordinary file-write effect actually did, as the tracer observed it at the syscall.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum FileWriteSemantic {
+    /// An open of an absent name with `O_CREAT`, or `mkdir`: this execution created the inode.
+    Create,
+    /// A write-capable open of a name that already existed.
+    ExistingWrite,
+    /// `chmod`/`chown`/timestamp/fd-flag change: metadata, not file content.
+    Metadata,
+    /// `unlink`.
+    Delete,
+    /// The source side of a rename.
+    RenameSource,
+    /// The destination side of a rename.
+    RenameDestination,
+    /// A record written before the semantic was captured. Never admitted.
+    #[default]
+    Unrecorded,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1258,6 +1320,24 @@ pub struct FileDescriptorIdentity {
     pub fingerprint: Option<FileFingerprint>,
 }
 
+/// What a command can consume from standard input, expressed by content.
+///
+/// The descriptor that delivered the bytes is not part of the identity. The same bytes delivered
+/// through another file, another pipe object or another open file description are the same input,
+/// so two runs fed identical bytes produce the same runtime identity. A source whose bytes cannot
+/// be read without consuming them carries no content identity, and a record that holds one is
+/// refused rather than matched on descriptor metadata.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum StdinIdentity {
+    /// The length of the stream and the digest of its bytes.
+    Content { length: u64, digest: Hash },
+    /// A source that always yields end-of-file and no bytes, such as `/dev/null`.
+    Empty,
+    /// The bytes could not be read without consuming them.
+    Unfingerprintable { reason: String },
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuntimeIdentity {
     pub os: String,
@@ -1286,7 +1366,7 @@ pub struct RuntimeIdentity {
     pub rss_limit_soft: u64,
     #[serde(default)]
     pub rss_limit_hard: u64,
-    pub stdin: FileDescriptorIdentity,
+    pub stdin: StdinIdentity,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1756,6 +1836,7 @@ mod tests {
                 path: PathBuf::from(path),
                 operation,
                 allows_create: None,
+                semantic: FileWriteSemantic::Unrecorded,
             })),
         }
     }
@@ -2040,10 +2121,7 @@ mod tests {
                 as_limit_hard: u64::MAX,
                 rss_limit_soft: u64::MAX,
                 rss_limit_hard: u64::MAX,
-                stdin: FileDescriptorIdentity {
-                    target: PathBuf::from("/dev/null"),
-                    fingerprint: None,
-                },
+                stdin: StdinIdentity::Empty,
             },
         };
         let encoded = serde_json::to_vec(&identity).unwrap();
