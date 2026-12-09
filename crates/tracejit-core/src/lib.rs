@@ -496,12 +496,24 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     for encoded in candidates {
         let mark = Instant::now();
         let Some(mut candidate) = encoded.decode() else {
+            // A record that cannot be decoded used to be skipped without a word, so a corrupt
+            // record and an empty cache looked identical in the report.
+            if last_deopt_reason.is_none() {
+                last_deopt_reason = Some("a stored record could not be decoded; retracing".into());
+            }
             continue;
         };
         phases.record_decode_ns = phases
             .record_decode_ns
             .saturating_add(phase_elapsed(timing, mark));
         if candidate.contract.as_deref() != options.contract.map(|contract| contract.id()) {
+            if last_deopt_reason.is_none() {
+                last_deopt_reason = Some(format!(
+                    "the record was written for contract {:?} and this run uses {:?}; retracing",
+                    candidate.contract,
+                    options.contract.map(|contract| contract.id())
+                ));
+            }
             continue;
         }
         // P0-F1 gate: the occurrence manifest, the independent ordinary-effect anchors and the
@@ -535,6 +547,23 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             continue;
         }
         if !can_reuse {
+            // Say why, so a record that is present but not reusable is not reported as a plain
+            // miss. An enforced run reuses only a `Proven` record; anything else is refused here.
+            if last_deopt_reason.is_none() {
+                last_deopt_reason = Some(
+                    if options.enforce && candidate.classification != DeterminismClass::Proven {
+                        format!(
+                        "the record is {:?} and an enforced run reuses only a Proven record; retracing",
+                        candidate.classification
+                    )
+                    } else {
+                        format!(
+                            "the record is {:?} and is not eligible for reuse; retracing",
+                            candidate.classification
+                        )
+                    },
+                );
+            }
             if options.enforce
                 && candidate.classification == DeterminismClass::Guarded
                 && enforcement_candidate.is_none()
