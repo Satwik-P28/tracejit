@@ -515,7 +515,8 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     }
 
     let mut last_guard_report = None;
-    let mut last_deopt_reason = None;
+    let mut last_deopt_reason: Option<String> = None;
+    let mut refusal_reasons: Vec<String> = Vec::new();
     let mut enforcement_candidate = None;
 
     for encoded in candidates {
@@ -523,31 +524,33 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         let Some(mut candidate) = encoded.decode() else {
             // A record that cannot be decoded used to be skipped without a word, so a corrupt
             // record and an empty cache looked identical in the report.
-            if last_deopt_reason.is_none() {
-                last_deopt_reason = Some("a stored record could not be decoded; retracing".into());
-            }
+            record_refusal(
+                &mut refusal_reasons,
+                &mut last_deopt_reason,
+                "a stored record could not be decoded; retracing".into(),
+            );
             continue;
         };
         phases.record_decode_ns = phases
             .record_decode_ns
             .saturating_add(phase_elapsed(timing, mark));
         if candidate.contract.as_deref() != options.contract.map(|contract| contract.id()) {
-            if last_deopt_reason.is_none() {
-                last_deopt_reason = Some(format!(
+            record_refusal(
+                &mut refusal_reasons,
+                &mut last_deopt_reason,
+                format!(
                     "the record was written for contract {:?} and this run uses {:?}; retracing",
                     candidate.contract,
                     options.contract.map(|contract| contract.id())
-                ));
-            }
+                ),
+            );
             continue;
         }
         // P0-F1 gate: the occurrence manifest, the independent ordinary-effect anchors and the
         // compiled guards must agree before any stream is loaded or destination touched. A record
         // with a current version but an omitted observation, guard or payload is refused here.
         if let Err(reason) = admit_permission_manifest(&candidate) {
-            if last_deopt_reason.is_none() {
-                last_deopt_reason = Some(reason);
-            }
+            record_refusal(&mut refusal_reasons, &mut last_deopt_reason, reason);
             continue;
         }
         let can_reuse = candidate.classification.cache_eligible()
@@ -562,33 +565,35 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             Some(tracejit_effects::Termination::Signaled { .. })
         );
         if can_reuse && (signal_ambiguous || signal_terminated) {
-            if last_deopt_reason.is_none() {
-                last_deopt_reason = Some(if signal_terminated {
+            record_refusal(
+                &mut refusal_reasons,
+                &mut last_deopt_reason,
+                if signal_terminated {
                     "the recorded execution was terminated by a signal, which a replay cannot reproduce; retracing".into()
                 } else {
                     "the record predates typed termination and its exit status is signal-ambiguous; retracing".into()
-                });
-            }
+                },
+            );
             continue;
         }
         if !can_reuse {
             // Say why, so a record that is present but not reusable is not reported as a plain
             // miss. An enforced run reuses only a `Proven` record; anything else is refused here.
-            if last_deopt_reason.is_none() {
-                last_deopt_reason = Some(
-                    if options.enforce && candidate.classification != DeterminismClass::Proven {
-                        format!(
+            record_refusal(
+                &mut refusal_reasons,
+                &mut last_deopt_reason,
+                if options.enforce && candidate.classification != DeterminismClass::Proven {
+                    format!(
                         "the record is {:?} and an enforced run reuses only a Proven record; retracing",
                         candidate.classification
                     )
-                    } else {
-                        format!(
-                            "the record is {:?} and is not eligible for reuse; retracing",
-                            candidate.classification
-                        )
-                    },
-                );
-            }
+                } else {
+                    format!(
+                        "the record is {:?} and is not eligible for reuse; retracing",
+                        candidate.classification
+                    )
+                },
+            );
             if options.enforce
                 && candidate.classification == DeterminismClass::Guarded
                 && enforcement_candidate.is_none()
@@ -615,20 +620,22 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         let (stdout, stderr) = match loaded {
             Ok(streams) => streams,
             Err(CacheError::CorruptObject { hash }) => {
-                if last_deopt_reason.is_none() {
-                    last_deopt_reason = Some(format!("cached object {hash} is corrupt; retracing"));
-                }
+                record_refusal(
+                    &mut refusal_reasons,
+                    &mut last_deopt_reason,
+                    format!("cached object {hash} is corrupt; retracing"),
+                );
                 continue;
             }
             Err(error) => return Err(error.into()),
         };
 
         if let Err(error) = verify_inherited_stream_offsets(&candidate.guards) {
-            if last_deopt_reason.is_none() {
-                last_deopt_reason = Some(format!(
-                    "inherited stream offset could not be reproduced ({error}); retracing"
-                ));
-            }
+            record_refusal(
+                &mut refusal_reasons,
+                &mut last_deopt_reason,
+                format!("inherited stream offset could not be reproduced ({error}); retracing"),
+            );
             continue;
         }
 
@@ -736,9 +743,11 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 return Ok(report);
             }
             Err(CacheError::CorruptObject { hash }) => {
-                if last_deopt_reason.is_none() {
-                    last_deopt_reason = Some(format!("cached object {hash} is corrupt; retracing"));
-                }
+                record_refusal(
+                    &mut refusal_reasons,
+                    &mut last_deopt_reason,
+                    format!("cached object {hash} is corrupt; retracing"),
+                );
                 continue;
             }
             // A destination precondition can fail even though no dependency changed: a hard link
@@ -760,9 +769,11 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 if deletion {
                     return Err(error.into());
                 }
-                if last_deopt_reason.is_none() {
-                    last_deopt_reason = Some(format!("{error}; retracing"));
-                }
+                record_refusal(
+                    &mut refusal_reasons,
+                    &mut last_deopt_reason,
+                    format!("{error}; retracing"),
+                );
                 continue;
             }
             Err(error) => return Err(error.into()),
@@ -1110,6 +1121,18 @@ fn run_direct(
         termination,
         phases: None,
     })
+}
+
+/// Remembers why a stored record was refused, and keeps the joined list in `last`.
+///
+/// A miss can have several candidates, and the decisive one is not always the first: an enforced
+/// run refuses a `Guarded` record before it reaches the `Proven` record that the same key holds.
+/// Keeping every distinct reason is what makes such a run explainable.
+fn record_refusal(reasons: &mut Vec<String>, last: &mut Option<String>, reason: String) {
+    if !reasons.contains(&reason) {
+        reasons.push(reason);
+    }
+    *last = Some(reasons.join("; "));
 }
 
 fn execute_and_store(
