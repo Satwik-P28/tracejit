@@ -382,7 +382,7 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   dependency-and-observability rule replacing the false pass-through proposition. See
   `research/tj-r001/REPAIR_NOTES.md`.
 - No production change, no crate built, PR #79 read only. 1,782 states × 28 sequences = 49,896
-  evaluations (amended cap 60,000), 7.4 s CPU (cap 2 h); 58/58 fixed native runs match on `ext4`,
+  evaluations (amended cap 60,000), 9.4 s CPU (cap 2 h); 58/58 fixed native runs match on `ext4`,
   unprivileged, kernel `7.0.0-38-generic`; 28,512 transitions checked with 0 out-of-domain
   successors; an independent oracle agrees on all 49,896 evaluations.
 - **Decision: FEASIBLE, for the bounded model only.** `Kstar_stable` has 590 classes (450 for the

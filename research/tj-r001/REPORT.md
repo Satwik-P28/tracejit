@@ -15,7 +15,7 @@ the revision-1 numbers: those measurements were taken on an unsound model and ar
 | PR | #80 (this branch). PR #79 untouched: not built, not modified, not merged |
 | Model | revision `2.0.0-post-review` |
 | States × sequences | **1,782 × 28 = 49,896** evaluations (cap 60,000, amendment A-1) |
-| CPU | **7.4 s** of the 2-hour cap |
+| CPU | **under 10 s** of the 2-hour cap (9.4 s recorded) |
 | Transition closure | **28,512** transitions checked, **0** out-of-domain successors |
 | Partition | `Kstar_bounded` **450** classes, `Kstar_stable` **590** classes of 1,782 |
 | Stability | 2 refinements; congruence **verified** on the final partition (0 violations) |

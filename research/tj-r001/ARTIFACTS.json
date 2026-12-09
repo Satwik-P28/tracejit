@@ -14,7 +14,7 @@
   "budget": {
     "model_evaluations": 49896,
     "evaluation_cap": 60000,
-    "cpu_seconds": 7.4,
+    "cpu_seconds": 9.436,
     "cpu_cap_seconds": 7200,
     "transitions_checked": 28512,
     "out_of_domain_successors": 0,
@@ -57,8 +57,8 @@
     {
       "path": "research/tj-r001/REPORT.md",
       "role": "measurements, witnesses, controls, gates, decision",
-      "bytes": 20314,
-      "sha256": "813ff42fee65c5bc01e12b29c018ee941489aaa75c0b0edc387b223d20ae341e"
+      "bytes": 20336,
+      "sha256": "a14fff5a82fff081d35cbb29aa72dad4fd0ea8bd5c6cb6ccb982b204568849cd"
     },
     {
       "path": "research/tj-r001/PRIOR_ART.md",
