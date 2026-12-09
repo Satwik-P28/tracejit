@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/10e4f83e8a839a21/out/linux_integration-10e4f83e8a839a21)
+
+running 2 tests
+test a_dev_null_record_is_never_adopted_by_a_pipe_with_no_bytes_yet ... ok
+test a_late_writer_on_standard_input_is_never_adopted ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.74s
+

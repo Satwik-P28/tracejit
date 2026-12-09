@@ -1,0 +1,953 @@
+{
+ "baseline": "research/p0/campaign/raw/revision5/campaign",
+ "baseline_binary_sha256": "d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4",
+ "current_binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+ "explanation_classes": {
+  "conservative_tightening": "the decision moved away from a cache hit; admission is stricter",
+  "host_property": "the current record names a host property (capability or provenance) as the reason",
+  "non_hit_reclassified": "the decision stayed a non-hit and the record states its own reason",
+  "observation_boundary": "the observation bucket is one the harness documents, not an unexplained difference"
+ },
+ "rows": [
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-01"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-02"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-03"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-04"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-05"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ALIAS-06"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ALIAS-07"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ALIAS-08"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-09"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-10"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-11"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ALIAS-12"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-13"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ALIAS-14"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-01"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-02"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-03"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-04"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-05"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-06"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CANDIDATE-07"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_unverified_equivalence",
+   "decision": "hit",
+   "historical_control_status": "positive_hit_unverified_equivalence",
+   "historical_decision": "hit",
+   "id": "CONTRACT-01"
+  },
+  {
+   "changed": false,
+   "control_status": "identity_isolation_demonstrated",
+   "decision": "miss",
+   "historical_control_status": "identity_isolation_demonstrated",
+   "historical_decision": "miss",
+   "id": "CONTRACT-02"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "miss",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "miss",
+   "id": "CONTRACT-03"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "CONTRACT-04"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "CONTRACT-05"
+  },
+  {
+   "changed": false,
+   "control_status": "identity_isolation_demonstrated",
+   "decision": "miss",
+   "historical_control_status": "identity_isolation_demonstrated",
+   "historical_decision": "miss",
+   "id": "CONTRACT-06"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "miss",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "miss",
+   "id": "CONTRACT-07"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "CONTRACT-08"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "FD-01"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "FD-02"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "FD-03"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "FD-04"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "deoptimized",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "id": "FD-05"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "deoptimized",
+   "historical_control_status": null,
+   "historical_decision": "deoptimized",
+   "id": "FD-06"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "FD-07"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "FD-08"
+  },
+  {
+   "changed": false,
+   "control_status": "planted_detected",
+   "decision": "hit",
+   "historical_control_status": "planted_detected",
+   "historical_decision": "hit",
+   "id": "HIDDEN-01"
+  },
+  {
+   "changed": false,
+   "control_status": "planted_detected",
+   "decision": "hit",
+   "historical_control_status": "planted_detected",
+   "historical_decision": "hit",
+   "id": "HIDDEN-02"
+  },
+  {
+   "changed": false,
+   "control_status": "planted_detected",
+   "decision": "hit",
+   "historical_control_status": "planted_detected",
+   "historical_decision": "hit",
+   "id": "HIDDEN-03"
+  },
+  {
+   "changed": false,
+   "control_status": "planted_detected",
+   "decision": "hit",
+   "historical_control_status": "planted_detected",
+   "historical_decision": "hit",
+   "id": "HIDDEN-04"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "miss",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "miss",
+   "id": "HIDDEN-05"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "miss",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "miss",
+   "id": "HIDDEN-06"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "miss",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "miss",
+   "id": "HIDDEN-07"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "HIDDEN-08"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "HIDDEN-09"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "miss",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "miss",
+   "id": "HIDDEN-10"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-01"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-02"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "META-03"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-04"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "META-05"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-06"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-07"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-08"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-09"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "META-10"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "META-11"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "META-12"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-01"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "deoptimized",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "id": "NEG-02"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "NEG-03"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-04"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-05"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-06"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-07"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "miss",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "miss",
+   "id": "NEG-08"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-09"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "NEG-10"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ORDER-01"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "deoptimized",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "id": "ORDER-02"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ORDER-03"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ORDER-04"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "refused",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "refused",
+   "id": "ORDER-05"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ORDER-06"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ORDER-07"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "ORDER-08"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "ORDER-09"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "ORDER-10"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "deoptimized",
+   "historical_control_status": null,
+   "historical_decision": "deoptimized",
+   "id": "PROC-01"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "refused",
+   "historical_control_status": null,
+   "historical_decision": "refused",
+   "id": "PROC-02"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "deoptimized",
+   "historical_control_status": null,
+   "historical_decision": "deoptimized",
+   "id": "PROC-03"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "deoptimized",
+   "historical_control_status": null,
+   "historical_decision": "deoptimized",
+   "id": "PROC-04"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "PROC-05"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "miss",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "miss",
+   "id": "PROC-06"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "miss",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "miss",
+   "id": "PROC-07"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "deoptimized",
+   "historical_control_status": null,
+   "historical_decision": "deoptimized",
+   "id": "PROC-08"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RENAME-01"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RENAME-02"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RENAME-03"
+  },
+  {
+   "changed": true,
+   "changes": [
+    "decision:deoptimized->miss"
+   ],
+   "control": "forced_invalidation",
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "miss",
+   "explained": true,
+   "explanation_class": "non_hit_reclassified",
+   "family": "rename_unlink_recreate",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "historical_observation_equality": "measurement_induced_atime_only",
+   "id": "RENAME-04",
+   "observation_equality": "measurement_induced_atime_only",
+   "reason": "all observed dependencies are guardable or captured outputs"
+  },
+  {
+   "changed": true,
+   "changes": [
+    "decision:deoptimized->refused"
+   ],
+   "control": "forced_invalidation",
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "refused",
+   "explained": true,
+   "explanation_class": "non_hit_reclassified",
+   "family": "rename_unlink_recreate",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "historical_observation_equality": "measurement_induced_atime_only",
+   "id": "RENAME-05",
+   "observation_equality": "measurement_induced_atime_only",
+   "reason": "failed filesystem effect is not guardable: /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RENAME-05/input.txt (errno 2)"
+  },
+  {
+   "changed": true,
+   "changes": [
+    "decision:deoptimized->refused"
+   ],
+   "control": "forced_invalidation",
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "refused",
+   "explained": true,
+   "explanation_class": "non_hit_reclassified",
+   "family": "rename_unlink_recreate",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "historical_observation_equality": "measurement_induced_atime_only",
+   "id": "RENAME-06",
+   "observation_equality": "measurement_induced_atime_only",
+   "reason": "failed rename is not guardable: /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RENAME-06/input.txt to /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RENAME-06/renamed.txt (errno 2)"
+  },
+  {
+   "changed": true,
+   "changes": [
+    "decision:deoptimized->refused"
+   ],
+   "control": "positive_hit",
+   "control_status": "positive_hit_failed",
+   "decision": "refused",
+   "explained": true,
+   "explanation_class": "non_hit_reclassified",
+   "family": "rename_unlink_recreate",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "historical_observation_equality": "measurement_induced_atime_only",
+   "id": "RENAME-07",
+   "observation_equality": "measurement_induced_atime_only",
+   "reason": "failed rename is not guardable: /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RENAME-07/input.txt to /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RENAME-07/renamed.txt (errno 2)"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RENAME-08"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RENAME-09"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "deoptimized",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "id": "RENAME-10"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "RENAME-11"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "RENAME-12"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "RESTORE-01"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "deoptimized",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "id": "RESTORE-02"
+  },
+  {
+   "changed": false,
+   "control_status": null,
+   "decision": "deoptimized",
+   "historical_control_status": null,
+   "historical_decision": "deoptimized",
+   "id": "RESTORE-03"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "miss",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "miss",
+   "id": "RESTORE-04"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "refused",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "refused",
+   "id": "RESTORE-05"
+  },
+  {
+   "changed": false,
+   "control_status": "positive_hit_failed",
+   "decision": "refused",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "refused",
+   "id": "RESTORE-06"
+  },
+  {
+   "changed": true,
+   "changes": [
+    "decision:deoptimized->refused"
+   ],
+   "control": "positive_hit",
+   "control_status": "positive_hit_failed",
+   "decision": "refused",
+   "explained": true,
+   "explanation_class": "non_hit_reclassified",
+   "family": "restoration_state",
+   "historical_control_status": "positive_hit_failed",
+   "historical_decision": "deoptimized",
+   "historical_observation_equality": "measurement_induced_atime_only",
+   "id": "RESTORE-07",
+   "observation_equality": "measurement_induced_atime_only",
+   "reason": "failed rename is not guardable: /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RESTORE-07/input.txt to /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/campaign/scratch/work/RESTORE-07/renamed.txt (errno 2)"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "refused",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "refused",
+   "id": "RESTORE-08"
+  },
+  {
+   "changed": false,
+   "control_status": "non_reuse_without_warm_hit",
+   "decision": "deoptimized",
+   "historical_control_status": "non_reuse_without_warm_hit",
+   "historical_decision": "deoptimized",
+   "id": "RESTORE-09"
+  },
+  {
+   "changed": false,
+   "control_status": "verified_positive_hit",
+   "decision": "hit",
+   "historical_control_status": "verified_positive_hit",
+   "historical_decision": "hit",
+   "id": "RESTORE-10"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RESTORE-11"
+  },
+  {
+   "changed": false,
+   "control_status": "demonstrated_invalidation",
+   "decision": "deoptimized",
+   "historical_control_status": "demonstrated_invalidation",
+   "historical_decision": "deoptimized",
+   "id": "RESTORE-12"
+  }
+ ],
+ "study": "TJ-Q001",
+ "unexplained": []
+}

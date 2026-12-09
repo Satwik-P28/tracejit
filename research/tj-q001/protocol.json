@@ -1,0 +1,109 @@
+{
+  "study": "TJ-Q001",
+  "title": "Post-merge correctness qualification and evidence reconciliation",
+  "status": "protocol-frozen",
+  "revision": 1,
+  "branch": "research/tj-q001-post-merge-qualification",
+  "base": {
+    "commit": "3fe2d39995b2dd7aff7bf18b83504cdc00822c29",
+    "tree": "29b426e9fb0e7e7e07958c3b76eae31b4f96b994",
+    "description": "merge of PR #79 (output pre-state permission soundness)"
+  },
+  "pr": {
+    "number": 79,
+    "state": "merged and closed",
+    "reopened_or_modified": false
+  },
+  "production_code_modified": false,
+  "historical_evidence_modified": false,
+  "new_dependencies": false,
+  "privileged_infrastructure": false,
+  "budget": {
+    "cpu_cap_seconds": 7200
+  },
+  "population": {
+    "matrix": "research/p0/campaign/matrix_v2.json",
+    "matrix_sha256": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+    "records": 111,
+    "distinct_specifications": 109,
+    "duplicate_records": {"ORDER-03": "ALIAS-01", "NEG-09": "RENAME-08"},
+    "controls": {
+      "forced_invalidation": 57,
+      "positive_hit": 41,
+      "hypothesis_probe": 7,
+      "planted_mismatch": 4,
+      "isolation": 2
+    },
+    "planted_mismatches": ["HIDDEN-01", "HIDDEN-02", "HIDDEN-03", "HIDDEN-04"],
+    "partial_reconstructions_not_verified": ["META-01", "META-10", "NEG-05"],
+    "equivalence_scope": {"native": 108, "identity_isolation": 2, "controlled_unverified": 1}
+  },
+  "inputs_sha256": {
+    "research/p0/campaign/matrix_v2.json": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+    "research/p0/campaign/run_campaign.py": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083",
+    "research/p0/campaign/p0_harness.py": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+    "research/p0/campaign/p0_driver.c": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "research/p0/campaign/minimal_repro.py": "f1d3819582f1904ca949d50ebf2857301dfb05891821067ce2b62cc1b7d3f795",
+    "research/p0/campaign/umask_return_repro.py": "f2ae8cdca1117e0ac578afcb22ed8df50705a9ed595e0d177749a7185e69a15f",
+    "research/p0/campaign/recompute_r5.py": "12ce6e468222f4bd8c38623072a2883c3d6e9112aa38d4a7b97cc6ccf75326d1",
+    "research/p0/campaign/raw/revision5/campaign/results.jsonl": "cf1dffe1bd4835d9d16a98d468e42953788f9a9f7c7b729390bddf448712791f",
+    "research/p0/campaign/raw/revision5/campaign/summary.json": "52a182953f806fd1829c4c644789d3d97819c2cf932cfb95b88f77e1606570b8",
+    "research/p0/campaign/raw/revision5/campaign/environment.json": "f9cdc0388e325c28fe74fd26c9ce477ffaa85cdc3969287a3799a48820edb146",
+    "research/p0/campaign/raw/revision5/control-accounting.json": "6d0c45067b2a0cf546c2edf947d1ffc36c2b3ac26e9341e67379042ccd4368cb",
+    "research/p0/campaign/raw/revision5/minimal.json": "336bb66f41057b0e6b59360a3ea70aa7adbfba09ab2cc33623646bc226e61b32"
+  },
+  "historical_binary": {
+    "source": "143a45a188f35eea136ab9ea8bb7bb8437ad3145",
+    "binary_sha256": "d7a137cb50eaeab4846b130abf3c3459ec70e146933c8f0d833a49d6da9ea8c4",
+    "role": "comparison baseline only; never presented as a measurement of the pinned commit"
+  },
+  "thresholds": {
+    "records_accounted": 111,
+    "supported_contract_incorrect_hits": 0,
+    "planted_detected": 4,
+    "minimal_trials_sound": 14,
+    "umask_trials_sound": 6,
+    "positive_controls_required": ["verified_read_only_reuse", "verified_output_producing_reuse"],
+    "unexplained_historical_changes": 0,
+    "verifier_tamper_cases_rejected": "all",
+    "format_and_clippy_exit": 0
+  },
+  "commands": {
+    "build": "cargo build --release --locked -p tracejit-cli",
+    "doctor": "target/release/tracejit doctor --json",
+    "campaign": "python3 research/p0/campaign/run_campaign.py --matrix research/p0/campaign/matrix_v2.json --out-dir research/tj-q001/evidence/campaign",
+    "minimal": "python3 research/p0/campaign/minimal_repro.py --expect sound --trials 2 --out research/tj-q001/evidence/regressions/minimal.json",
+    "umask": "python3 research/p0/campaign/umask_return_repro.py --expect sound --trials 2 --out research/tj-q001/evidence/regressions/umask.json",
+    "permission": "cargo test -p tracejit-guards --lib permission::",
+    "restoration": "cargo test -p tracejit-cli --test linux_integration -- restor",
+    "descriptor": "cargo test -p tracejit-cli --test linux_integration -- descriptor",
+    "stdin": "cargo test -p tracejit-cli --test linux_integration -- stdin; cargo test -p tracejit-cli --test linux_integration -- _never_adopted",
+    "credential": "cargo test -p tracejit-trace --lib the_credential_domain_records_the_inherited_no_new_privs",
+    "positive_control": "cargo test -p tracejit-cli --test linux_integration -- enforced_execution_is_proven_reused_and_invalidated",
+    "verify": "python3 research/tj-q001/verify.py --study research/tj-q001",
+    "tamper": "python3 research/tj-q001/test_verify.py",
+    "format": "cargo fmt --all -- --check",
+    "clippy": "cargo clippy --workspace --all-targets --all-features -- -D warnings"
+  },
+  "environment_requirements": {
+    "platform": "Linux x86_64",
+    "filesystem": "ext4 on the host volume; the campaign scratch and cache are outside the repository",
+    "ptrace": "permitted; yama.ptrace_scope recorded",
+    "stdin": "supplied by the original harness as /dev/null or the requested fixture file",
+    "cache_isolation": "one fresh cache directory per case; the cold run of every case must be an execution, never a hit",
+    "rust": "toolchain on PATH (cargo 1.100.1, rustc 1.100.1 recorded in environment.json)"
+  },
+  "accounting_conventions": {
+    "decision_stage": "recomputed from run summaries only, never from the stored verdict",
+    "observation": "p0_harness.compare_states on the stored cached and oracle manifests, plus stream hashes",
+    "verdict": "p0_harness.classify and p0_harness.evaluate_prediction on recomputed inputs, compared with the stored values",
+    "populations": "verified = fully reconstructed; partial = META-01, META-10, NEG-05; controlled hits are not native verified positives",
+    "change_explained": "conservative move away from a hit; a non-hit to non-hit change with the current record's reason; or a recorded host-property attribution"
+  },
+  "decision_rule": {
+    "PASS": "every threshold holds",
+    "FAIL": "any unexplained supported-contract incorrect hit",
+    "INCOMPLETE": "unbuildable binary, contract change required, missing or unattributable evidence, undemonstrable positive controls, unexplained change, or budget exhausted"
+  },
+  "amendments": []
+}

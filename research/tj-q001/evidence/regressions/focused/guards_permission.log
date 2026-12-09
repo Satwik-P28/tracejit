@@ -1,0 +1,67 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.26
+   Compiling libc v0.2.189
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.3
+   Compiling find-msvc-tools v0.1.13
+   Compiling serde_core v1.0.229
+   Compiling rustix v1.1.6
+   Compiling shlex v2.0.1
+   Compiling cc v1.4.7
+   Compiling autocfg v1.5.1
+   Compiling cpufeatures v0.3.1
+   Compiling bitflags v2.13.2
+   Compiling syn v3.0.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling num-traits v0.2.19
+   Compiling blake3 v1.8.7
+   Compiling once_cell v1.21.4
+   Compiling thiserror v2.0.20
+   Compiling zmij v1.0.23
+   Compiling fastrand v2.5.0
+   Compiling serde v1.0.229
+   Compiling tempfile v3.27.0
+   Compiling wait-timeout v0.2.1
+   Compiling thiserror-impl v2.0.20
+   Compiling serde_derive v1.0.229
+   Compiling serde_json v1.0.151
+   Compiling arrayvec v0.7.8
+   Compiling fnv v1.0.7
+   Compiling constant_time_eq v0.4.2
+   Compiling bit-vec v0.10.2
+   Compiling quick-error v1.2.3
+   Compiling rusty-fork v0.3.1
+   Compiling bit-set v0.11.1
+   Compiling rand v0.10.3
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling core_detect v1.0.0
+   Compiling tracejit-effects v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-effects)
+   Compiling proptest v1.12.0
+   Compiling tracejit-guards v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-guards)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.84s
+     Running unittests src/lib.rs (target/debug/build/tracejit-guards/7e35a562e2b3e2b5/out/tracejit_guards-7e35a562e2b3e2b5)
+
+running 13 tests
+test permission::tests::a_changed_inherited_mask_is_rejected_by_the_umask_guard ... ok
+test permission::tests::a_missing_post_creation_state_is_refused ... ok
+test permission::tests::a_metadata_operation_without_a_captured_success_is_refused ... ok
+test permission::tests::a_creation_destination_that_the_recorded_access_cannot_open_is_refused ... ok
+test permission::tests::a_mount_without_a_verified_absence_of_an_id_mapping_is_refused ... ok
+test permission::tests::creation_requires_the_exact_external_destination_class ... ok
+test permission::tests::mode_default_class_matches_ordinary_semantics ... ok
+test permission::tests::full_mode_is_not_a_permission_mask ... ok
+test permission::tests::replayed_umask_requires_every_step ... ok
+test permission::tests::the_live_filesystem_identity_is_a_supported_writable_mount ... ok
+test permission::tests::existing_write_rejects_a_changed_mode ... ok
+test permission::tests::rename_requires_both_endpoint_metadata ... ok
+test permission::tests::sticky_authorization_uses_the_actual_entry_owner ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s
+

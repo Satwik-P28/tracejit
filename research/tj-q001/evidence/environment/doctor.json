@@ -1,0 +1,14 @@
+{
+  "os": "linux",
+  "arch": "x86_64",
+  "supported": true,
+  "ptrace": true,
+  "seccomp": true,
+  "landlock_abi": 8,
+  "proven": true,
+  "runtime_contract": "allocator-entropy-v1 audited (8cebda42d140fc2b09639f8b13a5d5f2e617ef09)",
+  "cache_path": "/workspace/homes/fb6e7a90a9b06ec0dc19e1f8/.cache/tracejit",
+  "cache_writable": true,
+  "cache_creatable": false,
+  "problems": []
+}

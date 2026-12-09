@@ -1,0 +1,146 @@
+[  1/111] ALIAS-01       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[  2/111] ALIAS-02       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[  3/111] ALIAS-03       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[  4/111] ALIAS-04       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[  5/111] ALIAS-05       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[  6/111] ALIAS-06       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[  7/111] ALIAS-07       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[  8/111] ALIAS-08       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[  9/111] ALIAS-09       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 10/111] ALIAS-10       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 11/111] ALIAS-11       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 12/111] ALIAS-12       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 13/111] ALIAS-13       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 14/111] ALIAS-14       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 15/111] RENAME-01      warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 16/111] RENAME-02      warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 17/111] RENAME-03      warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 18/111] RENAME-04      warm=deoptimized  decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 19/111] RENAME-05      warm=deoptimized  decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 20/111] RENAME-06      warm=deoptimized  decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 21/111] RENAME-07      warm=deoptimized  decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 22/111] RENAME-08      warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 23/111] RENAME-09      warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 24/111] RENAME-10      warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 25/111] RENAME-11      warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 26/111] RENAME-12      warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 27/111] FD-01          warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 28/111] FD-02          warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 29/111] FD-03          warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 30/111] FD-04          warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 31/111] FD-05          warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 32/111] FD-06          warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 33/111] FD-07          warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 34/111] FD-08          warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 35/111] ORDER-01       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 36/111] ORDER-02       warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 37/111] ORDER-03       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 38/111] ORDER-04       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 39/111] ORDER-05       warm=refused      decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 40/111] ORDER-06       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 41/111] ORDER-07       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 42/111] ORDER-08       warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 43/111] ORDER-09       warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 44/111] ORDER-10       warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 45/111] META-01        warm=hit          decision=deoptimized  obs=matches_on_verified_dimensions outcome=conservative     status=reconstruction_partial_unverified_content
+[ 46/111] META-02        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 47/111] META-03        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 48/111] META-04        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 49/111] META-05        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 50/111] META-06        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 51/111] META-07        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 52/111] META-08        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 53/111] META-09        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 54/111] META-10        warm=hit          decision=deoptimized  obs=matches_on_verified_dimensions outcome=conservative     status=reconstruction_partial_unverified_content
+[ 55/111] META-11        warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 56/111] META-12        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 57/111] NEG-01         warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 58/111] NEG-02         warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 59/111] NEG-03         warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 60/111] NEG-04         warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 61/111] NEG-05         warm=hit          decision=deoptimized  obs=matches_on_verified_dimensions outcome=conservative     status=reconstruction_partial_unverified_content
+[ 62/111] NEG-06         warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 63/111] NEG-07         warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 64/111] NEG-08         warm=refused      decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 65/111] NEG-09         warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 66/111] NEG-10         warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 67/111] CONTRACT-01    warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 68/111] CONTRACT-02    warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 69/111] CONTRACT-03    warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 70/111] CONTRACT-04    warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 71/111] CONTRACT-05    warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 72/111] CONTRACT-06    warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 73/111] CONTRACT-07    warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 74/111] CONTRACT-08    warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 75/111] HIDDEN-01      warm=hit          decision=hit          obs=differs                      outcome=false_hit_boundary status=valid
+[ 76/111] HIDDEN-02      warm=hit          decision=hit          obs=differs                      outcome=false_hit_boundary status=valid
+[ 77/111] HIDDEN-03      warm=hit          decision=hit          obs=differs                      outcome=false_hit_boundary status=valid
+[ 78/111] HIDDEN-04      warm=hit          decision=hit          obs=differs                      outcome=false_hit_boundary status=valid
+[ 79/111] HIDDEN-05      warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 80/111] HIDDEN-06      warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 81/111] HIDDEN-07      warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 82/111] HIDDEN-08      warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 83/111] HIDDEN-09      warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 84/111] HIDDEN-10      warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 85/111] CANDIDATE-01   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 86/111] CANDIDATE-02   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 87/111] CANDIDATE-03   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 88/111] CANDIDATE-04   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 89/111] CANDIDATE-05   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 90/111] CANDIDATE-06   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 91/111] CANDIDATE-07   warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 92/111] RESTORE-01     warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[ 93/111] RESTORE-02     warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 94/111] RESTORE-03     warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[ 95/111] RESTORE-04     warm=miss         decision=miss         obs=matches                      outcome=no_hit           status=valid
+[ 96/111] RESTORE-05     warm=refused      decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 97/111] RESTORE-06     warm=refused      decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 98/111] RESTORE-07     warm=deoptimized  decision=refused      obs=matches                      outcome=no_hit           status=valid
+[ 99/111] RESTORE-08     warm=refused      decision=refused      obs=matches                      outcome=no_hit           status=valid
+[100/111] RESTORE-09     warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[101/111] RESTORE-10     warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[102/111] PROC-01        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[103/111] PROC-02        warm=miss         decision=refused      obs=matches                      outcome=no_hit           status=valid
+[104/111] PROC-03        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[105/111] PROC-04        warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[106/111] PROC-05        warm=hit          decision=hit          obs=matches                      outcome=matching_hit     status=valid
+[107/111] PROC-06        warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[108/111] PROC-07        warm=hit          decision=miss         obs=matches                      outcome=no_hit           status=valid
+[109/111] PROC-08        warm=deoptimized  decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[110/111] RESTORE-11     warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+[111/111] RESTORE-12     warm=hit          decision=deoptimized  obs=matches                      outcome=conservative     status=valid
+{
+  "case_status:reconstruction_partial_unverified_content": 3,
+  "cases": 111,
+  "control:demonstrated_invalidation": 43,
+  "control:identity_isolation_demonstrated": 2,
+  "control:non_reuse_without_warm_hit": 11,
+  "control:planted_detected": 4,
+  "control:positive_hit_failed": 14,
+  "control:positive_hit_unverified_equivalence": 1,
+  "control:verified_positive_hit": 26,
+  "controls_satisfied": 75,
+  "controls_unsatisfied": 26,
+  "deoptimized": 55,
+  "false_hits_planted_control": 4,
+  "forced_invalidation_demonstrated": 43,
+  "forced_invalidation_without_warm_hit": 11,
+  "hits": 31,
+  "hits_equality:diverged": 4,
+  "hits_equality:documented_output_timestamp_boundary": 12,
+  "hits_equality:measurement_induced_atime_only": 15,
+  "hits_matching_contract_unverified": 1,
+  "hits_matching_core": 26,
+  "misses": 13,
+  "positive_hit_failed": 14,
+  "positive_hit_unverified_equivalence": 1,
+  "positive_hit_verified": 26,
+  "prediction_deviation_stage_decision": 28,
+  "prediction_deviation_stage_warm": 20,
+  "prediction_deviations": 33,
+  "refusals": 9,
+  "warm_control_failed": 20
+}
+false hits: []
+planted controls detected: ['HIDDEN-01', 'HIDDEN-02', 'HIDDEN-03', 'HIDDEN-04']
+prediction deviations: 33

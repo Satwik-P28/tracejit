@@ -1,0 +1,85 @@
+{
+ "binary_path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit",
+ "binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+ "cache": {
+  "campaign": "per-case TRACEJIT_CACHE_DIR under the evidence out-dir scratch, deleted after each case by the original harness",
+  "evidence": "every case's cold run is an execution; verify.py re-checks this for all 111 records",
+  "historical_records_adopted": false
+ },
+ "campaign_binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+ "doctor": {
+  "arch": "x86_64",
+  "cache_creatable": false,
+  "cache_path": "/workspace/homes/fb6e7a90a9b06ec0dc19e1f8/.cache/tracejit",
+  "cache_writable": true,
+  "landlock_abi": 8,
+  "os": "linux",
+  "problems": [],
+  "proven": true,
+  "ptrace": true,
+  "runtime_contract": "allocator-entropy-v1 audited (8cebda42d140fc2b09639f8b13a5d5f2e617ef09)",
+  "seccomp": true,
+  "supported": true
+ },
+ "fixture": {
+  "campaign_binary": "target/tj-q001-src/research/p0/campaign/bin/p0-driver",
+  "campaign_binary_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+  "minimal_trial_binary_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+  "source": "research/p0/campaign/p0_driver.c",
+  "source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e"
+ },
+ "platform": {
+  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "filesystem": {
+   "df": "/dev/vdc       ext4  32716560 5448416  27251760  17% /workspace",
+   "statfs": "ext2/ext3 ef53",
+   "supported_for_mount_verification": true,
+   "type": "ext4"
+  },
+  "kernel": "Linux 7.0.0-38-generic x86_64",
+  "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+  "libc_path": "/lib/x86_64-linux-gnu/libc.so.6",
+  "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+  "python": "Python 3.12.3",
+  "yama_ptrace_scope": "1"
+ },
+ "privileges": {
+  "cap_amb": "CapAmb:\t0000000000000000",
+  "cap_bnd": "CapBnd:\t000001ffffffffff",
+  "cap_eff": "CapEff:\t0000000000000000",
+  "cap_inh": "CapInh:\t0000000000000000",
+  "cap_prm": "CapPrm:\t0000000000000000",
+  "effective_privilege": "unprivileged: effective capability set is empty",
+  "gid_status": "Gid:\t1001\t1001\t1001\t1001",
+  "identity": "uid=263745097(fbfb6e7a90a9b06ec0dc19e1f8) gid=1001(freebuff) groups=1001(freebuff)",
+  "no_new_privs": "NoNewPrivs:\t1",
+  "seccomp": "Seccomp:\t0",
+  "seccomp_filters": "Seccomp_filters:\t0",
+  "uid_status": "Uid:\t263745097\t263745097\t263745097\t263745097",
+  "umask": "0022"
+ },
+ "recorded_utc": "2026-12-09T10:08:00Z",
+ "source": {
+  "binary_bytes": 9224176,
+  "binary_path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit",
+  "binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+  "build_command": "cargo build --release --locked -p tracejit-cli",
+  "checkout": "detached worktree of the pinned commit at target/tj-q001-src, built with --locked",
+  "commit": "3fe2d39995b2dd7aff7bf18b83504cdc00822c29",
+  "describe": "v0.1.0-502-g3fe2d39",
+  "tree": "29b426e9fb0e7e7e07958c3b76eae31b4f96b994",
+  "untracked_entries": 0,
+  "version": "tracejit 0.3.0-beta.1",
+  "worktree_changes": 0,
+  "worktree_clean": true
+ },
+ "study": "TJ-Q001",
+ "toolchain": {
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "toolchains": [
+   "stable-x86_64-unknown-linux-gnu (active)",
+   "1.89.0-x86_64-unknown-linux-gnu (default)"
+  ]
+ }
+}

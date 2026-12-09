@@ -1,0 +1,2 @@
+ext2/ext3 ef53
+/dev/vdc       ext4  32716560 5448416  27251760  17% /workspace

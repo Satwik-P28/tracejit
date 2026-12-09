@@ -1,0 +1,826 @@
+{
+ "expectation": "sound",
+ "failures": [],
+ "provenance": {
+  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+  "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+  "kernel_release": "7.0.0-38-generic",
+  "python": "3.12.3",
+  "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+ },
+ "results": [
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "a1b8e6630552b57b",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "0cf7563eaabdf435",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "FD-06",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "f93481f83814271f",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-FD-06-1-ete8z070"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "f6c573fc1b39eff5",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "5ae179e4e720d777",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "FD-06",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "8a97a418338cf28e",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-FD-06-2-74rhkrlj"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "a4b55a878445d373",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "dc90633f5dd914df",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-01",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "bba98cdad0863f5e",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-01-1-0dhxtxqg"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "e82562e53d7e7ee8",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "7f58ecdb0739a118",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-01",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "697738f31d26ea21",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-01-2-7789v3y9"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "a7eba5e802a9d97b",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "3682f8e79ab58664",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0664",
+   "id": "PROC-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0664",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "e28f5e248352a6bd",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-03-1-3tdiherf"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "cb26d282717b3dab",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "0c068cca198484d8",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0664",
+   "id": "PROC-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0664",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0664",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "f4669ee58e781a3c",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-03-2-7r2wk7fk"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "10bedc09ed53e5d1",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "f25664c45f0e43fd",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "PROC-04",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "93b62f8c49fc52ae",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-04-1-zdo5p4uz"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "85ed04bcd8f45a3c",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "59430f110225ad29",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "PROC-04",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "57f8b6ebbf8d2380",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-04-2-nhn233ss"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "dcf6f2f32bf6ae32",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "f2719ee7b8388393",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-08",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "cdcd10b1c6b69c0e",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-08-1-cgz2hzn4"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "327160520ac70389",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "20dcaff8ff824a58",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0600",
+   "id": "PROC-08",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "d4169ac586761c1e922c624e2655466dea2b3266c3c9af4c88b08908f8a12ce8",
+    "exit": 0,
+    "mode": "0600",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0600",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "6b0519cb4bbd352a",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-PROC-08-2-xk35iq97"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "21845842ca92b99c",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "bd07b6ff6f0a6662",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "RESTORE-02",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "57679cab27bc91df",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-RESTORE-02-1-f0tlap2r"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "efa035a6e04eaa6a",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "b79cbd24f0048c47",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0644",
+   "id": "RESTORE-02",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0644",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0644",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "4644e1047f1aa365",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-RESTORE-02-2-cgu87ng9"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "8b0f39a2eee089d9",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "d735933c54f15dd4",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0755",
+   "id": "RESTORE-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0755",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 1,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "7b182cea812b20c6",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-RESTORE-03-1-4buycatb"
+  },
+  {
+   "accepted": true,
+   "cold": {
+    "classification": "Unknown",
+    "decision": "Ineligible",
+    "eligible_for_reuse": false,
+    "execution_id": "3162a61eeaec3978",
+    "kind": "Executed"
+   },
+   "content_equal": true,
+   "decision": {
+    "decision": "Ineligible",
+    "execution_id": "4b66ca5021c482a4",
+    "guards": null,
+    "kind": "Executed",
+    "process_exit": 0
+   },
+   "decision_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "exit_equal": true,
+   "expectation": "sound",
+   "fresh_mode": "0755",
+   "id": "RESTORE-03",
+   "mode_equal": true,
+   "oracle_observation": {
+    "content_sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5",
+    "exit": 0,
+    "mode": "0755",
+    "present": true,
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "provenance": {
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "driver_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+    "driver_source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+    "kernel_release": "7.0.0-38-generic",
+    "python": "3.12.3",
+    "tracejit_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+   },
+   "restored_mode": "0755",
+   "result": "sound",
+   "stderr_equal": true,
+   "stdout_equal": true,
+   "trial": 2,
+   "warm": {
+    "decision": "Ineligible",
+    "execution_id": "036f1360507876e0",
+    "kind": "Executed"
+   },
+   "workdir": "/tmp/p0-RESTORE-03-2-gzhmsvlv"
+  }
+ ]
+}

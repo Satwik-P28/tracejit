@@ -1,0 +1,6 @@
+cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Python 3.12.3
+Linux 7.0.0-38-generic x86_64
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a  /lib/x86_64-linux-gnu/libc.so.6
+1

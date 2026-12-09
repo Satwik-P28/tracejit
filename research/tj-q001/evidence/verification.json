@@ -1,0 +1,438 @@
+{
+ "decision": "PASS",
+ "environment": {
+  "binary_path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit",
+  "binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+  "cache": {
+   "campaign": "per-case TRACEJIT_CACHE_DIR under the evidence out-dir scratch, deleted after each case by the original harness",
+   "evidence": "every case's cold run is an execution; verify.py re-checks this for all 111 records",
+   "historical_records_adopted": false
+  },
+  "campaign_binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+  "doctor": {
+   "arch": "x86_64",
+   "cache_creatable": false,
+   "cache_path": "/workspace/homes/fb6e7a90a9b06ec0dc19e1f8/.cache/tracejit",
+   "cache_writable": true,
+   "landlock_abi": 8,
+   "os": "linux",
+   "problems": [],
+   "proven": true,
+   "ptrace": true,
+   "runtime_contract": "allocator-entropy-v1 audited (8cebda42d140fc2b09639f8b13a5d5f2e617ef09)",
+   "seccomp": true,
+   "supported": true
+  },
+  "fixture": {
+   "campaign_binary": "target/tj-q001-src/research/p0/campaign/bin/p0-driver",
+   "campaign_binary_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "minimal_trial_binary_sha256": "31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb",
+   "source": "research/p0/campaign/p0_driver.c",
+   "source_sha256": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e"
+  },
+  "platform": {
+   "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+   "filesystem": {
+    "df": "/dev/vdc       ext4  32716560 5448416  27251760  17% /workspace",
+    "statfs": "ext2/ext3 ef53",
+    "supported_for_mount_verification": true,
+    "type": "ext4"
+   },
+   "kernel": "Linux 7.0.0-38-generic x86_64",
+   "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+   "libc_path": "/lib/x86_64-linux-gnu/libc.so.6",
+   "libc_sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+   "python": "Python 3.12.3",
+   "yama_ptrace_scope": "1"
+  },
+  "privileges": {
+   "cap_amb": "CapAmb:\t0000000000000000",
+   "cap_bnd": "CapBnd:\t000001ffffffffff",
+   "cap_eff": "CapEff:\t0000000000000000",
+   "cap_inh": "CapInh:\t0000000000000000",
+   "cap_prm": "CapPrm:\t0000000000000000",
+   "effective_privilege": "unprivileged: effective capability set is empty",
+   "gid_status": "Gid:\t1001\t1001\t1001\t1001",
+   "identity": "uid=263745097(fbfb6e7a90a9b06ec0dc19e1f8) gid=1001(freebuff) groups=1001(freebuff)",
+   "no_new_privs": "NoNewPrivs:\t1",
+   "seccomp": "Seccomp:\t0",
+   "seccomp_filters": "Seccomp_filters:\t0",
+   "uid_status": "Uid:\t263745097\t263745097\t263745097\t263745097",
+   "umask": "0022"
+  },
+  "recorded_utc": "2026-12-09T10:08:00Z",
+  "source": {
+   "binary_bytes": 9224176,
+   "binary_path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit",
+   "binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+   "build_command": "cargo build --release --locked -p tracejit-cli",
+   "checkout": "detached worktree of the pinned commit at target/tj-q001-src, built with --locked",
+   "commit": "3fe2d39995b2dd7aff7bf18b83504cdc00822c29",
+   "describe": "v0.1.0-502-g3fe2d39",
+   "tree": "29b426e9fb0e7e7e07958c3b76eae31b4f96b994",
+   "untracked_entries": 0,
+   "version": "tracejit 0.3.0-beta.1",
+   "worktree_changes": 0,
+   "worktree_clean": true
+  },
+  "study": "TJ-Q001",
+  "toolchain": {
+   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+   "toolchains": [
+    "stable-x86_64-unknown-linux-gnu (active)",
+    "1.89.0-x86_64-unknown-linux-gnu (default)"
+   ]
+  }
+ },
+ "failures": [],
+ "gates": {
+  "all_111_recorded_runs_parsed": {
+   "detail": "a run report did not parse",
+   "passed": true
+  },
+  "all_111_records_accounted": {
+   "detail": "111 records",
+   "passed": true
+  },
+  "all_four_planted_mismatches_detected": {
+   "detail": "[\"HIDDEN-01\", \"HIDDEN-02\", \"HIDDEN-03\", \"HIDDEN-04\"]",
+   "passed": true
+  },
+  "binary_matches_recorded_sha256": {
+   "detail": "",
+   "passed": true
+  },
+  "campaign_ran_on_the_qualified_binary": {
+   "detail": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+   "passed": true
+  },
+  "campaign_source_is_the_pinned_commit": {
+   "detail": "3fe2d39995b2dd7aff7bf18b83504cdc00822c29",
+   "passed": true
+  },
+  "campaign_worktree_clean": {
+   "detail": "[]",
+   "passed": true
+  },
+  "environment_source_is_the_pinned_commit": {
+   "detail": "{\"binary_bytes\": 9224176, \"binary_path\": \"/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit\", \"binary_sha256\": \"9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770\", \"build_command\": \"cargo build --release --locked -p tracejit-cli\", \"checkout\": \"detached worktree of the pinned commit at target/tj-q001-src, built with --locked\", \"commit\": \"3fe2d39995b2dd7aff7bf18b83504cdc00822c29\", \"describe\": \"v0.1.0-502-g3fe2d39\", \"tree\": \"29b426e9fb0e7e7e07958c3b76eae31b4f96b994\", \"untracked_entries\": 0, \"version\": \"tracejit 0.3.0-beta.1\", \"worktree_changes\": 0, \"worktree_clean\": true}",
+   "passed": true
+  },
+  "every_historical_change_explained": {
+   "detail": "[]",
+   "passed": true
+  },
+  "frozen_inputs_unchanged": {
+   "detail": "{}",
+   "passed": true
+  },
+  "genuine_positive_controls_demonstrated": {
+   "detail": "{\"verified_positive_hits\": 26, \"documented_output_timestamp_hits\": 12, \"read_only_reuse_test\": [\"test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 3.63s\"]}",
+   "passed": true
+  },
+  "hits_with_no_observation_comparison": {
+   "detail": "a hit has no observation status",
+   "passed": true
+  },
+  "mandatory_focused_regressions_present": {
+   "detail": "all seven focused logs present",
+   "passed": true
+  },
+  "mandatory_focused_regressions_sound": {
+   "detail": "all focused logs exit 0",
+   "passed": true
+  },
+  "mandatory_regression_evidence_present": {
+   "detail": "missing: []",
+   "passed": true
+  },
+  "minimal_permission_trials_14_sound": {
+   "detail": "{\"minimal_results\": 14, \"minimal_failures\": 0, \"minimal_sound\": 14, \"minimal_skipped_or_other\": 0, \"umask_results\": 6, \"umask_failures\": 0, \"umask_sound\": 6, \"umask_skipped_or_other\": 0}",
+   "passed": true
+  },
+  "minimal_trials_ran_on_the_qualified_binary": {
+   "detail": "minimal: 9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+   "passed": true
+  },
+  "no_eligibility_recovered_from_earlier_sacrifices": {
+   "detail": "[]",
+   "passed": true
+  },
+  "no_historical_cache_record_adopted": {
+   "detail": "[]",
+   "passed": true
+  },
+  "no_incorrect_hit_hidden_by_a_control_failure": {
+   "detail": "[]",
+   "passed": true
+  },
+  "no_invalidation_without_a_warm_hit": {
+   "detail": "0",
+   "passed": true
+  },
+  "no_planted_mismatch_counted_as_a_native_verified_success": {
+   "detail": "0",
+   "passed": true
+  },
+  "no_reported_incorrect_hit_hidden_as_a_match": {
+   "detail": "a hit whose stored observation diverged is stored as a matching hit",
+   "passed": true
+  },
+  "no_reported_invalidation_without_a_warm_hit": {
+   "detail": "the stored evidence reports an invalidation with no warm hit",
+   "passed": true
+  },
+  "no_reported_planted_mismatch_as_a_native_verified_success": {
+   "detail": "a planted mismatch is stored as a verified positive",
+   "passed": true
+  },
+  "no_silently_skipped_positive_control": {
+   "detail": "no verified positive hit on this host",
+   "passed": true
+  },
+  "partial_reconstructions_are_the_three_named_cases": {
+   "detail": "[\"META-01\", \"META-10\", \"NEG-05\"]",
+   "passed": true
+  },
+  "planted_detection_threshold": {
+   "detail": "[\"HIDDEN-01\", \"HIDDEN-02\", \"HIDDEN-03\", \"HIDDEN-04\"]",
+   "passed": true
+  },
+  "record_count_threshold": {
+   "detail": "111",
+   "passed": true
+  },
+  "stored_verdicts_are_reproducible_from_raw_records": {
+   "detail": "{}",
+   "passed": true
+  },
+  "summary_agrees_with_independent_accounting": {
+   "detail": "{}",
+   "passed": true
+  },
+  "umask_trials_6_sound": {
+   "detail": "{\"minimal_results\": 14, \"minimal_failures\": 0, \"minimal_sound\": 14, \"minimal_skipped_or_other\": 0, \"umask_results\": 6, \"umask_failures\": 0, \"umask_sound\": 6, \"umask_skipped_or_other\": 0}",
+   "passed": true
+  },
+  "umask_trials_ran_on_the_qualified_binary": {
+   "detail": "umask: 9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+   "passed": true
+  },
+  "zero_supported_contract_incorrect_hits": {
+   "detail": "0 incorrect hits",
+   "passed": true
+  }
+ },
+ "historical_change_summary": {
+  "changed": [
+   "RENAME-04",
+   "RENAME-05",
+   "RENAME-06",
+   "RENAME-07",
+   "RESTORE-07"
+  ],
+  "unexplained": []
+ },
+ "independent_accounting": {
+  "cases": 111,
+  "controlled_positives_unverified_equivalence": 1,
+  "decision:deoptimized": 55,
+  "decision:hit": 31,
+  "decision:miss": 13,
+  "decision:refused": 9,
+  "demonstrated_invalidations": 43,
+  "demonstrated_isolation": 2,
+  "distinct_specifications": 109,
+  "failed_positive_hits": 14,
+  "forced_invalidation_cases": 54,
+  "hits": 31,
+  "hits_contract_unverified": 1,
+  "hits_documented_output_timestamp": 12,
+  "hits_equality:diverged": 4,
+  "hits_equality:documented_output_timestamp_boundary": 12,
+  "hits_equality:measurement_induced_atime_only": 15,
+  "isolation_cases": 2,
+  "native_core_matching_hits": 26,
+  "non_reuse_without_warm_hit": 11,
+  "partial": 3,
+  "partial_decision:deoptimized": 3,
+  "partial_records": [
+   "META-01",
+   "META-10",
+   "NEG-05"
+  ],
+  "planted_boundary_hits": 4,
+  "planted_controls": 4,
+  "planted_detected": 4,
+  "positive_hit_controls": 41,
+  "valid": 108,
+  "verified_positive_hits": 26,
+  "warm_control_failed": 20
+ },
+ "input_hashes": {
+  "research/p0/campaign/matrix_v2.json": {
+   "expected": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a",
+   "matches": true,
+   "observed": "bcf3ef6ee9cca9fca12af1825f53cd7fe85c57fbd0aa963222e6e14f8a83206a"
+  },
+  "research/p0/campaign/minimal_repro.py": {
+   "expected": "f1d3819582f1904ca949d50ebf2857301dfb05891821067ce2b62cc1b7d3f795",
+   "matches": true,
+   "observed": "f1d3819582f1904ca949d50ebf2857301dfb05891821067ce2b62cc1b7d3f795"
+  },
+  "research/p0/campaign/p0_driver.c": {
+   "expected": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e",
+   "matches": true,
+   "observed": "eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e"
+  },
+  "research/p0/campaign/p0_harness.py": {
+   "expected": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+   "matches": true,
+   "observed": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56"
+  },
+  "research/p0/campaign/raw/revision5/campaign/environment.json": {
+   "expected": "f9cdc0388e325c28fe74fd26c9ce477ffaa85cdc3969287a3799a48820edb146",
+   "matches": true,
+   "observed": "f9cdc0388e325c28fe74fd26c9ce477ffaa85cdc3969287a3799a48820edb146"
+  },
+  "research/p0/campaign/raw/revision5/campaign/results.jsonl": {
+   "expected": "cf1dffe1bd4835d9d16a98d468e42953788f9a9f7c7b729390bddf448712791f",
+   "matches": true,
+   "observed": "cf1dffe1bd4835d9d16a98d468e42953788f9a9f7c7b729390bddf448712791f"
+  },
+  "research/p0/campaign/raw/revision5/campaign/summary.json": {
+   "expected": "52a182953f806fd1829c4c644789d3d97819c2cf932cfb95b88f77e1606570b8",
+   "matches": true,
+   "observed": "52a182953f806fd1829c4c644789d3d97819c2cf932cfb95b88f77e1606570b8"
+  },
+  "research/p0/campaign/raw/revision5/control-accounting.json": {
+   "expected": "6d0c45067b2a0cf546c2edf947d1ffc36c2b3ac26e9341e67379042ccd4368cb",
+   "matches": true,
+   "observed": "6d0c45067b2a0cf546c2edf947d1ffc36c2b3ac26e9341e67379042ccd4368cb"
+  },
+  "research/p0/campaign/raw/revision5/minimal.json": {
+   "expected": "336bb66f41057b0e6b59360a3ea70aa7adbfba09ab2cc33623646bc226e61b32",
+   "matches": true,
+   "observed": "336bb66f41057b0e6b59360a3ea70aa7adbfba09ab2cc33623646bc226e61b32"
+  },
+  "research/p0/campaign/recompute_r5.py": {
+   "expected": "12ce6e468222f4bd8c38623072a2883c3d6e9112aa38d4a7b97cc6ccf75326d1",
+   "matches": true,
+   "observed": "12ce6e468222f4bd8c38623072a2883c3d6e9112aa38d4a7b97cc6ccf75326d1"
+  },
+  "research/p0/campaign/run_campaign.py": {
+   "expected": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083",
+   "matches": true,
+   "observed": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083"
+  },
+  "research/p0/campaign/umask_return_repro.py": {
+   "expected": "f2ae8cdca1117e0ac578afcb22ed8df50705a9ed595e0d177749a7185e69a15f",
+   "matches": true,
+   "observed": "f2ae8cdca1117e0ac578afcb22ed8df50705a9ed595e0d177749a7185e69a15f"
+  }
+ },
+ "integrities": {
+  "cold_hits": [],
+  "partials": [
+   "META-01",
+   "META-10",
+   "NEG-05"
+  ],
+  "planted_detected": [
+   "HIDDEN-01",
+   "HIDDEN-02",
+   "HIDDEN-03",
+   "HIDDEN-04"
+  ]
+ },
+ "notes": [
+  "focused tests that printed SKIP markers (reported, never counted as a pass): []"
+ ],
+ "provenance": {
+  "campaign_results_sha256": "d52fe08df3e7275d0292f2952a6d53c9501c12793456c5f2dd46d551411860db",
+  "harness_sha256": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
+  "verifier_sha256": "495c49c941073cbea92ed131dc7332b541ca2ef23df0516b1016985a5b74e508"
+ },
+ "regressions": {
+  "checks": {
+   "minimal_failures": 0,
+   "minimal_results": 14,
+   "minimal_skipped_or_other": 0,
+   "minimal_sound": 14,
+   "umask_failures": 0,
+   "umask_results": 6,
+   "umask_skipped_or_other": 0,
+   "umask_sound": 6
+  },
+  "exit_codes": {
+   "guards_permission": 0,
+   "integration_descriptor": 0,
+   "integration_never_adopted": 0,
+   "integration_proven_reuse": 0,
+   "integration_restoration": 0,
+   "integration_stdin": 0,
+   "trace_credential": 0
+  },
+  "logs": {
+   "guards_permission": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s"
+    ]
+   },
+   "integration_descriptor": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 1.09s"
+    ]
+   },
+   "integration_never_adopted": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.74s"
+    ]
+   },
+   "integration_proven_reuse": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 3.63s"
+    ]
+   },
+   "integration_restoration": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 1.76s"
+    ]
+   },
+   "integration_stdin": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 1.17s"
+    ]
+   },
+   "trace_credential": {
+    "exit": 0,
+    "failed": false,
+    "skipped_markers": 0,
+    "test_result_lines": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s"
+    ]
+   }
+  }
+ },
+ "study": "TJ-Q001",
+ "summary_reconciliation": {}
+}

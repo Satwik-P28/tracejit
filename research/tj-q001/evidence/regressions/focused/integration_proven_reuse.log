@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/10e4f83e8a839a21/out/linux_integration-10e4f83e8a839a21)
+
+running 1 test
+test enforced_execution_is_proven_reused_and_invalidated ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 3.63s
+

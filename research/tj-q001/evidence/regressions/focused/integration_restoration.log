@@ -1,0 +1,70 @@
+   Compiling libc v0.2.189
+   Compiling syn v3.0.6
+   Compiling once_cell v1.21.4
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling cfg_aliases v0.2.2
+   Compiling getrandom v0.4.3
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.1
+   Compiling libsqlite3-sys v0.39.1
+   Compiling nix v0.29.0
+   Compiling utf8parse v0.2.2
+   Compiling smallvec v1.16.1
+   Compiling anstyle-parse v1.0.0
+   Compiling hashlink v0.12.2
+   Compiling tracing-core v0.1.36
+   Compiling anstyle-query v1.1.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling colorchoice v1.0.5
+   Compiling regex-syntax v0.8.11
+   Compiling fallible-iterator v0.3.0
+   Compiling anstyle v1.0.14
+   Compiling anstream v1.0.0
+   Compiling tempfile v3.27.0
+   Compiling regex-automata v0.4.18
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.20
+   Compiling thiserror v2.0.20
+   Compiling serde v1.0.229
+   Compiling tracejit-effects v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-effects)
+   Compiling tracejit-sandbox v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-sandbox)
+   Compiling lazy_static v1.5.0
+   Compiling log v0.4.34
+   Compiling strsim v0.11.1
+   Compiling pin-project-lite v0.2.17
+   Compiling anyhow v1.0.104
+   Compiling clap_lex v1.1.1
+   Compiling heck v0.5.0
+   Compiling clap_derive v4.6.7
+   Compiling clap_builder v4.6.7
+   Compiling tracing v0.1.44
+   Compiling tracing-log v0.2.0
+   Compiling sharded-slab v0.1.7
+   Compiling rusqlite v0.41.1
+   Compiling matchers v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling nu-ansi-term v0.50.3
+   Compiling tracing-subscriber v0.3.23
+   Compiling tracejit-guards v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-guards)
+   Compiling clap v4.6.7
+   Compiling tracejit-cache v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-cache)
+   Compiling tracejit-trace v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-trace)
+   Compiling tracejit-core v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-core)
+   Compiling tracejit-cli v0.3.0-beta.1 (/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/crates/tracejit-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.51s
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/10e4f83e8a839a21/out/linux_integration-10e4f83e8a839a21)
+
+running 8 tests
+test a_mutation_before_candidate_loading_that_is_restored_is_a_sound_hit ... ok
+test a_missing_object_in_a_multi_output_record_never_partially_restores ... ok
+test hard_kill_mid_restore_recovers_the_workspace_and_a_later_hit ... ok
+test guarded_hit_deopt_restore_and_replay ... ok
+test interrupted_restore_intent_refuses_hit ... ok
+test corrupt_stream_is_rejected_before_output_restoration ... ok
+test toctou_pre_restore_recheck_deoptimizes_instead_of_false_hit ... ok
+test restore_boundary_kills_leave_no_orphaned_backup_and_a_usable_record ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 1.76s
+
