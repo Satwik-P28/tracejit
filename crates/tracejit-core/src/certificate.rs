@@ -571,7 +571,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
     use tracejit_cache::{DecisionRecord, OutputArtifact};
-    use tracejit_effects::{ExecutionIdentity, FileDescriptorIdentity, RuntimeIdentity};
+    use tracejit_effects::{ExecutionIdentity, RuntimeIdentity};
 
     fn sample_record() -> StoredExecution {
         let stdout = Hash::from(blake3::hash(b"out"));
@@ -607,10 +607,7 @@ mod tests {
                     as_limit_hard: 0,
                     rss_limit_soft: 0,
                     rss_limit_hard: 0,
-                    stdin: FileDescriptorIdentity {
-                        target: PathBuf::from("/dev/null"),
-                        fingerprint: None,
-                    },
+                    stdin: tracejit_effects::StdinIdentity::Empty,
                 },
             },
             classification: DeterminismClass::Guarded,

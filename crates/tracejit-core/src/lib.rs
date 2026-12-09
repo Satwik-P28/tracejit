@@ -489,6 +489,21 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         }
     }
 
+    // A record whose standard input has no content identity cannot be matched safely: the bytes the
+    // command would read are unknown, so reuse is refused instead of falling back to descriptor
+    // metadata. The command still runs, and its own record carries the same refusal.
+    if let tracejit_effects::StdinIdentity::Unfingerprintable { reason } =
+        &prepared.runtime_identity.stdin
+    {
+        return run_direct(
+            &prepared,
+            Some(&cache),
+            Some(lookup_key),
+            &format!("standard input cannot be fingerprinted for reuse: {reason}"),
+            options.contract,
+        );
+    }
+
     let mut last_guard_report = None;
     let mut last_deopt_reason = None;
     let mut enforcement_candidate = None;
@@ -4195,10 +4210,7 @@ mod permission_admission_tests {
                 as_limit_hard: 0,
                 rss_limit_soft: 0,
                 rss_limit_hard: 0,
-                stdin: tracejit_effects::FileDescriptorIdentity {
-                    target: PathBuf::from("/dev/null"),
-                    fingerprint: None,
-                },
+                stdin: tracejit_effects::StdinIdentity::Empty,
             },
         }
     }

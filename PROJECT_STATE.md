@@ -674,7 +674,11 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   and they now report `RESULT phase-d-* SKIP` while the three refusal tests still run. In Phase AE on
   `7.0.0-1020-azure` all four runs report `Skipped`/`UNKNOWN` with Landlock ABI 8 and `proven: true`,
   so neither arm reaches reuse and two lifecycle assertions fail; `label_never_exceeds_capability`
-  and `enforce_commands_still_succeed` hold. The one remaining guard-CI failure is
+  and `enforce_commands_still_succeed` hold.   The runtime identity now describes standard input by content, not by descriptor: a regular file
+  contributes its length and a BLAKE3 digest, `/dev/null` is the empty stream, and a non-seekable
+  source makes the run refuse reuse with a named reason. Descriptor dev/ino/mtime are no longer part
+  of the lookup key. Two tests prove it: identical bytes in different files share one identity and
+different bytes do not, and a piped standard input is refused. The earlier failure of
   `enforced_execution_is_proven_reused_and_invalidated` on
   `7.0.0-1018-aws`: its third run reports `Executed`/`Proven` with 205 guards passed and adopts the
   guarded record instead of the proven record of the previous enforced run, and `--verbose` reports no

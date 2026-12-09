@@ -3289,6 +3289,53 @@ fn sandbox_declared_path_succeeds_and_other_effects_are_denied() {
     assert!(status.success());
 }
 
+/// A standard input that cannot be fingerprinted must refuse reuse.
+///
+/// The bytes a command would read are unknown when the source is not a regular file, so the
+/// identity carries no content for it and the record is refused. It is never matched on the
+/// descriptor's device, inode or timestamps.
+#[test]
+fn a_standard_input_that_cannot_be_fingerprinted_is_never_reused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!(
+            "RESULT stdin-unfingerprintable SKIP: this host cannot verify an output filesystem identity"
+        );
+        return;
+    }
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--",
+        binary.to_str().unwrap(),
+        "plain_file_read",
+        temporary.path().to_str().unwrap(),
+    ];
+    let run = || {
+        let mut command = tracejit_command();
+        command
+            .args(with_admission(&args))
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+            .stdin(Stdio::piped())
+            .output()
+            .unwrap()
+    };
+    let first = run();
+    assert!(first.status.success(), "{}", stderr_of(&first));
+    let second = run();
+    assert!(second.status.success(), "{}", stderr_of(&second));
+    let report = stderr_of(&second);
+    assert!(!report.contains("Reused"), "{report}");
+    assert!(
+        report.contains("standard input cannot be fingerprinted"),
+        "the refusal must name standard input: {report}"
+    );
+    assert_eq!(second.stdout, first.stdout);
+}
+
 /// The enforcement path must produce and then reuse a `PROVEN` record end to end.
 ///
 /// A capability report only says the kernel supports the mechanisms. This test requires the
@@ -3364,6 +3411,11 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             ],
             None,
         );
+        let identity = || {
+            tracejit_guards::current_runtime_identity()
+                .map(|identity| serde_json::to_string(&identity).unwrap_or_default())
+                .unwrap_or_else(|error| format!("unavailable: {error}"))
+        };
         let stored = std::fs::read_dir(&cache)
             .map(|entries| entries.filter_map(|entry| entry.ok()).count())
             .unwrap_or(0);
@@ -3372,7 +3424,9 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              discovery: kind={} classification={} cache_decision={} eligible={} id={}\n\
              enforced: kind={} classification={} cache_decision={} eligible={} id={}\n\
              third: id={}\n\
-             cache entries: {stored}\nplain report:\n{}",
+             cache entries: {stored}\n\
+             identity now:     {}\n\
+             identity again:   {}\n\nplain report:\n{}",
             discovery["kind"],
             discovery["classification"],
             discovery["cache_decision"],
@@ -3384,6 +3438,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             enforced["eligible_for_reuse"],
             enforced["execution_id"],
             reused["execution_id"],
+            identity(),
+            identity(),
             stderr_of(&plain)
         );
     }

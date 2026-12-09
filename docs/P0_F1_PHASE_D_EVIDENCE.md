@@ -1260,7 +1260,26 @@ where a host can verify an output filesystem, positive reuse is still asserted.
   (`/tmp/base975`, target `/tmp/base-target`) and used only to compare outcomes; it is not evidence
   for this tree.
 
-### 13.6 Verification on this tree
+### 13.6 The standard-input identity is content, not the descriptor
+
+The runtime identity used to include `target`, `dev`, `ino`, `mode`, `size` and `mtime` of
+`/proc/self/fd/0`. Those fields describe the object that delivered the bytes, not the bytes. On the
+`ubuntu-24.04` image they changed between invocations of one job, so the three runs of
+`enforced_execution_is_proven_reused_and_invalidated` had three different `execution_id` values, the
+third run reported `cache MISS` with no candidate and no refusal line, and a legitimate reuse was
+blocked. The identity now depends on the content: a regular file is read through a second open of
+the link (the command's offset is untouched) and contributes its length and a BLAKE3 digest. A
+source that always yields end-of-file carries `Empty`. A non-seekable source carries
+`Unfingerprintable`, and a run with one refuses reuse with the reason `standard input cannot be
+fingerprinted for reuse: ...`; descriptor metadata is never used as a fallback. Every other field
+of the identity, and the rest of the lookup key, is unchanged.
+
+Tests: `stdin_identity_tests::the_stdin_identity_is_the_content_and_never_the_descriptor` (identical
+bytes in two files share one identity, different bytes differ, a FIFO is unfingerprintable,
+`/dev/null` is empty) and `linux_integration::a_standard_input_that_cannot_be_fingerprinted_is_never_reused`
+(a piped standard input is refused with that reason and the bytes match native).
+
+### 13.7 Verification on this tree
 
 | Command | Result |
 | --- | --- |
@@ -1292,7 +1311,7 @@ those of `143a45a`/binary `d7a137cb`, and the 111 records were not measured agai
 `signal_termination_is_numeric_and_never_zero` still hangs in full-suite runs and still passes alone;
 the untouched `975ba6b` hangs the same way. No tracer code was changed for it.
 
-### 13.7 What this round does not claim
+### 13.8 What this round does not claim
 
 - No campaign, corpus or committed differential was re-run; no reported number changed. The
   committed regression records are the targeted suites of §13.6, not a campaign.

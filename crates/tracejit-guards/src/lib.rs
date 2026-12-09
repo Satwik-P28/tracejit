@@ -2,12 +2,12 @@ use serde::{Deserialize, Serialize};
 use std::ffi::{CStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Read};
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::path::{Path, PathBuf};
 use tracejit_effects::{
-    DirectoryEnumerationRequest, ExecutionIdentity, FileDescriptorIdentity, FileFingerprint,
-    FilesystemStats, FilesystemStatsSource, Hash, InputDependency, NamespaceIdentity,
-    RuntimeIdentity,
+    DirectoryEnumerationRequest, ExecutionIdentity, FileFingerprint, FilesystemStats,
+    FilesystemStatsSource, Hash, InputDependency, NamespaceIdentity, RuntimeIdentity,
+    StdinIdentity,
 };
 
 mod profile;
@@ -484,6 +484,99 @@ fn enumeration_error(operation: &str, error: io::Error) -> GuardError {
     GuardError::DescriptorEnumeration(format!("/proc/self/fd {operation}: {error}"))
 }
 
+/// What `stdin_link` (normally `/proc/self/fd/0`) delivers, expressed by content.
+///
+/// A regular file is read through a second open of the same link, so the command's own offset is
+/// untouched, and only the length and the digest of its bytes enter the identity. A source that
+/// always yields end-of-file without bytes has exactly one content: none. A non-seekable source
+/// cannot be read without consuming what the command will read, so it carries no content identity
+/// and any record that holds it is refused; descriptor metadata is never used as a fallback.
+pub fn stdin_identity_for(stdin_link: &Path) -> Result<StdinIdentity, GuardError> {
+    let metadata = fs::metadata(stdin_link)
+        .map_err(|error| GuardError::Runtime(format!("could not inspect stdin: {error}")))?;
+    if metadata.is_file() {
+        let mut file = File::open(stdin_link)
+            .map_err(|error| GuardError::Runtime(format!("could not read stdin: {error}")))?;
+        let mut hasher = blake3::Hasher::new();
+        let mut length = 0_u64;
+        let mut buffer = [0_u8; 64 * 1024];
+        loop {
+            let read = file
+                .read(&mut buffer)
+                .map_err(|error| GuardError::Runtime(format!("could not read stdin: {error}")))?;
+            if read == 0 {
+                break;
+            }
+            hasher.update(&buffer[..read]);
+            length += read as u64;
+        }
+        return Ok(StdinIdentity::Content {
+            length,
+            digest: Hash::from(hasher.finalize()),
+        });
+    }
+    // `/dev/null` yields end-of-file immediately, so its content is the empty stream and it is
+    // indistinguishable from an empty pipe for this purpose. The device is matched by its
+    // device number, so a symlink or a bind mount of it is still recognised.
+    if metadata.file_type().is_char_device() {
+        if let Ok(null) = fs::metadata("/dev/null") {
+            if null.rdev() == metadata.rdev() {
+                return Ok(StdinIdentity::Empty);
+            }
+        }
+    }
+
+    Ok(StdinIdentity::Unfingerprintable {
+        reason: format!(
+            "standard input is not a regular file, so its bytes cannot be read without consuming \
+             them ({} mode {:#o})",
+            fs::read_link(stdin_link)
+                .map(|target| target.display().to_string())
+                .unwrap_or_else(|_| "unknown target".to_owned()),
+            metadata.mode()
+        ),
+    })
+}
+
+#[cfg(test)]
+mod stdin_identity_tests {
+    use super::*;
+    use std::os::unix::ffi::OsStrExt;
+
+    #[test]
+    fn the_stdin_identity_is_the_content_and_never_the_descriptor() {
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        let a = first.path().join("a.bin");
+        let b = second.path().join("b.bin");
+        fs::write(&a, b"payload one\n").unwrap();
+        fs::write(&b, b"payload one\n").unwrap();
+        let left = stdin_identity_for(&a).unwrap();
+        // Identical bytes in two different files, with different inodes and times, are one input.
+        assert_eq!(left, stdin_identity_for(&b).unwrap());
+        // Different bytes are a different input, so a record for one can never serve the other.
+        fs::write(&b, b"payload two\n").unwrap();
+        assert_ne!(left, stdin_identity_for(&b).unwrap());
+        // A non-seekable source carries no content identity and is refused, never matched on
+        // descriptor metadata.
+        let fifo = first.path().join("fifo");
+        let path = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
+        // SAFETY: the path is a valid NUL-terminated string and mkfifo has no other precondition.
+        assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+        match stdin_identity_for(&fifo).unwrap() {
+            StdinIdentity::Unfingerprintable { reason } => {
+                assert!(reason.contains("not a regular file"), "{reason}");
+            }
+            other => panic!("a pipe must not be fingerprinted: {other:?}"),
+        }
+        // `/dev/null` has exactly one content: none.
+        assert_eq!(
+            stdin_identity_for(Path::new("/dev/null")).unwrap(),
+            StdinIdentity::Empty
+        );
+    }
+}
+
 pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
     #[cfg(unix)]
     {
@@ -524,16 +617,7 @@ pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
         let stdin_link = Path::new("/proc/self/fd/0");
         #[cfg(not(target_os = "linux"))]
         let stdin_link = Path::new("/dev/fd/0");
-        let stdin_target = fs::read_link(stdin_link)
-            .map_err(|error| GuardError::Runtime(format!("could not inspect stdin: {error}")))?;
-        // Access time is not an input to the command. Reading a fresh regular file can update it,
-        // which would change the lookup key between two identical invocations and turn a sound
-        // hit into a miss (`tr` was the reported case). Metadata a program can actually observe
-        // through `fstat(0)` is recorded separately as its own dependency and guarded there.
-        let stdin_fingerprint = fingerprint(stdin_link).ok().map(|mut fingerprint| {
-            fingerprint.accessed_ns = 0;
-            fingerprint
-        });
+        let stdin = stdin_identity_for(stdin_link)?;
         Ok(RuntimeIdentity {
             os: field(&info.sysname),
             architecture: field(&info.machine),
@@ -557,10 +641,7 @@ pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
             as_limit_hard: as_limit.rlim_max,
             rss_limit_soft: rss_limit.rlim_cur,
             rss_limit_hard: rss_limit.rlim_max,
-            stdin: FileDescriptorIdentity {
-                target: stdin_target,
-                fingerprint: stdin_fingerprint,
-            },
+            stdin,
         })
     }
     #[cfg(not(unix))]

@@ -1320,6 +1320,24 @@ pub struct FileDescriptorIdentity {
     pub fingerprint: Option<FileFingerprint>,
 }
 
+/// What a command can consume from standard input, expressed by content.
+///
+/// The descriptor that delivered the bytes is not part of the identity. The same bytes delivered
+/// through another file, another pipe object or another open file description are the same input,
+/// so two runs fed identical bytes produce the same runtime identity. A source whose bytes cannot
+/// be read without consuming them carries no content identity, and a record that holds one is
+/// refused rather than matched on descriptor metadata.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum StdinIdentity {
+    /// The length of the stream and the digest of its bytes.
+    Content { length: u64, digest: Hash },
+    /// A source that always yields end-of-file and no bytes, such as `/dev/null`.
+    Empty,
+    /// The bytes could not be read without consuming them.
+    Unfingerprintable { reason: String },
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuntimeIdentity {
     pub os: String,
@@ -1348,7 +1366,7 @@ pub struct RuntimeIdentity {
     pub rss_limit_soft: u64,
     #[serde(default)]
     pub rss_limit_hard: u64,
-    pub stdin: FileDescriptorIdentity,
+    pub stdin: StdinIdentity,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -2103,10 +2121,7 @@ mod tests {
                 as_limit_hard: u64::MAX,
                 rss_limit_soft: u64::MAX,
                 rss_limit_hard: u64::MAX,
-                stdin: FileDescriptorIdentity {
-                    target: PathBuf::from("/dev/null"),
-                    fingerprint: None,
-                },
+                stdin: StdinIdentity::Empty,
             },
         };
         let encoded = serde_json::to_vec(&identity).unwrap();
