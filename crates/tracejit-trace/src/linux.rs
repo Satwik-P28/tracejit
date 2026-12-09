@@ -1425,29 +1425,38 @@ fn decode_entry(
             args[1] as u32,
             number,
         )?,
-        libc::SYS_ftruncate => match resolution_for_fd(state, args[0] as i32) {
+        libc::SYS_ftruncate => match descriptor_metadata_path(pid, state, args[0] as i32) {
             Some(path) => metadata_write(path, MetadataChange::Preserve),
             None => PendingSyscall::Unknown {
                 number,
-                detail: format!("truncate on unclassified fd {}", args[0]),
+                detail: format!(
+                    "truncate on fd {} is unresolved, unlinked or names a different inode than its path",
+                    args[0]
+                ),
             },
         },
         libc::SYS_truncate => metadata_write(
             resolve_path(pid, state, libc::AT_FDCWD, args[0])?,
             MetadataChange::Preserve,
         ),
-        libc::SYS_fchmod => match resolution_for_fd(state, args[0] as i32) {
+        libc::SYS_fchmod => match descriptor_metadata_path(pid, state, args[0] as i32) {
             Some(path) => chmod_pending(pid, path, args[1] as u32),
             None => PendingSyscall::Unknown {
                 number,
-                detail: format!("metadata change on unclassified fd {}", args[0]),
+                detail: format!(
+                    "metadata change on fd {} is unresolved, unlinked or names a different inode than its path",
+                    args[0]
+                ),
             },
         },
-        libc::SYS_fchown => match resolution_for_fd(state, args[0] as i32) {
+        libc::SYS_fchown => match descriptor_metadata_path(pid, state, args[0] as i32) {
             Some(path) => chown_pending(pid, path, args[1] as u32, args[2] as u32),
             None => PendingSyscall::Unknown {
                 number,
-                detail: format!("metadata change on unclassified fd {}", args[0]),
+                detail: format!(
+                    "metadata change on fd {} is unresolved, unlinked or names a different inode than its path",
+                    args[0]
+                ),
             },
         },
         libc::SYS_chmod => chmod_pending(
@@ -1494,7 +1503,7 @@ fn decode_entry(
         }
         libc::SYS_utimensat => {
             let path = if args[1] == 0 {
-                resolution_for_fd(state, args[0] as i32)
+                descriptor_metadata_path(pid, state, args[0] as i32)
             } else {
                 Some(resolve_path(pid, state, args[0] as i32, args[1])?)
             };
@@ -4187,6 +4196,32 @@ fn resolution_for_fd(state: &ProcessState, fd: i32) -> Option<PathBuf> {
     }
 }
 
+/// The pathname of a descriptor-based metadata mutation, only when the descriptor still names the
+/// inode that pathname names.
+///
+/// `fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)` act on the descriptor. The trace
+/// resolves the descriptor through the pathname it was opened with, and the target state the record
+/// stores is read from that pathname. When the name was unlinked or replaced after the open, the
+/// descriptor and the pathname name different inodes: the kernel changes the original object while
+/// the recorded metadata would describe the replacement. An orphaned descriptor has no live name and
+/// a replaced one names another inode, so both are refused instead of being attributed through the
+/// stored path. This is a refusal-only check and not a descriptor-state model; the inode numbers of
+/// an orphan and its replacement differ, so the retired-inode rule alone does not cover the case.
+fn descriptor_metadata_path(pid: Pid, state: &ProcessState, fd: i32) -> Option<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+    let path = resolution_for_fd(state, fd)?;
+    let descriptor = fs::metadata(format!("/proc/{}/fd/{fd}", pid.as_raw())).ok()?;
+    if descriptor.nlink() == 0 {
+        return None;
+    }
+    let named = fs::metadata(&path).ok()?;
+    if descriptor.dev() == named.dev() && descriptor.ino() == named.ino() {
+        Some(path)
+    } else {
+        None
+    }
+}
+
 /// A short or failed read is treated as uninspectable, so the caller refuses rather than guesses.
 fn read_tracee_bytes(pid: Pid, address: u64, length: usize) -> Option<Vec<u8>> {
     if address == 0 {
@@ -5812,6 +5847,49 @@ mod phase3d_tests {
         fs::remove_file(directory.path().join("old")).unwrap();
         assert_eq!(unsafe { libc::fstat(fd, observed.as_mut_ptr()) }, 0);
         assert!(descriptor_metadata(Pid::this(), fd, &path, address).is_none());
+    }
+
+    /// `fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)` act on the descriptor, but the
+    /// trace resolves the descriptor through the pathname it was opened with and reads the recorded
+    /// target state from that pathname. An unlinked or replaced name makes the two disagree, which is
+    /// exactly the case where the replacement inode would otherwise inherit the mutation. The check
+    /// refuses both; it never substitutes a state.
+    #[test]
+    fn a_descriptor_metadata_target_must_still_be_named_by_its_path() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("output");
+        fs::write(&path, b"original").unwrap();
+        let file = fs::File::open(&path).unwrap();
+        let fd = file.as_raw_fd();
+        let state = ProcessState {
+            cwd: PathBuf::from("/"),
+            fds: HashMap::from([(fd, FdState::File(path.clone()))]),
+            close_on_exec: HashSet::new(),
+            entering: false,
+            synchronize_on_next_syscall: false,
+            pending: None,
+            file_mappings: Vec::new(),
+            enumerations: HashMap::new(),
+            stdin_stream: None,
+            vdso_disarmed: false,
+            descriptor_sharing: false,
+            metadata_context_private: true,
+            credential: None,
+        };
+        assert_eq!(
+            descriptor_metadata_path(Pid::this(), &state, fd),
+            Some(path.clone())
+        );
+
+        // The name is replaced by a different inode: the descriptor still names the original.
+        fs::rename(&path, directory.path().join("old")).unwrap();
+        fs::write(&path, b"original").unwrap();
+        assert!(descriptor_metadata_path(Pid::this(), &state, fd).is_none());
+
+        // Both names are gone: the descriptor is orphaned, so no pathname describes its target.
+        fs::remove_file(&path).unwrap();
+        fs::remove_file(directory.path().join("old")).unwrap();
+        assert!(descriptor_metadata_path(Pid::this(), &state, fd).is_none());
     }
 
     #[test]

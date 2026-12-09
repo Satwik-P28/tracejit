@@ -982,3 +982,126 @@ dereferencing (`PathState` is `Copy`). No `#[allow]` was added and no guard was 
   and `RESTORE-06` is the campaign case that now shows it. That is the design's accepted cost.
 - Three records (`META-01`, `META-10`, `NEG-05`) remain partial reconstructions and are excluded from
   the verified population; their observed invalidations are reported separately.
+
+## 12. Revision 5, review of `975ba6b` (three findings, no measurement re-run)
+
+The review of `975ba6b` accepted the experimental evidence, the prepublication permission-state
+checkpoint and the permission-soundness fix, and required three bounded repairs. Nothing in this
+round re-runs a campaign, regenerates an artifact or changes a reported number: the campaign,
+corpora, counterexample and verification counts above stand as recorded for `975ba6b`. The round
+adds admission checks, refusal paths and unit tests.
+
+PR #80 was merged as `b3bbe9d` while this round ran. The PR #79 branch merged that commit; every
+`research/tj-r001/` artifact is byte-identical to the merged commit (`git diff b3bbe9d -- research/tj-r001`
+is empty), and the production crates are the reviewed #79 files plus the three repairs below.
+
+### 12.1 R5-B1 — strict transition chronology
+
+A `CreationTransition` names recorded metadata occurrences. The review's record named `[5, 4]`,
+which reverses the execution order the trace recorded, and the local verifier accepted it because it
+looked each sequence up independently. `creation_transition_is_established` now requires every named
+occurrence to be strictly greater than the creation sequence **and** strictly greater than the
+occurrence before it in the chain, before it reconstructs anything. `establish_creation_transitions`
+also emits the chain in recorded order and refuses a duplicated sequence.
+
+### 12.2 R5-B2 — independent metadata-history reconstruction
+
+The construction path used to skip metadata occurrences whose input state did not match its current
+state, stop at the first state equal to the artifact, and omit the transition entirely when the
+creation's own state already equalled the artifact; admission then checked only the occurrences the
+record had selected. That is a record choosing its own evidence.
+
+Two functions replace it:
+
+- `relevant_metadata_history` rebuilds the ordered metadata history of the anchored lifetime from
+the obligation records **alone** — pathname, lifetime and sequence — never from the transition
+payload. A failed metadata operation, an occurrence at or before the creation, a duplicate
+sequence, an occurrence of another lifetime, and a creation or rename of the pathname inside the
+lifetime are all refused. A lifetime or pathname transition the model does not support is a
+conservative refusal, not a skipped record.
+- `walk_metadata_history` walks that history from the creation's descriptor-observed state. A step
+whose input state is not the preceding output state is an unexplained discontinuity and is refused;
+the terminal state must be the state the artifact publishes. The construction path walks the whole
+history the same way, and the four branches that skipped, short-circuited or omitted it are gone.
+
+Admission additionally refuses an artifact whose state equals the creation state while its lifetime
+records a later metadata mutation: the record would be omitting a transition, not lacking one. The
+identity of the checked history comes from the manifest, and the payload is only compared with it.
+
+Nine malformed-record unit tests in `crates/tracejit-core/src/lib.rs` (`permission_admission_tests`)
+fix the outcomes:
+
+| Case | Test | Outcome |
+| --- | --- | --- |
+| Valid ordered metadata chain | `a_valid_ordered_metadata_chain_is_accepted` | accepted |
+| Reversed chain | `a_reversed_metadata_chain_is_rejected` | refused (chronology) |
+| Duplicate occurrence | `a_duplicated_metadata_occurrence_is_rejected` | refused |
+| Occurrence preceding the creation | `a_metadata_occurrence_before_the_creation_is_rejected` | refused |
+| Omitted later metadata mutation | `an_omitted_later_metadata_mutation_is_rejected` | refused |
+| Unexplained intermediate state | `an_unexplained_intermediate_state_is_rejected` | refused |
+| Artifact matches creation, contradicts later metadata | `an_artifact_that_ignores_a_later_metadata_mutation_is_rejected` | refused |
+| Wrong lifetime or pathname | `a_wrong_lifetime_or_pathname_is_rejected` | refused |
+| Failed metadata operation | `a_failed_metadata_operation_is_rejected` | refused |
+
+These are unit tests on malformed records. The structures they exercise are not constructible through
+the CLI, so no end-to-end experiment is manufactured for them; the existing
+`a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition` still covers the
+original circularity defect and still passes.
+
+### 12.3 R5-B3 — descriptor-target identity for descriptor metadata mutations
+
+`fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)` act on a descriptor, but the trace
+resolved the descriptor through the pathname it was opened with (`resolution_for_fd`) and read the
+recorded target state from that pathname. After the name is unlinked and recreated, the descriptor
+and the pathname name different inodes — with different inode numbers, so the retired-inode rule
+does not cover the case — and the recorded metadata would describe the replacement while the kernel
+changed the original.
+
+The four handlers now resolve through `descriptor_metadata_path`, which compares the inode
+`/proc/<pid>/fd/<fd>` names with the inode the stored pathname names and refuses an unlinked
+descriptor (`st_nlink == 0`), an unresolvable one, or a mismatch. The refusal marks the syscall
+`Unknown`, which the existing pipeline already turns into a conservative deoptimisation; nothing is
+attributed through the path. This is a refusal-only check, not a descriptor-state model.
+`a_descriptor_metadata_target_must_still_be_named_by_its_path` pins the accept case and both refusal
+cases (replaced name, orphaned descriptor). The path-based `chmod`/`chown` handlers and the existing
+`descriptor_metadata` checks are unchanged.
+
+Unlink precedence was inspected and left as it is, as instructed: a failed deletion is an unknown
+effect (`tracejit-trace/src/linux.rs`), restoration requires a regular-file target
+(`tracejit-guards/src/permission.rs`), and PR #79 refuses failed filesystem effects.
+
+### 12.4 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | clean |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | clean, exit 0 |
+| `cargo test --workspace -- --skip signal_termination_is_numeric_and_never_zero` (`TMPDIR` on the ext4 workspace volume) | 399 passed, 0 failed, 1 ignored |
+| `phase13_signal_semantics::signal_termination_is_numeric_and_never_zero` alone | 1 passed |
+| `linux_integration` (inside the workspace run) | 94 passed |
+| `minimal_repro.py --expect sound --trials 2` | 14/14 sound |
+| `umask_return_repro.py --expect sound --trials 2` | 6/6 sound |
+| `revision2_repro.py --expect sound` (Revision 2 corpus) | 18 sound, 2 skipped, 0 failed |
+| `revision3_repro.py --expect sound` | 4/4 sound |
+| `revision4_repro.py --expect sound` | 4/4 sound |
+| `revision5_repro.py --expect sound` (prepublication differential) | 2/2 sound |
+
+The regression runs used the release build of this tree, sha256
+`0a104addc2621b54f5869ae04dfdc6572069dee04f090a588649a2d5d97c3e1a`, and wrote their records to
+`/tmp`; the committed campaign records under `research/p0/campaign/raw/` were not overwritten. The
+corpus totals are unchanged at 26 sound / 2 skipped / 0 failed.
+
+`/tmp` is overlayfs on this host, so the documented `TMPDIR=<ext4 volume>` is required: without it the
+filesystem-type allowlist refuses every output and 39 integration tests fail for that reason alone.
+`signal_termination_is_numeric_and_never_zero` hung in full-suite runs on this host. The untouched
+reviewed head `975ba6b`, built separately from the same source, hung at the same test in the same way,
+and the test passes on both trees when it runs alone, so the hang is a pre-existing environment
+property and not an effect of this round. No tracer code was changed for it.
+
+### 12.5 What this round does not claim
+
+- No campaign, corpus or differential was re-run. The recorded counts belong to `975ba6b` and are
+  unchanged; this round tightens admission and adds refusals only.
+- No corrected-binary testing against PR #80 is authorised or attempted; the descriptor finding is a
+  static one plus the unit regression.
+- PR #79 stays unmerged and unapproved by its author. No rebase, no force-push, no new PR.

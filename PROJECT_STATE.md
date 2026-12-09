@@ -595,6 +595,38 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
   `docs/P0_F1_PHASE_D_EVIDENCE.md` §11. Not merged; no self-approval; no optimisation attempted.
 
+### P0-F1 Phase D, review of `975ba6b` (three findings, no measurement re-run)
+
+- **R5-B1 strict transition chronology:** every metadata occurrence a `CreationTransition` names
+  must be strictly after the creation and strictly after the occurrence before it. The review's
+  reversed `[5, 4]` record is refused at admission.
+- **R5-B2 independent history:** `relevant_metadata_history` rebuilds the ordered metadata history of
+  the anchored lifetime from the obligation records alone and `walk_metadata_history` refuses an
+  unexplained input state and compares the terminal state with the artifact. The construction path
+  no longer skips non-matching occurrences, stops early or omits the transition, and an artifact
+  that equals the creation state while its lifetime records a later mutation is refused. Nine
+  malformed-record unit tests cover accept, reversed, duplicate, pre-creation, omitted mutation,
+  unexplained state, ignored mutation, wrong lifetime or pathname, and a failed metadata operation.
+- **R5-B3 descriptor target identity:** `fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)`
+  resolve through `descriptor_metadata_path`, which refuses a descriptor `/proc/<pid>/fd/<fd>` shows
+  as unlinked, unresolvable or naming a different inode than its stored path. An orphan and its
+  replacement have different inode numbers, so the retired-inode rule alone did not cover it.
+  Refusal only; no descriptor-state model. Unlink precedence is unchanged, as instructed.
+- **Merge:** PR #80 merged as `b3bbe9d`; this branch merged that commit with `PROJECT_STATE.md`
+  reconciled by keeping both sections. `git diff b3bbe9d -- research/tj-r001` is empty, so every PR
+  #80 artifact is unchanged, and the production crates are the reviewed #79 files plus these three
+  repairs. Both claim boundaries stand: neither PR establishes the other's claim.
+- **No measurement re-run and no reported number changed.** The campaign, corpora and verification
+  counts remain those of `975ba6b`. Verification: `cargo fmt --all -- --check` clean; strict Clippy
+  `-D warnings` exit 0; `cargo test --workspace -- --skip
+  signal_termination_is_numeric_and_never_zero` 399 passed / 0 failed / 1 ignored with `TMPDIR` on
+  the ext4 workspace volume; `linux_integration` 94 passed; the skipped test passes alone and hangs
+  in a full run on the untouched `975ba6b` too, so that hang is a host property. The authorised
+  regression suite is unchanged on a release build of this tree (sha256 `0a104add…`): minimal 14/14,
+  umask 6/6, corpora 26 sound / 2 skipped / 0 failed, prepublication differential 2/2 sound, and its
+  records went to `/tmp`, not over the committed evidence. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §12. Not merged; no self-approval; no optimisation attempted.
+
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
 - Revision 4, the final targeted repair authorised by the third PR #80 review (three blocking

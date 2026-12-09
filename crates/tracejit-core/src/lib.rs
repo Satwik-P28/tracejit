@@ -2254,10 +2254,13 @@ fn establish_creation_transitions(
             gid,
             nlink: 1,
         };
-        if produced.same_permissions(&final_state) {
-            *transition = None;
-            continue;
-        }
+        // The whole relevant history is walked, in execution order, from the state the creation's
+        // own descriptor showed. A step that does not start from the preceding state is an
+        // unexplained discontinuity: the record would be describing a mutation whose input it never
+        // observed. Walking stops only at the end of the history; selecting the steps that happen
+        // to match, or stopping at the first state that equals the artifact, would let a record
+        // choose which mutations count. The terminal state is the artifact's, never the artifact's
+        // state written back into the history.
         let mut current = *produced;
         let mut chain: Vec<u64> = Vec::new();
         for step in steps
@@ -2265,24 +2268,29 @@ fn establish_creation_transitions(
             .filter(|step| step.path == path && step.lifetime == lifetime)
         {
             if !step.target.same_permissions(&current) {
-                continue;
+                return Some(format!(
+                    "metadata occurrence {} on the created output {} starts from a state the recorded history does not explain; retracing",
+                    step.sequence,
+                    path.display()
+                ));
             }
             current = step.observed;
             chain.push(step.sequence);
-            if current.same_permissions(&final_state) {
-                break;
-            }
         }
-        if chain.is_empty() || !current.same_permissions(&final_state) {
+        if !current.same_permissions(&final_state) {
             return Some(format!(
                 "the created output {} carries metadata that its descriptor-observed creation state and the recorded transitions do not establish; retracing",
                 path.display()
             ));
         }
-        *transition = Some(tracejit_effects::CreationTransition {
-            sequence: chain,
-            final_state: current,
-        });
+        *transition = if chain.is_empty() {
+            None
+        } else {
+            Some(tracejit_effects::CreationTransition {
+                sequence: chain,
+                final_state: current,
+            })
+        };
     }
     None
 }
@@ -2577,14 +2585,144 @@ fn permission_guard_correspondence(
     Ok(())
 }
 
+/// One metadata occurrence in the reconstructed history of an anchored inode lifetime.
+struct MetadataHistoryStep {
+    sequence: u64,
+    target: tracejit_effects::PathState,
+    observed: tracejit_effects::PathState,
+}
+
+/// Reconstruct the complete, ordered metadata history of one anchored inode lifetime.
+///
+/// The history is derived from the obligation records alone, never from the transition payload that
+/// is being checked, so a record cannot choose which occurrences count. Every metadata occurrence of
+/// this lifetime at this pathname is part of the history. An occurrence after the creation that
+/// claims another lifetime, or a creation or rename of this pathname inside the lifetime, is a
+/// pathname or lifetime transition the model does not support, and it is refused rather than
+/// skipped. A failed metadata operation establishes no state and is refused as well.
+fn relevant_metadata_history(
+    entries: &[tracejit_effects::ManifestEntry],
+    path: &Path,
+    lifetime: tracejit_effects::LifetimeId,
+    creation_sequence: u64,
+) -> Result<Vec<MetadataHistoryStep>, String> {
+    use tracejit_effects::{ObligationKind, PermissionExpectation};
+    let mut steps: Vec<MetadataHistoryStep> = Vec::new();
+    for entry in entries {
+        if entry.id.path != path {
+            continue;
+        }
+        match entry.id.operation {
+            ObligationKind::Metadata => {
+                if entry.id.lifetime != Some(lifetime) {
+                    return Err(format!(
+                        "metadata occurrence {} at {} belongs to another lifetime; a lifetime or pathname transition is not supported",
+                        entry.id.effect_sequence,
+                        path.display()
+                    ));
+                }
+                if entry.id.effect_sequence <= creation_sequence {
+                    return Err(format!(
+                        "metadata occurrence {} at {} is not after the creation occurrence {creation_sequence}",
+                        entry.id.effect_sequence,
+                        path.display()
+                    ));
+                }
+                let PermissionExpectation::Metadata {
+                    outcome,
+                    target,
+                    observed,
+                    ..
+                } = &entry.expectation
+                else {
+                    return Err(format!(
+                        "occurrence {} at {} is recorded as a metadata operation but carries another expectation",
+                        entry.id.effect_sequence,
+                        path.display()
+                    ));
+                };
+                if !outcome.succeeded() {
+                    return Err(format!(
+                        "metadata occurrence {} at {} has no captured success ({outcome:?})",
+                        entry.id.effect_sequence,
+                        path.display()
+                    ));
+                }
+                steps.push(MetadataHistoryStep {
+                    sequence: entry.id.effect_sequence,
+                    target: *target,
+                    observed: *observed,
+                });
+            }
+            ObligationKind::Create
+            | ObligationKind::RenameSource
+            | ObligationKind::RenameDestination
+                if entry.id.lifetime != Some(lifetime)
+                    && entry.id.effect_sequence > creation_sequence =>
+            {
+                return Err(format!(
+                    "the pathname {} changes lifetime at occurrence {}; a pathname transition is not supported",
+                    path.display(),
+                    entry.id.effect_sequence
+                ));
+            }
+            _ => {}
+        }
+    }
+    steps.sort_by_key(|step| step.sequence);
+    for pair in steps.windows(2) {
+        if pair[0].sequence == pair[1].sequence {
+            return Err(format!(
+                "metadata occurrence {} at {} is recorded twice",
+                pair[1].sequence,
+                path.display()
+            ));
+        }
+    }
+    Ok(steps)
+}
+
+/// Walk a reconstructed history from the creation state to its terminal state.
+///
+/// A step whose input state is not the preceding output state is an unexplained discontinuity: the
+/// record claims a mutation whose input was never observed, so the chain does not connect. The
+/// terminal state has to be the state the artifact publishes; a history that ends anywhere else is a
+/// rejection, not a reason to stop earlier.
+fn walk_metadata_history(
+    steps: &[MetadataHistoryStep],
+    path: &Path,
+    produced: &tracejit_effects::PathState,
+    final_state: &tracejit_effects::PathState,
+) -> Result<(), String> {
+    let mut current = *produced;
+    for step in steps {
+        if !step.target.same_permissions(&current) {
+            return Err(format!(
+                "metadata occurrence {} at {} starts from a state the recorded history does not explain",
+                step.sequence,
+                path.display()
+            ));
+        }
+        current = step.observed;
+    }
+    if !current.same_permissions(final_state) {
+        return Err(format!(
+            "the recorded metadata history for {} ends at a state the artifact does not publish",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
 /// Exact artifact-to-obligation correspondence: every output's anchor must name an entry for the
 /// same path whose expectation establishes the metadata the artifact restores.
-/// Re-walk a recorded creation transition against the observations the manifest carries.
+/// Re-walk a recorded creation transition against the history the manifest carries.
 ///
 /// The manifest and the observation set are reconciled separately, but both are derived from the
-/// same effect records, so a transition payload that claims a final state the recorded metadata
-/// operations do not reach has to be rejected here, from the obligation chain itself, instead of
-/// being trusted because the artifact happens to agree with it.
+/// same effect records, so a transition payload that names a reversed, duplicated, incomplete or
+/// unexplained occurrence set has to be rejected here, from the obligation chain itself, instead of
+/// being trusted because the artifact happens to agree with it. The checked history is rebuilt from
+/// the manifest's own occurrences; the payload is only compared with it.
 fn creation_transition_is_established(
     origin: &tracejit_effects::ManifestEntry,
     transition: &tracejit_effects::CreationTransition,
@@ -2597,49 +2735,38 @@ fn creation_transition_is_established(
     if transition.sequence.is_empty() {
         return Err("a creation transition names no metadata occurrence".into());
     }
-    let mut current = *produced;
+    let Some(lifetime) = origin.id.lifetime else {
+        return Err("a creation obligation carries no lifetime".into());
+    };
+    // Strict transition chronology: every named occurrence is after the creation and after the
+    // occurrence before it in the chain. A reversed chain reverses the execution order the record
+    // claims, and no state transition can be attributed to an occurrence that has not happened yet.
+    let mut previous = origin.id.effect_sequence;
     for sequence in &transition.sequence {
-        let step = manifest
-            .entries
-            .iter()
-            .find(|entry| {
-                entry.id.effect_sequence == *sequence
-                    && entry.id.operation == tracejit_effects::ObligationKind::Metadata
-                    && entry.id.path == origin.id.path
-                    && entry.id.lifetime == origin.id.lifetime
-            })
-            .ok_or_else(|| {
-                format!("a creation transition names an absent metadata occurrence {sequence}")
-            })?;
-        let PermissionExpectation::Metadata {
-            target,
-            observed,
-            outcome,
-            ..
-        } = &step.expectation
-        else {
+        if *sequence <= previous {
             return Err(format!(
-                "a creation transition occurrence {sequence} is not a metadata operation"
-            ));
-        };
-        if !outcome.succeeded() {
-            return Err(format!(
-                "a creation transition occurrence {sequence} has no captured success"
+                "a creation transition names occurrence {sequence} after occurrence {previous}; metadata occurrences must follow the creation and each other strictly"
             ));
         }
-        if !target.same_permissions(&current) {
-            return Err(format!(
-                "a creation transition occurrence {sequence} does not start from the preceding state"
-            ));
-        }
-        current = *observed;
+        previous = *sequence;
     }
-    if !current.same_permissions(&transition.final_state) {
-        return Err(
-            "the recorded transitions do not reach the state the artifact publishes".to_string(),
-        );
+    // Occurrence uniqueness and completeness: the payload has to name exactly the lifetime's
+    // history. A duplicate, an omitted later mutation or an occurrence of another lifetime is a
+    // different history from the one the record carries and is refused.
+    let steps = relevant_metadata_history(
+        &manifest.entries,
+        &origin.id.path,
+        lifetime,
+        origin.id.effect_sequence,
+    )?;
+    let expected: Vec<u64> = steps.iter().map(|step| step.sequence).collect();
+    if transition.sequence != expected {
+        return Err(format!(
+            "a creation transition names occurrences {:?} but the lifetime's metadata history is {expected:?}; an omitted, duplicated or unrecognised occurrence is refused",
+            transition.sequence
+        ));
     }
-    Ok(())
+    walk_metadata_history(&steps, &origin.id.path, produced, &transition.final_state)
 }
 
 fn artifact_correspondence(
@@ -2710,7 +2837,24 @@ fn artifact_correspondence(
                 };
                 match transition {
                     // The artifact publishes exactly the state the creation's own descriptor showed.
-                    None if produced.same_permissions(&final_state) => {}
+                    // That is admissible only while the lifetime records no later metadata
+                    // mutation. A history the artifact ignores is an omitted transition, not an
+                    // absent one, so the record is refused rather than accepted on the equality.
+                    None if produced.same_permissions(&final_state) => {
+                        let steps = relevant_metadata_history(
+                            &manifest.entries,
+                            &output.path,
+                            permission.final_lifetime,
+                            entry.id.effect_sequence,
+                        )?;
+                        if !steps.is_empty() {
+                            return Err(format!(
+                                "file artifact metadata ignores {} recorded metadata occurrence(s) of its lifetime: {}; retracing",
+                                steps.len(),
+                                output.path.display()
+                            ));
+                        }
+                    }
                     None => {
                         return Err(format!(
                             "file artifact metadata disagrees with the creation observation: {}; retracing",
@@ -3063,6 +3207,305 @@ mod permission_admission_tests {
             }
         }
         assert!(artifact_correspondence(&tampered, &[artifact(0o640)]).is_err());
+    }
+
+    /// One `chmod` occurrence in the `out.bin` lifetime created at sequence 3.
+    fn metadata_step(
+        sequence: u64,
+        target: u32,
+        observed: u32,
+        outcome: tracejit_effects::MetadataOutcome,
+    ) -> ManifestEntry {
+        ManifestEntry {
+            id: ObligationId {
+                effect_sequence: sequence,
+                process: ProcessIdentity {
+                    pid: 11,
+                    start_time: 7,
+                },
+                lifetime: Some(tracejit_effects::LifetimeId::Created { sequence: 3 }),
+                operation: ObligationKind::Metadata,
+                path: PathBuf::from("out.bin"),
+            },
+            expectation: PermissionExpectation::Metadata {
+                operation: tracejit_effects::MetadataOperation::Chmod,
+                requested: observed,
+                target: PathState::Regular {
+                    dev: 1,
+                    ino: 2,
+                    mode: target,
+                    uid: 3,
+                    gid: 4,
+                    nlink: 1,
+                },
+                credential: Hash::from(blake3::hash(b"credential")),
+                outcome,
+                observed: PathState::Regular {
+                    dev: 1,
+                    ino: 2,
+                    mode: observed,
+                    uid: 3,
+                    gid: 4,
+                    nlink: 1,
+                },
+            },
+        }
+    }
+
+    /// An artifact for the `out.bin` creation at sequence 3 that publishes `mode`.
+    fn creation_artifact(origin: &ManifestEntry, mode: u32) -> tracejit_cache::OutputArtifact {
+        tracejit_cache::OutputArtifact {
+            path: PathBuf::from("out.bin"),
+            kind: OutputKind::File,
+            content: Some(Hash::from(blake3::hash(b"bytes"))),
+            unix_mode: Some(mode),
+            unix_file_type: Some(0o100000),
+            permission: Some(tracejit_effects::PermissionArtifact {
+                final_lifetime: tracejit_effects::LifetimeId::Created { sequence: 3 },
+                origin: origin.id.clone(),
+            }),
+            unix_uid: Some(3),
+            unix_gid: Some(4),
+            unix_accessed_ns: Some(1),
+            unix_modified_ns: Some(1),
+            artifact_version: 3,
+            allows_create: true,
+        }
+    }
+
+    /// Build the creation entry, its metadata occurrences and the transition that names them.
+    fn creation_with_history(
+        steps: &[(u64, u32, u32)],
+        transition: Option<Vec<u64>>,
+        artifact_mode: u32,
+    ) -> (
+        ObligationManifest,
+        ObligationManifest,
+        tracejit_cache::OutputArtifact,
+    ) {
+        let origin = creation("out.bin", 3);
+        let mut entries = vec![origin.clone()];
+        for (sequence, target, observed) in steps {
+            entries.push(metadata_step(
+                *sequence,
+                *target,
+                *observed,
+                tracejit_effects::MetadataOutcome::Succeeded,
+            ));
+        }
+        let mut anchored = origin.clone();
+        if let PermissionExpectation::Creation {
+            transition: slot, ..
+        } = &mut anchored.expectation
+        {
+            *slot = transition.map(|sequence| tracejit_effects::CreationTransition {
+                final_state: PathState::Regular {
+                    dev: 1,
+                    ino: 2,
+                    mode: artifact_mode,
+                    uid: 3,
+                    gid: 4,
+                    nlink: 1,
+                },
+                sequence,
+            });
+        }
+        entries[0] = anchored;
+        let artifact = creation_artifact(&entries[0], artifact_mode);
+        (
+            ObligationManifest::new(vec![origin]),
+            ObligationManifest::new(entries),
+            artifact,
+        )
+    }
+
+    #[test]
+    fn a_valid_ordered_metadata_chain_is_accepted() {
+        let (origin_manifest, manifest, artifact) = creation_with_history(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+            Some(vec![4, 5]),
+            0o640,
+        );
+        let origin = origin_manifest.entries[0].clone();
+        let transition = match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        assert!(creation_transition_is_established(&origin, &transition, &manifest).is_ok());
+        assert!(artifact_correspondence(&manifest, &[artifact]).is_ok());
+    }
+
+    #[test]
+    fn a_reversed_metadata_chain_is_rejected() {
+        // The occurrences exist, but the payload names them in the reverse of the order the trace
+        // recorded. Accepting it would attribute the final state to an occurrence that had not
+        // happened yet.
+        let (origin_manifest, manifest, _) = creation_with_history(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+            Some(vec![5, 4]),
+            0o640,
+        );
+        let origin = origin_manifest.entries[0].clone();
+        let transition = match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &manifest)
+            .expect_err("a reversed chain must be refused");
+        assert!(reason.contains("strictly"), "{reason}");
+    }
+
+    #[test]
+    fn a_duplicated_metadata_occurrence_is_rejected() {
+        let (origin_manifest, manifest, _) =
+            creation_with_history(&[(4, 0o644, 0o600)], Some(vec![4, 4]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        let transition = match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &manifest)
+            .expect_err("a duplicated occurrence must be refused");
+        assert!(
+            reason.contains("strictly") || reason.contains("twice"),
+            "{reason}"
+        );
+    }
+
+    #[test]
+    fn a_metadata_occurrence_before_the_creation_is_rejected() {
+        let (origin_manifest, manifest, _) =
+            creation_with_history(&[(2, 0o644, 0o600)], Some(vec![2]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        let transition = match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &manifest)
+            .expect_err("an occurrence before the creation must be refused");
+        assert!(reason.contains("strictly"), "{reason}");
+    }
+
+    #[test]
+    fn an_omitted_later_metadata_mutation_is_rejected() {
+        // The artifact's state is reachable through the first occurrence alone, but the lifetime
+        // records a second one that the payload leaves out.
+        let (origin_manifest, manifest, artifact) = creation_with_history(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o644)],
+            Some(vec![4]),
+            0o600,
+        );
+        let origin = origin_manifest.entries[0].clone();
+        let transition = match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &manifest)
+            .expect_err("an omitted later mutation must be refused");
+        assert!(reason.contains("metadata history"), "{reason}");
+        assert!(artifact_correspondence(&manifest, &[artifact]).is_err());
+    }
+
+    #[test]
+    fn an_unexplained_intermediate_state_is_rejected() {
+        // The second occurrence starts from 0640 although the first ended at 0600. The record
+        // claims a mutation whose input it never observed.
+        let (origin_manifest, manifest, _) = creation_with_history(
+            &[(4, 0o644, 0o600), (5, 0o640, 0o600)],
+            Some(vec![4, 5]),
+            0o600,
+        );
+        let origin = origin_manifest.entries[0].clone();
+        let transition = match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &manifest)
+            .expect_err("an unexplained intermediate state must be refused");
+        assert!(reason.contains("does not explain"), "{reason}");
+    }
+
+    #[test]
+    fn an_artifact_that_ignores_a_later_metadata_mutation_is_rejected() {
+        // The artifact equals the creation's own state, and the record omits the transition. The
+        // lifetime still records a mutation, so the metadata claim contradicts that mutation.
+        let (_, manifest, artifact) = creation_with_history(&[(4, 0o644, 0o600)], None, 0o644);
+        let reason = artifact_correspondence(&manifest, &[artifact])
+            .expect_err("an artifact that ignores a recorded mutation must be refused");
+        assert!(reason.contains("ignores"), "{reason}");
+    }
+
+    #[test]
+    fn a_wrong_lifetime_or_pathname_is_rejected() {
+        let (origin_manifest, manifest, artifact) =
+            creation_with_history(&[(4, 0o644, 0o600)], Some(vec![4]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        // An occurrence that claims another lifetime is a lifetime transition the model refuses.
+        let mut foreign = manifest.clone();
+        foreign.entries[1].id.lifetime =
+            Some(tracejit_effects::LifetimeId::Created { sequence: 9 });
+        let transition = match &foreign.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &foreign)
+            .expect_err("another lifetime must be refused");
+        assert!(reason.contains("another lifetime"), "{reason}");
+        // An occurrence at another pathname cannot establish this artifact either: the history is
+        // empty and the artifact publishes a state the creation did not produce.
+        let mut elsewhere = manifest.clone();
+        elsewhere.entries[1].id.path = PathBuf::from("other.bin");
+        assert!(creation_transition_is_established(&origin, &transition, &elsewhere).is_err());
+        assert!(artifact_correspondence(&elsewhere, &[artifact]).is_err());
+    }
+
+    #[test]
+    fn a_failed_metadata_operation_is_rejected() {
+        let origin = creation("out.bin", 3);
+        let manifest = ObligationManifest::new(vec![
+            origin.clone(),
+            metadata_step(
+                4,
+                0o644,
+                0o600,
+                tracejit_effects::MetadataOutcome::Failed { errno: libc::EPERM },
+            ),
+        ]);
+        let transition = tracejit_effects::CreationTransition {
+            sequence: vec![4],
+            final_state: PathState::Regular {
+                dev: 1,
+                ino: 2,
+                mode: 0o600,
+                uid: 3,
+                gid: 4,
+                nlink: 1,
+            },
+        };
+        let reason = creation_transition_is_established(&origin, &transition, &manifest)
+            .expect_err("a failed metadata operation must be refused");
+        assert!(reason.contains("captured success"), "{reason}");
     }
 
     #[test]
