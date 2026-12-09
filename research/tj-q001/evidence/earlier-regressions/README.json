@@ -1,0 +1,27 @@
+{
+ "current": {
+  "minimal.json": "research/tj-q001/evidence/regressions/minimal.json",
+  "umask.json": "research/tj-q001/evidence/regressions/umask.json"
+ },
+ "earlier_binary": {
+  "binary_sha256": "f87a4cb1e371a4f98796b827c5a7a166ea55371961cb9e428fd5244cc7ff3434",
+  "note": "A second build of the same source tree. Binary bytes differ from the qualified build because the toolchain is not byte-reproducible; the qualified binary was built fresh from the pinned commit and never substituted.",
+  "role": "comparison only",
+  "source_head": "f395a9815d11a30a2edfc4cc9fe134cdbd9a6a92",
+  "tree": "29b426e9fb0e7e7e07958c3b76eae31b4f96b994"
+ },
+ "files": {
+  "minimal.json": {
+   "results": 14,
+   "sha256": "7b9d980b44965546b0f2d23819389d405cfcba922784eb54604b7af72c6843f6",
+   "source": "research/p0/campaign/raw/revision6-regression/minimal.json"
+  },
+  "umask.json": {
+   "results": 6,
+   "sha256": "bfbf717073fde1f7e2a04ca05c1915444a8311dd4b5aa5ac5206c857fe391277",
+   "source": "research/p0/campaign/raw/revision6-regression/umask.json"
+  }
+ },
+ "purpose": "Earlier targeted regression records kept beside the current ones so a reviewer can compare the two runs without reading the historical campaign tree. They were produced by an earlier binary and are never counted as a measurement of the pinned commit.",
+ "study": "TJ-Q001"
+}

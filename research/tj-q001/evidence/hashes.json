@@ -8,8 +8,8 @@
    "sha256": "8c63defd6f3b5ce77c1b8b546c98fd64336677015cf316ad1ed007cdcffb3db2"
   },
   "README.md": {
-   "bytes": 4182,
-   "sha256": "0b7c15a0d969dd1ed5f5c3ea0d962f26fccbc062308d32ccfc99491dd1527959"
+   "bytes": 4357,
+   "sha256": "156208c8375c9e560ca23981d4798c0b9bca3f69e461dd790aa12a4ba942e0ff"
   },
   "claim-ledger.md": {
    "bytes": 4948,
@@ -50,6 +50,18 @@
   "evidence/campaign_run.log": {
    "bytes": 16430,
    "sha256": "d9c816098964fa297c9c6ba2b78949a48086fb1956415d24f1c74ac73c9dbd2c"
+  },
+  "evidence/earlier-regressions/README.json": {
+   "bytes": 1337,
+   "sha256": "c897fed661e50088df85c31a641850ad69e41418abe2d9066a7252b7708234cf"
+  },
+  "evidence/earlier-regressions/minimal.json": {
+   "bytes": 45806,
+   "sha256": "7b9d980b44965546b0f2d23819389d405cfcba922784eb54604b7af72c6843f6"
+  },
+  "evidence/earlier-regressions/umask.json": {
+   "bytes": 4878,
+   "sha256": "bfbf717073fde1f7e2a04ca05c1915444a8311dd4b5aa5ac5206c857fe391277"
   },
   "evidence/environment/binary.sha256": {
    "bytes": 151,

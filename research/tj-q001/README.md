@@ -72,6 +72,7 @@ verdict is not reproducible, a gate fails, or a historical change is unexplained
 | `evidence/environment/` | source, binary hash, toolchain, kernel, libc, privileges, filesystem, `doctor --json` |
 | `evidence/gates/` | `cargo fmt` and strict Clippy logs |
 | `evidence/verification.json` | independent accounting, gates and provenance |
+| `evidence/earlier-regressions/` | the earlier targeted minimal/umask records and their hashes, kept for comparison and never counted as a measurement of the pinned commit |
 | `evidence/verifier-tamper-tests.json` | the five rejected tampered copies and the accepted control |
 | `evidence/hashes.json` | SHA-256 of every study and evidence artifact |
 
