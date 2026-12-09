@@ -1,0 +1,8 @@
+guards_permission exit=0
+integration_restoration exit=0
+integration_descriptor exit=0
+integration_stdin exit=0
+integration_never_adopted exit=0
+trace_credential exit=0
+integration_proven_reuse exit=0
+done

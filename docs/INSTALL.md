@@ -1,8 +1,9 @@
 # Install TraceJIT (Linux x86_64)
 
 TraceJIT is a research prototype. It requires Linux x86_64, a kernel with
-`ptrace`, and a filesystem that supports advisory locking. Other platforms are
-refused, not emulated.
+`ptrace`, a filesystem that supports advisory locking, and output files on a
+supported writable mount: not read-only, not id-mapped, and with a mount id the
+kernel reports. Other platforms and other mounts are refused, not emulated.
 
 ## From a release archive
 

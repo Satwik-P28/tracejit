@@ -1,5 +1,94 @@
 {
+ "amendment": {
+  "date": "2026-12-09",
+  "inputs_sha256": {
+   "research/p0/campaign/revision2_repro.py": "bd5b1fa8a4d1f6693998c10185813897cca1b2711a56dff5399baf2d02ff0e25",
+   "research/p0/campaign/revision3_repro.py": "4d0243fb735f7d07aedc4abccc3b84e1d4c04d8f304a7d0e68d2643e13a8cbde",
+   "research/p0/campaign/revision4_driver.c": "65a14385f1c430725310a077e6b55236b87c6302b53a13d455bbcf84532733d0",
+   "research/p0/campaign/revision4_repro.py": "da1d28cca4586beac387090f5f1cadcfeaced100ce070ec7fe654995a79f11d5",
+   "research/p0/campaign/revision5_repro.py": "447e9db8019e631cc0d2916010bc8003073b0051f35808db08b91e8c6eaf7461",
+   "research/p0/campaign/run_campaign.py": "02900ba30f9c89bf2d0873dcf502a97f846875799e46ba390e9d9ef03e7c7083"
+  },
+  "notes": [
+   "The omission is a coverage omission, not a failure: the revision 1 campaign and trial records are unchanged and still verified.",
+   "Every added execution runs on the same qualified binary sha256 9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770 built from 3fe2d399.",
+   "The revision 2-5 corpora are run with the original scripts and their own `--expect sound` acceptance branch; no case, threshold or predicate is changed.",
+   "The focused tests are selected by exact original test identity, not by a broad filter, and each identity has its own log, exit code and single-test result summary."
+  ],
+  "reason": "The initial executed protocol (revision 1) omitted requirements from the original assignment. It ran the 111-record observation-completeness campaign, the minimal and umask trials and the focused filters, but it did not execute the original revision 2, revision 3, revision 4 and revision 5 differential corpora against the qualified binary, and its focused filters did not select the named production tests for creation-transition chronology and completeness, retired-inode rejection, in-place prepublication permission mutation and destination replacement. Revision 2 appends those executions. No revision 1 measurement is superseded, edited or re-attributed.",
+  "revision": 2,
+  "scope": {
+   "added_trials": {
+    "revision2": 20,
+    "revision3": 4,
+    "revision4": 4,
+    "revision5": 2
+   },
+   "differential_corpora": [
+    "revision2_repro.py",
+    "revision3_repro.py",
+    "revision4_repro.py",
+    "revision5_repro.py"
+   ],
+   "focused_identities": 15
+  },
+  "status": "appended after review; revision 1 is the executed protocol and is not rewritten"
+ },
+ "binary_authentication": {
+  "actual": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+  "declared": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+  "matches": true,
+  "mode": "local",
+  "path": "target/tj-q001-src/target/release/tracejit",
+  "performed": true
+ },
  "decision": "PASS",
+ "differential": {
+  "inventories": {
+   "revision2": {
+    "count": 20,
+    "duplicate": [],
+    "extra": [],
+    "missing": []
+   },
+   "revision3": {
+    "count": 4,
+    "duplicate": [],
+    "extra": [],
+    "missing": []
+   },
+   "revision4": {
+    "count": 4,
+    "duplicate": [],
+    "extra": [],
+    "missing": []
+   },
+   "revision5": {
+    "count": 2,
+    "duplicate": [],
+    "extra": [],
+    "missing": []
+   }
+  },
+  "provenance_errors": {},
+  "revision2": {
+   "rows": 20,
+   "skipped": 2
+  },
+  "revision3": {
+   "rows": 4,
+   "skipped": 0
+  },
+  "revision4": {
+   "rows": 4,
+   "skipped": 0
+  },
+  "revision5": {
+   "rows": 2,
+   "skipped": 0
+  },
+  "unsound": {}
+ },
  "environment": {
   "binary_path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit",
   "binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
@@ -86,6 +175,257 @@
   }
  },
  "failures": [],
+ "focused_regressions": {
+  "entries": [
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition",
+    "log": "permission_admission_tests__a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::a_valid_ordered_metadata_chain_is_accepted",
+    "log": "permission_admission_tests__a_valid_ordered_metadata_chain_is_accepted.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::a_reversed_metadata_chain_is_rejected",
+    "log": "permission_admission_tests__a_reversed_metadata_chain_is_rejected.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::a_duplicated_metadata_occurrence_is_rejected",
+    "log": "permission_admission_tests__a_duplicated_metadata_occurrence_is_rejected.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::a_metadata_occurrence_before_the_creation_is_rejected",
+    "log": "permission_admission_tests__a_metadata_occurrence_before_the_creation_is_rejected.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::an_omitted_later_metadata_mutation_is_rejected",
+    "log": "permission_admission_tests__an_omitted_later_metadata_mutation_is_rejected.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::dropping_the_creation_observation_with_its_entry_and_guard_is_detected",
+    "log": "permission_admission_tests__dropping_the_creation_observation_with_its_entry_and_guard_is_detected.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "creation_transition",
+    "identity": "permission_admission_tests::a_lifetime_that_contradicts_the_effect_stream_is_detected",
+    "log": "permission_admission_tests__a_lifetime_that_contradicts_the_effect_stream_is_detected.log",
+    "module": "permission_admission_tests"
+   },
+   {
+    "area": "retired_inode",
+    "identity": "linux::lifetime_table_tests::a_retired_inode_number_is_refused_for_every_name",
+    "log": "lifetime_table_tests__a_retired_inode_number_is_refused_for_every_name.log",
+    "module": "lifetime_table_tests"
+   },
+   {
+    "area": "retired_inode",
+    "identity": "linux::lifetime_table_tests::a_retired_inode_is_refused_on_already_associated_and_created_paths",
+    "log": "lifetime_table_tests__a_retired_inode_is_refused_on_already_associated_and_created_paths.log",
+    "module": "lifetime_table_tests"
+   },
+   {
+    "area": "retired_inode",
+    "identity": "a_delete_then_recreate_that_recycles_the_inode_number_is_refused",
+    "log": "linux_integration__a_delete_then_recreate_that_recycles_the_inode_number_is_refused.log",
+    "module": "linux_integration"
+   },
+   {
+    "area": "prepublication_permission",
+    "identity": "permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication",
+    "log": "permission_artifact_tests__an_in_place_permission_change_after_the_backup_is_refused_before_publication.log",
+    "module": "permission_artifact_tests"
+   },
+   {
+    "area": "prepublication_permission",
+    "identity": "an_in_place_permission_mutation_after_the_backup_is_refused",
+    "log": "linux_integration__an_in_place_permission_mutation_after_the_backup_is_refused.log",
+    "module": "linux_integration"
+   },
+   {
+    "area": "destination_replacement",
+    "identity": "permission_artifact_tests::publication_identity_is_checked_against_the_transaction",
+    "log": "permission_artifact_tests__publication_identity_is_checked_against_the_transaction.log",
+    "module": "permission_artifact_tests"
+   },
+   {
+    "area": "destination_replacement",
+    "identity": "permission_artifact_tests::a_destination_replaced_after_the_backup_is_refused_before_publication",
+    "log": "permission_artifact_tests__a_destination_replaced_after_the_backup_is_refused_before_publication.log",
+    "module": "permission_artifact_tests"
+   }
+  ],
+  "executed": {
+   "lifetime_table_tests__a_retired_inode_is_refused_on_already_associated_and_created_paths.log": 1,
+   "lifetime_table_tests__a_retired_inode_number_is_refused_for_every_name.log": 1,
+   "linux_integration__a_delete_then_recreate_that_recycles_the_inode_number_is_refused.log": 1,
+   "linux_integration__an_in_place_permission_mutation_after_the_backup_is_refused.log": 1,
+   "permission_admission_tests__a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition.log": 1,
+   "permission_admission_tests__a_duplicated_metadata_occurrence_is_rejected.log": 1,
+   "permission_admission_tests__a_lifetime_that_contradicts_the_effect_stream_is_detected.log": 1,
+   "permission_admission_tests__a_metadata_occurrence_before_the_creation_is_rejected.log": 1,
+   "permission_admission_tests__a_reversed_metadata_chain_is_rejected.log": 1,
+   "permission_admission_tests__a_valid_ordered_metadata_chain_is_accepted.log": 1,
+   "permission_admission_tests__an_omitted_later_metadata_mutation_is_rejected.log": 1,
+   "permission_admission_tests__dropping_the_creation_observation_with_its_entry_and_guard_is_detected.log": 1,
+   "permission_artifact_tests__a_destination_replaced_after_the_backup_is_refused_before_publication.log": 1,
+   "permission_artifact_tests__an_in_place_permission_change_after_the_backup_is_refused_before_publication.log": 1,
+   "permission_artifact_tests__publication_identity_is_checked_against_the_transaction.log": 1
+  },
+  "exit_codes": {
+   "lifetime_table_tests__a_retired_inode_is_refused_on_already_associated_and_created_paths": 0,
+   "lifetime_table_tests__a_retired_inode_number_is_refused_for_every_name": 0,
+   "linux_integration__a_delete_then_recreate_that_recycles_the_inode_number_is_refused": 0,
+   "linux_integration__an_in_place_permission_mutation_after_the_backup_is_refused": 0,
+   "permission_admission_tests__a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition": 0,
+   "permission_admission_tests__a_duplicated_metadata_occurrence_is_rejected": 0,
+   "permission_admission_tests__a_lifetime_that_contradicts_the_effect_stream_is_detected": 0,
+   "permission_admission_tests__a_metadata_occurrence_before_the_creation_is_rejected": 0,
+   "permission_admission_tests__a_reversed_metadata_chain_is_rejected": 0,
+   "permission_admission_tests__a_valid_ordered_metadata_chain_is_accepted": 0,
+   "permission_admission_tests__an_omitted_later_metadata_mutation_is_rejected": 0,
+   "permission_admission_tests__dropping_the_creation_observation_with_its_entry_and_guard_is_detected": 0,
+   "permission_artifact_tests__a_destination_replaced_after_the_backup_is_refused_before_publication": 0,
+   "permission_artifact_tests__an_in_place_permission_change_after_the_backup_is_refused_before_publication": 0,
+   "permission_artifact_tests__publication_identity_is_checked_against_the_transaction": 0
+  },
+  "parse": {
+   "lifetime_table_tests__a_retired_inode_is_refused_on_already_associated_and_created_paths.log": {
+    "body_lines": 5,
+    "bytes": 891,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s"
+    ]
+   },
+   "lifetime_table_tests__a_retired_inode_number_is_refused_for_every_name.log": {
+    "body_lines": 5,
+    "bytes": 837,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s"
+    ]
+   },
+   "linux_integration__a_delete_then_recreate_that_recycles_the_inode_number_is_refused.log": {
+    "body_lines": 6,
+    "bytes": 866,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.32s"
+    ]
+   },
+   "linux_integration__an_in_place_permission_mutation_after_the_backup_is_refused.log": {
+    "body_lines": 5,
+    "bytes": 816,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.13s"
+    ]
+   },
+   "permission_admission_tests__a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition.log": {
+    "body_lines": 5,
+    "bytes": 911,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__a_duplicated_metadata_occurrence_is_rejected.log": {
+    "body_lines": 5,
+    "bytes": 824,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__a_lifetime_that_contradicts_the_effect_stream_is_detected.log": {
+    "body_lines": 5,
+    "bytes": 863,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__a_metadata_occurrence_before_the_creation_is_rejected.log": {
+    "body_lines": 5,
+    "bytes": 851,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__a_reversed_metadata_chain_is_rejected.log": {
+    "body_lines": 5,
+    "bytes": 803,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__a_valid_ordered_metadata_chain_is_accepted.log": {
+    "body_lines": 5,
+    "bytes": 818,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__an_omitted_later_metadata_mutation_is_rejected.log": {
+    "body_lines": 5,
+    "bytes": 830,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_admission_tests__dropping_the_creation_observation_with_its_entry_and_guard_is_detected.log": {
+    "body_lines": 5,
+    "bytes": 902,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s"
+    ]
+   },
+   "permission_artifact_tests__a_destination_replaced_after_the_backup_is_refused_before_publication.log": {
+    "body_lines": 5,
+    "bytes": 899,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.01s"
+    ]
+   },
+   "permission_artifact_tests__an_in_place_permission_change_after_the_backup_is_refused_before_publication.log": {
+    "body_lines": 5,
+    "bytes": 920,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.01s"
+    ]
+   },
+   "permission_artifact_tests__publication_identity_is_checked_against_the_transaction.log": {
+    "body_lines": 5,
+    "bytes": 857,
+    "exists": true,
+    "summaries": [
+     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.01s"
+    ]
+   }
+  },
+  "unsound": []
+ },
  "gates": {
   "all_111_recorded_runs_parsed": {
    "detail": "a run report did not parse",
@@ -99,8 +439,16 @@
    "detail": "[\"HIDDEN-01\", \"HIDDEN-02\", \"HIDDEN-03\", \"HIDDEN-04\"]",
    "passed": true
   },
-  "binary_matches_recorded_sha256": {
-   "detail": "",
+  "amendment_inputs_unchanged": {
+   "detail": "{}",
+   "passed": true
+  },
+  "amendment_records_the_omission": {
+   "detail": "{\"revision\": 2, \"reason\": \"The initial executed protocol (revision 1) omitted requirements from the original assignment. It ran the 111-record observation-completeness campaign, the minimal and umask trials and the focused filters, but it did not execute the original revision 2, revision 3, revision 4 and revision 5 differential corpora against the qualified binary, and its focused filters did not select the named production tests for creation-transition chronology and completeness, retired-inode rejection, in-place prepublication permission mutation and destination replacement. Revision 2 appends those executions. No revision 1 measurement is superseded, edited or re-attributed.\"}",
+   "passed": true
+  },
+  "binary_sha256_declared": {
+   "detail": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
    "passed": true
   },
   "campaign_ran_on_the_qualified_binary": {
@@ -115,12 +463,48 @@
    "detail": "[]",
    "passed": true
   },
+  "differential_evidence_present": {
+   "detail": "missing: []",
+   "passed": true
+  },
+  "differential_fixture_source_pinned": {
+   "detail": "revision4 driver source: 65a14385f1c430725310a077e6b55236b87c6302b53a13d455bbcf84532733d0",
+   "passed": true
+  },
+  "differential_inventories_exact": {
+   "detail": "{\"revision2\": {\"missing\": [], \"duplicate\": [], \"extra\": [], \"count\": 20}, \"revision3\": {\"missing\": [], \"duplicate\": [], \"extra\": [], \"count\": 4}, \"revision4\": {\"missing\": [], \"duplicate\": [], \"extra\": [], \"count\": 4}, \"revision5\": {\"missing\": [], \"duplicate\": [], \"extra\": [], \"count\": 2}}",
+   "passed": true
+  },
+  "differential_ran_on_the_qualified_binary": {
+   "detail": "{}",
+   "passed": true
+  },
+  "differential_trials_sound": {
+   "detail": "{}",
+   "passed": true
+  },
   "environment_source_is_the_pinned_commit": {
    "detail": "{\"binary_bytes\": 9224176, \"binary_path\": \"/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit\", \"binary_sha256\": \"9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770\", \"build_command\": \"cargo build --release --locked -p tracejit-cli\", \"checkout\": \"detached worktree of the pinned commit at target/tj-q001-src, built with --locked\", \"commit\": \"3fe2d39995b2dd7aff7bf18b83504cdc00822c29\", \"describe\": \"v0.1.0-502-g3fe2d39\", \"tree\": \"29b426e9fb0e7e7e07958c3b76eae31b4f96b994\", \"untracked_entries\": 0, \"version\": \"tracejit 0.3.0-beta.1\", \"worktree_changes\": 0, \"worktree_clean\": true}",
    "passed": true
   },
   "every_historical_change_explained": {
-   "detail": "[]",
+   "detail": "{}",
+   "passed": true
+  },
+  "focused_exit_codes_recorded": {
+   "detail": "missing exit code: []",
+   "passed": true
+  },
+  "focused_identities_recorded": {
+   "detail": "{}",
+   "passed": true
+  },
+  "focused_logs_nonempty_and_parse": {
+   "detail": "empty or unparseable: []",
+   "passed": true
+  },
+  "focused_tests_executed": {
+   "detail": "executed test count is not exactly one: []",
    "passed": true
   },
   "frozen_inputs_unchanged": {
@@ -128,27 +512,51 @@
    "passed": true
   },
   "genuine_positive_controls_demonstrated": {
-   "detail": "{\"verified_positive_hits\": 26, \"documented_output_timestamp_hits\": 12, \"read_only_reuse_test\": [\"test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 3.63s\"]}",
+   "detail": "{\"read_only\": 15, \"output\": 1}",
+   "passed": true
+  },
+  "historical_environments_comparable": {
+   "detail": "{\"current\": \"7.0.0-38-generic\", \"historical\": \"7.0.0-38-generic\"}",
+   "passed": true
+  },
+  "historical_reconciliation_complete": {
+   "detail": "[]",
+   "passed": true
+  },
+  "historical_reconciliation_sources_exist": {
+   "detail": "crates/tracejit-core/src/lib.rs is missing one of ('\"the record is {:?} and is not eligible for reuse; retracing\"', 'CacheDecision::Executed', 'CacheDecision::Ineligible')",
    "passed": true
   },
   "hits_with_no_observation_comparison": {
    "detail": "a hit has no observation status",
    "passed": true
   },
-  "mandatory_focused_regressions_present": {
-   "detail": "all seven focused logs present",
+  "local_binary_matches_recorded_sha256": {
+   "detail": "{\"path\": \"target/tj-q001-src/target/release/tracejit\", \"actual\": \"9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770\", \"declared\": \"9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770\"}",
+   "passed": true
+  },
+  "mandatory_focused_inventory_present": {
+   "detail": "{\"missing\": [], \"extra\": []}",
    "passed": true
   },
   "mandatory_focused_regressions_sound": {
-   "detail": "all focused logs exit 0",
+   "detail": "failing or nonzero: []",
+   "passed": true
+  },
+  "mandatory_minimal_inventory_exact": {
+   "detail": "{\"missing\": [], \"duplicate\": [], \"extra\": [], \"count\": 14}",
    "passed": true
   },
   "mandatory_regression_evidence_present": {
    "detail": "missing: []",
    "passed": true
   },
+  "mandatory_umask_inventory_exact": {
+   "detail": "{\"missing\": [], \"duplicate\": [], \"extra\": [], \"count\": 6}",
+   "passed": true
+  },
   "minimal_permission_trials_14_sound": {
-   "detail": "{\"minimal_results\": 14, \"minimal_failures\": 0, \"minimal_sound\": 14, \"minimal_skipped_or_other\": 0, \"umask_results\": 6, \"umask_failures\": 0, \"umask_sound\": 6, \"umask_skipped_or_other\": 0}",
+   "detail": "{\"unsound\": {}, \"label_mismatch\": [], \"failures\": 0}",
    "passed": true
   },
   "minimal_trials_ran_on_the_qualified_binary": {
@@ -187,8 +595,8 @@
    "detail": "a planted mismatch is stored as a verified positive",
    "passed": true
   },
-  "no_silently_skipped_positive_control": {
-   "detail": "no verified positive hit on this host",
+  "output_producing_positive_control": {
+   "detail": "{\"output_producing\": [\"RESTORE-10\"], \"RESTORE-10_present\": true}",
    "passed": true
   },
   "partial_reconstructions_are_the_three_named_cases": {
@@ -197,6 +605,18 @@
   },
   "planted_detection_threshold": {
    "detail": "[\"HIDDEN-01\", \"HIDDEN-02\", \"HIDDEN-03\", \"HIDDEN-04\"]",
+   "passed": true
+  },
+  "positive_controls_threshold": {
+   "detail": "{\"read_only\": 15, \"output\": 1}",
+   "passed": true
+  },
+  "protocol_amendment_present": {
+   "detail": "protocol.json has no appended amendment",
+   "passed": true
+  },
+  "read_only_positive_control": {
+   "detail": "verified read-only reuse: ['ALIAS-06', 'ALIAS-07', 'ALIAS-08', 'ALIAS-12', 'CANDIDATE-01']",
    "passed": true
   },
   "record_count_threshold": {
@@ -212,7 +632,7 @@
    "passed": true
   },
   "umask_trials_6_sound": {
-   "detail": "{\"minimal_results\": 14, \"minimal_failures\": 0, \"minimal_sound\": 14, \"minimal_skipped_or_other\": 0, \"umask_results\": 6, \"umask_failures\": 0, \"umask_sound\": 6, \"umask_skipped_or_other\": 0}",
+   "detail": "{\"unsound\": {}, \"label_mismatch\": [], \"failures\": 0}",
    "passed": true
   },
   "umask_trials_ran_on_the_qualified_binary": {
@@ -232,6 +652,13 @@
    "RENAME-07",
    "RESTORE-07"
   ],
+  "classes": {
+   "RENAME-04": "ineligibility_reporting",
+   "RENAME-05": "ineligibility_reporting",
+   "RENAME-06": "ineligibility_reporting",
+   "RENAME-07": "ineligibility_reporting",
+   "RESTORE-07": "ineligibility_reporting"
+  },
   "unexplained": []
  },
  "independent_accounting": {
@@ -267,7 +694,27 @@
   "planted_detected": 4,
   "positive_hit_controls": 41,
   "valid": 108,
+  "verified_output_producing_reuse": [
+   "RESTORE-10"
+  ],
   "verified_positive_hits": 26,
+  "verified_read_only_reuse": [
+   "ALIAS-06",
+   "ALIAS-07",
+   "ALIAS-08",
+   "ALIAS-12",
+   "CANDIDATE-01",
+   "CANDIDATE-02",
+   "CANDIDATE-03",
+   "CANDIDATE-06",
+   "CANDIDATE-07",
+   "CONTRACT-08",
+   "HIDDEN-08",
+   "HIDDEN-09",
+   "META-11",
+   "NEG-03",
+   "ORDER-08"
+  ],
   "warm_control_failed": 20
  },
  "input_hashes": {
@@ -352,87 +799,33 @@
  "provenance": {
   "campaign_results_sha256": "d52fe08df3e7275d0292f2952a6d53c9501c12793456c5f2dd46d551411860db",
   "harness_sha256": "2092dbfb5ecaf84d9f1650593c2a52d391fd234749259241376556333f725f56",
-  "verifier_sha256": "495c49c941073cbea92ed131dc7332b541ca2ef23df0516b1016985a5b74e508"
- },
- "regressions": {
-  "checks": {
-   "minimal_failures": 0,
-   "minimal_results": 14,
-   "minimal_skipped_or_other": 0,
-   "minimal_sound": 14,
-   "umask_failures": 0,
-   "umask_results": 6,
-   "umask_skipped_or_other": 0,
-   "umask_sound": 6
-  },
-  "exit_codes": {
-   "guards_permission": 0,
-   "integration_descriptor": 0,
-   "integration_never_adopted": 0,
-   "integration_proven_reuse": 0,
-   "integration_restoration": 0,
-   "integration_stdin": 0,
-   "trace_credential": 0
-  },
-  "logs": {
-   "guards_permission": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s"
-    ]
-   },
-   "integration_descriptor": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 1.09s"
-    ]
-   },
-   "integration_never_adopted": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.74s"
-    ]
-   },
-   "integration_proven_reuse": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 3.63s"
-    ]
-   },
-   "integration_restoration": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 1.76s"
-    ]
-   },
-   "integration_stdin": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 1.17s"
-    ]
-   },
-   "trace_credential": {
-    "exit": 0,
-    "failed": false,
-    "skipped_markers": 0,
-    "test_result_lines": [
-     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s"
-    ]
-   }
-  }
+  "verifier_sha256": "b30bd940bc09dfa277b58747806d20024332e7d66a92ef2616aec894836a266b"
  },
  "study": "TJ-Q001",
- "summary_reconciliation": {}
+ "summary_reconciliation": {},
+ "trials": {
+  "minimal": {
+   "inventory": {
+    "count": 14,
+    "duplicate": [],
+    "extra": [],
+    "missing": []
+   },
+   "label_mismatch": [],
+   "rows": 14,
+   "unsound": {}
+  },
+  "umask": {
+   "inventory": {
+    "count": 6,
+    "duplicate": [],
+    "extra": [],
+    "missing": []
+   },
+   "label_mismatch": [],
+   "rows": 6,
+   "unsound": {}
+  }
+ },
+ "verifier_revision": 2
 }

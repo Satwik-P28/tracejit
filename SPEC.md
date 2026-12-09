@@ -669,9 +669,11 @@ Store file contents in CAS.
 On reuse:
 
 1. validate all guards (including a pre-restore recheck on the hit path)
-2. restore outputs: each pathname via atomic `rename` of a staged temp; soft
-   failure rolls back; hard kill may mix files and leaves a restore-intent that
-   refuses the next HIT (not a multi-file atomic transaction)
+2. restore outputs: each pathname via atomic `rename` of a staged temp, after
+   the transaction re-checks that the destination is still the recorded inode
+   with the recorded permission state; soft failure rolls back; hard kill may mix
+   files and leaves a restore-intent that refuses the next HIT (not a
+   multi-file atomic transaction)
 3. replay stdout
 4. replay stderr
 5. return cached exit status

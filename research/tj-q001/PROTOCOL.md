@@ -156,4 +156,29 @@ results.
 
 ## 10. Amendments
 
-None. Revision 1 is the executed protocol.
+### Amendment 1 (revision 2), 2026-12-09 — appended after review
+
+The initial executed protocol (revision 1) omitted requirements from the original assignment. It
+ran the 111-record campaign, the minimal and umask trials and the focused filters, but it did not
+execute the original revision 2, 3, 4 and 5 differential corpora against the qualified binary, and
+its focused filters did not select the named production tests for creation-transition chronology and
+completeness, retired-inode rejection, in-place prepublication permission mutation and destination
+replacement. Revision 2 appends those executions. No revision 1 measurement is superseded, edited or
+re-attributed: `protocol.json` keeps `revision: 1` unchanged and carries this amendment, with the
+SHA-256 of every added input, in its `amendments` array.
+
+Added commands. `$SRC` is the clean worktree of the pinned commit; every command below runs in
+`$SRC` on the release binary `9d5282e0…` and writes into `research/tj-q001/evidence/`.
+
+| Step | Command | Result |
+| --- | --- | --- |
+| C1 differential | `python3 research/p0/campaign/revision2_repro.py --expect sound --trials 2 --out …/differential/revision2.json` | exit 0; 20 trials, 18 sound, 2 capability skips |
+| C1 differential | `python3 research/p0/campaign/revision3_repro.py --expect sound --trials 2 --out …/differential/revision3.json` | exit 0; 4 of 4 sound |
+| C1 differential | `python3 research/p0/campaign/revision4_repro.py --expect sound --trials 2 --out …/differential/revision4.json` | exit 0; 4 of 4 sound |
+| C1 differential | `python3 research/p0/campaign/revision5_repro.py --expect sound --trials 2 --out …/differential/revision5.json` | exit 0; 2 of 2 sound |
+| C1 focused | `bash research/tj-q001/run_mandatory_tests.sh` — one `cargo test` per exact identity, see the report's coverage table | exit 0 per identity; 15 of 15, one executed test each |
+
+The acceptance predicates, cases, trials and comparators are unchanged. The differential corpora
+keep their own `--expect sound` branch; the focused tests are selected by exact original identity so
+that a filter cannot be credited with coverage it does not have. A capability-dependent skip is
+recorded with its reason and is never counted as a pass.

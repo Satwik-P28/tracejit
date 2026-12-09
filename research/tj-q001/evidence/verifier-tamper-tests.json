@@ -23,7 +23,8 @@
    "failed_gates": [
     "stored_verdicts_are_reproducible_from_raw_records",
     "summary_agrees_with_independent_accounting",
-    "no_reported_invalidation_without_a_warm_hit"
+    "no_reported_invalidation_without_a_warm_hit",
+    "every_historical_change_explained"
    ],
    "named_gate": true,
    "rejected": true
@@ -55,7 +56,79 @@
    "exit": 1,
    "expected_gate": "mandatory_regression_evidence_present",
    "failed_gates": [
-    "mandatory_regression_evidence_present"
+    "mandatory_regression_evidence_present",
+    "genuine_positive_controls_demonstrated"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "duplicated_mandatory_trials",
+   "exit": 1,
+   "expected_gate": "mandatory_minimal_inventory_exact",
+   "failed_gates": [
+    "mandatory_minimal_inventory_exact"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "empty_focused_log",
+   "exit": 1,
+   "expected_gate": "focused_logs_nonempty_and_parse",
+   "failed_gates": [
+    "focused_logs_nonempty_and_parse",
+    "focused_tests_executed",
+    "focused_identities_recorded"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_focused_exit_code",
+   "exit": 1,
+   "expected_gate": "focused_exit_codes_recorded",
+   "failed_gates": [
+    "focused_exit_codes_recorded",
+    "mandatory_focused_regressions_sound",
+    "genuine_positive_controls_demonstrated",
+    "positive_controls_threshold"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "zero_executed_tests",
+   "exit": 1,
+   "expected_gate": "focused_tests_executed",
+   "failed_gates": [
+    "focused_tests_executed",
+    "focused_identities_recorded"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_output_producing_positive",
+   "exit": 1,
+   "expected_gate": "output_producing_positive_control",
+   "failed_gates": [
+    "summary_agrees_with_independent_accounting",
+    "all_111_records_accounted",
+    "output_producing_positive_control",
+    "genuine_positive_controls_demonstrated",
+    "record_count_threshold",
+    "positive_controls_threshold"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_differential_corpus",
+   "exit": 1,
+   "expected_gate": "differential_evidence_present",
+   "failed_gates": [
+    "differential_evidence_present"
    ],
    "named_gate": true,
    "rejected": true

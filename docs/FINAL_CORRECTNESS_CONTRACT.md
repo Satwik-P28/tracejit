@@ -39,7 +39,10 @@ A record is a candidate only for a command whose identity matches:
   that make a native record reusable at all;
 * the execution contract in force (native, or a named contract such as
   `allocator-entropy-v1`), which is part of the identity so records from different contracts are
-  never mixed.
+  never mixed;
+* the fingerprinted standard input: the content of a regular file, or the null device. A pipe, FIFO,
+  socket or terminal cannot be read without consuming it, so it carries no identity and no record
+  is reusable under one.
 
 Identity is checked before any guard runs. A mismatch is a miss, not a deoptimisation.
 
@@ -72,6 +75,15 @@ A guard is a re-checkable predicate over one recorded observation. Guards are va
   is compared, not whether every recorded dependency is checked.
 * Path guards replay the pathname the process passed; there is no lexical `..` collapse and no
   symlink resolution beyond what the process itself performed.
+* An access check replays only for the credential domain recorded with it: effective ids, capability
+  bounds and the inherited `NoNewPrivs` value. A change to any of them refuses, and a record without
+  a recorded credential fails closed. A descriptor-flag query is replayed only for a descriptor this
+  execution created; on an inherited descriptor the flags belong to whoever started the command, so
+  the query refuses.
+* An output path whose filesystem is not a supported writable mount is refused. The mount id must be
+  resolved and agreed by two probes, the mount must not be read-only, and the absence of a uid/gid
+  id-mapping must be verified by the kernel. A present or unverified mapping, an unsupported
+  filesystem or an unmodelled optional mount field refuses the record.
 * A guard that cannot be evaluated fails closed.
 
 ## 5. Native versus controlled execution
@@ -153,6 +165,18 @@ reader between the kill and the next run can observe the mixed state;
 Metadata restoration is recorded, not fresh: a restored regular file carries the recorded
 ownership, mode, atime and mtime. That is observable and is a known correctness boundary (§11).
 
+Every declared output carries the pre-state recorded for it (absent or present, with mode and
+ownership), and the restore re-verifies that pre-state inside the transaction. After the backups are
+taken and immediately before the destination rename, it also re-checks that the destination is still
+the inode it backed up, that its link count and ownership still match, and that its permission state
+did not change in place. A destination replaced in that window, or an in-place `chmod`, refuses the
+reuse and the command re-executes; the mutated file is left as the writer made it.
+
+A creation and the final state of the created file must be connected by a recorded, ordered and
+complete metadata-transition history. A reversed, duplicated or pre-creation occurrence, an omitted
+later mutation, or a transition that reaches no recorded creation is refused, as is an inode that
+the execution retired and the kernel recycled.
+
 ## 9. Failure and deoptimisation
 
 | Situation | Behaviour |
@@ -160,7 +184,8 @@ ownership, mode, atime and mtime. That is observable and is a known correctness 
 | No candidate matches the identity | Execute, trace, store |
 | Candidate matches, a guard fails | `DEOPT`: discard cached bytes, execute, store |
 | Candidate matches, cached object corrupt | Discard, execute, store |
-| Output destination precondition fails | Refuse the record; retrace where re-execution can succeed; a refused deletion stays fatal |
+| Output destination precondition fails | Refuse the record; retrace where re-execution can succeed; a refused deletion stays fatal; a destination replaced after the backup, or changed in place, is refused and re-executed |
+| Standard input cannot be fingerprinted (pipe, FIFO, socket, terminal) | Never reuse under it; execute the command, and its record carries the refusal |
 | Admission policy estimates no repayment | Skip caching, execute directly |
 | `--enforce` on a host without seccomp + Landlock ≥ 3 | Never reuse, never label `PROVEN`, still execute the command |
 | Policy cannot be assembled from the record | Execute unenforced, stay `GUARDED`, say so in the report |

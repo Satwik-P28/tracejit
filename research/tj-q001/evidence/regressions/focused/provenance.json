@@ -1,0 +1,18 @@
+{
+ "commit": "3fe2d39995b2dd7aff7bf18b83504cdc00822c29",
+ "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+ "kernel": "7.0.0-38-generic",
+ "out_dir": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/research/tj-q001/evidence/regressions/focused",
+ "python": "3.12.3",
+ "release_binary": {
+  "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit",
+  "sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+ },
+ "rustc": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+ "test_binary": {
+  "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/debug/tracejit",
+  "sha256": "34cae9677f7c0566652a423e4dc42492408e97d21d4c91a8dd6fc8f4f27ea65e"
+ },
+ "tree": "29b426e9fb0e7e7e07958c3b76eae31b4f96b994",
+ "worktree_clean": true
+}
