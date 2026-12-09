@@ -3327,14 +3327,14 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     let output = temporary.path().join("output.txt");
 
     let discovery = invoke(&cache, &args, None);
-    assert!(discovery.status.success());
+    assert!(discovery.status.success(), "{}", stderr_of(&discovery));
     let discovery: Value = serde_json::from_slice(&discovery.stdout).unwrap();
     assert_eq!(discovery["kind"], "Executed", "{discovery}");
     assert_eq!(discovery["classification"], "Guarded", "{discovery}");
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
     let enforced = invoke(&cache, &args, None);
-    assert!(enforced.status.success());
+    assert!(enforced.status.success(), "{}", stderr_of(&enforced));
     let enforced: Value = serde_json::from_slice(&enforced.stdout).unwrap();
     assert_eq!(enforced["kind"], "Executed", "{enforced}");
     assert_eq!(
@@ -3346,18 +3346,17 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     // The destination stays in place: deleting it would change the recorded destination
     // pre-state, which the permission guard refuses by design (see RESTORE-02).
     let reused = invoke(&cache, &args, None);
-    assert!(reused.status.success());
+    assert!(reused.status.success(), "{}", stderr_of(&reused));
     let reused: Value = serde_json::from_slice(&reused.stdout).unwrap();
-    // `--json` reports the chosen path but not why each candidate was refused. Re-run once with
-    // `--verbose` on a non-hit so a failure on another host is diagnosable from the run page.
+    // `--json` reports the chosen path but not why each candidate was refused; the plain report
+    // prints one `reuse disabled: <reason>` line per refusal. Re-run once in plain mode on a
+    // non-hit so a failure on another host is diagnosable from the run page.
     if reused["kind"] != "Reused" {
-        let verbose = invoke(
+        let plain = invoke(
             &cache,
             &[
                 "run",
                 "--enforce",
-                "--json",
-                "--verbose",
                 "--",
                 binary.to_str().unwrap(),
                 "plain_file_read",
@@ -3366,8 +3365,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             None,
         );
         panic!(
-            "the record was not reused: {reused}\nverbose stderr:\n{}",
-            stderr_of(&verbose)
+            "the record was not reused: {reused}\nplain report:\n{}",
+            stderr_of(&plain)
         );
     }
     assert_eq!(reused["classification"], "Proven", "{reused}");
