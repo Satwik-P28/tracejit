@@ -683,6 +683,11 @@ fn present_report(report: &RunReport, json_output: bool, verbose: bool) -> Resul
         }
         if verbose {
             let _ = writeln!(text, "execution      {}", report.execution_id);
+            // A run that executed can still have refused a stored record; that reason used to be
+            // visible only when the record was ineligible.
+            if let Some(reason) = &report.decision_reason {
+                let _ = writeln!(text, "decision       {reason}");
+            }
             let _ = writeln!(text, "processes      {}", report.process_count);
             let _ = writeln!(
                 text,

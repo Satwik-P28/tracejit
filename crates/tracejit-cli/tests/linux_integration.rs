@@ -3467,7 +3467,11 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             .unwrap_or_default();
         stored_keys.sort();
         stored_keys.dedup();
-        let stored = stored_keys.len();
+        let stored_keys = if stored_keys.is_empty() {
+            "none".to_owned()
+        } else {
+            stored_keys.join(", ")
+        };
         let report = stderr_of(&plain)
             .lines()
             .filter(|line| !line.starts_with("lookup "))
@@ -3481,9 +3485,7 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              third     id={} decision={} eligible={}\n\
              enforced key: {}\n\
              third key: {}\n\
-             stored records: {stored} distinct keys\n\
-             stored keys: {}\n\
-             stdin now: {}\n\nplain report:\n{}",
+             stored keys: {}\n\nplain report:\n{}",
             identity_diff(
                 enforced_identity.as_deref().unwrap_or(""),
                 third_identity.as_deref().unwrap_or("")
@@ -3499,8 +3501,7 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             reused["eligible_for_reuse"],
             enforced_key.as_deref().unwrap_or("lookup key unavailable"),
             third_key.as_deref().unwrap_or("lookup key unavailable"),
-            stored,
-            stored_keys.join(", "),
+            stored_keys,
             report
         );
     }
