@@ -469,7 +469,7 @@ int main(int argc, char **argv) {
             "decisions": {
                 arm: [
                     {key: step.get(key) for key in ("step", "kind", "cache_decision",
-                                                    "classification", "exit")}
+                                                    "classification", "exit", "lookup")}
                     for step in data["steps"]
                 ]
                 for arm, data in arms.items()

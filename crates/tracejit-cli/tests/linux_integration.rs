@@ -3442,6 +3442,14 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
                 .map(|identity| format!("{:?}", identity.stdin))
                 .unwrap_or_else(|error| format!("unavailable: {error}"))
         };
+        let third_identity = stderr_of(&plain)
+            .lines()
+            .find(|line| line.starts_with("lookup identity"))
+            .map(str::to_owned);
+        let third_key = stderr_of(&plain)
+            .lines()
+            .find(|line| line.starts_with("lookup key"))
+            .map(str::to_owned);
         let stored = std::fs::read_dir(&cache)
             .map(|entries| entries.filter_map(|entry| entry.ok()).count())
             .unwrap_or(0);
@@ -3452,7 +3460,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              third     id={} decision={} eligible={}\n\
              cache entries: {stored}\n\
              enforced key: {}\n\
-             enforced identity: {}\n\
+             identity diff: {}\n\
+             third key: {}\n\
              stdin now: {}\n\
              stdin again: {}\n\nplain report:\n{}",
             discovery["execution_id"],
@@ -3465,9 +3474,11 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             reused["cache_decision"],
             reused["eligible_for_reuse"],
             enforced_key.as_deref().unwrap_or("lookup key unavailable"),
-            enforced_identity
-                .as_deref()
-                .unwrap_or("lookup identity unavailable"),
+            identity_diff(
+                enforced_identity.as_deref().unwrap_or(""),
+                third_identity.as_deref().unwrap_or("")
+            ),
+            third_key.as_deref().unwrap_or("lookup key unavailable"),
             stdin_now(),
             stdin_now(),
             stderr_of(&plain)
@@ -3769,6 +3780,45 @@ fn a_contract_does_not_absorb_application_randomness() {
         "application randomness must not be absorbed by the contract: {report}"
     );
     eprintln!("RESULT controlled-application-randomness PASS");
+}
+
+/// Field-by-field difference between two `lookup identity` lines, so a host that cannot reproduce
+/// a key names the field that moved instead of printing two long JSON objects.
+fn identity_diff(first: &str, second: &str) -> String {
+    fn walk(path: &str, first: &Value, second: &Value, out: &mut Vec<String>) {
+        match (first, second) {
+            (Value::Object(left), Value::Object(right)) => {
+                for (key, value) in left {
+                    match right.get(key) {
+                        Some(other) => walk(&format!("{path}.{key}"), value, other, out),
+                        None => out.push(format!("{path}.{key}: absent in second")),
+                    }
+                }
+                for key in right.keys() {
+                    if !left.contains_key(key) {
+                        out.push(format!("{path}.{key}: absent in first"));
+                    }
+                }
+            }
+            _ if first != second => out.push(format!("{path}: {first} -> {second}")),
+            _ => {}
+        }
+    }
+    let parse = |line: &str| {
+        serde_json::from_str::<Value>(line.trim_start_matches("lookup identity ")).ok()
+    };
+    match (parse(first), parse(second)) {
+        (Some(left), Some(right)) => {
+            let mut out = Vec::new();
+            walk("", &left, &right, &mut out);
+            if out.is_empty() {
+                "none".to_owned()
+            } else {
+                out.join("; ")
+            }
+        }
+        _ => "unavailable".to_owned(),
+    }
 }
 
 fn stderr_of(output: &Output) -> String {
