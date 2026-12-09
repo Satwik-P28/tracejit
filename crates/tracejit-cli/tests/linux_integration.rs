@@ -3358,6 +3358,9 @@ fn a_standard_input_that_cannot_be_fingerprinted_is_never_reused() {
 /// The input is then changed, which must reject the cached result and produce the new bytes.
 #[test]
 fn enforced_execution_is_proven_reused_and_invalidated() {
+    // A miss with no candidate is otherwise invisible; the key line names the identity that was
+    // looked up. The variable is filtered out of the identity itself.
+    std::env::set_var("TRACEJIT_DEBUG_LOOKUP", "1");
     if !output_filesystem_is_verifiable() {
         eprintln!("RESULT enforced_execution_is_proven_reused_and_invalidated SKIP: this host cannot verify an output filesystem identity");
         return;
@@ -3395,6 +3398,14 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
     let enforced = invoke(&cache, &args, None);
+    let enforced_key = stderr_of(&enforced)
+        .lines()
+        .find(|line| line.starts_with("lookup key"))
+        .map(str::to_owned);
+    let enforced_identity = stderr_of(&enforced)
+        .lines()
+        .find(|line| line.starts_with("lookup identity"))
+        .map(str::to_owned);
     assert!(enforced.status.success(), "{}", stderr_of(&enforced));
     let enforced: Value = serde_json::from_slice(&enforced.stdout).unwrap();
     assert_eq!(enforced["kind"], "Executed", "{enforced}");
@@ -3440,6 +3451,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              enforced  id={} decision={} eligible={}\n\
              third     id={} decision={} eligible={}\n\
              cache entries: {stored}\n\
+             enforced key: {}\n\
+             enforced identity: {}\n\
              stdin now: {}\n\
              stdin again: {}\n\nplain report:\n{}",
             discovery["execution_id"],
@@ -3451,6 +3464,10 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             reused["execution_id"],
             reused["cache_decision"],
             reused["eligible_for_reuse"],
+            enforced_key.as_deref().unwrap_or("lookup key unavailable"),
+            enforced_identity
+                .as_deref()
+                .unwrap_or("lookup identity unavailable"),
             stdin_now(),
             stdin_now(),
             stderr_of(&plain)

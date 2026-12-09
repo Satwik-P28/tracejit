@@ -126,6 +126,9 @@ def main(argv: list[str]) -> int:
                                  for index in range(40_000)))
 
     env = runner.cache_env(dict(os.environ), scratch / "cache")
+    # A miss with no candidate is otherwise invisible. The key and identity lines name what was
+    # looked up; the variable is filtered out of the identity, so it cannot change the key.
+    env["TRACEJIT_DEBUG_LOOKUP"] = "1"
     doctor_text = subprocess.run(
         [str(tracejit), "doctor", "--json"], cwd=scratch, env=env, capture_output=True
     ).stdout
@@ -156,6 +159,8 @@ def main(argv: list[str]) -> int:
                              if line.startswith(("enforce", "policy", "sandbox"))],
             "refusals": [line.split(":", 1)[-1].strip() for line in report.splitlines()
                          if line.startswith("reuse disabled")][:4],
+            "lookup": [line for line in report.splitlines()
+                       if line.startswith("lookup key")][:1],
         }
 
     def reference(workload: list[str]) -> str:

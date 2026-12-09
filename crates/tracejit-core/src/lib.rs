@@ -360,6 +360,16 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     let open = cache.open_timings;
     let mark = Instant::now();
     let lookup_key = prepared.lookup_key()?;
+    // A miss with no candidate has no other visible cause, so a host that cannot reproduce a key
+    // can be diagnosed from the run page. The variable is a supervisor knob and is filtered out of
+    // the identity, so setting it cannot change the key it prints.
+    if std::env::var_os("TRACEJIT_DEBUG_LOOKUP").is_some() {
+        eprintln!("lookup key {lookup_key:?}");
+        eprintln!(
+            "lookup identity {}",
+            String::from_utf8_lossy(&prepared.runtime_identity_bytes)
+        );
+    }
     let lookup_key_ns = phase_elapsed(timing, mark);
     // The first scan runs before Cache::open so internal cache fds cannot pollute the answer.
     // Re-scan afterwards: if Cache::open (or anything else) left a non-CLOEXEC descriptor above
