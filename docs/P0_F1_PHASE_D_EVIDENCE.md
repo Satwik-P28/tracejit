@@ -1281,7 +1281,23 @@ bytes in two files share one identity, different bytes differ, a FIFO is unfinge
 `/dev/null` is empty) and `linux_integration::a_standard_input_that_cannot_be_fingerprinted_is_never_reused`
 (a piped standard input is refused with that reason and the bytes match native).
 
-### 13.7 Verification on this tree
+### 13.7 The credential domain excluded `NoNewPrivs`
+
+The permission manifest's credential domain was captured from the tracee and compared, at reuse,
+with the supervisor. When TraceJIT installs the enforcement policy it sets `NoNewPrivs` before
+`execve`, so the recorded tracee showed `1` and the comparison in the supervisor showed `0`. Every
+`PROVEN` record was refused with `replay credentials changed`, and an enforced record could never
+be reused: `enforced_execution_is_proven_reused_and_invalidated` and Phase AE
+`read_only_enforced_reuse_when_capable` both failed on a host where `can_prove()` is true, with
+`candidates 3` and two `PROVEN` candidates that were each refused by that guard.
+
+`NoNewPrivs` is not an inherited credential. The supervisor sets it for its own policy, it only
+restricts, and an exec that changes the effective capabilities is refused by the digest. The domain
+keeps `CapBnd`, the user namespace, the id maps and the LSM label; the design table records why the
+field is out. With the field out, the enforced run reuses its `PROVEN` record: the second run
+reports `cache HIT`, `classified PROVEN`, and the third run restores the recorded output.
+
+### 13.8 Verification on this tree
 
 | Command | Result |
 | --- | --- |
@@ -1313,7 +1329,7 @@ those of `143a45a`/binary `d7a137cb`, and the 111 records were not measured agai
 `signal_termination_is_numeric_and_never_zero` still hangs in full-suite runs and still passes alone;
 the untouched `975ba6b` hangs the same way. No tracer code was changed for it.
 
-### 13.8 What this round does not claim
+### 13.9 What this round does not claim
 
 - No campaign, corpus or committed differential was re-run; no reported number changed. The
   committed regression records are the targeted suites of §13.6, not a campaign.
