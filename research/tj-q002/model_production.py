@@ -30,6 +30,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 STUDY = REPO / "research/tj-q002"
 MODEL_DIR = REPO / "research/tj-r001/model"
 FIXTURE = REPO / "target/tj-q002-fixture/state_adapter"
+LAUNCHER = REPO / "target/tj-q002-fixture/state_launcher"
 TMPROOT = REPO / "target/tj-q002-testtmp"
 PAYLOAD = b"payload"
 TEMP_FD = 15
@@ -320,41 +321,50 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def instantiate(work: pathlib.Path, state):
-    """Establish the modelled state. Returns (base fd or None, prestate record)."""
-    work.mkdir(parents=True, exist_ok=True)
-    clear_dir(work)
-    os.chmod(work, 0o700)
-    parent, umask, dest_mode, tree, fd = state
-    slots, ofd = (fd[0], fd[1]), fd[2]
+def restore_dest(work: pathlib.Path, dest_mode):
+    """Bring the destination to the modelled presence/mode/content in place.
+
+    The inode is kept whenever the destination already exists, because the production contract
+    observes the destination's identity: unlinking and recreating it would change a field the model
+    does not have but the implementation does guard, and would turn a faithful same-state reuse
+    attempt into an artificial mismatch.
+    """
     dest = work / "dest"
-    if dest_mode is not None:
-        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        os.close(fd)
+    if dest_mode is None:
+        if dest.exists() or dest.is_symlink():
+            dest.unlink()
+        return
+    regular = dest.exists() and dest.is_file() and not dest.is_symlink()
+    if regular:
+        if dest.read_bytes() != PAYLOAD:
+            os.chmod(dest, 0o600)
+            with open(dest, "wb") as handle:
+                handle.write(PAYLOAD)
+    else:
+        if dest.exists() or dest.is_symlink():
+            dest.unlink()
+        handle = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.write(handle, PAYLOAD)
+        os.close(handle)
+    if (os.stat(dest).st_mode & 0o7777) != dest_mode:
         os.chmod(dest, dest_mode)
 
-    base = None
-    if ofd is not None:
-        access, bound = ofd
-        flags = os.O_WRONLY if access == "rw" else os.O_RDONLY
-        if bound:
-            base = os.open(dest, flags)
-        else:
-            if dest_mode is None:
-                created = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                os.close(created)
-            base = os.open(dest, flags)
-            os.unlink(dest)
-            if dest_mode is not None:
-                created = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                os.close(created)
-                os.chmod(dest, dest_mode)
-        os.dup2(base, TEMP_FD)
-        os.close(base)
-        base = TEMP_FD
 
+def instantiate(work: pathlib.Path, state):
+    """Establish the modelled state. Returns (None, prestate record)."""
+    work.mkdir(parents=True, exist_ok=True)
+    os.chmod(work, 0o700)
+    for entry in work.iterdir():
+        if entry.name == "dest":
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+    parent, umask, dest_mode, tree, fd = state
+    restore_dest(work, dest_mode)
     os.chmod(work, parent)
-    return base, snapshot(work, state, base)
+    return None, snapshot(work, state)
 
 
 def snapshot(work: pathlib.Path, state, base=None):
@@ -379,44 +389,18 @@ def snapshot(work: pathlib.Path, state, base=None):
             "dest_size": info.st_size,
             "dest_sha256": sha256_bytes(dest.read_bytes()),
         })
-    if fd[2] is not None:
-        try:
-            info = os.fstat(base if base is not None else SLOT_FD[0])
-            record["fd_ino"] = info.st_ino
-            record["fd_dev"] = info.st_dev
-        except OSError:
-            record["fd_ino"] = None
-            record["fd_dev"] = None
     return record
 
 
-def make_preexec(umask_value, open_slots, base_fd):
-    def preexec():
-        os.umask(umask_value)
-        for num in (3, 4):
-            try:
-                os.close(num)
-            except OSError:
-                pass
-        if base_fd is not None:
-            if 0 in open_slots:
-                os.dup2(base_fd, 3)
-            if 1 in open_slots:
-                os.dup2(base_fd, 4)
-            try:
-                os.close(base_fd)
-            except OSError:
-                pass
-    return preexec
-
-
-def preexec_for(state, base_fd):
+def launcher_argv(state, tail):
+    """Build the launcher invocation that constructs umask and inherited slots, then execs tail."""
     parent, umask, dest_mode, tree, fd = state
-    slots, ofd = (fd[0], fd[1]), fd[2]
-    if ofd is None:
-        return make_preexec(umask, (), None)
-    open_slots = [index for index in (0, 1) if slots[index] == "open"]
-    return make_preexec(umask, open_slots, base_fd)
+    slots = ("1" if fd[0] == "open" else "0") + ("1" if fd[1] == "open" else "0")
+    ofd = fd[2]
+    access = ofd[0][0] if ofd is not None else "r"
+    orphan = "1" if (ofd is not None and not ofd[1]) else "0"
+    dest_text = "-" if dest_mode is None else "%o" % dest_mode
+    return [str(LAUNCHER), "%o" % umask, slots, access, orphan, dest_text, "--"] + [str(item) for item in tail]
 
 
 def clean_env(cache: pathlib.Path):
@@ -430,13 +414,12 @@ def clean_env(cache: pathlib.Path):
 
 # --------------------------------------------------------------------------- runs
 
-def run_tracejit(binary, work, cache, command, preexec, base=None):
-    argv = [str(binary), "run", "--admission", "always", "--json", "--", str(FIXTURE), command]
+def run_tracejit(binary, work, cache, command, state):
+    argv = launcher_argv(state, [binary, "run", "--admission", "always", "--json", "--", FIXTURE, command])
     started = time.perf_counter()
     completed = subprocess.run(
         argv, cwd=str(work), env=clean_env(cache), stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, preexec_fn=preexec, timeout=180,
-        pass_fds=(TEMP_FD,) if base is not None else (),
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180,
     )
     elapsed = round(time.perf_counter() - started, 4)
     report = None
@@ -469,12 +452,12 @@ def observation_from_report(report):
         return None
 
 
-def run_native(work, command, preexec, cache, base=None):
+def run_native(work, command, state, cache):
+    argv = launcher_argv(state, [FIXTURE, command])
     started = time.perf_counter()
     completed = subprocess.run(
-        [str(FIXTURE), command], cwd=str(work), env=clean_env(cache), stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, preexec_fn=preexec, timeout=180,
-        pass_fds=(TEMP_FD,) if base is not None else (),
+        argv, cwd=str(work), env=clean_env(cache), stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180,
     )
     elapsed = round(time.perf_counter() - started, 4)
     try:
@@ -482,7 +465,7 @@ def run_native(work, command, preexec, cache, base=None):
     except (ValueError, UnicodeDecodeError):
         payload = None
     return {
-        "argv": [str(FIXTURE), command],
+        "argv": argv,
         "returncode": completed.returncode,
         "elapsed_s": elapsed,
         "stdout_text": completed.stdout.decode("utf-8", "replace"),
@@ -572,9 +555,10 @@ def execute_pair(pair_record, binary, root: pathlib.Path):
     }
 
     # 1. source state, cold record.
-    base, source_prestate = instantiate(work, source_state)
-    cold = run_tracejit(binary, work, cache, command, preexec_for(source_state, base), base)
+    _, source_prestate = instantiate(work, source_state)
+    cold = run_tracejit(binary, work, cache, command, source_state)
     record["source_prestate"] = source_prestate
+    record["source_launcher_argv"] = launcher_argv(source_state, ["<binary>", "run", "--admission", "always", "--json", "--", "<fixture>", command])
     record["source_run"] = {
         "decision": decision_of(cold["report"]),
         "cache_decision": (cold["report"] or {}).get("cache_decision"),
@@ -597,8 +581,8 @@ def execute_pair(pair_record, binary, root: pathlib.Path):
     )
 
     # 2. same-state warm run: the identity must hit if the state is restored exactly.
-    base, _ = instantiate(work, source_state)
-    warm = run_tracejit(binary, work, cache, command, preexec_for(source_state, base), base)
+    _, _ = instantiate(work, source_state)
+    warm = run_tracejit(binary, work, cache, command, source_state)
     record["warm_same_state"] = {
         "decision": decision_of(warm["report"]),
         "cache_decision": (warm["report"] or {}).get("cache_decision"),
@@ -609,12 +593,12 @@ def execute_pair(pair_record, binary, root: pathlib.Path):
     record["same_state_hit"] = decision_of(warm["report"]) == "reused"
 
     # 3. target pre-state in the same workspace, recorded before the decision run.
-    base, target_prestate = instantiate(work, target_state)
+    _, target_prestate = instantiate(work, target_state)
     record["target_prestate"] = target_prestate
     record["target_prestate_sha256"] = sha256_bytes(
         json.dumps(target_prestate, sort_keys=True).encode()
     )
-    decision = run_tracejit(binary, work, cache, command, preexec_for(target_state, base), base)
+    decision = run_tracejit(binary, work, cache, command, target_state)
     report = decision["report"]
     record["decision_run"] = {
         "decision": decision_of(report),
@@ -638,9 +622,10 @@ def execute_pair(pair_record, binary, root: pathlib.Path):
     record["delivered_workspace"] = snapshot(work, target_state)
 
     # 4. fresh native oracle from an independently rebuilt target pre-state.
-    base, oracle_prestate = instantiate(oracle_dir, target_state)
-    native = run_native(oracle_dir, command, preexec_for(target_state, base), cache, base)
+    _, oracle_prestate = instantiate(oracle_dir, target_state)
+    native = run_native(oracle_dir, command, target_state, cache)
     record["oracle_prestate"] = oracle_prestate
+    record["oracle_launcher_argv"] = launcher_argv(target_state, ["<fixture>", command])
     record["oracle_prestate_sha256"] = sha256_bytes(
         json.dumps(oracle_prestate, sort_keys=True).encode()
     )
@@ -691,14 +676,20 @@ def execute_pair(pair_record, binary, root: pathlib.Path):
 def environment(binary: pathlib.Path, manifest_sha: str) -> dict:
     uname = os.uname()
     doctor = subprocess.run([str(binary), "doctor", "--json"], capture_output=True, text=True)
-    cc = subprocess.run(["cc", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
-    rustc = subprocess.run(["rustc", "--version"], capture_output=True, text=True).stdout.strip()
+    cc = subprocess.run([os.environ.get("CC", "cc"), "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+    rustc_path = shutil.which("rustc") or str(pathlib.Path.home() / ".cargo/bin/rustc")
+    rustc = subprocess.run([rustc_path, "--version"], capture_output=True, text=True).stdout.strip()
     mount = {}
+    best_len = -1
+    real_root = os.path.realpath(TMPROOT)
     for line in pathlib.Path("/proc/self/mountinfo").read_text().splitlines():
         parts = line.split()
-        if parts[4] == str(TMPROOT):
+        if len(parts) < 5:
+            continue
+        point = parts[4]
+        if (real_root == point or real_root.startswith(point.rstrip("/") + "/")) and len(point) > best_len:
             mount = {"mountinfo": line}
-            break
+            best_len = len(point)
     return {
         "study": "TJ-Q002",
         "kernel": uname.release,
@@ -717,10 +708,18 @@ def environment(binary: pathlib.Path, manifest_sha: str) -> dict:
         "glibc": os.confstr("CS_GNU_LIBC_VERSION"),
         "binary": {"path": str(binary), "sha256": sha256_bytes(binary.read_bytes()),
                    "size": binary.stat().st_size, "mtime": binary.stat().st_mtime},
-        "fixture_source": {"path": str(STUDY / "fixture/state_adapter.c"),
-                           "sha256": sha256_bytes((STUDY / "fixture/state_adapter.c").read_bytes())},
-        "fixture_executable": {"path": str(FIXTURE), "sha256": sha256_bytes(FIXTURE.read_bytes()),
-                               "size": FIXTURE.stat().st_size},
+        "fixture_source": [
+            {"path": "research/tj-q002/fixture/state_adapter.c",
+             "sha256": sha256_bytes((STUDY / "fixture/state_adapter.c").read_bytes())},
+            {"path": "research/tj-q002/fixture/state_launcher.c",
+             "sha256": sha256_bytes((STUDY / "fixture/state_launcher.c").read_bytes())},
+        ],
+        "fixture_executable": [
+            {"path": str(FIXTURE), "sha256": sha256_bytes(FIXTURE.read_bytes()),
+             "size": FIXTURE.stat().st_size},
+            {"path": str(LAUNCHER), "sha256": sha256_bytes(LAUNCHER.read_bytes()),
+             "size": LAUNCHER.stat().st_size},
+        ],
         "doctor": json.loads(doctor.stdout) if doctor.returncode == 0 else {"stderr": doctor.stderr},
         "manifest_sha256": manifest_sha,
         "cache_isolation": "one fresh TRACEJIT_CACHE_DIR per pair; every run of a pair uses only that directory",
@@ -784,9 +783,14 @@ def freeze() -> int:
         "sequences_used": len({item["sequence"] for item in pairs}),
         "families_used": sorted({item["family"] for item in pairs}),
         "fixture": {
-            "source": "research/tj-q002/fixture/state_adapter.c",
-            "source_sha256": sha256_bytes((STUDY / "fixture/state_adapter.c").read_bytes()),
-            "executable_sha256": sha256_bytes(FIXTURE.read_bytes()),
+            "sources": {
+                "research/tj-q002/fixture/state_adapter.c": sha256_bytes((STUDY / "fixture/state_adapter.c").read_bytes()),
+                "research/tj-q002/fixture/state_launcher.c": sha256_bytes((STUDY / "fixture/state_launcher.c").read_bytes()),
+            },
+            "executables": {
+                "state_adapter": sha256_bytes(FIXTURE.read_bytes()),
+                "state_launcher": sha256_bytes(LAUNCHER.read_bytes()),
+            },
         },
         "protocol_sha256": sha256_bytes((STUDY / "PROTOCOL.md").read_bytes()),
         "correspondence_sha256": sha256_bytes((STUDY / "model-production-correspondence.md").read_bytes()),

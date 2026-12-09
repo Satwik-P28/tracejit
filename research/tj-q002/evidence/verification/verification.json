@@ -1,0 +1,149 @@
+{
+  "study": "TJ-Q002",
+  "gates": {
+    "artifacts_present": {
+      "passed": true,
+      "detail": "all required files present"
+    },
+    "base_pinned": {
+      "passed": true,
+      "detail": "1fb25453a1cdeb3359d0ee04bb4396725132db92 fe50619a560a6cd6681c87e220989e8292f90289"
+    },
+    "model_artifacts_frozen": {
+      "passed": true,
+      "detail": "8/8 artifacts match the recorded SHA-256"
+    },
+    "model_version": {
+      "passed": true,
+      "detail": "4.0.0-post-review-3"
+    },
+    "representability_complete": {
+      "passed": true,
+      "detail": "39 sequences"
+    },
+    "native_sample_complete": {
+      "passed": true,
+      "detail": "77 cases, 0 disagreements"
+    },
+    "manifest_frozen": {
+      "passed": true,
+      "detail": "48 pairs, cap 96, protocol and correspondence hashes match"
+    },
+    "manifest_hash": {
+      "passed": true,
+      "detail": "ed6e78daa416166d49487973762f07f2f430c8db5536721ddad8eb5d5285d140"
+    },
+    "manifest_states_valid": {
+      "passed": true,
+      "detail": "all states in the enumeration"
+    },
+    "manifest_observations_recomputed": {
+      "passed": true,
+      "detail": "48/48 recomputed"
+    },
+    "pairs_accounted": {
+      "passed": true,
+      "detail": "48 records for 48 frozen pairs"
+    },
+    "pair_records_recomputed": {
+      "passed": true,
+      "detail": "48/48 recomputed from raw fields"
+    },
+    "no_incorrect_hit": {
+      "passed": true,
+      "detail": "0 incorrect hits"
+    },
+    "no_model_disagreement": {
+      "passed": true,
+      "detail": "0 model disagreements"
+    },
+    "read_only_control": {
+      "passed": true,
+      "detail": "5 verified read-only reuses"
+    },
+    "output_control": {
+      "passed": true,
+      "detail": "9 verified output-producing reuses"
+    },
+    "cross_state_controls": {
+      "passed": false,
+      "detail": "6 cross-state verified reuses, threshold 8"
+    },
+    "cross_state_families": {
+      "passed": true,
+      "detail": "create,open,rename,stat,unlink"
+    },
+    "mutation_controls": {
+      "passed": true,
+      "detail": "14 mutations across 9 families"
+    },
+    "binary_provenance": {
+      "passed": true,
+      "detail": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+    },
+    "binary_authenticated": {
+      "passed": true,
+      "detail": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-src/target/release/tracejit matches"
+    },
+    "environment_recorded": {
+      "passed": true,
+      "detail": "kernel 7.0.0-38-generic, fs ext4"
+    },
+    "tested_commit": {
+      "passed": true,
+      "detail": "1fb25453a1cdeb3359d0ee04bb4396725132db92 fe50619a560a6cd6681c87e220989e8292f90289"
+    },
+    "fixture_hashed": {
+      "passed": true,
+      "detail": "2 sources, 2 executables"
+    }
+  },
+  "failed_gates": [
+    "cross_state_controls"
+  ],
+  "integrity_failed": [],
+  "integrity_passed": true,
+  "notes": [],
+  "summary": {
+    "decision": "INCOMPLETE",
+    "reason": "cross_state_controls (6 cross-state verified reuses, threshold 8)",
+    "pair_count": 48,
+    "production_decisions": {
+      "reused": 14,
+      "deoptimized": 24,
+      "miss": 4,
+      "refused": 6
+    },
+    "correctness": {
+      "verified_matching_reuse": 14,
+      "conservative_refusal": 19,
+      "correct_non_reuse": 15
+    },
+    "model_agreement": {
+      "agrees": 48
+    },
+    "cross_state_verified": 6,
+    "cross_state_families": [
+      "create",
+      "open",
+      "rename",
+      "stat",
+      "unlink"
+    ],
+    "read_only_verified": 5,
+    "output_producing_verified": 9,
+    "mutation_controls": 14,
+    "mutation_families": [
+      "child",
+      "chmod",
+      "create",
+      "create+chmod",
+      "open",
+      "rename",
+      "stat",
+      "stat+chmod",
+      "unlink"
+    ],
+    "binary_sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770"
+  }
+}

@@ -25,6 +25,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <string.h>
 
 #define DEST "dest"
 #define SRC "src"
@@ -283,30 +284,41 @@ int main(int argc, char **argv)
     }
 
     int final_mode = file_mode(DEST);
-    printf("{\"events\":[");
+    char output[4096];
+    size_t used = 0;
+    used += (size_t)snprintf(output + used, sizeof output - used, "{\"events\":[");
     for (int index = 0; index < event_count; index++) {
         if (index) {
-            printf(",");
+            used += (size_t)snprintf(output + used, sizeof output - used, ",");
         }
-        printf("[%d,", event_ret[index]);
+        used += (size_t)snprintf(output + used, sizeof output - used, "[%d,", event_ret[index]);
         if (event_err[index] == NULL) {
-            printf("null");
+            used += (size_t)snprintf(output + used, sizeof output - used, "null");
         } else {
-            printf("\"%s\"", event_err[index]);
+            used += (size_t)snprintf(output + used, sizeof output - used, "\"%s\"", event_err[index]);
         }
         if (event_has_mode[index]) {
-            printf(",%d", event_mode[index]);
+            used += (size_t)snprintf(output + used, sizeof output - used, ",%d", event_mode[index]);
         } else {
-            printf(",null");
+            used += (size_t)snprintf(output + used, sizeof output - used, ",null");
         }
-        printf("]");
+        used += (size_t)snprintf(output + used, sizeof output - used, "]");
     }
-    printf("],\"present\":%s,\"final_mode\":", final_mode >= 0 ? "true" : "false");
+    used += (size_t)snprintf(output + used, sizeof output - used, "],\"present\":%s,\"final_mode\":",
+                             final_mode >= 0 ? "true" : "false");
     if (final_mode >= 0) {
-        printf("\"0o%o\"", final_mode);
+        used += (size_t)snprintf(output + used, sizeof output - used, "\"0o%o\"", final_mode);
     } else {
-        printf("null");
+        used += (size_t)snprintf(output + used, sizeof output - used, "null");
     }
-    printf("}\n");
+    used += (size_t)snprintf(output + used, sizeof output - used, "}\n");
+    size_t written_total = 0;
+    while (written_total < used) {
+        ssize_t written = write(1, output + written_total, used - written_total);
+        if (written <= 0) {
+            return 3;
+        }
+        written_total += (size_t)written;
+    }
     return 0;
 }

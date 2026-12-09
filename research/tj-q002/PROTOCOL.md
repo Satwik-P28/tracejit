@@ -124,4 +124,32 @@ the measured coverage.
 
 ## 10. Amendments
 
-None. Revision 1 is the executed protocol.
+**A-1 (harness correction before any accepted result).** The first production pass produced 48
+records, and every one was `Ineligible` with the reason `unmodeled successful syscall 5: descriptor
+metadata on fd 1 has no private named object`: the C fixture used stdio, and glibc's `printf` calls
+`fstat(1)` to choose its buffering. The same pass also could not place the declared descriptors on
+fds 3 and 4, because CPython's `preexec_fn` error pipe occupies fd 3 in the child. Both are harness
+defects, not production behaviour. No pair produced a `Reused` decision, so no pair selection or
+expectation depended on the result.
+
+The fixture now writes its event JSON with `write(1)` and no stdio, and a small research-only
+launcher (`fixture/state_launcher.c`) constructs the umask and the inherited slots before it execs the
+command, so the traced process starts with the declared state and no harness fd is in the way. The
+same 48 pairs were re-frozen with the corrected fixture hashes and re-run. The superseded records are
+preserved unchanged at `evidence/production/superseded-v1-harness-defect/`. This amendment changes no
+pair, no state, no sequence and no threshold.
+
+**A-2 (state reconstruction correction before any accepted result).** The A-1 run restored the
+destination by unlinking and re-creating it between the source record and the reuse attempt. That
+changed the destination's inode, a field the model does not carry but the production record does
+observe, and it deoptimised the same-state read-only controls (`stat`, `open_r`) for that reason. The
+frozen correspondence requires the target pre-state to be instantiated exactly, and the production
+observation includes the destination's identity, so the reconstruction now restores presence, content
+and mode in place and keeps the existing inode whenever the destination exists on both sides. Pairs,
+states, sequences, expectations and thresholds are unchanged; all 48 pairs were re-run from scratch.
+The A-1 records are preserved at `evidence/production/superseded-v2-inode-recreation/`, and their
+contrast is reported as evidence about the production observation requirement. The reconstruction is
+also idempotent: it does not call `chmod` when the mode already matches, because `chmod` updates
+ctime even when the mode is unchanged, and ctime is another production-visible field the model does
+not carry. A reconstruction that always chmods would deoptimise a same-state read-only pair for a
+reason created by the harness.

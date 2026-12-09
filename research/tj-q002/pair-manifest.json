@@ -28,11 +28,16 @@
     "unlink"
   ],
   "fixture": {
-    "source": "research/tj-q002/fixture/state_adapter.c",
-    "source_sha256": "4a71b4cf6f4e0438592042f17a8b6aebe9af35a7e25374bc7c8a8eb7b9fd679c",
-    "executable_sha256": "8599ceb9b8d75163711bc2b91177f0d09df9a2cc18c5d6c3a3318a83fd7890c9"
+    "sources": {
+      "research/tj-q002/fixture/state_adapter.c": "8f26d2d2a5bfcd4530ce9520c00bd4b52479aa5c99435c1d2e7320adc9983e08",
+      "research/tj-q002/fixture/state_launcher.c": "89aa9179e7eb23508afd90e47987ef8226079a3e662e767d503ae4de9163726e"
+    },
+    "executables": {
+      "state_adapter": "47dc866f1cf0c626096d3ed50055456f5c58df10756db91456a60f3697487731",
+      "state_launcher": "c4eb6ef8b8209984bdb0e015ef1dd162d7a1a10788fbcee7741d2cb97a8f4886"
+    }
   },
-  "protocol_sha256": "01df55e11a458178cb2d70949a22c65714896ec96c27292974e8c71675c7117d",
+  "protocol_sha256": "38b19ba08270ec112c7be51668fc155badd1298edcc68ae5fb70d5315c89e64c",
   "correspondence_sha256": "0987df5c9119190361ee30f0dc856d0a322415a4e219ba7f3cc184d417794df6",
   "selection_rule": "every pair is in the revision-4 enumeration; its model observations are computed from perm_model.observe and its equivalence class is recorded, not assumed",
   "pairs": [
