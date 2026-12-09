@@ -1242,6 +1242,10 @@ where a host can verify an output filesystem, positive reuse is still asserted.
   `validate_filesystem` decides them on the recorded identity before it re-probes the mount. The 22.04
   failures are therefore resolved without weakening the guard: `permission::tests` is 13 passed under
   both a supported and an unsupported temporary filesystem.
+- `phase_d_verification.rs` gates its three positive-reuse scenarios (adversarial, concurrency,
+  recovery) behind the same capability check and reports `RESULT phase-d-* SKIP` where the host
+  cannot verify an output filesystem identity. On an ext4 volume all six tests run unchanged; on an
+  unverifiable temporary filesystem the three refusal tests still run and the other three skip.
 - `scripts/phase_k4_restore_fault.sh` probes the host before it injects a fault: when the plain
   report says `reuse disabled: output filesystem <...>`, the restore path cannot be reached and both
   scenarios report `RESULT ... SKIP` instead of failing. The Rust test requires exactly one `PASS` or
@@ -1270,6 +1274,7 @@ where a host can verify an output filesystem, positive reuse is still asserted.
 | `scripts/phase_k4_restore_fault.sh`, supported temporary filesystem | five `RESULT ... PASS` |
 | `scripts/phase_k4_restore_fault.sh`, unverifiable temporary filesystem | two `RESULT ... SKIP`, exit 0 |
 | `phase_k_crash_recovery`, both temporary filesystems | 1 passed, 0 failed in both |
+| `phase_d_verification`, ext4 and unverifiable temporary filesystem | 6 passed, 0 failed in both (three SKIP markers on the latter) |
 | `minimal_repro.py --expect sound --trials 2` | 14/14 sound, 0 failed |
 | `umask_return_repro.py --expect sound --trials 2` | 6/6 sound, 0 failed |
 | `revision2_repro.py --expect sound` | 20 trials, 0 failed |

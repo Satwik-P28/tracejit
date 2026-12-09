@@ -669,6 +669,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   `SKIP` when the plain report says `reuse disabled: output filesystem ...`, because the restore path
   cannot be reached there; the Rust test requires exactly one `PASS` or `SKIP` per scenario, and all
   five scenarios still pass on an ext4 volume. The Phase AE lifecycle probe remains open: on
+  The three positive-reuse scenarios of `phase_d_verification` are gated the same way: on the
+  22.04 image they reported `Guarded`-reuse failures because the output identity is unresolved there,
+  and they now report `RESULT phase-d-* SKIP` while the three refusal tests still run. In Phase AE on
   `7.0.0-1020-azure` all four runs report `Skipped`/`UNKNOWN` with Landlock ABI 8 and `proven: true`,
   so neither arm reaches reuse and two lifecycle assertions fail; `label_never_exceeds_capability`
   and `enforce_commands_still_succeed` hold. The one remaining guard-CI failure is
