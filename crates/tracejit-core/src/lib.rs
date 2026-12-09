@@ -773,17 +773,24 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         let guards = validate_all(&candidate.guards, options.guard_mode);
         if guards.failure.is_none() {
             let sandbox = policy_from_record(&candidate);
-            let reason = if sandbox.is_some() {
-                "executed under policy compiled from the guarded profile"
+            let mut reason = if sandbox.is_some() {
+                "executed under policy compiled from the guarded profile".to_owned()
             } else {
                 "enforcement unavailable for the recorded output policy; execution remains guarded"
+                    .to_owned()
             };
+            // The newest candidate was refused before this record was chosen, and that refusal is
+            // the one that decided this run. Keep it, so an enforced re-execution of a newer record
+            // is not reported as a policy choice.
+            if let Some(refusal) = last_deopt_reason.take() {
+                reason = format!("{refusal}; {reason}");
+            }
             return execute_and_store(
                 prepared,
                 cache,
                 lookup_key,
                 Some(guards),
-                Some(reason.into()),
+                Some(reason),
                 sandbox,
             );
         }
