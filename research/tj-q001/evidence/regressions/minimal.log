@@ -1,0 +1,16 @@
+provenance tracejit_sha256=9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770 driver_sha256=31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb driver_source_sha256=eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 kernel_release=7.0.0-38-generic python=3.12.3
+FD-06 trial 1: kind=Executed restored=0600 fresh=0600 content_equal=True execution_id=0cf7563eaabdf435 -> sound
+FD-06 trial 2: kind=Executed restored=0600 fresh=0600 content_equal=True execution_id=5ae179e4e720d777 -> sound
+PROC-01 trial 1: kind=Executed restored=0600 fresh=0600 content_equal=True execution_id=dc90633f5dd914df -> sound
+PROC-01 trial 2: kind=Executed restored=0600 fresh=0600 content_equal=True execution_id=7f58ecdb0739a118 -> sound
+PROC-03 trial 1: kind=Executed restored=0664 fresh=0664 content_equal=True execution_id=3682f8e79ab58664 -> sound
+PROC-03 trial 2: kind=Executed restored=0664 fresh=0664 content_equal=True execution_id=0c068cca198484d8 -> sound
+PROC-04 trial 1: kind=Executed restored=0644 fresh=0644 content_equal=True execution_id=f25664c45f0e43fd -> sound
+PROC-04 trial 2: kind=Executed restored=0644 fresh=0644 content_equal=True execution_id=59430f110225ad29 -> sound
+PROC-08 trial 1: kind=Executed restored=0600 fresh=0600 content_equal=True execution_id=f2719ee7b8388393 -> sound
+PROC-08 trial 2: kind=Executed restored=0600 fresh=0600 content_equal=True execution_id=20dcaff8ff824a58 -> sound
+RESTORE-02 trial 1: kind=Executed restored=0644 fresh=0644 content_equal=True execution_id=bd07b6ff6f0a6662 -> sound
+RESTORE-02 trial 2: kind=Executed restored=0644 fresh=0644 content_equal=True execution_id=b79cbd24f0048c47 -> sound
+RESTORE-03 trial 1: kind=Executed restored=0755 fresh=0755 content_equal=True execution_id=d735933c54f15dd4 -> sound
+RESTORE-03 trial 2: kind=Executed restored=0755 fresh=0755 content_equal=True execution_id=4b66ca5021c482a4 -> sound
+14 trials passed with expectation=sound

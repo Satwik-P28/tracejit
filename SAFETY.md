@@ -28,6 +28,12 @@ therefore not part of the identity either. Nothing else is exempt by name or pre
 a variable that only looks like a harness control is ordinary application
 environment and is hashed, guarded and forwarded unchanged.
 
+Standard input is part of that identity when it can be fingerprinted: the content
+of a regular file, or the null device. A pipe, FIFO, socket or terminal cannot be
+read without consuming it, so it carries no identity and no record is adopted
+under one. The content of an inherited descriptor is never substituted for the
+missing stdin identity.
+
 Before the first userspace instruction of each exec, TraceJIT redirects the vDSO
 `clock_gettime`, `gettimeofday`, and `time` entry points to real syscalls and
 clears `AT_SYSINFO_EHDR`. If that cannot be completed, the trace is `UNKNOWN`
@@ -61,7 +67,13 @@ remains the default.
 There is an unavoidable TOCTOU interval between guard validation and output
 restoration. A candidate's guards are validated exactly once, immediately before
 any output is restored, so the last observation sits directly against that window;
-validating twice was measured to double the work without changing the window.
+re-validating the whole guard set a second time was measured to double the work
+without changing the window. The restore transaction does add two narrow checks at
+publication: after the backups and before the destination rename it verifies that
+the destination is still the inode it backed up and that the destination's
+permission state did not change in place. A mismatch refuses the reuse. Those
+checks cover the output being published, not any other input, so the interval
+above remains for every other dependency.
 GUARDED does not prevent another process from mutating an input afterward.
 PROVEN narrows the executing process's effect surface, but current Landlock
 policy does not freeze external processes or the filesystem. Use TraceJIT only
@@ -108,9 +120,10 @@ boundaries.
 Objects are rehashed on every read. Corruption stops reuse. Guard failure prevents
 restoration. Before mutation, restoration validates every object and the output
 open preconditions captured during tracing. Symlink substitutions, hard-linked
-outputs, missing files that the original open could not create, and non-writable
-existing outputs fail closed. Restoration failure also stops reuse rather than
-continuing with a partially trusted result.
+outputs, missing files that the original open could not create, non-writable
+existing outputs, a destination replaced after the backup and an in-place
+permission change all fail closed. Restoration failure also stops reuse rather
+than continuing with a partially trusted result.
 
 ## Classification rules
 

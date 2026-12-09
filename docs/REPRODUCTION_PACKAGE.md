@@ -38,16 +38,18 @@ bash scripts/demo.sh
 
 # 3. A genuine compression workload on a 4 MiB incompressible file
 mkdir -p /tmp/rp && cd /tmp/rp
+export TRACEJIT_CACHE_DIR="${TRACEJIT_CACHE_DIR:-$PWD/cache}"
 head -c 4194304 /dev/urandom > in.bin
-tracejit run -- gzip -6 -c in.bin > first.gz     # discovery
-tracejit run -- gzip -6 -c in.bin > second.gz    # guarded reuse
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -6 -c in.bin < /dev/null > first.gz     # discovery
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -6 -c in.bin < /dev/null > second.gz    # guarded reuse
 gzip -6 -c in.bin > native.gz
 cmp first.gz native.gz && cmp second.gz native.gz && echo "gnu-gzip-identical"
 
 # 4. Damaged CAS object must never be served
 obj=$(ls "$TRACEJIT_CACHE_DIR"/objects/* | head -1)
 : > "$obj"                                       # truncate one stored object
-tracejit run --json -- gzip -6 -c in.bin > after.json 2>/dev/null; gzip -6 -c in.bin > after.gz
+tracejit run --admission always --contract allocator-entropy-v1 --json -- gzip -6 -c in.bin < /dev/null > after.json 2>/dev/null
+gzip -6 -c in.bin > after.gz
 python3 -c 'import json;d=json.load(open("after.json"));print("kind",d["kind"])'   # Executed, not Reused
 cmp after.gz native.gz && echo "still-correct-after-corruption"
 
@@ -61,8 +63,12 @@ Expected: `scripts/demo.sh` prints `RESULT direct PASS`, `RESULT miss PASS`, `RE
 the output still matches native gzip. Step 5 passes.
 
 `scripts/demo.sh` exports `TRACEJIT_CACHE_DIR`, `GLIBC_TUNABLES=glibc.malloc.tcache_count=0` and
-`MALLOC_ARENA_MAX=1` itself; steps 3–4 need those exported too, because an inherited descriptor or
-an unaudited allocator environment is refused rather than cached.
+`MALLOC_ARENA_MAX=1` itself. Steps 3–4 need `TRACEJIT_CACHE_DIR` set, as above. Both steps state
+`--admission always` and the contract explicitly: without `--admission always` a run is native and
+nothing is reused, and without a contract ordinary gzip reads entropy and is classified `UNKNOWN`.
+Standard input is `/dev/null` because a pipe cannot be fingerprinted and is refused. The inherited
+environment is part of the execution identity, so keep the allocator variables unchanged between
+the two runs if you set them.
 
 Fresh-user install from the archive instead of a source build:
 

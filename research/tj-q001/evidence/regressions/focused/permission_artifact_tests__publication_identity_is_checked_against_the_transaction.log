@@ -1,0 +1,17 @@
+# module: permission_artifact_tests
+# identity: permission_artifact_tests::publication_identity_is_checked_against_the_transaction
+# package: tracejit-cache
+# target: lib
+# command: cargo test -p tracejit-cache --lib -- permission_artifact_tests::publication_identity_is_checked_against_the_transaction --exact
+# tree: 29b426e9fb0e7e7e07958c3b76eae31b4f96b994
+# commit: 3fe2d39995b2dd7aff7bf18b83504cdc00822c29
+# started: 2026-12-09T10:57:35Z
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/tracejit-cache/eb542af418e395ec/out/tracejit_cache-eb542af418e395ec)
+
+running 1 test
+test permission_artifact_tests::publication_identity_is_checked_against_the_transaction ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.01s
+
+# exit: 0

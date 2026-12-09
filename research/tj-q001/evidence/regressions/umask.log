@@ -1,0 +1,8 @@
+provenance tracejit_sha256=9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770 driver_sha256=31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb driver_source_sha256=eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e kernel_release=7.0.0-38-generic python=3.12.3
+R-UMASK-BITS-07111 trial 1: kind=Executed stdout='previous=022\n'/'previous=022\n' mode=0666/0666 -> sound
+R-UMASK-BITS-07111 trial 2: kind=Executed stdout='previous=022\n'/'previous=022\n' mode=0666/0666 -> sound
+R-UMASK-BITS-07777 trial 1: kind=Executed stdout='previous=022\n'/'previous=022\n' mode=0000/0000 -> sound
+R-UMASK-BITS-07777 trial 2: kind=Executed stdout='previous=022\n'/'previous=022\n' mode=0000/0000 -> sound
+R-UMASK-RETURN trial 1: kind=Executed stdout='077\n'/'077\n' mode=None/None -> sound
+R-UMASK-RETURN trial 2: kind=Executed stdout='077\n'/'077\n' mode=None/None -> sound
+6 trials passed with expectation=sound

@@ -1,7 +1,10 @@
 # P0-F1-D3: sound output-permission reuse — final permission enforcement specification
 
-Status: **design revision only. No production code changed.** Production implementation remains
-gated on independent approval of this revision.
+Status: **implemented and merged.** This document is the contract PR #79 implements; PR #79 merged at
+`3fe2d39995b2dd7aff7bf18b83504cdc00822c29` (tree `29b426e9fb0e7e7e07958c3b76eae31b4f96b994`).
+The table below records the design-time base and the review history, and is kept unchanged as
+history. `research/tj-q001/` qualifies the merged implementation against this document; its
+`contract-reconciliation.md` lists every statement it checked and any divergence it found.
 
 | | |
 | --- | --- |
@@ -14,6 +17,7 @@ gated on independent approval of this revision.
 | Revision 2 scope | supported/refused/limitation contract, ordered permission effects, operation-specific authorization, restoration postconditions, structural completeness, amended matrix |
 | Audit evidence | PR #78 at `b9d3b7eba78ef3ac87f55c85c1fa530e1f9360f9`; `docs/P0_OBSERVATION_COMPLETENESS_AUDIT.md` |
 | Mandatory counterexamples | `PROC-01`, `PROC-03`, `PROC-04`, `PROC-08`, `FD-06`, `RESTORE-02`, `RESTORE-03` |
+| Implementation | merged in PR #79 at `3fe2d399` (tree `29b426e9`); qualified by `research/tj-q001/` |
 | Production diff in this branch | none |
 
 The architecture from review 01 is retained: guard the permission-relevant pre-state and creation
@@ -345,8 +349,10 @@ mutation; it is never a silent pass.
 ## 4. Permission obligation matrix
 
 Mechanisms: **ID** = execution identity; **E** = captured effect/timeline; **G** = synchronous
-guard; **R** = conservative refusal. "Observed today" is what the current production code records
-or enforces.
+guard; **R** = conservative refusal. "Production location today" and "Observed today" describe the
+production code at the design-time base, **before** PR #79: they are a historical column pair, not a
+statement about the merged implementation. The obligations the merged code enforces are listed in
+`research/tj-q001/contract-reconciliation.md`.
 
 | # | Obligation | Linux semantics | Production location today | Observed today | Proposed enforcement |
 | --- | --- | --- | --- | --- | --- |

@@ -1,0 +1,5 @@
+commit=3fe2d39995b2dd7aff7bf18b83504cdc00822c29
+tree=29b426e9fb0e7e7e07958c3b76eae31b4f96b994
+describe=v0.1.0-502-g3fe2d39
+status_lines=0
+status_untracked=0

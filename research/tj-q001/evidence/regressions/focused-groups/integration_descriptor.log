@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/10e4f83e8a839a21/out/linux_integration-10e4f83e8a839a21)
+
+running 8 tests
+test concurrent_inherited_descriptor_replacements_are_refused ... ok
+test close_on_exec_descriptor_is_not_an_inherited_boundary ... ok
+test descriptor_enumeration_failure_is_fail_closed ... ok
+test an_inheritable_parent_descriptor_is_refused ... ok
+test descriptor_stat_reuses_only_while_named_identity_is_valid ... ok
+test runner_inherited_descriptors_do_not_contaminate_runs_and_are_still_refused ... ok
+test inherited_descriptor_beyond_stdin_is_never_reused ... ok
+test dup2_same_descriptor_preserves_directory_and_pipe_tracking ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 1.09s
+

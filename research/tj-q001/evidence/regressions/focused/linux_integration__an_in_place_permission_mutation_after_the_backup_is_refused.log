@@ -1,0 +1,17 @@
+# module: linux_integration
+# identity: an_in_place_permission_mutation_after_the_backup_is_refused
+# package: tracejit-cli
+# target: linux_integration
+# command: cargo test -p tracejit-cli --test linux_integration -- an_in_place_permission_mutation_after_the_backup_is_refused --exact
+# tree: 29b426e9fb0e7e7e07958c3b76eae31b4f96b994
+# commit: 3fe2d39995b2dd7aff7bf18b83504cdc00822c29
+# started: 2026-12-09T10:57:36Z
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/linux_integration.rs (target/debug/build/tracejit-cli/10e4f83e8a839a21/out/linux_integration-10e4f83e8a839a21)
+
+running 1 test
+test an_in_place_permission_mutation_after_the_backup_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.13s
+
+# exit: 0

@@ -1,0 +1,22 @@
+provenance label= binary=/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-src/target/release/tracejit binary_sha256=9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770 git_head=3fe2d39995b2dd7aff7bf18b83504cdc00822c29 git_status_clean=True driver_sha256=31ac46c3fb8b785af0c26869b19c69c9724dadacd1e8048b1d19d0515aa26efb driver_source_sha256=eafe3c5a5129a1cf97d626f9d07a190382e340ed8a88f6d13774d601b2d0b35e compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 kernel_release=7.0.0-38-generic python=3.12.3 tmpdir=/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-testtmp tmpdir_filesystem=ext2/ext3
+R2-B1-ACCESS trial 1: kind=Executed cold_eligible=True restored=0444 fresh=0444 equal=True -> sound
+R2-B1-ACCESS trial 2: kind=Executed cold_eligible=True restored=0444 fresh=0444 equal=True -> sound
+R2-B1-MODE trial 1: kind=Executed cold_eligible=True restored=0600 fresh=0600 equal=True -> sound
+R2-B1-MODE trial 2: kind=Executed cold_eligible=True restored=0600 fresh=0600 equal=True -> sound
+R2-B1-OWNER trial 1: SKIPPED - an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-testtmp/r2-R2-B1-OWNER-1-8bmo4b3m/work/out.txt'
+R2-B1-OWNER trial 2: SKIPPED - an ownership transition cannot be created without privilege: [Errno 1] Operation not permitted: '/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q001-testtmp/r2-R2-B1-OWNER-2-20w92e9t/work/out.txt'
+R2-B3-RENAME-DEST trial 1: kind=Executed cold_eligible=True restored=0644 fresh=0644 equal=True -> sound
+R2-B3-RENAME-DEST trial 2: kind=Executed cold_eligible=True restored=0644 fresh=0644 equal=True -> sound
+R2-B3-RENAME-SOURCE trial 1: kind=Executed cold_eligible=True restored=0664 fresh=0664 equal=True -> sound
+R2-B3-RENAME-SOURCE trial 2: kind=Executed cold_eligible=True restored=0664 fresh=0664 equal=True -> sound
+R2-B6-SETUID-EXEC trial 1: kind=Executed cold_eligible=False restored=0644 fresh=0644 equal=True -> sound
+R2-B6-SETUID-EXEC trial 2: kind=Executed cold_eligible=False restored=0644 fresh=0644 equal=True -> sound
+R2-B7-ACL-OUTPUT trial 1: kind=Executed cold_eligible=False restored=0640 fresh=0640 equal=True -> sound
+R2-B7-ACL-OUTPUT trial 2: kind=Executed cold_eligible=False restored=0640 fresh=0640 equal=True -> sound
+R2-INVAL-DELETE trial 1: kind=Executed cold_eligible=True restored=0644 fresh=0644 equal=True -> sound
+R2-INVAL-DELETE trial 2: kind=Executed cold_eligible=True restored=0644 fresh=0644 equal=True -> sound
+R2-POS-CREATE trial 1: kind=Reused cold_eligible=True restored=0644 fresh=0644 equal=True -> sound
+R2-POS-CREATE trial 2: kind=Reused cold_eligible=True restored=0644 fresh=0644 equal=True -> sound
+R2-POS-UMASK trial 1: kind=Reused cold_eligible=True restored=0600 fresh=0600 equal=True -> sound
+R2-POS-UMASK trial 2: kind=Reused cold_eligible=True restored=0600 fresh=0600 equal=True -> sound
+20 trials passed with expectation=sound

@@ -30,6 +30,8 @@ still passes. What it cannot re-check it refuses.
 | requirement | needed for |
 | --- | --- |
 | Linux x86_64 (GNU libc), `ptrace` permitted | everything |
+| a fingerprintable standard input: a regular file or `/dev/null` | any reuse; a pipe, FIFO, socket or terminal is refused |
+| outputs on a supported writable mount (not read-only, not id-mapped) | reuse of a record with a file output |
 | an audited glibc build for `allocator-entropy-v1` | controlled-execution reuse (glibc `2.39-0ubuntu8.12` is audited) |
 | seccomp-BPF and Landlock ABI ≥ 3 | the `PROVEN` label (`--enforce`) |
 
@@ -69,15 +71,16 @@ The previous release (`v0.2.0-beta.1`) is unchanged and installs the same way
 ```bash
 tracejit doctor                     # supported yes, ptrace yes, proven yes|no
 tracejit run -- echo hello          # Skipped: run natively, nothing admitted
-tracejit run --admission always -- echo hello   # Executed: traced, classified, stored
-tracejit run --admission always -- echo hello   # Reused: replayed, and reported as conditional
+tracejit run --admission always -- echo hello   # Executed, no reuse: a pipe cannot be fingerprinted as stdin
 tracejit explain -- echo hello      # which guard decided, and what it observed
 ```
 
-`/bin/true` is the smallest command that reuses natively. Coreutils such as `echo` and `cat` read
-entropy during startup on glibc, so they are classified `NONDETERMINISTIC` and run again every time
-(§7); that is the honest outcome for most ordinary programs, not a misconfiguration. §4 is a
-workload with real output.
+`/bin/true` is the smallest command that reuses natively: with `--admission always` and a
+fingerprintable standard input (`< /dev/null`), its second run is a hit. Coreutils such as `echo` and
+`cat` read entropy during startup on glibc, so they are classified `NONDETERMINISTIC` or `UNKNOWN`
+and run again every time (§7). A pipe, FIFO, socket or terminal as standard input is refused rather
+than adopted, because its bytes cannot be read without consuming them. That is the honest outcome
+for most ordinary programs, not a misconfiguration. §4 is a workload with real output.
 
 `run --json` prints the decision (`Executed`, `Reused`, `Deoptimized`), the class, the reason and
 the observed effects. `cache stats` and `cache clear` manage the store under `doctor`'s cache path.
@@ -94,21 +97,25 @@ mkdir demo && cd demo
 python3 -c "open('corpus.txt','wb').write(b''.join(b'line %06d\n' % i for i in range(200000)))"
 export TRACEJIT_CACHE_DIR="$PWD/cache"
 
-# Reuse is opt-in on this branch, so each step states the policy it wants.
+# Reuse is opt-in on this branch, so each step states the policy it wants. Standard input is
+# redirected to /dev/null because a pipe cannot be fingerprinted and is refused.
 
 # 1. discovery run: traces, classifies GUARDED, stores the record
-tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt < /dev/null > first.gz
 
-# 2. remove the artifact, then reuse
-rm corpus.txt.gz
-tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
-#   ... cache HIT, classified GUARDED, output restored byte-for-byte
+# 2. same command and inputs: the cached stdout bytes are replayed
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt < /dev/null > second.gz
+#   ... cache HIT, classified GUARDED, stdout restored byte-for-byte (cmp first.gz second.gz)
 
 # 3. change the input: the guard fails and the command runs again
 printf 'changed\n' >> corpus.txt
-tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -k -f corpus.txt
+tracejit run --admission always --contract allocator-entropy-v1 -- gzip -9 -n -c corpus.txt < /dev/null > third.gz
 #   ... cache DEOPT, new bytes
 ```
+
+The artifact-producing variant `gzip -9 -n -k -f corpus.txt` is refused at reuse on this branch:
+the tool unlinks and recreates its destination, so the recorded creation and inode history cannot be
+revalidated, and the command runs again.
 
 `scripts/demo.sh` runs the same sequence with a synthetic transform and requires the `DEOPT` step.
 
@@ -145,6 +152,8 @@ TraceJIT replays faster than Firebuild in general.
 | --- | --- |
 | No reuse for `UNKNOWN`, `NONDETERMINISTIC` or `EMPIRICALLY_STABLE` | Execution equivalence, formal proof, or "the program did the same thing" |
 | Every guard passes, once, immediately before any cached byte is exposed | That other processes cannot change an input (see §8) |
+| Standard input is part of the identity when it can be fingerprinted; a pipe, FIFO, socket or terminal is refused | That an unfingerprintable stream is equivalent to an empty one |
+| Before an output is published, the restore re-checks that its destination is still the recorded inode with the recorded permission state | That this covers inputs other than the output being restored (see §8) |
 | Cached objects are re-hashed before exposure; corruption causes re-execution | Atomic restore of multiple outputs under `SIGKILL` |
 | `PROVEN` means seccomp and Landlock were installed for that execution | `PROVEN` as a proof of equivalence, or as confinement against a hostile command |
 | Certificates never assert `FullEquivalenceProof` | Any security boundary around the cached command |
@@ -170,6 +179,12 @@ Guards are validated once, immediately before outputs are restored. **A process 
 input after that validation and before the restore causes stale output to be served.** This is
 reproduced, not theoretical: injecting the mutation in that window yields a hit with the previous
 input's bytes.
+
+Two narrower checks do run at the publication boundary. After the backups are taken and immediately
+before the destination rename, the restore verifies that the destination is still the inode it
+backed up and that the destination's permission state did not change in place. A mismatch refuses
+the reuse and the command re-executes. Those checks cover the output being published, not any other
+input, so the window above remains.
 
 Landlock confines the traced process, not unrelated writers. A read-only bind mount does not freeze
 the inode against a process that already holds a writable description. Snapshotting inputs would

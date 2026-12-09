@@ -1,0 +1,138 @@
+{
+ "all_tampered_copies_rejected": true,
+ "cases": [
+  {
+   "case": "unmodified_evidence",
+   "exit": 0,
+   "failed_gates": []
+  },
+  {
+   "case": "skipped_trial_counted_as_pass",
+   "exit": 1,
+   "expected_gate": "minimal_permission_trials_14_sound",
+   "failed_gates": [
+    "minimal_permission_trials_14_sound"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "invalidation_without_warm_hit",
+   "exit": 1,
+   "expected_gate": "no_reported_invalidation_without_a_warm_hit",
+   "failed_gates": [
+    "stored_verdicts_are_reproducible_from_raw_records",
+    "summary_agrees_with_independent_accounting",
+    "no_reported_invalidation_without_a_warm_hit",
+    "every_historical_change_explained"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "incorrect_hit_hidden_by_control_failure",
+   "exit": 1,
+   "expected_gate": "no_reported_incorrect_hit_hidden_as_a_match",
+   "failed_gates": [
+    "stored_verdicts_are_reproducible_from_raw_records",
+    "no_reported_incorrect_hit_hidden_as_a_match"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "planted_mismatch_as_verified_success",
+   "exit": 1,
+   "expected_gate": "no_reported_planted_mismatch_as_a_native_verified_success",
+   "failed_gates": [
+    "stored_verdicts_are_reproducible_from_raw_records",
+    "no_reported_planted_mismatch_as_a_native_verified_success"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_mandatory_regression",
+   "exit": 1,
+   "expected_gate": "mandatory_regression_evidence_present",
+   "failed_gates": [
+    "mandatory_regression_evidence_present",
+    "genuine_positive_controls_demonstrated"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "duplicated_mandatory_trials",
+   "exit": 1,
+   "expected_gate": "mandatory_minimal_inventory_exact",
+   "failed_gates": [
+    "mandatory_minimal_inventory_exact"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "empty_focused_log",
+   "exit": 1,
+   "expected_gate": "focused_logs_nonempty_and_parse",
+   "failed_gates": [
+    "focused_logs_nonempty_and_parse",
+    "focused_tests_executed",
+    "focused_identities_recorded"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_focused_exit_code",
+   "exit": 1,
+   "expected_gate": "focused_exit_codes_recorded",
+   "failed_gates": [
+    "focused_exit_codes_recorded",
+    "mandatory_focused_regressions_sound",
+    "genuine_positive_controls_demonstrated",
+    "positive_controls_threshold"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "zero_executed_tests",
+   "exit": 1,
+   "expected_gate": "focused_tests_executed",
+   "failed_gates": [
+    "focused_tests_executed",
+    "focused_identities_recorded"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_output_producing_positive",
+   "exit": 1,
+   "expected_gate": "output_producing_positive_control",
+   "failed_gates": [
+    "summary_agrees_with_independent_accounting",
+    "all_111_records_accounted",
+    "output_producing_positive_control",
+    "genuine_positive_controls_demonstrated",
+    "record_count_threshold",
+    "positive_controls_threshold"
+   ],
+   "named_gate": true,
+   "rejected": true
+  },
+  {
+   "case": "missing_differential_corpus",
+   "exit": 1,
+   "expected_gate": "differential_evidence_present",
+   "failed_gates": [
+    "differential_evidence_present"
+   ],
+   "named_gate": true,
+   "rejected": true
+  }
+ ],
+ "failures": []
+}
