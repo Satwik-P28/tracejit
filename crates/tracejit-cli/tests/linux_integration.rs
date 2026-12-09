@@ -3453,17 +3453,25 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
         let stored = std::fs::read_dir(&cache)
             .map(|entries| entries.filter_map(|entry| entry.ok()).count())
             .unwrap_or(0);
+        let report = stderr_of(&plain)
+            .lines()
+            .filter(|line| !line.starts_with("lookup "))
+            .collect::<Vec<_>>()
+            .join("\n");
         panic!(
             "the record was not reused\n\
+             identity diff: {}\n\
              discovery id={} decision={} eligible={}\n\
              enforced  id={} decision={} eligible={}\n\
              third     id={} decision={} eligible={}\n\
-             cache entries: {stored}\n\
              enforced key: {}\n\
-             identity diff: {}\n\
              third key: {}\n\
-             stdin now: {}\n\
-             stdin again: {}\n\nplain report:\n{}",
+             cache entries: {stored}\n\
+             stdin now: {}\n\nplain report:\n{}",
+            identity_diff(
+                enforced_identity.as_deref().unwrap_or(""),
+                third_identity.as_deref().unwrap_or("")
+            ),
             discovery["execution_id"],
             discovery["cache_decision"],
             discovery["eligible_for_reuse"],
@@ -3474,14 +3482,9 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             reused["cache_decision"],
             reused["eligible_for_reuse"],
             enforced_key.as_deref().unwrap_or("lookup key unavailable"),
-            identity_diff(
-                enforced_identity.as_deref().unwrap_or(""),
-                third_identity.as_deref().unwrap_or("")
-            ),
             third_key.as_deref().unwrap_or("lookup key unavailable"),
-            stdin_now(),
-            stdin_now(),
-            stderr_of(&plain)
+            stored,
+            report
         );
     }
     assert_eq!(reused["classification"], "Proven", "{reused}");

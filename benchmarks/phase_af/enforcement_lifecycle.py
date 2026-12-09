@@ -476,6 +476,13 @@ int main(int argc, char **argv) {
             },
         }
         print("::error title=phase-af-lifecycle::" + json.dumps(detail, sort_keys=True)[:3500])
+        # The lifecycle detail is bounded, and the keys are the part that explains a miss with no
+        # candidate, so they are published on their own line.
+        keys = {
+            arm: {step["step"]: step.get("lookup") for step in data["steps"]}
+            for arm, data in arms.items()
+        }
+        print("::notice title=phase-af-keys::" + json.dumps(keys, sort_keys=True)[:3500])
         return 1
     return 0
 
