@@ -1207,8 +1207,9 @@ same code at `975ba6b` and at this tree, not on the runner's own log text.
 | Workflow | Job | Observed | Cause | Class |
 | --- | --- | --- | --- | --- |
 | Phase 11 matrix | `ubuntu-24.04 / 1.89 / debug` | strict Clippy rejects an `i64 -> i64` cast (`guards/permission.rs:1380`) | `clippy::unnecessary_cast` on the MSRV toolchain | actual defect — fixed (`f_type` is already `i64`) |
-| Phase 11 matrix | `ubuntu-24.04 / stable / release`, `ubuntu-22.04 / stable /*` | test failures | outputs cannot be verified there; the classifier refuses by design | conservative refusal + test assumption — fixed by a capability gate (§13.5) |
-| CI | `validate` / Tests | test failures | same class as above on the runner's filesystem | conservative refusal + test assumption |
+| Phase 11 matrix | `ubuntu-24.04 / stable / debug` | the proven-reuse test above | same cause | resolved below, still open |
+| Phase 11 matrix | `ubuntu-22.04 / 1.89 / debug`, `ubuntu-22.04 / stable / release` | `permission::tests::the_live_filesystem_identity_is_a_supported_writable_mount` and `permission::tests::a_mount_without_a_verified_absence_of_an_id_mapping_is_refused` panic with `the live mount is resolvable: this kernel does not report mount id mappings`; the 66 other guards tests pass | the two tests assumed a live mount that reports its id mapping; on that kernel the guard refuses the mount, which is the documented contract | test assumption defect — repaired (§13.5), guard untouched |
+| CI | `validate` / Tests | 93 passed, 1 failed: `enforced_execution_is_proven_reused_and_invalidated` | the third invocation reports `Executed`/`Proven`, 205 guards passed, `writes: 2`, `output_count: 1`, `decision_reason: executed under policy compiled from the guarded profile`: the guarded record was adopted and the proven record of the previous enforced run was not. The test passes on the build host and fails identically at `975ba6b`. `--verbose` prints no refusal line, so the CLI reports no admission refusal for the skipped candidate | unresolved eligibility/lookup regression in the enforce-to-reuse step on that image (`7.0.0-1018-aws`); guards pass, no incorrect hit; open |
 | Clean-checkout workspace reproduction | both `verify` jobs | workspace regression suite | same class | conservative refusal + test assumption |
 | Phase AE environment | `probe` / Enforcement lifecycle | two lifecycle assertions | producer arm expected guarded reuse the contract cannot serve; the same assertion fails identically with the `975ba6b` binary on an ext4 filesystem | test assumption — repaired (§13.5) |
 | Real-world benchmark v2 | `correctness` / Adversarial suite | `preserved_counterexamples_pass: false` | 9/13 preserved-counterexample cases pass; the same four cases fail identically with the `975ba6b` binary | pre-existing PR #79 eligibility regression, not R6 — open |
@@ -1232,6 +1233,19 @@ where a host can verify an output filesystem, positive reuse is still asserted.
   it runs before the artifact is restored, and the record is conservatively refused. The arm asserts
   correct bytes and that no hit is served. The whole probe passes locally with
   `--assert-capability`.
+- `tracejit-guards` `permission::tests` no longer assumes a live mount it cannot have. Both live-mount
+  tests resolve the temporary filesystem through the helper `live_mount_identity`, which reports a
+  skip when the kernel cannot report a mount id mapping or the filesystem is outside the allowlist,
+  and asserts nothing else in that case. The two id-mapping refusal assertions (`Present`,
+  `Unverified`) were moved ahead of that gate and now run on every kernel, because
+  `validate_filesystem` decides them on the recorded identity before it re-probes the mount. The 22.04
+  failures are therefore resolved without weakening the guard: `permission::tests` is 13 passed under
+  both a supported and an unsupported temporary filesystem.
+- The Phase 11 matrix now publishes the bounded test-failure summary that the main CI job already
+  published, so a failing leg on an older image is diagnosable from the run page instead of from an
+  unreadable log. The proven-reuse test also re-runs once with `--verbose` on a non-hit and includes
+  that output in its failure message, because `--json` names the chosen path but not the reason a
+  candidate was refused.
 - The `975ba6b` baseline used for classification was built from that commit in a separate worktree
   (`/tmp/base975`, target `/tmp/base-target`) and used only to compare outcomes; it is not evidence
   for this tree.
@@ -1246,6 +1260,7 @@ where a host can verify an output filesystem, positive reuse is still asserted.
 | `cargo test --workspace -- --skip signal_termination_is_numeric_and_never_zero` (`TMPDIR` on ext4) | 408 passed, 0 failed, 1 ignored |
 | `linux_integration`, `TMPDIR` on ext4 | 94 passed, 0 failed |
 | `linux_integration`, `TMPDIR=/tmp` (unverifiable output filesystem) | 94 passed, 0 failed, 39 skips |
+| `tracejit-guards --lib permission::tests`, supported and unsupported temporary filesystem | 13 passed, 0 failed in both |
 | `minimal_repro.py --expect sound --trials 2` | 14/14 sound, 0 failed |
 | `umask_return_repro.py --expect sound --trials 2` | 6/6 sound, 0 failed |
 | `revision2_repro.py --expect sound` | 20 trials, 0 failed |

@@ -1855,10 +1855,34 @@ mod tests {
         }
     }
 
+    /// The live-mount tests need a temporary filesystem that the allowlist supports and a kernel
+    /// that reports mount id mappings. Where either is absent the guard already refuses the
+    /// mount, which is the documented fail-closed contract, so the positive probe has nothing to
+    /// assert and reports a skip instead of a failure.
+    fn live_mount_identity(directory: &Path) -> Option<FilesystemIdentity> {
+        match filesystem_identity(directory) {
+            Ok(identity) if supported_filesystem(&identity) => Some(identity),
+            Ok(_) => {
+                eprintln!("SKIP: the host's temporary filesystem is outside the allowlist");
+                None
+            }
+            Err(error) => {
+                assert!(
+                    error.contains("does not report mount id mappings"),
+                    "the live mount is resolvable: {error}"
+                );
+                eprintln!("SKIP: the live mount does not report a mount id mapping");
+                None
+            }
+        }
+    }
+
     #[test]
     fn the_live_filesystem_identity_is_a_supported_writable_mount() {
         let directory = tempfile::tempdir().unwrap();
-        let identity = filesystem_identity(directory.path()).expect("the live mount is resolvable");
+        let Some(identity) = live_mount_identity(directory.path()) else {
+            return;
+        };
         assert_ne!(identity.mount_id, 0);
         // The test filesystem is a plain mount, and the answer is a positive probe result rather
         // than a default: `statmount(2)` reported no uid or gid mapping.
@@ -1879,18 +1903,30 @@ mod tests {
     #[test]
     fn a_mount_without_a_verified_absence_of_an_id_mapping_is_refused() {
         let directory = tempfile::tempdir().unwrap();
-        let mut identity =
-            filesystem_identity(directory.path()).expect("the live mount is resolvable");
-        identity.path = directory.path().join("out.bin");
-        assert!(validate_filesystem(std::slice::from_ref(&identity)).is_ok());
+        // The refusal is decided on the recorded identity, before the mount is re-probed, so it
+        // holds on every kernel, including one that cannot report a mount id mapping.
+        let recorded = FilesystemIdentity {
+            f_type: 0xef53,
+            fsid: 1,
+            dev: 1,
+            mount_id: 1,
+            read_only: false,
+            idmap: MountIdMapping::Absent,
+            path: directory.path().join("out.bin"),
+        };
         for mapping in [MountIdMapping::Present, MountIdMapping::Unverified] {
-            let mut refused = identity.clone();
+            let mut refused = recorded.clone();
             refused.idmap = mapping;
             assert!(
                 validate_filesystem(std::slice::from_ref(&refused)).is_err(),
                 "{mapping:?}"
             );
         }
+        // The positive baseline needs a live mount whose mapping the kernel reports.
+        let Some(live) = live_mount_identity(directory.path()) else {
+            return;
+        };
+        assert!(validate_filesystem(std::slice::from_ref(&live)).is_ok());
     }
 
     #[test]

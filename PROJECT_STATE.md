@@ -661,6 +661,16 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   guarded reuse it asserts when capability allows; it passes locally. Real-world benchmark v2 still
   fails four preserved-counterexample eligibility expectations, identically with the `975ba6b`
   binary; that is an open pre-existing eligibility regression, and it reported zero incorrect hits.
+  On `ubuntu-22.04` two `permission::tests` assumed a live mount that reports its id mapping and
+  panicked where the guard refuses it by design; they now skip through `live_mount_identity` when the
+  kernel cannot report a mapping or the temporary filesystem is outside the allowlist, while the two
+  id-mapping refusal assertions run on every kernel. The 66 other guards tests were already green.
+  The one remaining CI failure is `enforced_execution_is_proven_reused_and_invalidated` on
+  `7.0.0-1018-aws`: its third run reports `Executed`/`Proven` with 205 guards passed and adopts the
+  guarded record instead of the proven record of the previous enforced run, and `--verbose` reports no
+  refusal for the skipped candidate. It passes on the build host and fails identically at `975ba6b`,
+  so it is an unresolved eligibility/lookup regression of PR #79, not a guard failure and not an
+  observed incorrect hit.
 - **Evidence and records.** `docs/P0_F1_PHASE_D_EVIDENCE.md` §13 records the four repairs, the CI
   classification and the §12.5 wording correction (the committed campaign was not re-run; the
   targeted regression suites were). Regression records now live in
