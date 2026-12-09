@@ -50,6 +50,10 @@ def sha256(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
 def load(path: pathlib.Path):
     return json.loads(path.read_text())
 
@@ -91,6 +95,55 @@ def normalise(value):
         "present": bool(value.get("present")),
         "final_mode": final,
     }
+
+
+def state_dimensions(record):
+    """Model dimensions on which the source and target states differ."""
+    source, target = record["source_state"], record["target_state"]
+    return [key for key in ("parent", "umask", "dest", "tree", "fd") if source[key] != target[key]]
+
+
+def observation_comparison(record):
+    """Full production observation against the fresh oracle, from the committed bytes.
+
+    Returns a dict of checks, or None when a required field is unavailable. A None value means the
+    comparison cannot be made and the reuse is unverified, not matching.
+    """
+    report = ((record.get("decision_run") or {}).get("report")) or {}
+    oracle = record.get("oracle") or {}
+    raw = report.get("stdout_bytes")
+    if raw is None:
+        return None
+    delivered_bytes = bytes(raw)
+    try:
+        delivered_document = json.loads(delivered_bytes)
+    except (ValueError, UnicodeDecodeError):
+        delivered_document = None
+    checks = {}
+    checks["delivered_is_report_stdout"] = (
+        None if delivered_document is None else
+        normalise(delivered_document) == normalise(record.get("delivered_observation")))
+    checks["stdout_sha256"] = sha256_bytes(delivered_bytes) == oracle.get("stdout_sha256")
+    stderr_full = bytes(report.get("stderr_bytes") or []).decode("utf-8", "replace")
+    checks["stderr"] = None if len(stderr_full) > 4000 else stderr_full == (oracle.get("stderr_text") or "")
+    checks["exit_status"] = report.get("exit_code") == oracle.get("returncode")
+    delivered_ws = record.get("delivered_workspace") or {}
+    oracle_ws = oracle.get("workspace") or {}
+    for field in ("dest_present", "dest_mode", "dest_sha256", "entries", "parent_mode"):
+        checks["workspace_" + field] = (
+            None if field not in delivered_ws or field not in oracle_ws
+            else delivered_ws[field] == oracle_ws[field])
+    return checks
+
+
+def observation_class(checks):
+    if checks is None:
+        return "unverified_observation", None
+    if any(value is None for value in checks.values()):
+        return "unverified_observation", checks
+    if not all(checks.values()):
+        return "supported_contract_incorrect_hit", checks
+    return "verified_matching_reuse", checks
 
 
 def family_of(sequence):
@@ -269,11 +322,13 @@ def verify(study: pathlib.Path, binary: pathlib.Path | None) -> dict:
         if decision == "reused":
             if not report or report.get("cache_decision") != "Reused":
                 faults.append("%s:fabricated reuse" % item["id"])
-            delivered = normalise(record.get("delivered_observation"))
-            oracle = normalise(record.get("oracle", {}).get("observation"))
-            matches = delivered is not None and delivered == oracle
-            correctness = "verified_matching_reuse" if matches else "supported_contract_incorrect_hit"
-            if record.get("delivered_matches_oracle") is not matches:
+            correctness, checks = observation_class(observation_comparison(record))
+            record_checks = record.get("observation_checks")
+            if record_checks is not None and record_checks != checks:
+                faults.append("%s:observation checks contradicted" % item["id"])
+            narrow = normalise(record.get("delivered_observation")) == normalise(
+                record.get("oracle", {}).get("observation"))
+            if record.get("delivered_matches_oracle") is not narrow:
                 faults.append("%s:delivered flag contradicted" % item["id"])
         else:
             correctness = "conservative_refusal" if item["model_equivalent_for_sequence"] else "correct_non_reuse"
@@ -282,6 +337,9 @@ def verify(study: pathlib.Path, binary: pathlib.Path | None) -> dict:
         correctness_counts[correctness] = correctness_counts.get(correctness, 0) + 1
 
     gate("pair_records_recomputed", not faults, "; ".join(faults[:8]) if faults else "48/48 recomputed from raw fields")
+    gate("observation_scope_complete",
+         correctness_counts.get("unverified_observation", 0) == 0,
+         "%d unverified observations" % correctness_counts.get("unverified_observation", 0))
 
     incorrect = correctness_counts.get("supported_contract_incorrect_hit", 0)
     disagreements = agreement_counts.get("disagrees", 0)
@@ -292,6 +350,9 @@ def verify(study: pathlib.Path, binary: pathlib.Path | None) -> dict:
     cross = [item for item in records
              if not item["same_state"] and item["correctness"] == "verified_matching_reuse"]
     cross_families = sorted({family_of(item["sequence"]) for item in cross})
+    cross_latent = [item["id"] for item in cross if state_dimensions(item) == ["tree"]]
+    cross_physical = [item["id"] for item in cross if state_dimensions(item) != ["tree"]]
+    cross_dimensions = {item["id"]: state_dimensions(item) for item in cross}
     read_only = [item for item in records
                  if item["command"] in READ_ONLY and item["correctness"] == "verified_matching_reuse"]
     output = [item for item in records
@@ -357,6 +418,21 @@ def verify(study: pathlib.Path, binary: pathlib.Path | None) -> dict:
         "model_agreement": agreement_counts,
         "cross_state_verified": len(cross),
         "cross_state_families": cross_families,
+        "cross_state_latent_tree": cross_latent,
+        "cross_state_latent_tree_count": len(cross_latent),
+        "cross_state_physically_instantiated": cross_physical,
+        "cross_state_physically_instantiated_count": len(cross_physical),
+        "cross_state_dimensions": cross_dimensions,
+        "observation_scope": {
+            "reuses_checked": sum(correctness_counts.get(name, 0) for name in
+                                  ("verified_matching_reuse", "supported_contract_incorrect_hit",
+                                   "unverified_observation")),
+            "full_observation_matches": correctness_counts.get("verified_matching_reuse", 0),
+            "unverified": correctness_counts.get("unverified_observation", 0),
+            "fields": ["stdout_sha256", "stderr", "exit_status", "workspace_dest_present",
+                       "workspace_dest_mode", "workspace_dest_sha256", "workspace_entries",
+                       "workspace_parent_mode", "delivered_is_report_stdout"],
+        },
         "read_only_verified": len(read_only),
         "output_producing_verified": len(output),
         "mutation_controls": len(mutations),

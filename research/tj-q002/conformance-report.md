@@ -103,11 +103,26 @@ observation, decision and correctness from the raw fields.
 | P15 | open_w | no filesystem effect | **no** (tree) | open |
 | P17 | stat | read-only | **no** (parent 0755 vs 0775) | stat |
 
-Every delivered observation equals the fresh native oracle's observation, byte for byte on stdout and
-state for state on the destination. 5 read-only and 9 output-producing verified reuses.
+Every delivered observation equals the fresh native oracle's full observation: stdout bytes by
+SHA-256, stderr, exit status, destination presence, mode, content and workspace entry list, and the
+delivered observation is bound to the cached report's own `stdout_bytes`. 5 read-only and 9
+output-producing verified reuses.
 
-**Cross-state verified reuses: 6 across 5 families (create, stat, unlink, rename, open), threshold 8
-not met.** The shortfall is the sole failed acceptance gate.
+**Cross-state accounting: 6 model-label cross-state reuses across 5 families (create, stat, unlink,
+rename, open) under the original counting convention, of which exactly 1 is a materially instantiated
+permission-state difference.** The split is:
+
+| Pair | Source → target dimension | Materially instantiated? |
+| --- | --- | --- |
+| P10 create666 | tree parent → fork_same | **no**: the sequence does not fork, so the tree label is latent and the executable state is identical |
+| P11 stat | tree parent → fork_same | **no**: latent tree |
+| P13 unlink | tree parent → fork_same | **no**: latent tree |
+| P14 rename_over666 | tree parent → fork_same | **no**: latent tree |
+| P15 open_w | tree parent → fork_same | **no**: latent tree |
+| P17 stat | parent 0755 → 0775 | **yes**: the parent directory mode is physically set and differs |
+
+Both readings leave the frozen requirement of 8 cross-state verified reuses unmet; the decision does
+not depend on the reading. The shortfall is the sole failed acceptance gate.
 
 ### 5.2 Model-distinguishable mutation controls (14, sound non-reuse)
 
@@ -118,22 +133,24 @@ was produced, so none is an incorrect hit. 14 controls across 9 families.
 
 ### 5.3 Conservative refusals (19) and their recorded reasons
 
-The production record names a reason for the inherited-descriptor and failed-effect refusals, and
-only the generic `cached execution deoptimized` for pre-state guard mismatches.
+The production record names a reason for the inherited-descriptor and failed-effect refusals. For a
+pre-state guard mismatch it records only `cached execution deoptimized` and does not name the guard
+that failed. The table therefore lists the **candidate state difference**, not an attribution to a
+specific check; the evidence does not establish which guard fired.
 
-| Pairs | Model-equivalent difference | Recorded reason (verbatim) | Attributed class |
+| Pairs | Model-equivalent state difference | Recorded reason (verbatim) | Classification |
 | --- | --- | --- | --- |
-| P43 | descriptor bound vs orphaned | "inherited descriptor 3 beyond stdin is not modelled; reuse refused" | inherited descriptor restriction (`crates/tracejit-core/src/lib.rs:396-406`; test `linux_integration.rs:4796`) |
-| P45, P46, P47, P48 | none (same state), failed effect | "the record is Unknown and is not eligible for reuse; retracing" / "failed filesystem effect is not guardable: … (errno 17/2/13)" | failed effect not guardable (merged contract; `tracejit-guards`) |
-| P05, P12, P18, P22, P24 | destination mode restoration (`chmod`) | "cached execution deoptimized" | production observes destination metadata the model omits (ctime is changed by the required `chmod`); no specific guard is named by the record |
-| P16, P19 | parent mode 0755 vs 0775 | "cached execution deoptimized" | stronger parent-directory observation than the model's owner-access predicate |
-| P20, P21, P22, P23, P26 | umask 0022 vs 0077/0000 | "cached execution deoptimized" | stronger initial-umask observation than the sequence's effect |
-| P24, P25, P27, P28 | destination mode 0644 vs 0600/0664/0666 | "cached execution deoptimized" | destination pre-state mode guard |
+| P43 | descriptor bound vs orphaned | "inherited descriptor 3 beyond stdin is not modelled; reuse refused" | attributed: inherited descriptor restriction (`crates/tracejit-core/src/lib.rs:396-406`; test `linux_integration.rs:4796`) |
+| P45, P46, P47, P48 | none (same state), failed effect | "the record is Unknown and is not eligible for reuse; retracing" / "failed filesystem effect is not guardable: … (errno 17/2/13)" | attributed: failed effect not guardable (merged contract; `tracejit-guards`) |
+| P05, P12, P18, P22, P24 | destination mode restoration (`chmod`) | "cached execution deoptimized" | candidate difference only; the specific guard is not recorded |
+| P16, P19 | parent mode 0755 vs 0775 | "cached execution deoptimized" | candidate difference only; not recorded |
+| P20, P21, P22, P23, P26 | umask 0022 vs 0077/0000 | "cached execution deoptimized" | candidate difference only; not recorded |
+| P24, P25, P27, P28 | destination mode 0644 vs 0600/0664/0666 | "cached execution deoptimized" | candidate difference only; not recorded |
 
-These are **conservative refusals of model-equivalent pairs, not incorrect behaviour**, and the
-report does not claim that any guard is unnecessary: the model omits ctime, inode lifetime, mount and
-credential dimensions, and the production contract legitimately requires more than the model
-represents.
+These are **conservative refusals of model-equivalent pairs, not incorrect behaviour**. The report
+does not claim that any guard is unnecessary, and it does not attribute a generic deoptimisation to a
+specific failed guard. The model omits ctime, inode lifetime, mount and credential dimensions, and
+the production contract may legitimately require more than the model represents.
 
 ### 5.4 Correct non-reuse (15)
 
@@ -151,6 +168,28 @@ identity misses and 1 refusal; all are correct non-reuse of a model-distinguisha
 
 No success percentage is formed across the axes. The 48 pairs are a prespecified subset; the study
 claims nothing about the other 166,374 − 48 model evaluations.
+
+## 6.1 Status of the protocol: amended-protocol measurements
+
+A-1 and A-2 were made **after** production outcomes had been observed. The results are therefore
+reported as **amended-protocol measurements**, not as an untouched preregistered experiment. The
+pair set, the states, the sequences, the thresholds and the frozen model were never changed in
+response to a result; the amendments changed only how the fixture encodes the observation (A-1) and
+how the modelled state is reconstructed (A-2).
+
+The superseded executions are kept and give a direct sensitivity measurement:
+
+| Execution | Verified matching reuses | Conservative refusals | Correct non-reuse |
+| --- | --- | --- | --- |
+| v1, stdio fixture (A-1 defect) | 0 | 33 | 15 |
+| v2, inode re-creation (A-2 first form) | 10 | 23 | 15 |
+| v3, redundant `chmod` (A-2 final form, pre-idempotence) | 10 | 23 | 15 |
+| **final, amended protocol** | **14** | **19** | **15** |
+
+The comparison shows that the reconstruction policy moves the count of accepted reuses while the
+safety categories do not change (0 incorrect hits and 0 model disagreements in every pass). It does
+not show that TraceJIT reuses when the inode or ctime changes; it shows the opposite, and that is why
+those dimensions are part of the production observation but not of the model.
 
 ## 7. Failures, discrepancies, skips
 
@@ -170,17 +209,30 @@ claims nothing about the other 166,374 − 48 model evaluations.
 `verify.py` re-hashes the eight model artifacts, the manifest, the protocol and the correspondence;
 recomputes every pair's model observation, production decision and correctness from raw fields;
 checks the pre-state reconstruction against the oracle's pre-state; and recomputes the decision. With
-`--binary` it authenticates the executable bytes. Result: all integrity gates pass, decision
-INCOMPLETE with the single reason `cross_state_controls (6 cross-state verified reuses, threshold 8)`.
-`test_verify.py`: **14/14 tamper cases rejected** (omitted pair, duplicated pair, invalid modeled
+`--binary` it authenticates the executable bytes.
+
+For every reuse it recomputes the **full production observation** from the committed cached report
+and the fresh oracle: stdout by SHA-256, stderr, exit status, destination presence, destination mode,
+destination content digest, workspace entry list, parent-directory mode, and the binding of the
+recorded delivered observation to the report's own `stdout_bytes`. A missing field makes the reuse
+`unverified_observation`, never a match. All 14 reuses pass every one of those checks.
+
+Result: all integrity gates pass, decision INCOMPLETE with the single reason
+`cross_state_controls (6 cross-state verified reuses, threshold 8)`. The verifier summary separately
+reports the split: 5 latent-tree cases (P10, P11, P13, P14, P15) and 1 physically instantiated
+parent-mode case (P17).
+`test_verify.py`: **21/21 tamper cases rejected** (omitted pair, duplicated pair, invalid modeled
 state, mismatched pre-state, missing oracle, fabricated positive, skipped-as-pass, hidden incorrect
-hit, contradictory model agreement, changed manifest observation, wrong binary, wrong model, hidden
-native disagreement, edited protocol) and the unmodified control accepted.
+hit, contradictory model agreement, changed manifest observation, changed stdout digest, changed
+stderr, changed exit status, changed destination mode, changed destination content, unbound delivered
+observation, missing delivered workspace, wrong binary, wrong model, hidden native disagreement,
+edited protocol) and the unmodified control accepted.
 
 ## 9. Decision
 
-**INCOMPLETE.** The exact reason is the unmet frozen cross-state threshold: 6 verified cross-state
-reuses against 8, spanning 5 families. Every other acceptance condition holds: 39/39 sequences
+**INCOMPLETE.** The exact reason is the unmet frozen cross-state threshold: 6 model-label
+cross-state reuses against 8, of which 5 are latent-tree cases and 1 is a physically instantiated
+parent-mode difference. The frozen accounting is unchanged and both readings fail the gate. Every other acceptance condition holds: 39/39 sequences
 classified, 77/77 native cases accounted for, 48/48 frozen pairs accounted for, 0 incorrect hits, 1
 read-only and 1 output-producing control (5 and 9 in fact), 14 mutation controls across 9 families,
 all refusals classified, verifier integrity and tamper tests passing, `cargo fmt --all -- --check`

@@ -1,8 +1,8 @@
 {
   "study": "TJ-Q002",
-  "cases": 15,
-  "tamper_cases": 14,
-  "rejected": 14,
+  "cases": 22,
+  "tamper_cases": 21,
+  "rejected": 21,
   "control_accepted": true,
   "all_passed": true,
   "results": [
@@ -57,7 +57,6 @@
       "exit": 1,
       "failed_gates": [
         "pair_records_recomputed",
-        "no_incorrect_hit",
         "no_model_disagreement",
         "cross_state_controls"
       ],
@@ -95,7 +94,6 @@
       "exit": 1,
       "failed_gates": [
         "pair_records_recomputed",
-        "no_incorrect_hit",
         "no_model_disagreement",
         "cross_state_controls"
       ],
@@ -139,6 +137,90 @@
         "manifest_observations_recomputed",
         "pair_records_recomputed",
         "no_model_disagreement",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_stdout_digest_changed",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "no_incorrect_hit",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_stderr_changed",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "no_incorrect_hit",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_exit_status_changed",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "no_incorrect_hit",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_workspace_mode_changed",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "no_incorrect_hit",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_workspace_content_changed",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "no_incorrect_hit",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_observation_not_bound_to_report",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "no_incorrect_hit",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "delivered_workspace_missing",
+      "expected_gate": "pair_records_recomputed",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "observation_scope_complete",
         "cross_state_controls"
       ],
       "rejected": true,

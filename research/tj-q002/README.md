@@ -6,9 +6,13 @@ prespecified representable subset, with model agreement, production decision and
 on separate axes.
 
 **Decision: INCOMPLETE.** The integrity gates, the 77-case native sample and all 48 frozen pairs hold,
-there are no incorrect hits and no model disagreements, but only **6** cross-state verified reuses
-were measured against the frozen threshold of **8**. The threshold was not lowered. The measured
-coverage is in `conformance-report.md`; the decision and its exact reason are in `decision.md`.
+there are no incorrect hits and no model disagreements, but only **6** model-label cross-state
+verified reuses were measured against the frozen threshold of **8**. Five of the six differ only in
+the latent process-tree dimension (the command does not fork) and one is a physically instantiated
+parent-mode difference. The threshold was not lowered. These are **amended-protocol measurements**
+(A-1 and A-2 were applied after outcomes were seen; the superseded executions are kept and compared).
+The measured coverage is in `conformance-report.md`; the decision and its exact reason are in
+`decision.md`.
 
 | | |
 | --- | --- |
@@ -17,7 +21,7 @@ coverage is in `conformance-report.md`; the decision and its exact reason are in
 | Model | TJ-R001 revision `4.0.0-post-review-3`, frozen and re-hashed |
 | Native sample | 77/77 agree; 0 disagreements; 0 skips |
 | Production pairs | 48 of the 96 cap: 14 verified matching reuses (6 cross-state), 19 conservative refusals, 15 correct non-reuses, 0 incorrect hits |
-| Verifier | all integrity gates pass; 14/14 tamper cases rejected; unmodified evidence accepted |
+| Verifier | all integrity gates pass; full observation recomputed for all 14 reuses (stdout digest, stderr, exit status, destination presence/mode/content, entries, parent mode); 21/21 tamper cases rejected; unmodified evidence accepted |
 
 ## Files
 

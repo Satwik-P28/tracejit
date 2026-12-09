@@ -177,6 +177,54 @@ def main() -> int:
                     "rejected": code != 0 and "manifest_states_valid" in failed,
                     "passed": code != 0 and "manifest_states_valid" in failed})
 
+    def pair_case(name, mutation, expected="pair_records_recomputed"):
+        case_dir = TMP / name
+        for item in COPY:
+            destination = case_dir / item
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(STUDY / item, destination)
+        edit(case_dir / "evidence/production/pairs.json", mutation)
+        code, payload = run(case_dir)
+        failed = (payload or {}).get("failed_gates", [])
+        results.append({"case": name, "expected_gate": expected, "exit": code,
+                        "failed_gates": failed,
+                        "rejected": code != 0 and expected in failed,
+                        "passed": code != 0 and expected in failed})
+
+    def record_p01(data):
+        return next(item for item in data["pairs"] if item["id"] == "P01")
+
+    def stdout_changed(data):
+        item = record_p01(data)
+        item["decision_run"]["report"]["stdout_bytes"] = list(
+            b'{"events":[[0,null,null]],"present":true,"final_mode":"0o600"}\n')
+
+    def stderr_changed(data):
+        record_p01(data)["decision_run"]["report"]["stderr_bytes"] = [120]
+
+    def exit_changed(data):
+        record_p01(data)["decision_run"]["report"]["exit_code"] = 7
+
+    def workspace_mode_changed(data):
+        record_p01(data)["delivered_workspace"]["dest_mode"] = "0o600"
+
+    def workspace_content_changed(data):
+        record_p01(data)["delivered_workspace"]["dest_sha256"] = "0" * 64
+
+    def observation_unbound(data):
+        record_p01(data)["delivered_observation"]["final_mode"] = "0o600"
+
+    def workspace_missing(data):
+        record_p01(data).pop("delivered_workspace")
+
+    pair_case("delivered_stdout_digest_changed", stdout_changed)
+    pair_case("delivered_stderr_changed", stderr_changed)
+    pair_case("delivered_exit_status_changed", exit_changed)
+    pair_case("delivered_workspace_mode_changed", workspace_mode_changed)
+    pair_case("delivered_workspace_content_changed", workspace_content_changed)
+    pair_case("delivered_observation_not_bound_to_report", observation_unbound)
+    pair_case("delivered_workspace_missing", workspace_missing)
+
     # a binary that does not match the recorded bytes must be rejected
     case_dir = TMP / "wrong_binary_bytes"
     for item in COPY:

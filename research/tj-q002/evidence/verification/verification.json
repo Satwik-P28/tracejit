@@ -49,6 +49,10 @@
       "passed": true,
       "detail": "48/48 recomputed from raw fields"
     },
+    "observation_scope_complete": {
+      "passed": true,
+      "detail": "0 unverified observations"
+    },
     "no_incorrect_hit": {
       "passed": true,
       "detail": "0 incorrect hits"
@@ -130,6 +134,54 @@
       "stat",
       "unlink"
     ],
+    "cross_state_latent_tree": [
+      "P10",
+      "P11",
+      "P13",
+      "P14",
+      "P15"
+    ],
+    "cross_state_latent_tree_count": 5,
+    "cross_state_physically_instantiated": [
+      "P17"
+    ],
+    "cross_state_physically_instantiated_count": 1,
+    "cross_state_dimensions": {
+      "P10": [
+        "tree"
+      ],
+      "P11": [
+        "tree"
+      ],
+      "P13": [
+        "tree"
+      ],
+      "P14": [
+        "tree"
+      ],
+      "P15": [
+        "tree"
+      ],
+      "P17": [
+        "parent"
+      ]
+    },
+    "observation_scope": {
+      "reuses_checked": 14,
+      "full_observation_matches": 14,
+      "unverified": 0,
+      "fields": [
+        "stdout_sha256",
+        "stderr",
+        "exit_status",
+        "workspace_dest_present",
+        "workspace_dest_mode",
+        "workspace_dest_sha256",
+        "workspace_entries",
+        "workspace_parent_mode",
+        "delivered_is_report_stdout"
+      ]
+    },
     "read_only_verified": 5,
     "output_producing_verified": 9,
     "mutation_controls": 14,

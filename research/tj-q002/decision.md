@@ -2,9 +2,13 @@
 
 ## Decision: INCOMPLETE
 
-Exact reason: **`cross_state_controls` — 6 genuine cross-state verified reuses were measured against
-the frozen threshold of 8.** The threshold was not lowered, no pair was added after the results were
-known, and every completed observation is retained without being promoted to a conformance result.
+Exact reason: **`cross_state_controls` — 6 model-label cross-state verified reuses were measured
+against the frozen threshold of 8.** Of those six, five (P10, P11, P13, P14, P15) differ only in the
+latent `tree` dimension, which the selected command never instantiates because it does not fork, and
+one (P17) is a physically instantiated parent-directory permission difference (0755 against 0775).
+Both readings leave the gate unmet. The threshold was not lowered, no pair was added after the
+results were known, and every completed observation is retained without being promoted to a
+conformance result.
 
 ## Identity
 
@@ -30,7 +34,7 @@ known, and every completed observation is retained without being promoted to a c
 | Supported-contract incorrect hits | 0 | 0 | pass |
 | Genuine read-only reuse control | ≥ 1 | 5 | pass |
 | Genuine output-producing reuse control | ≥ 1 | 9 | pass |
-| Genuine cross-state verified reuses | ≥ 8 | **6** | **fail** |
+| Genuine cross-state verified reuses | ≥ 8 | **6** (5 latent tree, 1 physical parent mode) | **fail** |
 | Cross-state operation families | ≥ 3 | 5 | pass |
 | Model-distinguishable mutation controls | ≥ 8, ≥ 3 families | 14, 9 families | pass |
 | Refusals classified, no unnecessary-conservatism claim | all | 19 conservative + 15 correct non-reuse | pass |
@@ -47,12 +51,31 @@ P17 (stat), P13 (unlink), P14 (rename) and P15 (open), all verified against a fr
 
 A cross-state reuse requires two distinct modeled states whose difference the production record either
 does not observe or observes identically. On this host that happened for the latent `tree` dimension
-(no fork in the sequence) and for parent-directory modes with equal owner access. Every other
-model-equivalent difference in the frozen manifest was refused by a production observation the model
-omits: destination metadata (a required `chmod` changes ctime), the initial umask, the parent mode, or
-the destination pre-state mode. The model-equivalent pairs that production accepted number exactly 6.
-The next campaign would need a separately frozen manifest built around more unobserved dimensions;
-that is not this study.
+(no fork in the sequence: five pairs) and for parent-directory modes with equal owner access (one
+pair). The other model-equivalent differences in the frozen manifest were refused. The record gives
+only the generic reason `cached execution deoptimized` for those refusals and does not name the guard
+that failed; the study therefore lists the candidate differences (destination metadata, initial umask,
+parent mode, destination pre-state mode) and does not attribute a specific check. The
+model-equivalent pairs that production accepted number exactly 6. A later campaign would need a
+separately frozen manifest built around more unobserved dimensions; that is not this study.
+
+## Protocol status: amended-protocol measurement
+
+A-1 and A-2 were applied after production outcomes had been observed, so this is an **amended-protocol
+evaluation**, not an untouched preregistered experiment. No pair, state, sequence, threshold or model
+artifact changed in response to a result. The superseded executions are kept as a sensitivity
+measurement:
+
+| Execution | Verified matching reuses | Conservative refusals | Correct non-reuse |
+| --- | --- | --- | --- |
+| v1, stdio fixture | 0 | 33 | 15 |
+| v2, inode re-creation | 10 | 23 | 15 |
+| v3, redundant `chmod` | 10 | 23 | 15 |
+| final, amended protocol | 14 | 19 | 15 |
+
+The reconstruction policy moves the accepted-reuse count; the safety categories are unchanged
+(0 incorrect hits, 0 model disagreements in every pass). The comparison does not show that TraceJIT
+reuses when the inode or ctime changes.
 
 ## Resources
 
