@@ -3472,6 +3472,23 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
         } else {
             stored_keys.join(", ")
         };
+        let mut records = std::fs::read_dir(cache.join("executions"))
+            .map(|entries| {
+                entries
+                    .filter_map(|entry| entry.ok())
+                    .filter_map(|entry| std::fs::read(entry.path()).ok())
+                    .filter_map(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                    .map(|record| {
+                        format!(
+                            "{} {}",
+                            record["id"].as_str().unwrap_or("?"),
+                            record["classification"].as_str().unwrap_or("?")
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        records.sort();
         let report = stderr_of(&plain)
             .lines()
             .filter(|line| !line.starts_with("lookup "))
@@ -3485,7 +3502,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              third     id={} decision={} eligible={}\n\
              enforced key: {}\n\
              third key: {}\n\
-             stored keys: {}\n\nplain report:\n{}",
+             stored keys: {}\n\
+             records: {}\n\nplain report:\n{}",
             identity_diff(
                 enforced_identity.as_deref().unwrap_or(""),
                 third_identity.as_deref().unwrap_or("")
@@ -3502,6 +3520,7 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             enforced_key.as_deref().unwrap_or("lookup key unavailable"),
             third_key.as_deref().unwrap_or("lookup key unavailable"),
             stored_keys,
+            records.join(", "),
             report
         );
     }
