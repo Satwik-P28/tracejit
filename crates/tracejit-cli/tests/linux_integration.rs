@@ -3472,16 +3472,16 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             .collect::<Vec<_>>()
             .join("\n");
         panic!(
-            "the record was not reused: {}\n\
+            "the record was not reused\n\
              identity diff: {}\n\
-             records: {}\n\nplain report:\n{}",
-            decision,
+             records: {}\n\nplain report:\n{}\n\n{}",
             identity_diff(
                 enforced_identity.as_deref().unwrap_or(""),
                 third_identity.as_deref().unwrap_or("")
             ),
             records.join(", "),
-            report
+            report,
+            decision
         );
     }
     assert_eq!(reused["classification"], "Proven", "{reused}");
