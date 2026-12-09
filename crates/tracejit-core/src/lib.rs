@@ -418,6 +418,15 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         return execute_and_store(prepared, cache, lookup_key, None, Some(reason), None);
     }
     let candidates = cache.find_candidates(lookup_key)?;
+    if std::env::var_os("TRACEJIT_DEBUG_LOOKUP").is_some() {
+        eprintln!("candidates {}", candidates.len());
+        for candidate in &candidates {
+            match candidate.decode() {
+                Some(decoded) => eprintln!("candidate {} {}", decoded.id, decoded.classification),
+                None => eprintln!("candidate <undecodable>"),
+            }
+        }
+    }
     let query = cache.last_query();
     let started = Instant::now();
     let mut phases = PhaseTimings {
