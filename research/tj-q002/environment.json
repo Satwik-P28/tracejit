@@ -1,0 +1,69 @@
+{
+  "study": "TJ-Q002",
+  "kernel": "7.0.0-38-generic",
+  "kernel_version": "#38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026",
+  "arch": "x86_64",
+  "euid": 263745097,
+  "uid": 263745097,
+  "unprivileged": true,
+  "capabilities": "0000000000000000",
+  "no_new_privs": true,
+  "filesystem_type": "ext4",
+  "mount": {
+    "mountinfo": "37 35 253:32 / /workspace rw,nosuid,relatime - ext4 /dev/vdc rw"
+  },
+  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "python": "3.12.3",
+  "glibc": "glibc 2.39",
+  "binary": {
+    "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-src/target/release/tracejit",
+    "sha256": "9d5282e05c30335a12897f6485ce9e19965a58ae7b59bdd824004edd40d58770",
+    "size": 9224176,
+    "mtime": 1796815439.1750174
+  },
+  "fixture_source": [
+    {
+      "path": "research/tj-q002/fixture/state_adapter.c",
+      "sha256": "8f26d2d2a5bfcd4530ce9520c00bd4b52479aa5c99435c1d2e7320adc9983e08"
+    },
+    {
+      "path": "research/tj-q002/fixture/state_launcher.c",
+      "sha256": "89aa9179e7eb23508afd90e47987ef8226079a3e662e767d503ae4de9163726e"
+    }
+  ],
+  "fixture_executable": [
+    {
+      "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_adapter",
+      "sha256": "47dc866f1cf0c626096d3ed50055456f5c58df10756db91456a60f3697487731",
+      "size": 21648
+    },
+    {
+      "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_launcher",
+      "sha256": "c4eb6ef8b8209984bdb0e015ef1dd162d7a1a10788fbcee7741d2cb97a8f4886",
+      "size": 16736
+    }
+  ],
+  "doctor": {
+    "os": "linux",
+    "arch": "x86_64",
+    "supported": true,
+    "ptrace": true,
+    "seccomp": true,
+    "landlock_abi": 8,
+    "proven": true,
+    "runtime_contract": "allocator-entropy-v1 audited (8cebda42d140fc2b09639f8b13a5d5f2e617ef09)",
+    "cache_path": "/workspace/homes/fb6e7a90a9b06ec0dc19e1f8/.cache/tracejit",
+    "cache_writable": true,
+    "cache_creatable": false,
+    "problems": []
+  },
+  "manifest_sha256": "ed6e78daa416166d49487973762f07f2f430c8db5536721ddad8eb5d5285d140",
+  "cache_isolation": "one fresh TRACEJIT_CACHE_DIR per pair; every run of a pair uses only that directory",
+  "worktree": {
+    "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-src",
+    "commit": "1fb25453a1cdeb3359d0ee04bb4396725132db92",
+    "tree": "fe50619a560a6cd6681c87e220989e8292f90289",
+    "status": ""
+  }
+}

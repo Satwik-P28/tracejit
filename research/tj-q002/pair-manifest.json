@@ -1,0 +1,2929 @@
+{
+  "study": "TJ-Q002",
+  "status": "frozen-before-production-run",
+  "model_version": "4.0.0-post-review-3",
+  "base_commit": "1fb25453a1cdeb3359d0ee04bb4396725132db92",
+  "base_tree": "fe50619a560a6cd6681c87e220989e8292f90289",
+  "pair_count": 48,
+  "pair_cap": 96,
+  "categories": {
+    "cross_state_equivalent": 19,
+    "descriptor_witness": 2,
+    "mutation_control": 14,
+    "refused_category": 4,
+    "same_state_positive": 9
+  },
+  "sequences_used": 16,
+  "families_used": [
+    "child",
+    "chmod",
+    "create",
+    "create+chmod",
+    "descriptor",
+    "open",
+    "rename",
+    "rename+stat",
+    "stat",
+    "stat+chmod",
+    "unlink"
+  ],
+  "fixture": {
+    "sources": {
+      "research/tj-q002/fixture/state_adapter.c": "8f26d2d2a5bfcd4530ce9520c00bd4b52479aa5c99435c1d2e7320adc9983e08",
+      "research/tj-q002/fixture/state_launcher.c": "89aa9179e7eb23508afd90e47987ef8226079a3e662e767d503ae4de9163726e"
+    },
+    "executables": {
+      "state_adapter": "47dc866f1cf0c626096d3ed50055456f5c58df10756db91456a60f3697487731",
+      "state_launcher": "c4eb6ef8b8209984bdb0e015ef1dd162d7a1a10788fbcee7741d2cb97a8f4886"
+    }
+  },
+  "protocol_sha256": "38b19ba08270ec112c7be51668fc155badd1298edcc68ae5fb70d5315c89e64c",
+  "correspondence_sha256": "0987df5c9119190361ee30f0dc856d0a322415a4e219ba7f3cc184d417794df6",
+  "selection_rule": "every pair is in the revision-4 enumeration; its model observations are computed from perm_model.observe and its equivalence class is recorded, not assumed",
+  "pairs": [
+    {
+      "id": "P01",
+      "category": "same_state_positive",
+      "command": "create666",
+      "sequence": "create666",
+      "family": "create",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "output-producing control: creates the destination"
+    },
+    {
+      "id": "P02",
+      "category": "same_state_positive",
+      "command": "create600",
+      "sequence": "create600",
+      "family": "create",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": ""
+    },
+    {
+      "id": "P03",
+      "category": "same_state_positive",
+      "command": "stat",
+      "sequence": "stat",
+      "family": "stat",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "read-only control: observes metadata and creates nothing"
+    },
+    {
+      "id": "P04",
+      "category": "same_state_positive",
+      "command": "open_r",
+      "sequence": "open_r",
+      "family": "open",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "read-only control: opens for reading"
+    },
+    {
+      "id": "P05",
+      "category": "same_state_positive",
+      "command": "chmod600",
+      "sequence": "chmod600",
+      "family": "chmod",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "metadata-producing control"
+    },
+    {
+      "id": "P06",
+      "category": "same_state_positive",
+      "command": "unlink",
+      "sequence": "unlink",
+      "family": "unlink",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "removal control"
+    },
+    {
+      "id": "P07",
+      "category": "same_state_positive",
+      "command": "rename_over666",
+      "sequence": "rename_over666",
+      "family": "rename",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "replacement control"
+    },
+    {
+      "id": "P08",
+      "category": "same_state_positive",
+      "command": "create_trunc666",
+      "sequence": "create_trunc666",
+      "family": "create",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": ""
+    },
+    {
+      "id": "P09",
+      "category": "same_state_positive",
+      "command": "child_create666",
+      "sequence": "child_create666",
+      "family": "child",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "forking control; the child inherits the mask"
+    },
+    {
+      "id": "P10",
+      "category": "cross_state_equivalent",
+      "command": "create666",
+      "sequence": "create666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "tree is latent: no fork in the sequence"
+    },
+    {
+      "id": "P11",
+      "category": "cross_state_equivalent",
+      "command": "stat",
+      "sequence": "stat",
+      "family": "stat",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "tree is latent: no fork in the sequence"
+    },
+    {
+      "id": "P12",
+      "category": "cross_state_equivalent",
+      "command": "chmod600",
+      "sequence": "chmod600",
+      "family": "chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "tree is latent: no fork in the sequence"
+    },
+    {
+      "id": "P13",
+      "category": "cross_state_equivalent",
+      "command": "unlink",
+      "sequence": "unlink",
+      "family": "unlink",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "tree is latent: no fork in the sequence"
+    },
+    {
+      "id": "P14",
+      "category": "cross_state_equivalent",
+      "command": "rename_over666",
+      "sequence": "rename_over666",
+      "family": "rename",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "tree is latent: no fork in the sequence"
+    },
+    {
+      "id": "P15",
+      "category": "cross_state_equivalent",
+      "command": "open_w",
+      "sequence": "open_w",
+      "family": "open",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "tree is latent: no fork in the sequence"
+    },
+    {
+      "id": "P16",
+      "category": "cross_state_equivalent",
+      "command": "create666",
+      "sequence": "create666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o775",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "parent mode differs only in group/other bits; owner write+search is equal"
+    },
+    {
+      "id": "P17",
+      "category": "cross_state_equivalent",
+      "command": "stat",
+      "sequence": "stat",
+      "family": "stat",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o775",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "parent mode differs only in group/other bits"
+    },
+    {
+      "id": "P18",
+      "category": "cross_state_equivalent",
+      "command": "chmod600",
+      "sequence": "chmod600",
+      "family": "chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o775",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "parent mode differs only in group/other bits"
+    },
+    {
+      "id": "P19",
+      "category": "cross_state_equivalent",
+      "command": "unlink",
+      "sequence": "unlink",
+      "family": "unlink",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o775",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "parent mode differs only in group/other bits"
+    },
+    {
+      "id": "P20",
+      "category": "cross_state_equivalent",
+      "command": "create600",
+      "sequence": "create600",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "a literal 0600 creation is mask-insensitive"
+    },
+    {
+      "id": "P21",
+      "category": "cross_state_equivalent",
+      "command": "stat",
+      "sequence": "stat",
+      "family": "stat",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "no creation, so the mask changes nothing"
+    },
+    {
+      "id": "P22",
+      "category": "cross_state_equivalent",
+      "command": "chmod600",
+      "sequence": "chmod600",
+      "family": "chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "no creation, so the mask changes nothing"
+    },
+    {
+      "id": "P23",
+      "category": "cross_state_equivalent",
+      "command": "unlink",
+      "sequence": "unlink",
+      "family": "unlink",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o77",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "no creation, so the mask changes nothing"
+    },
+    {
+      "id": "P24",
+      "category": "cross_state_equivalent",
+      "command": "chmod600",
+      "sequence": "chmod600",
+      "family": "chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "existing destination with different permissions; chmod overwrites the mode"
+    },
+    {
+      "id": "P25",
+      "category": "cross_state_equivalent",
+      "command": "rename_over666",
+      "sequence": "rename_over666",
+      "family": "rename",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "rename replaces the destination; the replaced mode is not read"
+    },
+    {
+      "id": "P26",
+      "category": "cross_state_equivalent",
+      "command": "create_trunc666",
+      "sequence": "create_trunc666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "truncation preserves the destination mode; the mask is unused"
+    },
+    {
+      "id": "P27",
+      "category": "cross_state_equivalent",
+      "command": "rename_over666_stat",
+      "sequence": "rename_over666_stat",
+      "family": "rename+stat",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "ordered replacement then metadata read; the replaced mode is 0644 on both sides"
+    },
+    {
+      "id": "P28",
+      "category": "cross_state_equivalent",
+      "command": "create666_chmod600",
+      "sequence": "create666_chmod600",
+      "family": "create+chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o666",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "reuse",
+      "note": "ordered creation then metadata change; the final mode is 0600 on both sides"
+    },
+    {
+      "id": "P29",
+      "category": "mutation_control",
+      "command": "create666",
+      "sequence": "create666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 292
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "absent versus present destination without write permission"
+    },
+    {
+      "id": "P30",
+      "category": "mutation_control",
+      "command": "create_excl666",
+      "sequence": "create_excl666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "exclusive creation over an existing destination"
+    },
+    {
+      "id": "P31",
+      "category": "mutation_control",
+      "command": "create_trunc666",
+      "sequence": "create_trunc666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 292
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "write permission of the existing destination"
+    },
+    {
+      "id": "P32",
+      "category": "mutation_control",
+      "command": "open_w",
+      "sequence": "open_w",
+      "family": "open",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 292
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "write permission of the existing destination"
+    },
+    {
+      "id": "P33",
+      "category": "mutation_control",
+      "command": "open_r",
+      "sequence": "open_r",
+      "family": "open",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "absent versus present destination"
+    },
+    {
+      "id": "P34",
+      "category": "mutation_control",
+      "command": "stat",
+      "sequence": "stat",
+      "family": "stat",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "absent versus present destination"
+    },
+    {
+      "id": "P35",
+      "category": "mutation_control",
+      "command": "chmod600",
+      "sequence": "chmod600",
+      "family": "chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "absent versus present destination"
+    },
+    {
+      "id": "P36",
+      "category": "mutation_control",
+      "command": "unlink",
+      "sequence": "unlink",
+      "family": "unlink",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "absent unlink: ENOENT versus success"
+    },
+    {
+      "id": "P37",
+      "category": "mutation_control",
+      "command": "rename_over666",
+      "sequence": "rename_over666",
+      "family": "rename",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "parent without write permission: EACCES versus success"
+    },
+    {
+      "id": "P38",
+      "category": "mutation_control",
+      "command": "create666",
+      "sequence": "create666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "parent without write permission: EACCES versus success"
+    },
+    {
+      "id": "P39",
+      "category": "mutation_control",
+      "command": "child_create666",
+      "sequence": "child_create666",
+      "family": "child",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "fork_same",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 292
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "child creation into a destination without write permission"
+    },
+    {
+      "id": "P40",
+      "category": "mutation_control",
+      "command": "create_excl666",
+      "sequence": "create_excl666",
+      "family": "create",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "exclusive creation in a parent without write permission"
+    },
+    {
+      "id": "P41",
+      "category": "mutation_control",
+      "command": "create666_chmod600",
+      "sequence": "create666_chmod600",
+      "family": "create+chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o444",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "ordered creation then metadata change over an absent versus present destination"
+    },
+    {
+      "id": "P42",
+      "category": "mutation_control",
+      "command": "stat_chmod600",
+      "sequence": "stat_chmod600",
+      "family": "stat+chmod",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o664",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "the stat reads the destination mode before the chmod"
+    },
+    {
+      "id": "P43",
+      "category": "descriptor_witness",
+      "command": "write_fd1",
+      "sequence": "write_fd1",
+      "family": "descriptor",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": false
+          }
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "refuse",
+      "note": "same observation on this sequence (the write succeeds on both)"
+    },
+    {
+      "id": "P44",
+      "category": "descriptor_witness",
+      "command": "fchmod_fd600_1",
+      "sequence": "fchmod_fd600_1",
+      "family": "descriptor",
+      "same_state": false,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": false
+          }
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "open",
+            "absent"
+          ],
+          "ofd": {
+            "access": "ro",
+            "bound": true
+          }
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 384
+      },
+      "model_equivalent_for_sequence": false,
+      "expectation": "no_reuse",
+      "note": "the bound description changes the path mode; the orphaned one does not"
+    },
+    {
+      "id": "P45",
+      "category": "refused_category",
+      "command": "create_excl666",
+      "sequence": "create_excl666",
+      "family": "create",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EEXIST",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "refuse",
+      "note": "exclusive creation fails with EEXIST on both sides; the failure is still an observation"
+    },
+    {
+      "id": "P46",
+      "category": "refused_category",
+      "command": "unlink",
+      "sequence": "unlink",
+      "family": "unlink",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "ENOENT",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "refuse",
+      "note": "absent unlink: ENOENT; errno precedence is ENOENT before EACCES"
+    },
+    {
+      "id": "P47",
+      "category": "refused_category",
+      "command": "rename_over666",
+      "sequence": "rename_over666",
+      "family": "rename",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": true,
+        "final_mode": 420
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "refuse",
+      "note": "rename in a parent without write permission fails with EACCES"
+    },
+    {
+      "id": "P48",
+      "category": "refused_category",
+      "command": "create666",
+      "sequence": "create666",
+      "family": "create",
+      "same_state": true,
+      "source_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "target_state": {
+        "parent": "0o555",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": {
+          "slots": [
+            "absent",
+            "absent"
+          ],
+          "ofd": null
+        }
+      },
+      "model_source_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_target_observation": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "present": false,
+        "final_mode": null
+      },
+      "model_equivalent_for_sequence": true,
+      "expectation": "refuse",
+      "note": "creation in a parent without write permission fails with EACCES"
+    }
+  ]
+}

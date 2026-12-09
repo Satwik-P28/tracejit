@@ -1,0 +1,96 @@
+{
+  "study": "TJ-Q002",
+  "title": "Bounded permission-model-to-production conformance",
+  "status": "protocol-frozen",
+  "revision": 1,
+  "branch": "research/tj-q002-model-production-conformance",
+  "base": {
+    "commit": "1fb25453a1cdeb3359d0ee04bb4396725132db92",
+    "tree": "fe50619a560a6cd6681c87e220989e8292f90289",
+    "description": "main after PR #81 (TJ-Q001 PASS), which contains PR #79 at 3fe2d399"
+  },
+  "production_code_modified": false,
+  "historical_evidence_modified": false,
+  "new_dependencies": false,
+  "privileged_infrastructure": false,
+  "budget": {
+    "production_pairs_cap": 96,
+    "native_probe_cap": 77,
+    "cpu_cap_seconds": 7200
+  },
+  "model": {
+    "version": "4.0.0-post-review-3",
+    "states": 4266,
+    "sequences": 39,
+    "evaluations": 166374,
+    "probe_outside_alphabet": [
+      "chmod644_fchmod600_1"
+    ]
+  },
+  "inputs_sha256": {
+    "research/tj-r001/PROTOCOL.md": "c33c4b66cb4e5209412ef09a434dfff92b9651f1c76ca302f4e42911c0083c9f",
+    "research/tj-r001/MODEL.md": "9f2f79cff39c0d672a30b91a967d2350aa5485589cfca55d3e8279f2ae7dd67a",
+    "research/tj-r001/REPORT.md": "81c68c2e6ab5d1c5a0a23289c2544cd39a30eaebc6f688047bd59e33c0cb7f07",
+    "research/tj-r001/model/perm_model.py": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+    "research/tj-r001/model/oracle_model.py": "63d54a4c70a18a40bbf6adbad018fb1bd262678a95ad68a71d6c15a48f790a71",
+    "research/tj-r001/model/native_probe.py": "551e7f83738da5bb799e62fbc1e55f9b87e99103cb9a1bc81a0fd833b7272fbc",
+    "research/tj-r001/model/contract_compiler.py": "2d08a4fdc4b1d027464a45935b171c693ab29b23760940d317ce774166e10649",
+    "research/tj-r001/evidence/native_sample.json": "ce6da2fb5389e0aeafe469c8abb4eb4684a86a787df6391ccb401e8c8119d4f3"
+  },
+  "commands": {
+    "build": "cargo build --release --locked -p tracejit-cli",
+    "doctor": "target/release/tracejit doctor --json",
+    "native_sample": "python3 research/tj-r001/model/native_probe.py --out research/tj-q002/evidence/native",
+    "representability": "python3 research/tj-q002/representability.py",
+    "freeze": "python3 research/tj-q002/model_production.py --freeze",
+    "run": "python3 research/tj-q002/model_production.py --run --binary target/tj-q002-src/target/release/tracejit",
+    "verify": "python3 research/tj-q002/verify.py --study research/tj-q002 --binary target/tj-q002-src/target/release/tracejit",
+    "tamper": "python3 research/tj-q002/test_verify.py",
+    "format": "cargo fmt --all -- --check",
+    "clippy": "cargo clippy --workspace --all-targets --all-features -- -D warnings"
+  },
+  "thresholds": {
+    "sequences_classified": 39,
+    "native_cases_accounted": 77,
+    "native_disagreements_unresolved": 0,
+    "supported_contract_incorrect_hits": 0,
+    "read_only_positive_controls_min": 1,
+    "output_producing_positive_controls_min": 1,
+    "cross_state_verified_reuse_min": 8,
+    "cross_state_families_min": 3,
+    "mutation_controls_min": 8,
+    "mutation_families_min": 3,
+    "pairs_executed_max": 96,
+    "tamper_cases_rejected": "all"
+  },
+  "outcome_axes": {
+    "model_agreement": [
+      "agrees",
+      "disagrees",
+      "not_applicable",
+      "correspondence_unestablished"
+    ],
+    "production_decision": [
+      "reused",
+      "miss",
+      "deoptimized",
+      "refused",
+      "environment_dependent_skip"
+    ],
+    "correctness": [
+      "verified_matching_reuse",
+      "supported_contract_incorrect_hit",
+      "conservative_refusal",
+      "correct_non_reuse",
+      "unverified_observation",
+      "harness_failure"
+    ]
+  },
+  "decision_rule": {
+    "FAIL": "a supported-contract incorrect production hit is established",
+    "MODEL DISAGREEMENT": "a native oracle contradicts a TJ-R001 prediction inside its declared domain",
+    "INCOMPLETE": "unpinnable source or model, no state correspondence, no genuine positive reuse, too few faithful pairs, missing evidence, or the cap is reached",
+    "PASS": "all gates in PROTOCOL.md section 8 hold"
+  },
+  "amendments": []
+}

@@ -1,0 +1,67 @@
+{
+  "study": "TJ-Q002",
+  "purpose": "self-check that the research-only launcher establishes the modelled umask and one shared description on fds 3 and 4, and that the bound/orphaned distinction is the one TJ-R001 models",
+  "fd_table_with_open_slot": {
+    "argv": [
+      "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_launcher",
+      "022",
+      "10",
+      "r",
+      "0",
+      "644",
+      "--",
+      "/bin/sh",
+      "-c",
+      "for f in 3 4; do echo -n \"fd$f -> \"; readlink /proc/self/fd/$f || echo CLOSED; done"
+    ],
+    "returncode": 0,
+    "stdout": "fd3 -> /workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-testtmp/tmprfxum0a3/d0/dest\nfd4 -> CLOSED\n",
+    "stderr": "",
+    "final_mode": "0o644"
+  },
+  "bound_fchmod": {
+    "argv": [
+      "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_launcher",
+      "022",
+      "10",
+      "r",
+      "0",
+      "644",
+      "--",
+      "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_adapter",
+      "fchmod_fd600_1"
+    ],
+    "returncode": 0,
+    "stdout": "{\"events\":[[0,null,null]],\"present\":true,\"final_mode\":\"0o600\"}\n",
+    "stderr": "",
+    "final_mode": "0o600"
+  },
+  "orphan_fchmod": {
+    "argv": [
+      "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_launcher",
+      "022",
+      "10",
+      "r",
+      "1",
+      "644",
+      "--",
+      "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_adapter",
+      "fchmod_fd600_1"
+    ],
+    "returncode": 0,
+    "stdout": "{\"events\":[[0,null,null]],\"present\":true,\"final_mode\":\"0o644\"}\n",
+    "stderr": "",
+    "final_mode": "0o644"
+  },
+  "conclusion": "with slots=10 the traced process starts with fd 3 naming the destination and fd 4 closed; with both slots open (slots=11) both numbers name the one shared description. fchmod on the bound description changes the path mode to 0o600; fchmod on the orphaned description leaves the path at 0o644, as the model predicts.",
+  "fixture_executables": {
+    "state_adapter": {
+      "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_adapter",
+      "sha256": "47dc866f1cf0c626096d3ed50055456f5c58df10756db91456a60f3697487731"
+    },
+    "state_launcher": {
+      "path": "/workspace/chats/fb6e7a90a9b06ec0dc19e1f8/target/tj-q002-fixture/state_launcher",
+      "sha256": "c4eb6ef8b8209984bdb0e015ef1dd162d7a1a10788fbcee7741d2cb97a8f4886"
+    }
+  }
+}
