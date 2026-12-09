@@ -3398,10 +3398,6 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
 
     let enforced = invoke(&cache, &args, None);
-    let enforced_key = stderr_of(&enforced)
-        .lines()
-        .find(|line| line.starts_with("lookup key"))
-        .map(str::to_owned);
     let enforced_identity = stderr_of(&enforced)
         .lines()
         .find(|line| line.starts_with("lookup identity"))
@@ -3441,37 +3437,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             .lines()
             .find(|line| line.starts_with("lookup identity"))
             .map(str::to_owned);
-        let third_key = stderr_of(&plain)
-            .lines()
-            .find(|line| line.starts_with("lookup key"))
-            .map(str::to_owned);
-        // The stored records name the key they were written under, so a miss can be told apart
-        // from a record that was never written.
-        let mut stored_keys = std::fs::read_dir(cache.join("executions"))
-            .map(|entries| {
-                entries
-                    .filter_map(|entry| entry.ok())
-                    .filter_map(|entry| std::fs::read(entry.path()).ok())
-                    .filter_map(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-                    .filter_map(|record| {
-                        record["lookup_key"].as_array().map(|bytes| {
-                            bytes
-                                .iter()
-                                .filter_map(Value::as_u64)
-                                .map(|byte| format!("{byte:02x}"))
-                                .collect::<String>()
-                        })
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
-        stored_keys.sort();
-        stored_keys.dedup();
-        let stored_keys = if stored_keys.is_empty() {
-            "none".to_owned()
-        } else {
-            stored_keys.join(", ")
-        };
+        // The stored records are what the cache holds, so a miss can be told apart from a record
+        // that was never written.
         let mut records = std::fs::read_dir(cache.join("executions"))
             .map(|entries| {
                 entries
@@ -3505,33 +3472,14 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             .collect::<Vec<_>>()
             .join("\n");
         panic!(
-            "the record was not reused\n\
-             {}\n\
+            "the record was not reused: {}\n\
              identity diff: {}\n\
-             discovery id={} decision={} eligible={}\n\
-             enforced  id={} decision={} eligible={}\n\
-             third     id={} decision={} eligible={}\n\
-             enforced key: {}\n\
-             third key: {}\n\
-             stored keys: {}\n\
              records: {}\n\nplain report:\n{}",
             decision,
             identity_diff(
                 enforced_identity.as_deref().unwrap_or(""),
                 third_identity.as_deref().unwrap_or("")
             ),
-            discovery["execution_id"],
-            discovery["cache_decision"],
-            discovery["eligible_for_reuse"],
-            enforced["execution_id"],
-            enforced["cache_decision"],
-            enforced["eligible_for_reuse"],
-            reused["execution_id"],
-            reused["cache_decision"],
-            reused["eligible_for_reuse"],
-            enforced_key.as_deref().unwrap_or("lookup key unavailable"),
-            third_key.as_deref().unwrap_or("lookup key unavailable"),
-            stored_keys,
             records.join(", "),
             report
         );
