@@ -666,6 +666,18 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         let admitted = match reuse_hit::GuardsPassed::admit(guards) {
             Ok(admitted) => admitted,
             Err(failed) => {
+                // A record whose guard fails is refused for a reason, and that reason used to be
+                // dropped whenever a later candidate produced a different path.
+                let reason = failed.failure.as_ref().map_or_else(
+                    || "a recorded guard failed; retracing".to_owned(),
+                    |failure| {
+                        format!(
+                            "{} (expected {}, observed {})",
+                            failure.reason, failure.expected, failure.actual
+                        )
+                    },
+                );
+                record_refusal(&mut refusal_reasons, &mut last_deopt_reason, reason);
                 if last_guard_report.is_none() {
                     last_guard_report = Some(failed);
                 }
