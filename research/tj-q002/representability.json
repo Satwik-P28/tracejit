@@ -1,0 +1,2026 @@
+{
+ "frozen_model_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+ "model_version": "4.0.0-post-review-3",
+ "sequence_count": 39,
+ "sequences": [
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Representable by a forking fixture and observed by the trace (process effects). Only same-state pairs are reuse-representable: the child mask is part of the program, so fork_same and fork_new are different command identities and a cross-tree pair can only be a miss, not a conformance reuse.",
+   "cross_state_note": "Cross-tree reuse is not representable: the child mask is encoded in the command.",
+   "facets": [],
+   "families": [
+    "fork_child"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": true,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "child_create",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states with tree fork_same or fork_new (tree parent is inapplicable)",
+   "sequence": "child_create666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-trace/src/linux.rs:1553-1562",
+    "crates/tracejit-cli/tests/linux_integration.rs:4248"
+   ],
+   "states_applicable": 2844,
+   "states_with_open_slot": 2340,
+   "states_without_open_slot": 504
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "chmod"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "chmod600",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "chmod",
+    "creation_truncating"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "chmod",
+     384
+    ],
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "chmod600_create_trunc666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "chmod"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "chmod",
+     420
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "chmod644",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime"
+   ],
+   "families": [
+    "descriptor_close"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime",
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_close",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1_close_fd1_write_fd1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime",
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_close",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "close_fd",
+     1
+    ],
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1_close_fd2_write_fd2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime"
+   ],
+   "families": [
+    "descriptor_close",
+    "creation"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "create",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1_create666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime",
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_close",
+    "descriptor_fchmod",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "fchmod_fd",
+     384,
+     1
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1_fchmod600_stat2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime",
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_close",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1_write_fd1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime",
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_close",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd1_write_fd2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime"
+   ],
+   "families": [
+    "descriptor_close"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     1
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime"
+   ],
+   "families": [
+    "descriptor_close",
+    "creation"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     1
+    ],
+    [
+     "create",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd2_create666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "descriptor_lifetime",
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_close",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "close_fd",
+     1
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "close_fd2_write_fd1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create",
+     384
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create600",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create664",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation",
+    "chmod"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create",
+     438
+    ],
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create666_chmod600",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation",
+    "open"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create",
+     438
+    ],
+    [
+     "open_w"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create666_open_w",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create",
+     438
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create666_stat",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation_exclusive"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create_excl",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create_excl666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "creation_truncating"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "create_trunc666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "descriptor_fchmod"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "fchmod_fd",
+     384,
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "fchmod_fd600_1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "descriptor_fchmod"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "fchmod_fd",
+     384,
+     1
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "fchmod_fd600_2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "open"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "read_only_effects",
+   "ops": [
+    [
+     "open_r"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "open_r",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "open"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "read_only_effects",
+   "ops": [
+    [
+     "open_w"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "open_w",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "rename"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "rename_over",
+     438
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "rename_over666",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "rename",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "rename_over",
+     438
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "rename_over666_stat",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "read_only_effects",
+   "ops": [
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "stat",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "stat",
+    "chmod"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "stat"
+    ],
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "stat_chmod600",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_potentially_reusable",
+   "classification_reason": "Path-only sequence: the command is constant, the state is instantiated outside the traced command (parent mode, umask, destination), and no descriptor is inherited when the chosen state has no open slot. The model event list is exposed through the fixture's stdout.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "unlink"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "No slot is named. A faithful instance of this sequence uses a state whose slots are all absent or closed, so no descriptor is inherited; choosing a state with an open slot would introduce one and the merged contract would refuse reuse.",
+    "value": false
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "path_effect",
+   "ops": [
+    [
+     "unlink"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (no inherited descriptor)",
+   "sequence": "unlink",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "unlink",
+    "descriptor_fchmod",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "unlink"
+    ],
+    [
+     "fchmod_fd",
+     384,
+     0
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "unlink_fchmod600_stat_1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "unlink",
+    "descriptor_fchmod",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "unlink"
+    ],
+    [
+     "fchmod_fd",
+     384,
+     1
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "unlink_fchmod600_stat_2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "unlink",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "unlink"
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "unlink_write_fd1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "unlink",
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "unlink"
+    ],
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "unlink_write_fd2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "write_fd1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_write",
+    "descriptor_fchmod",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "write_fd",
+     0
+    ],
+    [
+     "fchmod_fd",
+     384,
+     0
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "write_fd1_fchmod600_stat1",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [],
+   "families": [
+    "descriptor_write"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "write_fd2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  },
+  {
+   "classification": "faithfully_representable_conservatively_refused",
+   "classification_reason": "The sequence names a descriptor slot, so a faithful initial state with an open slot needs descriptors 3 and 4 inherited by the traced process. The merged contract refuses reuse for any inherited descriptor above stderr before lookup, so no record is written and no reuse can be demonstrated. The refusal is a valid observation, not a positive reuse.",
+   "cross_state_note": "Cross-state pairs are only executable when the differing dimension is latent for this sequence (for example tree when there is no child) or model-equivalent.",
+   "facets": [
+    "duplicated_description"
+   ],
+   "families": [
+    "descriptor_write",
+    "descriptor_fchmod",
+    "stat"
+   ],
+   "initial_and_result_independently_checkable": {
+    "reason": "The initial state is checked with stat/fstat (parent mode, destination mode, slot identity and binding) before the run; the result is the fixture's stdout event list plus the destination's final presence and mode, checked against the model and against a fresh native oracle.",
+    "value": true
+   },
+   "instantiate_faithfully": {
+    "reason": "The fixture reproduces the modelled syscall with the modelled arguments on a state built outside the traced command; applicability is checked with perm_model.observe and an inapplicable state is never used.",
+    "value": true
+   },
+   "needs_child": false,
+   "needs_inherited_descriptors": {
+    "reason": "crates/tracejit-core/src/lib.rs:396-406: any surviving non-CLOEXEC descriptor above stderr makes the invocation run directly with 'inherited descriptor {fd} beyond stdin is not modelled; reuse refused', before candidate lookup; crates/tracejit-cli/tests/linux_integration.rs:4796 inherited_descriptor_beyond_stdin_is_never_reused",
+    "value": true
+   },
+   "needs_unavailable_privilege": {
+    "reason": "The modelled fixed fields are one unprivileged credential, owner uid = gid = directory owner; no chown, mount, ACL or capability operation occurs in any of the 39 sequences.",
+    "value": false
+   },
+   "observation_kind": "descriptor_effect",
+   "ops": [
+    [
+     "write_fd",
+     1
+    ],
+    [
+     "fchmod_fd",
+     384,
+     1
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "production_supports_operations": {
+    "reason": "Every primitive maps to an ordinary Linux operation the merged implementation traces (open/create/stat/chmod/unlink/rename/fork/write/fchmod/close). No operation is unsupported; the constraints are the inherited-descriptor refusal and, for creation, the parent-mode access rule.",
+    "value": true
+   },
+   "reusable_subset": "states whose slots are all absent or closed (EBADF observation, no descriptor inherited): representable, but not selected as a positive control because the sequence's purpose is the slot behaviour",
+   "sequence": "write_fd2_fchmod600_stat2",
+   "source_locations": [
+    "crates/tracejit-core/src/lib.rs:396-406",
+    "crates/tracejit-cli/tests/linux_integration.rs:4796",
+    "crates/tracejit-guards/src/lib.rs:2437",
+    "crates/tracejit-guards/src/lib.rs:2456"
+   ],
+   "states_applicable": 4266,
+   "states_with_open_slot": 3510,
+   "states_without_open_slot": 756
+  }
+ ],
+ "study": "TJ-Q002",
+ "summary": {
+  "by_classification": {
+   "faithfully_representable_conservatively_refused": 20,
+   "faithfully_representable_potentially_reusable": 19
+  },
+  "by_family": {
+   "chmod": 5,
+   "creation": 8,
+   "creation_exclusive": 1,
+   "creation_truncating": 2,
+   "descriptor_close": 10,
+   "descriptor_fchmod": 7,
+   "descriptor_write": 11,
+   "fork_child": 1,
+   "open": 3,
+   "rename": 2,
+   "stat": 9,
+   "unlink": 5
+  },
+  "classification_rule": "Path-only sequences are potentially reusable when instantiated on a state with no open slot. A sequence that names a descriptor slot is conservatively refused because a faithful state with an open slot needs inherited descriptors 3/4 and the merged contract refuses reuse for any inherited descriptor above stderr. child_create is potentially reusable for same-state pairs only, because the tree is encoded in the command. No sequence needs an unavailable privilege, so environment_dependent and not_representable are empty at sequence level.",
+  "probe_outside_alphabet": [
+   "chmod644_fchmod600_1"
+  ],
+  "sequences": 39,
+  "sequences_needing_child": 1,
+  "sequences_needing_inherited_descriptors": 20,
+  "sequences_needing_unavailable_privilege": 0,
+  "sequences_with_independently_checkable_state_and_result": 39
+ }
+}

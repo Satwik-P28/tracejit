@@ -1,0 +1,4261 @@
+{
+ "byte_identical": false,
+ "cases": [
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o666"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o666"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o666, umask 0o0",
+   "operations": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 1,
+   "sequence": "create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o666, umask 0o22",
+   "operations": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 2,
+   "sequence": "create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o666, umask 0o77",
+   "operations": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 3,
+   "sequence": "create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o77"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o664"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o664"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o664, umask 0o0",
+   "operations": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "run": 4,
+   "sequence": "create664",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o664, umask 0o22",
+   "operations": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "run": 5,
+   "sequence": "create664",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o664, umask 0o77",
+   "operations": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "run": 6,
+   "sequence": "create664",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o77"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o600, umask 0o0",
+   "operations": [
+    [
+     "create",
+     384
+    ]
+   ],
+   "run": 7,
+   "sequence": "create600",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o600, umask 0o22",
+   "operations": [
+    [
+     "create",
+     384
+    ]
+   ],
+   "run": 8,
+   "sequence": "create600",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "absent dest, literal 0o600, umask 0o77",
+   "operations": [
+    [
+     "create",
+     384
+    ]
+   ],
+   "run": 9,
+   "sequence": "create600",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o77"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create666 existing dest, parent 0555",
+   "operations": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 10,
+   "sequence": "create666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create_trunc666 existing dest, parent 0555",
+   "operations": [
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "run": 11,
+   "sequence": "create_trunc666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EEXIST",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EEXIST",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create_excl666 existing dest, parent 0555",
+   "operations": [
+    [
+     "create_excl",
+     438
+    ]
+   ],
+   "run": 12,
+   "sequence": "create_excl666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "open_w existing dest, parent 0555",
+   "operations": [
+    [
+     "open_w"
+    ]
+   ],
+   "run": 13,
+   "sequence": "open_w",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create0664 existing dest 0644",
+   "operations": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "run": 14,
+   "sequence": "create664",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create0600 existing dest 0644",
+   "operations": [
+    [
+     "create",
+     384
+    ]
+   ],
+   "run": 15,
+   "sequence": "create600",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create666 absent dest, parent 0555",
+   "operations": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 16,
+   "sequence": "create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create664 absent dest, parent 0555",
+   "operations": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "run": 17,
+   "sequence": "create664",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create600 absent dest, parent 0555",
+   "operations": [
+    [
+     "create",
+     384
+    ]
+   ],
+   "run": 18,
+   "sequence": "create600",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create_excl666 absent dest, parent 0555",
+   "operations": [
+    [
+     "create_excl",
+     438
+    ]
+   ],
+   "run": 19,
+   "sequence": "create_excl666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create666 read-only dest",
+   "operations": [
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 20,
+   "sequence": "create666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o444",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create664 read-only dest",
+   "operations": [
+    [
+     "create",
+     436
+    ]
+   ],
+   "run": 21,
+   "sequence": "create664",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o444",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create_trunc666 read-only dest",
+   "operations": [
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "run": 22,
+   "sequence": "create_trunc666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o444",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EEXIST",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EEXIST",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create_excl666 read-only dest",
+   "operations": [
+    [
+     "create_excl",
+     438
+    ]
+   ],
+   "run": 23,
+   "sequence": "create_excl666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o444",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "open_w read-only dest",
+   "operations": [
+    [
+     "open_w"
+    ]
+   ],
+   "run": 24,
+   "sequence": "open_w",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o444",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o444"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "open_r read-only dest",
+   "operations": [
+    [
+     "open_r"
+    ]
+   ],
+   "run": 25,
+   "sequence": "open_r",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o444",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o664"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o664"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "trunc dest 0o664 umask 0o0",
+   "operations": [
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "run": 26,
+   "sequence": "create_trunc666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o664",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o755"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o755"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "trunc dest 0o755 umask 0o22",
+   "operations": [
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "run": 27,
+   "sequence": "create_trunc666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o755",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "trunc dest 0o600 umask 0o22",
+   "operations": [
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "run": 28,
+   "sequence": "create_trunc666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o600",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o666"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o666"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "rename umask 0o0",
+   "operations": [
+    [
+     "rename_over",
+     438
+    ]
+   ],
+   "run": 29,
+   "sequence": "rename_over666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "rename umask 0o22",
+   "operations": [
+    [
+     "rename_over",
+     438
+    ]
+   ],
+   "run": 30,
+   "sequence": "rename_over666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "rename umask 0o77",
+   "operations": [
+    [
+     "rename_over",
+     438
+    ]
+   ],
+   "run": 31,
+   "sequence": "rename_over666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o77"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "rename denied parent",
+   "operations": [
+    [
+     "rename_over",
+     438
+    ]
+   ],
+   "run": 32,
+   "sequence": "rename_over666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      384
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      384
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat 0o600",
+   "operations": [
+    [
+     "stat"
+    ]
+   ],
+   "run": 33,
+   "sequence": "stat",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o600",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      420
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      420
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat 0o644",
+   "operations": [
+    [
+     "stat"
+    ]
+   ],
+   "run": 34,
+   "sequence": "stat",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      436
+     ]
+    ],
+    "final_mode": "0o664"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      436
+     ]
+    ],
+    "final_mode": "0o664"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat 0o664",
+   "operations": [
+    [
+     "stat"
+    ]
+   ],
+   "run": 35,
+   "sequence": "stat",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o664",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      493
+     ]
+    ],
+    "final_mode": "0o755"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      493
+     ]
+    ],
+    "final_mode": "0o755"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat 0o755",
+   "operations": [
+    [
+     "stat"
+    ]
+   ],
+   "run": 36,
+   "sequence": "stat",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o755",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      420
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      420
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat then chmod from 0o644",
+   "operations": [
+    [
+     "stat"
+    ],
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "run": 37,
+   "sequence": "stat_chmod600",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      436
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      436
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat then chmod from 0o664",
+   "operations": [
+    [
+     "stat"
+    ],
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "run": 38,
+   "sequence": "stat_chmod600",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o664",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      438
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      438
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "stat then chmod from 0o666",
+   "operations": [
+    [
+     "stat"
+    ],
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "run": 39,
+   "sequence": "stat_chmod600",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o666",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "chmod then trunc",
+   "operations": [
+    [
+     "chmod",
+     384
+    ],
+    [
+     "create_trunc",
+     438
+    ]
+   ],
+   "run": 40,
+   "sequence": "chmod600_create_trunc666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o755",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create then chmod",
+   "operations": [
+    [
+     "create",
+     438
+    ],
+    [
+     "chmod",
+     384
+    ]
+   ],
+   "run": 41,
+   "sequence": "create666_chmod600",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o664",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      420
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      420
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create existing then stat",
+   "operations": [
+    [
+     "create",
+     438
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "run": 42,
+   "sequence": "create666_stat",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "create then open_w",
+   "operations": [
+    [
+     "create",
+     438
+    ],
+    [
+     "open_w"
+    ]
+   ],
+   "run": 43,
+   "sequence": "create666_open_w",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "chmod 0644",
+   "operations": [
+    [
+     "chmod",
+     420
+    ]
+   ],
+   "run": 44,
+   "sequence": "chmod644",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o600",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "unlink present",
+   "operations": [
+    [
+     "unlink"
+    ]
+   ],
+   "run": 45,
+   "sequence": "unlink",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "ENOENT",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "ENOENT",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "unlink absent",
+   "operations": [
+    [
+     "unlink"
+    ]
+   ],
+   "run": 46,
+   "sequence": "unlink",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "unlink denied parent",
+   "operations": [
+    [
+     "unlink"
+    ]
+   ],
+   "run": 47,
+   "sequence": "unlink",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "ENOENT",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "ENOENT",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "R3-B1: unlink absent dest, parent 0555: ENOENT",
+   "operations": [
+    [
+     "unlink"
+    ]
+   ],
+   "run": 48,
+   "sequence": "unlink",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "child inherited mask",
+   "operations": [
+    [
+     "child_create",
+     438
+    ]
+   ],
+   "run": 49,
+   "sequence": "child_create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "fork_same",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "child reset mask",
+   "operations": [
+    [
+     "child_create",
+     438
+    ]
+   ],
+   "run": 50,
+   "sequence": "child_create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "fork_new",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EACCES",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "child denied parent",
+   "operations": [
+    [
+     "child_create",
+     438
+    ]
+   ],
+   "run": 51,
+   "sequence": "child_create666",
+   "skip_reason": null,
+   "state": {
+    "dest": null,
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "fork_same",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "child existing dest, denied parent",
+   "operations": [
+    [
+     "child_create",
+     438
+    ]
+   ],
+   "run": 52,
+   "sequence": "child_create666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o555",
+    "tree": "fork_new",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through fd1 rw bound",
+   "operations": [
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 53,
+   "sequence": "write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through fd1 ro bound",
+   "operations": [
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 54,
+   "sequence": "write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "ro",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write without a descriptor",
+   "operations": [
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 55,
+   "sequence": "write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through closed fd1",
+   "operations": [
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 56,
+   "sequence": "write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "closed",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through fd2 of a duplicated descriptor",
+   "operations": [
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "run": 57,
+   "sequence": "write_fd2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through closed fd2",
+   "operations": [
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "run": 58,
+   "sequence": "write_fd2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "closed"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close a closed fd1",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ]
+   ],
+   "run": 59,
+   "sequence": "close_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "closed",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close a valid fd1",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ]
+   ],
+   "run": 60,
+   "sequence": "close_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close an absent fd2",
+   "operations": [
+    [
+     "close_fd",
+     1
+    ]
+   ],
+   "run": 61,
+   "sequence": "close_fd2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close fd1, then write fd1: EBADF although fd2 is open",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 62,
+   "sequence": "close_fd1_write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close fd1, then write fd2: the description survives",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "run": 63,
+   "sequence": "close_fd1_write_fd2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close fd2, then write fd1: the description survives",
+   "operations": [
+    [
+     "close_fd",
+     1
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 64,
+   "sequence": "close_fd2_write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close both slots, then write fd2: EBADF",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "close_fd",
+     1
+    ],
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "run": 65,
+   "sequence": "close_fd1_close_fd2_write_fd2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close one slot, then create over an existing dest",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "create",
+     438
+    ]
+   ],
+   "run": 66,
+   "sequence": "close_fd1_create666",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      384
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      384
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "close fd1, fchmod through the surviving fd2",
+   "operations": [
+    [
+     "close_fd",
+     0
+    ],
+    [
+     "fchmod_fd",
+     384,
+     1
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "run": 67,
+   "sequence": "close_fd1_fchmod600_stat2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "ro",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "fchmod via fd1 rw",
+   "operations": [
+    [
+     "fchmod_fd",
+     384,
+     0
+    ]
+   ],
+   "run": 68,
+   "sequence": "fchmod_fd600_1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "fchmod via fd1 ro",
+   "operations": [
+    [
+     "fchmod_fd",
+     384,
+     0
+    ]
+   ],
+   "run": 69,
+   "sequence": "fchmod_fd600_1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "ro",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": null,
+   "expected_model_observation": {
+    "events": [
+     [
+      -1,
+      "EBADF",
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "fchmod without a descriptor",
+   "operations": [
+    [
+     "fchmod_fd",
+     384,
+     0
+    ]
+   ],
+   "run": 70,
+   "sequence": "fchmod_fd600_1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": null,
+     "slots": [
+      "absent",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "fchmod via fd2 of a duplicated descriptor",
+   "operations": [
+    [
+     "fchmod_fd",
+     384,
+     1
+    ]
+   ],
+   "run": 71,
+   "sequence": "fchmod_fd600_2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "ro",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through fd1 after unlink",
+   "operations": [
+    [
+     "unlink"
+    ],
+    [
+     "write_fd",
+     0
+    ]
+   ],
+   "run": 72,
+   "sequence": "unlink_write_fd1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write through fd2 after unlink",
+   "operations": [
+    [
+     "unlink"
+    ],
+    [
+     "write_fd",
+     1
+    ]
+   ],
+   "run": 73,
+   "sequence": "unlink_write_fd2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      -1,
+      "ENOENT",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      -1,
+      "ENOENT",
+      null
+     ]
+    ],
+    "final_mode": null
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "fchmod through an orphaned fd1, then stat",
+   "operations": [
+    [
+     "unlink"
+    ],
+    [
+     "fchmod_fd",
+     384,
+     0
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "run": 74,
+   "sequence": "unlink_fchmod600_stat_1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o664",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      384
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      384
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "write, fchmod and stat through fd2",
+   "operations": [
+    [
+     "write_fd",
+     1
+    ],
+    [
+     "fchmod_fd",
+     384,
+     1
+    ],
+    [
+     "stat"
+    ]
+   ],
+   "run": 75,
+   "sequence": "write_fd2_fchmod600_stat2",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o644",
+    "fd": {
+     "ofd": {
+      "access": "rw",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "open"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o22"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531347, current fd/dest 1183080/1183081, same_inode False/False",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o644"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "witness: orphaned open file description",
+   "operations": [
+    [
+     "chmod",
+     420
+    ],
+    [
+     "fchmod_fd",
+     384,
+     0
+    ]
+   ],
+   "run": 76,
+   "sequence": "chmod644_fchmod600_1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o600",
+    "fd": {
+     "ofd": {
+      "access": "ro",
+      "bound": false
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  },
+  {
+   "agreement": "agrees",
+   "current_native_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "environment_note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "expected_model_observation": {
+    "events": [
+     [
+      0,
+      null,
+      null
+     ],
+     [
+      0,
+      null,
+      null
+     ]
+    ],
+    "final_mode": "0o600"
+   },
+   "frozen_record_identical_except_environment": true,
+   "label": "witness: bound open file description",
+   "operations": [
+    [
+     "chmod",
+     420
+    ],
+    [
+     "fchmod_fd",
+     384,
+     0
+    ]
+   ],
+   "run": 77,
+   "sequence": "chmod644_fchmod600_1",
+   "skip_reason": null,
+   "state": {
+    "dest": "0o600",
+    "fd": {
+     "ofd": {
+      "access": "ro",
+      "bound": true
+     },
+     "slots": [
+      "open",
+      "absent"
+     ]
+    },
+    "parent": "0o755",
+    "tree": "parent",
+    "umask": "0o0"
+   }
+  }
+ ],
+ "cases_added_or_removed": 0,
+ "command": "python3 research/tj-r001/model/native_probe.py --out research/tj-q002/evidence/native",
+ "counts": {
+  "agrees": 77,
+  "cases": 77,
+  "disagrees": 0,
+  "skipped": 0
+ },
+ "current_sample": {
+  "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
+  "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+  "path": "research/tj-q002/evidence/native/native_sample.json",
+  "sha256": "92d0479f43c77034a87d784c029cbee0cc86bfdb7cf2074d9b650b8c247ef48d"
+ },
+ "disagreeing_runs": [],
+ "environment": {
+  "elapsed_seconds": 0.017,
+  "euid": 263745097,
+  "filesystem_type": "ext4",
+  "frozen_elapsed_seconds": 0.015,
+  "kernel": "7.0.0-38-generic",
+  "kernel_release": "7.0.0-38-generic",
+  "unprivileged": true
+ },
+ "environment_only_differences": [
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 53,
+   "sequence": "write_fd1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 54,
+   "sequence": "write_fd1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 57,
+   "sequence": "write_fd2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 58,
+   "sequence": "write_fd2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 60,
+   "sequence": "close_fd1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 61,
+   "sequence": "close_fd2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 62,
+   "sequence": "close_fd1_write_fd1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 63,
+   "sequence": "close_fd1_write_fd2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 64,
+   "sequence": "close_fd2_write_fd1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 65,
+   "sequence": "close_fd1_close_fd2_write_fd2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 66,
+   "sequence": "close_fd1_create666"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 67,
+   "sequence": "close_fd1_fchmod600_stat2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 68,
+   "sequence": "fchmod_fd600_1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 69,
+   "sequence": "fchmod_fd600_1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 71,
+   "sequence": "fchmod_fd600_2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 72,
+   "sequence": "unlink_write_fd1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 73,
+   "sequence": "unlink_write_fd2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 74,
+   "sequence": "unlink_fchmod600_stat_1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 75,
+   "sequence": "write_fd2_fchmod600_stat2"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531347, current fd/dest 1183080/1183081, same_inode False/False",
+   "run": 76,
+   "sequence": "chmod644_fchmod600_1"
+  },
+  {
+   "note": "inode numbers only: frozen fd/dest 531346/531346, current fd/dest 1183080/1183080, same_inode True/True",
+   "run": 77,
+   "sequence": "chmod644_fchmod600_1"
+  }
+ ],
+ "fields_that_differ": [
+  "elapsed_seconds",
+  "records[*].identity.fd_ino/dest_ino (runs 53-77)",
+  "witness_check.*_ino"
+ ],
+ "frozen_original": {
+  "analysis_digest": "fd08c3f952a42df602477815842253def70abc43bfdb93527105a4d251968bb3",
+  "model_source_sha256": "8578173f3d471aef75d4dc258eb7336abfe4d100de5a37b05fa955918179f291",
+  "path": "research/tj-r001/evidence/native_sample.json",
+  "sha256": "ce6da2fb5389e0aeafe469c8abb4eb4684a86a787df6391ccb401e8c8119d4f3"
+ },
+ "model_identity": {
+  "analysis_digest_same": true,
+  "model_source_sha256_same": true,
+  "model_version_same": true
+ },
+ "phase": "C",
+ "statement": "The 77 frozen TJ-R001 native cases were reproduced unchanged. No case was added or removed. Every case agrees with its model prediction. The only differences between the frozen and current artifacts are the elapsed time and kernel-assigned inode numbers, which the harness records for identity checks.",
+ "study": "TJ-Q002",
+ "witness_check": {
+  "agrees_except_inode_numbers": true,
+  "bound_final_mode": "0o600",
+  "bound_same_inode": true,
+  "current": {
+   "bound_dest_ino": 1183080,
+   "bound_fd_ino": 1183080,
+   "bound_final_mode": "0o600",
+   "bound_run": 77,
+   "bound_same_inode": true,
+   "orphan_dest_ino": 1183081,
+   "orphan_fd_ino": 1183080,
+   "orphan_final_mode": "0o644",
+   "orphan_run": 76,
+   "orphan_same_inode": false,
+   "present": true,
+   "separated": true,
+   "sequence": "chmod644_fchmod600_1"
+  },
+  "frozen": {
+   "bound_dest_ino": 531346,
+   "bound_fd_ino": 531346,
+   "bound_final_mode": "0o600",
+   "bound_run": 77,
+   "bound_same_inode": true,
+   "orphan_dest_ino": 531347,
+   "orphan_fd_ino": 531346,
+   "orphan_final_mode": "0o644",
+   "orphan_run": 76,
+   "orphan_same_inode": false,
+   "present": true,
+   "separated": true,
+   "sequence": "chmod644_fchmod600_1"
+  },
+  "orphan_final_mode": "0o644",
+  "orphan_same_inode": false,
+  "separated": true
+ }
+}
