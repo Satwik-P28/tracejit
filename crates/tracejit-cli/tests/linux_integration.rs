@@ -3437,11 +3437,6 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             ],
             None,
         );
-        let stdin_now = || {
-            tracejit_guards::current_runtime_identity()
-                .map(|identity| format!("{:?}", identity.stdin))
-                .unwrap_or_else(|error| format!("unavailable: {error}"))
-        };
         let third_identity = stderr_of(&plain)
             .lines()
             .find(|line| line.starts_with("lookup identity"))
@@ -3450,9 +3445,29 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             .lines()
             .find(|line| line.starts_with("lookup key"))
             .map(str::to_owned);
-        let stored = std::fs::read_dir(&cache)
-            .map(|entries| entries.filter_map(|entry| entry.ok()).count())
-            .unwrap_or(0);
+        // The stored records name the key they were written under, so a miss can be told apart
+        // from a record that was never written.
+        let mut stored_keys = std::fs::read_dir(cache.join("executions"))
+            .map(|entries| {
+                entries
+                    .filter_map(|entry| entry.ok())
+                    .filter_map(|entry| std::fs::read(entry.path()).ok())
+                    .filter_map(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                    .filter_map(|record| {
+                        record["lookup_key"].as_array().map(|bytes| {
+                            bytes
+                                .iter()
+                                .filter_map(Value::as_u64)
+                                .map(|byte| format!("{byte:02x}"))
+                                .collect::<String>()
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        stored_keys.sort();
+        stored_keys.dedup();
+        let stored = stored_keys.len();
         let report = stderr_of(&plain)
             .lines()
             .filter(|line| !line.starts_with("lookup "))
@@ -3466,7 +3481,8 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
              third     id={} decision={} eligible={}\n\
              enforced key: {}\n\
              third key: {}\n\
-             cache entries: {stored}\n\
+             stored records: {stored} distinct keys\n\
+             stored keys: {}\n\
              stdin now: {}\n\nplain report:\n{}",
             identity_diff(
                 enforced_identity.as_deref().unwrap_or(""),
@@ -3484,6 +3500,7 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             enforced_key.as_deref().unwrap_or("lookup key unavailable"),
             third_key.as_deref().unwrap_or("lookup key unavailable"),
             stored,
+            stored_keys.join(", "),
             report
         );
     }

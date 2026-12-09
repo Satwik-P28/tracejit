@@ -161,6 +161,8 @@ def main(argv: list[str]) -> int:
                          if line.startswith("reuse disabled")][:4],
             "lookup": [line for line in report.splitlines()
                        if line.startswith("lookup key")][:1],
+            "reasons": [line.split(None, 1)[-1] for line in report.splitlines()
+                        if line.startswith("reason ")][:6],
         }
 
     def reference(workload: list[str]) -> str:

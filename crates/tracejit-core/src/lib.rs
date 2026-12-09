@@ -364,7 +364,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     // can be diagnosed from the run page. The variable is a supervisor knob and is filtered out of
     // the identity, so setting it cannot change the key it prints.
     if std::env::var_os("TRACEJIT_DEBUG_LOOKUP").is_some() {
-        eprintln!("lookup key {lookup_key:?}");
+        eprintln!("lookup key {lookup_key}");
         eprintln!(
             "lookup identity {}",
             String::from_utf8_lossy(&prepared.runtime_identity_bytes)
