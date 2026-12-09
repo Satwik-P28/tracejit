@@ -812,6 +812,13 @@ int main(int argc, char **argv) {
     copy_file(input, output);
     return 0;
   }
+  if (!strcmp(name, "stdin_report")) {
+    char buffer[8];
+    ssize_t count = read(STDIN_FILENO, buffer, sizeof(buffer));
+    if (count < 0) return 2;
+    if (count == 0) return write(STDOUT_FILENO, "EOF\n", 4) != 4;
+    return write(STDOUT_FILENO, "DATA\n", 5) != 5;
+  }
   if (!strcmp(name, "inherited_read_probe")) {
     char buffer[8];
     if (read(STDIN_FILENO, buffer, sizeof(buffer)) < 0) return 1;

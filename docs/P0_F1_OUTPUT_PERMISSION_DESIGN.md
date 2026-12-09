@@ -570,8 +570,10 @@ pub struct PermissionCredential {
 
 - The existing `credential_identity` hashing (`guards:1710`–`:1728`) is retained. A second,
   permission-specific digest adds `CapBnd:` so that exec-time privilege gain is represented.
-  `NoNewPrivs` is excluded: the supervisor sets it for its own enforcement, so it describes the
-  policy tier rather than the inherited credentials (see the credential table above). Existing guards keep their current digest; the new digest is used only by the new
+  `NoNewPrivs` is compared separately, through the domain's `extra` field, and both sides read the
+  value the command inherited: capture reads `/proc/self/status`, not the tracee, because the
+  supervisor sets the bit in the tracee before `execve` when it installs the policy (see the
+  credential table above). Existing guards keep their current digest; the new digest is used only by the new
   permission obligations (no silent semantic change to `AccessCheck` and friends).
 - Every permission obligation carries the digest of the process that performed the operation.
   Validation compares it with `credential_identity(0)` / the permission digest of the supervisor.
@@ -611,7 +613,7 @@ construction and again at admission:
 | `Uid:`, `Gid:` (4 fields each) | `/proc/<pid>/status` | in the digest; exact equality at reuse |
 | `Groups:` | same | in the digest; exact set equality |
 | `CapInh/Prm/Eff/Amb`, `CapBnd:` | same | in the digest; exact equality |
-| `NoNewPrivs:` | same | **not** part of the domain. The supervisor sets it before exec when it installs the enforcement policy, so a recorded tracee shows `1` and the comparison in the supervisor shows `0`; keeping it refused every `PROVEN` record. It is not an inherited credential, it only restricts, and an exec that changes the effective capabilities is refused by the digest |
+| `NoNewPrivs:` | the inherited value | part of the domain, exact equality. Both capture and validation read the value the command inherited: capture reads it from the supervisor, not from the tracee, because the supervisor sets the bit in the tracee before `execve` when it installs the enforcement policy. Reading the tracee compared the policy tier (`1`) with the supervisor (`0`) and refused every `PROVEN` record. A supervisor that starts with the bit set records `1`, and only an equally restricted replay matches |
 | user namespace | `/proc/<pid>/ns/user` inode, plus `uid_map`/`gid_map` | must equal the supervisor's; a nested or remapped namespace is refused |
 | LSM label | `/proc/<pid>/attr/current` | must be readable; must be equal at record and reuse; unreadable is a refusal |
 | securebits | not exposed by procfs | no credential transition is admitted (no credential syscall, no digest change at exec), and securebits only change capability behaviour **across** uid/exec transitions, so they cannot alter a DAC decision for a fixed credential tuple. That is the argument for the boundary; it is not an assumption that the value is irrelevant in general |

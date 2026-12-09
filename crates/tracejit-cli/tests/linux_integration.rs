@@ -3350,6 +3350,127 @@ fn a_standard_input_that_cannot_be_fingerprinted_is_never_reused() {
     assert_eq!(second.stdout, first.stdout);
 }
 
+/// A pipe with no bytes available at probe time is not the empty stream.
+///
+/// A writer may deliver bytes after the identity is computed. Classifying the zero pending bytes
+/// as `Empty` would record a stream the command never read and then serve that record to a run
+/// that reads different bytes: a false hit. The run must refuse instead.
+#[test]
+fn a_late_writer_on_standard_input_is_never_adopted() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!(
+            "RESULT stdin-late-writer SKIP: this host cannot verify an output filesystem identity"
+        );
+        return;
+    }
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--",
+        binary.to_str().unwrap(),
+        "stdin_report",
+        temporary.path().to_str().unwrap(),
+    ];
+    // The write end stays in this process, so the bytes are delivered after the identity probe ran
+    // with zero bytes queued. The refusal closes the read end, which makes this write fail with
+    // `EPIPE`; that is the expected shape of ``nothing consumed the input``.
+    let run = || {
+        let mut child = tracejit_command()
+            .args(with_admission(&args))
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(250));
+        let mut stdin = child.stdin.take().unwrap();
+        let _ = stdin.write_all(b"late bytes\n");
+        drop(stdin);
+        child.wait_with_output().unwrap()
+    };
+    let first = run();
+    assert!(first.status.success(), "{}", stderr_of(&first));
+    let second = run();
+    assert!(second.status.success(), "{}", stderr_of(&second));
+    for (run, output) in [("first", &first), ("second", &second)] {
+        let report = format!(
+            "{}{}",
+            stderr_of(output),
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(!report.contains("Reused"), "{run}: {report}");
+        assert!(
+            report.contains("standard input cannot be fingerprinted"),
+            "the refusal must name standard input: {run}: {report}"
+        );
+        // The command still runs and reads the bytes that arrived after the probe; only reuse is
+        // refused. A record made from an `Empty` classification would have answered `EOF` here.
+        assert_eq!(output.stdout, b"DATA\n", "{run}: {report}");
+    }
+}
+
+/// A record made with standard input on `/dev/null` must not be adopted by a pipe.
+///
+/// Both sources yield zero bytes right now, but only `/dev/null` has that as its established
+/// content. A pipe may deliver bytes later, so it carries no content identity and the record is
+/// refused rather than matched on a byte count.
+#[test]
+fn a_dev_null_record_is_never_adopted_by_a_pipe_with_no_bytes_yet() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!(
+            "RESULT stdin-dev-null-vs-pipe SKIP: this host cannot verify an output filesystem identity"
+        );
+        return;
+    }
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let args = [
+        "run",
+        "--",
+        binary.to_str().unwrap(),
+        "stdin_report",
+        temporary.path().to_str().unwrap(),
+    ];
+    let seeded = tracejit_command()
+        .args(with_admission(&args))
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .stdin(Stdio::from(fs::File::open("/dev/null").unwrap()))
+        .output()
+        .unwrap();
+    assert!(seeded.status.success(), "{}", stderr_of(&seeded));
+    assert_eq!(seeded.stdout, b"EOF\n");
+    // Zero bytes on a pipe: the writer is closed at once, so the command still reads end-of-file,
+    // but the source is not `/dev/null` and its content is not established.
+    let mut piped = tracejit_command()
+        .args(with_admission(&args))
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(piped.stdin.take());
+    let piped = piped.wait_with_output().unwrap();
+    assert!(piped.status.success(), "{}", stderr_of(&piped));
+    assert_eq!(piped.stdout, b"EOF\n");
+    let report = format!(
+        "{}{}",
+        stderr_of(&piped),
+        String::from_utf8_lossy(&piped.stdout)
+    );
+    assert!(!report.contains("Reused"), "{report}");
+    assert!(
+        report.contains("standard input cannot be fingerprinted"),
+        "the refusal must name standard input: {report}"
+    );
+}
+
 /// The enforcement path must produce and then reuse a `PROVEN` record end to end.
 ///
 /// A capability report only says the kernel supports the mechanisms. This test requires the

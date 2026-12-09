@@ -363,10 +363,14 @@ pub struct FilesystemIdentity {
 /// `CapBnd:` so an exec-time privilege gain is represented. `user_ns`, `uid_map`, `gid_map` and
 /// `lsm_label` make the supported domain an evaluated predicate rather than an assumption.
 ///
-/// `NoNewPrivs` is not part of the domain. The supervisor sets it before exec when it installs the
-/// enforcement policy, so a recorded tracee shows `1` and the comparison in the supervisor shows
-/// `0`; keeping it would refuse every PROVEN record. It is not an inherited credential, it only
-/// restricts, and an exec that changes the effective capabilities is refused by the digest.
+/// `NoNewPrivs` is part of the domain, and both sides name the same thing: the value the command
+/// *inherited*. Capture reads it from the supervisor, not from the tracee, because the supervisor
+/// sets it before `execve` when it installs the enforcement policy; a tracee value of `1` there
+/// describes that policy rather than the command's inheritance. Validation also runs in the
+/// supervisor, which never had the policy applied to itself. A supervisor that starts with the bit
+/// set records `1`, and only an equally restricted replay matches. The property the field
+/// protects — an exec-time privilege gain — is additionally covered by `digest`, which carries
+/// `CapInh`/`CapPrm`/`CapEff`/`CapAmb` of the credential at the observation.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct CredentialDomain {
     pub digest: Hash,

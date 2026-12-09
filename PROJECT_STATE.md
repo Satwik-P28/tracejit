@@ -674,16 +674,23 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   and they now report `RESULT phase-d-* SKIP` while the three refusal tests still run. In Phase AE on
   `7.0.0-1020-azure` all four runs report `Skipped`/`UNKNOWN` with Landlock ABI 8 and `proven: true`,
   so neither arm reaches reuse and two lifecycle assertions fail; `label_never_exceeds_capability`
-  and `enforce_commands_still_succeed` hold.   The permission credential domain no longer includes `NoNewPrivs`: the supervisor sets it when
-  it installs the enforcement policy, so the recorded tracee carried `1` while the comparison in
-  the supervisor carried `0`, and every `PROVEN` record was refused with `replay credentials
-  changed`. That was the last refused-but-legitimate reuse on a capable host; Phase AE
-  `read_only_enforced_reuse_when_capable` now passes.
+  and `enforce_commands_still_succeed` hold.   The permission credential domain keeps `NoNewPrivs`, and both capture and validation read the
+  value the command **inherited**: capture reads it from the supervisor (`/proc/self/status`), not
+  from the tracee, because TraceJIT sets the bit in the tracee when it installs the enforcement
+  policy, and validation already ran in the supervisor, which never had the policy applied. An
+  earlier form compared the tracee's `1` with the supervisor's `0` and refused every `PROVEN`
+  record with `replay credentials changed`; removing the field would have lost the property, so the
+  field stays and both sides name the same inherited value. Phase AE
+  `read_only_enforced_reuse_when_capable` passes. `linux::tests::the_credential_domain_records_the_inherited_no_new_privs`
+  proves the recorded value comes from the supervisor.
   The runtime identity now describes standard input by content, not by descriptor: a regular file
-  contributes its length and a BLAKE3 digest, `/dev/null` is the empty stream, and a non-seekable
-  source makes the run refuse reuse with a named reason. Descriptor dev/ino/mtime are no longer part
-  of the lookup key. Two tests prove it: identical bytes in different files share one identity and
-different bytes do not, and a piped standard input is refused. The earlier failure of
+  contributes its length and a BLAKE3 digest, and `/dev/null` is the empty stream because its
+  character-device type establishes that content. Nothing is classified by a byte count: a pipe,
+  FIFO or socket is unfingerprintable whether or not bytes are available now, so a writer that
+  starts after the probe cannot produce a reuse. Descriptor dev/ino/mtime are no longer part of the
+  lookup key. Four tests prove it: identical bytes in different files share one identity and
+  different bytes do not, a FIFO/socket/directory is unfingerprintable, a late writer on standard
+  input is never adopted, and a `/dev/null` record is never adopted by an empty pipe. The earlier failure of
   `enforced_execution_is_proven_reused_and_invalidated` on
   `7.0.0-1018-aws`: its third run reports `Executed`/`Proven` with 205 guards passed and adopts the
   guarded record instead of the proven record of the previous enforced run, and `--verbose` reports no

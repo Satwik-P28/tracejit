@@ -5172,6 +5172,53 @@ fn ptrace_operation(operation: &str, pid: Pid, error: Errno) -> TraceError {
 mod tests {
     use super::*;
 
+    /// A recorded credential domain carries the `NoNewPrivs` the command inherited.
+    ///
+    /// The supervisor sets `NoNewPrivs` before `execve` when it installs the enforcement policy,
+    /// so a tracee always shows `1` there and reading it would make the field constant. Capture
+    /// reads the supervisor, which never has the policy applied to itself, so the field keeps its
+    /// value as a comparison of what the command inherited.
+    #[test]
+    fn the_credential_domain_records_the_inherited_no_new_privs() {
+        use std::os::unix::process::CommandExt;
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        let inherited = status
+            .lines()
+            .find(|line| line.starts_with("NoNewPrivs:"))
+            .unwrap()
+            .to_owned();
+        let mut command = std::process::Command::new("sleep");
+        command.arg("5");
+        // SAFETY: `prctl` has no memory precondition and runs between fork and exec.
+        unsafe {
+            command.pre_exec(|| {
+                if libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        let mut child = command.spawn().unwrap();
+        let child_status = fs::read_to_string(format!("/proc/{}/status", child.id())).unwrap();
+        let domain = credential_domain(child.id()).unwrap();
+        let _ = child.kill();
+        let _ = child.wait();
+        // The tracee carries the policy bit; the record must not take that value from it.
+        assert!(child_status.contains("NoNewPrivs:\t1"), "{child_status}");
+        assert!(
+            domain.extra.contains(inherited.trim_end()),
+            "{:?}",
+            domain.extra
+        );
+        if inherited.trim_end().ends_with('0') {
+            assert!(
+                !domain.extra.contains("NoNewPrivs:\t1"),
+                "the record must not carry the policy value: {:?}",
+                domain.extra
+            );
+        }
+    }
+
     fn collector() -> Collector {
         Collector {
             lifetimes: LifetimeTable::default(),
@@ -6114,13 +6161,20 @@ fn credential_domain(pid: u32) -> Option<tracejit_effects::CredentialDomain> {
     let digest = credential_identity(pid)?;
     let directory = pid.to_string();
     let status = fs::read_to_string(format!("/proc/{directory}/status")).ok()?;
-    // The supervisor sets `NoNewPrivs` before exec when it installs the enforcement policy, so a
-    // captured tracee carries `1` and a later comparison in the supervisor carries `0`. The field
-    // is not an inherited credential; it only restricts, and an exec that changes the effective
-    // capabilities is refused by the digest.
-    let extra = ["CapBnd:"]
-        .iter()
-        .filter_map(|key| status.lines().find(|line| line.starts_with(key)))
+    // `CapBnd` is the tracee's own bounding set. `NoNewPrivs` is read from the supervisor, because
+    // the supervisor sets it before `execve` when it installs the enforcement policy: the tracee's
+    // value then describes that policy, while the value reuse has to match is the one the command
+    // inherited. Validation runs in the supervisor, which never had the policy applied to itself,
+    // so both sides now name the same inherited bit. A supervisor that starts with the bit set
+    // still records `1`, and then only an equally restricted replay matches.
+    let cap_bnd = status.lines().find(|line| line.starts_with("CapBnd:"));
+    let supervisor_status = fs::read_to_string("/proc/self/status").ok()?;
+    let no_new_privs = supervisor_status
+        .lines()
+        .find(|line| line.starts_with("NoNewPrivs:"));
+    let extra = [cap_bnd, no_new_privs]
+        .into_iter()
+        .flatten()
         .collect::<Vec<_>>()
         .join("\n");
     let user_ns = fs::metadata(format!("/proc/{directory}/ns/user"))

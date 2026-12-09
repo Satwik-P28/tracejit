@@ -894,6 +894,12 @@ specifications), the 14 minimal trials and the 6 umask trials. All three were ex
 `143a45a` / `d7a137cb`, from a clean tree (`worktree_clean: true`), with the evidence directory
 outside the repository and copied in afterwards.
 
+**Measurement boundary.** Every figure in this section, and every campaign figure elsewhere in this
+document, describes the binary `d7a137cb` built from `143a45a`. That is an **earlier binary**, not
+the head of PR #79 discussed in §13, not the head of this round. None of those figures is a
+measurement of this head, and no claim in §13 depends on them. The only measurements of this head
+are the targeted runs in §13.8.
+
 | Phase | Command | Result |
 | --- | --- | --- |
 | Acceptance campaign | `run_campaign.py --matrix matrix_v2.json --out-dir …` | exit 0: 111 records, 108 fully verified, 3 partial (`META-01`, `META-10`, `NEG-05`) |
@@ -1268,34 +1274,62 @@ The runtime identity used to include `target`, `dev`, `ino`, `mode`, `size` and 
 `enforced_execution_is_proven_reused_and_invalidated` had three different `execution_id` values, the
 third run reported `cache MISS` with no candidate and no refusal line, and a legitimate reuse was
 blocked. The identity now depends on the content: a regular file is read through a second open of
-the link (the command's offset is untouched) and contributes its length and a BLAKE3 digest. A
-source that always yields end-of-file carries `Empty`: `/dev/null`, and a pipe with no bytes waiting
-(`FIONREAD` reports zero), which gives the command the same immediate end-of-file. A pipe that
-already carries bytes has an unknown content. A non-seekable source carries
-`Unfingerprintable`, and a run with one refuses reuse with the reason `standard input cannot be
-fingerprinted for reuse: ...`; descriptor metadata is never used as a fallback. Every other field
-of the identity, and the rest of the lookup key, is unchanged.
+the link (the command's offset is untouched) and contributes its length and a BLAKE3 digest. One
+source is `Empty` because its **file type** establishes that content: the character device whose
+device number is the null device. Nothing else is classified by a byte count. A pipe, FIFO or
+socket carries `Unfingerprintable`, whether or not bytes happen to be available right now, and a
+run with one refuses reuse with the reason `standard input cannot be fingerprinted for reuse: ...`;
+descriptor metadata is never used as a fallback.
 
-Tests: `stdin_identity_tests::the_stdin_identity_is_the_content_and_never_the_descriptor` (identical
-bytes in two files share one identity, different bytes differ, a FIFO is unfingerprintable,
-`/dev/null` is empty) and `linux_integration::a_standard_input_that_cannot_be_fingerprinted_is_never_reused`
-(a piped standard input is refused with that reason and the bytes match native).
+The earlier form of this rule asked `FIONREAD` how many bytes were pending and treated zero as
+`Empty`. That is unsound: zero pending bytes means only that no writer has delivered bytes *yet*,
+and a writer may deliver them after the probe. Such a record would carry the empty stream, and a
+later run that reads real bytes could be answered from it — a false hit. The probe is removed, so an
+unresolved result cannot be treated as `Empty` and there is no fallback path to descriptor metadata.
 
-### 13.7 The credential domain excluded `NoNewPrivs`
+Tests:
+- `stdin_identity_tests::the_stdin_identity_is_the_content_and_never_the_descriptor`: identical
+  bytes in two files share one identity, different bytes differ, a FIFO with no bytes available is
+  `Unfingerprintable`, a socket and a directory (probe cannot resolve a content) are
+  `Unfingerprintable` rather than matched on metadata, and `/dev/null` is `Empty`.
+- `linux_integration::a_standard_input_that_cannot_be_fingerprinted_is_never_reused`: a piped
+  standard input carrying bytes is refused with that reason and the bytes match native.
+- `linux_integration::a_late_writer_on_standard_input_is_never_adopted`: the writer closes standard
+  input 250 ms after the probe, so the pipe holds zero bytes when the identity is computed. Both
+  runs refuse reuse, neither prints the recorded `EOF` answer, and both print the `DATA` the command
+  actually read. This is the delayed-writer false hit, and it cannot occur.
+- `linux_integration::a_dev_null_record_is_never_adopted_by_a_pipe_with_no_bytes_yet`: a record made
+  with standard input on `/dev/null` is not adopted by an empty pipe with the same zero bytes; the
+  pipe run refuses and names standard input.
 
-The permission manifest's credential domain was captured from the tracee and compared, at reuse,
-with the supervisor. When TraceJIT installs the enforcement policy it sets `NoNewPrivs` before
-`execve`, so the recorded tracee showed `1` and the comparison in the supervisor showed `0`. Every
-`PROVEN` record was refused with `replay credentials changed`, and an enforced record could never
-be reused: `enforced_execution_is_proven_reused_and_invalidated` and Phase AE
-`read_only_enforced_reuse_when_capable` both failed on a host where `can_prove()` is true, with
-`candidates 3` and two `PROVEN` candidates that were each refused by that guard.
+### 13.7 The credential domain keeps `NoNewPrivs`, read from the supervisor
 
-`NoNewPrivs` is not an inherited credential. The supervisor sets it for its own policy, it only
-restricts, and an exec that changes the effective capabilities is refused by the digest. The domain
-keeps `CapBnd`, the user namespace, the id maps and the LSM label; the design table records why the
-field is out. With the field out, the enforced run reuses its `PROVEN` record: the second run
-reports `cache HIT`, `classified PROVEN`, and the third run restores the recorded output.
+The permission manifest's credential domain holds the digest, `CapBnd`, the user namespace, the id
+maps, the LSM label and `NoNewPrivs`. Capture ran in the tracee and validation runs in the
+supervisor. When TraceJIT installs the enforcement policy it sets `NoNewPrivs` before `execve`, so
+the captured tracee showed `1` while the validating supervisor showed `0`. That pair is not a
+difference between the record and its replay; it is a difference between *the policy TraceJIT
+imposes* and *the process that checks it*. Comparing it refused every `PROVEN` record with `replay
+credentials changed`: `enforced_execution_is_proven_reused_and_invalidated` and Phase AE
+`read_only_enforced_reuse_when_capable` failed on a host where `can_prove()` is true, with
+`candidates 3` and two `PROVEN` candidates that the guard refused.
+
+Removing the field from both sides would have cleared the failure and lost the property: whether a
+replay inherits a different privilege restriction than the record did. The correction keeps the
+field and makes both sides name the same thing — the value the command **inherited**. Capture reads
+`NoNewPrivs` from the supervisor (`/proc/self/status`) instead of the tracee, and validation reads
+it from the supervisor, which never had the policy applied to itself. `CapBnd` still comes from the
+tracee. So an ordinary record stores `0` and matches; a supervisor that itself starts with the bit
+set stores `1`, and only an equally restricted replay matches. The exec-time privilege gain that
+the field was also expected to catch stays covered by `digest`, which carries `CapInh`/`CapPrm`/
+`CapEff`/`CapAmb` of the observed credential.
+
+Test: `linux::tests::the_credential_domain_records_the_inherited_no_new_privs` spawns a child that
+sets `NoNewPrivs` in `pre_exec`, exactly as a tracee does under the policy, and asserts that the
+recorded domain carries the supervisor's inherited value rather than the child's `1`. On a host
+whose supervisor starts with `0` (every CI image) the two differ, so the test distinguishes the
+sources; on a host whose supervisor starts with `1` the test still asserts the recorded value is
+the supervisor's, and that case is reported by the assertion message.
 
 ### 13.8 Verification on this tree
 
@@ -1304,9 +1338,11 @@ reports `cache HIT`, `classified PROVEN`, and the third run restores the recorde
 | `cargo fmt --all -- --check` | clean |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
 | `cargo +1.89.0 clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
-| `cargo test --workspace -- --skip signal_termination_is_numeric_and_never_zero` (`TMPDIR` on ext4) | 408 passed, 0 failed, 1 ignored |
-| `linux_integration`, `TMPDIR` on ext4 | 94 passed, 0 failed |
-| `linux_integration`, `TMPDIR=/tmp` (unverifiable output filesystem) | 94 passed, 0 failed, 39 skips |
+| `tracejit-trace --lib the_credential_domain_records_the_inherited_no_new_privs` | 1 passed, 0 failed |
+| `linux_integration -- _never_adopted` | 2 passed, 0 failed |
+| `cargo test --workspace -- --test-threads=1 --skip signal_termination_is_numeric_and_never_zero` (`TMPDIR` on ext4) | 413 passed, 0 failed, 1 ignored |
+| `linux_integration`, `TMPDIR` on ext4 | 97 passed, 0 failed |
+| `linux_integration`, `TMPDIR=/tmp` (unverifiable output filesystem) | 97 passed, 0 failed; the host-dependent cases report `RESULT … SKIP` |
 | `tracejit-guards --lib permission::tests`, supported and unsupported temporary filesystem | 13 passed, 0 failed in both |
 | `scripts/phase_k4_restore_fault.sh`, supported temporary filesystem | five `RESULT ... PASS` |
 | `scripts/phase_k4_restore_fault.sh`, unverifiable temporary filesystem | two `RESULT ... SKIP`, exit 0 |
@@ -1324,7 +1360,9 @@ The regression runs used the release build of this tree, sha256
 `f87a4cb1e371a4f98796b827c5a7a166ea55371961cb9e428fd5244cc7ff3434`. Their machine-readable records
 are committed under `research/p0/campaign/raw/revision6-regression/` so the results can be recomputed;
 nothing under the existing campaign raw directories was overwritten. The campaign counts of §11 stay
-those of `143a45a`/binary `d7a137cb`, and the 111 records were not measured against this tree.
+those of `143a45a`/binary `d7a137cb`, an earlier binary: the 111 records were not measured against
+this tree, they are not a measurement of this head, and no figure in §13 derives from them. The
+table above and the regression records listed with it are the whole measured basis of this round.
 
 `signal_termination_is_numeric_and_never_zero` still hangs in full-suite runs and still passes alone;
 the untouched `975ba6b` hangs the same way. No tracer code was changed for it.
@@ -1333,6 +1371,8 @@ the untouched `975ba6b` hangs the same way. No tracer code was changed for it.
 
 - No campaign, corpus or committed differential was re-run; no reported number changed. The
   committed regression records are the targeted suites of §13.6, not a campaign.
+- The 111-record campaign result is inherited from the earlier binary `d7a137cb` (`143a45a`). It is
+  not evidence about this head and is not presented as such.
 - The four preserved-counterexample cases stay refused; this is recorded as an open eligibility
   regression of PR #79, not repaired here because a repair would change the admission contract this
   round was not authorised to change.
@@ -1340,8 +1380,10 @@ the untouched `975ba6b` hangs the same way. No tracer code was changed for it.
 - PR #79 stays unmerged and unapproved by its author. No rebase, no force-push, no new PR.
 
 Claim wording that this evidence supports: “PR #79 implements a conservative output-permission reuse
-contract for TraceJIT. The previously accepted 111-record campaign observed zero unsupported false
-hits on the tested revision, subject to the documented reconstruction, observation and timestamp
-limitations. The current revision adds stricter transition-history checks and descriptor-target
-identity refusals. Independent review identified remaining admission and descriptor-coverage gaps,
-and merge approval remains withheld.”
+contract for TraceJIT. An earlier binary (`d7a137cb`, from `143a45a`) observed zero unsupported
+false hits in the previously accepted 111-record campaign, subject to the documented
+reconstruction, observation and timestamp limitations; that campaign was not re-run against the
+current head, so it is not a measurement of it. The current revision adds stricter
+history checks, content-based standard-input identity and descriptor-target identity refusals.
+Independent review identified remaining admission and descriptor-coverage gaps, and merge
+approval remains withheld.”

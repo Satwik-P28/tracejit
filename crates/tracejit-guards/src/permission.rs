@@ -140,12 +140,9 @@ fn self_credentials() -> Option<Credentials> {
 pub fn credential_domain_self() -> Option<CredentialDomain> {
     let digest = credential_identity(0)?;
     let status = self_status()?;
-    // `NoNewPrivs` is deliberately absent. TraceJIT sets it before exec when it installs the
-    // enforcement policy, so the record is captured inside the sandbox with `1` while this
-    // comparison runs in the supervisor with `0`; including it refuses every PROVEN record. It is
-    // not an inherited credential, it only restricts, and an exec that changes the effective
-    // capabilities is already refused by the digest.
-    let extra = ["CapBnd:"]
+    // This runs in the supervisor, which never had the enforcement policy applied to itself, so
+    // its `NoNewPrivs` is the inherited value that capture records from the supervisor too.
+    let extra = ["CapBnd:", "NoNewPrivs:"]
         .iter()
         .filter_map(|key| status.lines().find(|line| line.starts_with(key)))
         .collect::<Vec<_>>()

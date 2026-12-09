@@ -111,7 +111,7 @@ pub enum Guard {
         changes: Vec<UmaskChangeRecord>,
         creations: Vec<UmaskCreation>,
     },
-    /// The supported credential domain: digest, `CapBnd`, user namespace, id maps
+    /// The supported credential domain: digest, `CapBnd`/inherited `NoNewPrivs`, user namespace, id maps
     /// and LSM label.
     CredentialDomain {
         expected: tracejit_effects::CredentialDomain,
@@ -491,17 +491,7 @@ fn enumeration_error(operation: &str, error: io::Error) -> GuardError {
 /// always yields end-of-file without bytes has exactly one content: none. A non-seekable source
 /// cannot be read without consuming what the command will read, so it carries no content identity
 /// and any record that holds it is refused; descriptor metadata is never used as a fallback.
-fn pending_stdin_bytes(fd: i32) -> Result<i32, GuardError> {
-    let mut pending: libc::c_int = 0;
-    // SAFETY: FIONREAD writes one int into the provided pointer and has no other precondition.
-    let status = unsafe { libc::ioctl(fd, libc::FIONREAD, &mut pending) };
-    if status != 0 {
-        return Err(GuardError::Runtime(io::Error::last_os_error().to_string()));
-    }
-    Ok(pending)
-}
-
-pub fn stdin_identity_for(stdin_link: &Path, fd: Option<i32>) -> Result<StdinIdentity, GuardError> {
+pub fn stdin_identity_for(stdin_link: &Path) -> Result<StdinIdentity, GuardError> {
     let metadata = fs::metadata(stdin_link)
         .map_err(|error| GuardError::Runtime(format!("could not inspect stdin: {error}")))?;
     if metadata.is_file() {
@@ -525,19 +515,11 @@ pub fn stdin_identity_for(stdin_link: &Path, fd: Option<i32>) -> Result<StdinIde
             digest: Hash::from(hasher.finalize()),
         });
     }
-    // A pipe with no bytes waiting gives the command end-of-file immediately, exactly like
-    // `/dev/null`. Its content is still the empty stream; a later write would be a stdin read,
-    // which the classifier already records as an unmodelled effect and refuses at reuse time.
-    if let Some(fd) = fd {
-        if pending_stdin_bytes(fd).unwrap_or(0) == 0
-            && (metadata.file_type().is_fifo() || metadata.file_type().is_socket())
-        {
-            return Ok(StdinIdentity::Empty);
-        }
-    }
-    // `/dev/null` yields end-of-file immediately, so its content is the empty stream and it is
-    // indistinguishable from an empty pipe for this purpose. The device is matched by its
-    // device number, so a symlink or a bind mount of it is still recognised.
+    // `/dev/null` is the one non-regular source with a known content, and the file type establishes
+    // it: the character device number matches the null device. A byte count cannot establish it: a
+    // pipe or FIFO with no bytes available now is not the empty stream, because a writer may
+    // deliver bytes after the probe. The device is matched by number, so a symlink or bind mount
+    // of it counts.
     if metadata.file_type().is_char_device() {
         if let Ok(null) = fs::metadata("/dev/null") {
             if null.rdev() == metadata.rdev() {
@@ -562,6 +544,7 @@ pub fn stdin_identity_for(stdin_link: &Path, fd: Option<i32>) -> Result<StdinIde
 mod stdin_identity_tests {
     use super::*;
     use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::io::{AsRawFd, FromRawFd};
 
     #[test]
     fn the_stdin_identity_is_the_content_and_never_the_descriptor() {
@@ -571,27 +554,55 @@ mod stdin_identity_tests {
         let b = second.path().join("b.bin");
         fs::write(&a, b"payload one\n").unwrap();
         fs::write(&b, b"payload one\n").unwrap();
-        let left = stdin_identity_for(&a, None).unwrap();
+        let left = stdin_identity_for(&a).unwrap();
         // Identical bytes in two different files, with different inodes and times, are one input.
-        assert_eq!(left, stdin_identity_for(&b, None).unwrap());
+        assert_eq!(left, stdin_identity_for(&b).unwrap());
         // Different bytes are a different input, so a record for one can never serve the other.
         fs::write(&b, b"payload two\n").unwrap();
-        assert_ne!(left, stdin_identity_for(&b, None).unwrap());
+        assert_ne!(left, stdin_identity_for(&b).unwrap());
         // A non-seekable source carries no content identity and is refused, never matched on
         // descriptor metadata.
         let fifo = first.path().join("fifo");
         let path = std::ffi::CString::new(fifo.as_os_str().as_bytes()).unwrap();
         // SAFETY: the path is a valid NUL-terminated string and mkfifo has no other precondition.
         assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
-        match stdin_identity_for(&fifo, None).unwrap() {
+        // A FIFO with no bytes available now is not the empty stream: a writer may deliver bytes
+        // after this probe. It must carry no content identity, so no record can be adopted.
+        match stdin_identity_for(&fifo).unwrap() {
             StdinIdentity::Unfingerprintable { reason } => {
                 assert!(reason.contains("not a regular file"), "{reason}");
             }
             other => panic!("a pipe must not be fingerprinted: {other:?}"),
         }
-        // `/dev/null` has exactly one content: none.
+        // A socket has no readable content either, so an unresolved source refuses instead of
+        // falling back to descriptor metadata.
+        let mut pair = [-1; 2];
+        // SAFETY: the array has room for both descriptors and a successful socketpair initializes
+        // them.
         assert_eq!(
-            stdin_identity_for(Path::new("/dev/null"), None).unwrap(),
+            unsafe { libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM, 0, pair.as_mut_ptr()) },
+            0
+        );
+        // SAFETY: ownership of each successful socket descriptor is transferred exactly once.
+        let socket = unsafe { std::fs::File::from_raw_fd(pair[0]) };
+        // SAFETY: the second descriptor is closed exactly once here.
+        drop(unsafe { std::fs::File::from_raw_fd(pair[1]) });
+        let link = format!("/proc/self/fd/{}", socket.as_raw_fd());
+        match stdin_identity_for(Path::new(&link)).unwrap() {
+            StdinIdentity::Unfingerprintable { .. } => {}
+            other => panic!("a socket must not be fingerprinted: {other:?}"),
+        }
+        // A directory cannot be read as a stream. The probe cannot resolve a content, so the
+        // source refuses rather than falling back to descriptor metadata.
+        let directory = std::fs::File::open(first.path()).unwrap();
+        let link = format!("/proc/self/fd/{}", directory.as_raw_fd());
+        match stdin_identity_for(Path::new(&link)).unwrap() {
+            StdinIdentity::Unfingerprintable { .. } => {}
+            other => panic!("a directory must not be fingerprinted: {other:?}"),
+        }
+        // `/dev/null` has exactly one content: none, and its file type establishes it.
+        assert_eq!(
+            stdin_identity_for(Path::new("/dev/null")).unwrap(),
             StdinIdentity::Empty
         );
     }
@@ -637,7 +648,7 @@ pub fn current_runtime_identity() -> Result<RuntimeIdentity, GuardError> {
         let stdin_link = Path::new("/proc/self/fd/0");
         #[cfg(not(target_os = "linux"))]
         let stdin_link = Path::new("/dev/fd/0");
-        let stdin = stdin_identity_for(stdin_link, Some(libc::STDIN_FILENO))?;
+        let stdin = stdin_identity_for(stdin_link)?;
         Ok(RuntimeIdentity {
             os: field(&info.sysname),
             architecture: field(&info.machine),
