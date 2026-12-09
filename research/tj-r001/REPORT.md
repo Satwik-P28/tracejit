@@ -1,248 +1,323 @@
 # TJ-R001: minimal sufficient permission-state observation contract
 
-Report of the bounded feasibility study defined by `PROTOCOL.md`, modelled in `MODEL.md` and
-executed by `model/perm_model.py` and `model/native_probe.py`.
+Report of the bounded study defined by `PROTOCOL.md`, modelled in `MODEL.md`, and executed by
+`model/perm_model.py`, `model/oracle_model.py`, `model/contract_compiler.py`,
+`model/semantics_probe.py` and `model/native_probe.py`.
 
-**Decision: FEASIBLE.** A sound, stable, non-refusing permission-state contract exists strictly
-below the flat exact-state contract. It is expressible as conditional per-occurrence obligations.
-No production code, guard or PR #79 file was changed, and the corrected binary was not built or run.
+This is **revision 2**, written after the PR #80 review returned CHANGES REQUIRED with eight blocking
+findings. It repairs the model and reports what the repaired artefact supports. It does not defend
+the revision-1 numbers: those measurements were taken on an unsound model and are superseded.
+`REPAIR_NOTES.md` maps every finding to its change and its evidence.
 
 | | |
 | --- | --- |
-| Base | `main` = `2dd1272` (`git ls-remote origin refs/heads/main` at freeze) |
 | Branch | `research/tj-r001-permission-contract` |
-| PR #79 | read only; not modified, not merged, not approved here |
-| Model evaluations | **9,720** of the 10,000 cap |
-| CPU | **2.77 s** of the 2-hour cap |
-| Native sample | **40** fixed runs, **40/40** match, kernel `7.0.0-38-generic`, `ext4` |
+| PR | #80 (this branch). PR #79 untouched: not built, not modified, not merged |
+| Model | revision `2.0.0-post-review` |
+| States × sequences | **1,782 × 28 = 49,896** evaluations (cap 60,000, amendment A-1) |
+| CPU | **7.4 s** of the 2-hour cap |
+| Transition closure | **28,512** transitions checked, **0** out-of-domain successors |
+| Partition | `Kstar_bounded` **450** classes, `Kstar_stable` **590** classes of 1,782 |
+| Stability | 2 refinements; congruence **verified** on the final partition (0 violations) |
+| Soundness | `Kstar_stable`: 2,669 merges, **0 unsound** |
+| Reference compiler | 0 oracle disagreements, **0 false acceptances**, 1,447,902 false refusals |
+| Native sample | **58** fixed runs, **58/58** match, kernel `7.0.0-38-generic`, `ext4`, unprivileged |
+| Revision-1 sample | kept as `evidence/native_sample_v1_original_40.json` (40 runs) |
 | Corrected-binary testing | **blocked; not attempted** |
 
 ## 1. Answer to the question
 
-The minimal sufficient observation contract on permission state, for the bounded model, is:
+For the bounded model, the answer has three parts, and the parts must not be conflated.
 
-1. **Destination presence** — necessary for 9 of 18 sequences, and never redundant. Absence is an
-   observation, exactly as the P0 audit and Riker both say.
-2. **Destination exact mode** — necessary for 12 sequences, redundant for 3, state-dependent for 3.
-   It is necessary exactly when the lifetime's final mode is **inherited** from the pre-state
-   (`create` over an existing file, `create_trunc`, `open`, `stat`, `O_EXCL` failure) **or** when the
-   recorded operation failed and left the pre-state in place (`EACCES` on `unlink`/`rename`). It is
-   not necessary when the mode is re-derived by the command (`chmod`, `create` on an absent path,
-   `rename_over`) — the recorded final mode is then the postcondition.
-3. **Parent access decision** (owner write + search), not the parent's exact mode. `A3` merges 180
-   state pairs with 0 unsoundness. Exact parent mode is never necessary.
-4. **Umask** — necessary only if the command's own creation arguments can mask a bit that reaches an
-   observation, and only for creation events; redundant for 9 sequences. If the artifact mode is
-   restored as a postcondition, the umask need not be observed at all, *unless* the command reads
-   the `umask(2)` return itself, in which case it is a process-state observation like `getenv`.
-5. **Process-tree shape / child mask** — necessary only when a child performs a creation (1 of 18
-   sequences); redundant in the other 17.
-6. **Inherited descriptor state** — necessary only for sequences that use the descriptor (2 of 18).
-   It can be discharged either by observing the inherited descriptor set or by refusing those
-   commands; PR #79 chooses refusal, which is sound.
-7. **Credential domain** — no witness is possible in this model (single credential). Its necessity
-   is *conditional on credential variation* and is carried by the contract's assumption, not by a
-   counterexample here.
+**(a) The coarsest stable sound equivalence.** `Kstar_stable` separates 1,782 states into **590**
+classes and merges **2,669** state pairs with **0 unsound pairs** over all 49,896 evaluations. It is
+a congruence: for every state, every primitive operation maps a class into a class (verified
+directly, 0 violations). `Kstar_bounded`, the coarsest equivalence for a single invocation, has
+**450** classes and is **not** stable; 2 refinement rounds split it to 590.
 
-The form matters more than the list. Necessity is **state-dependent within a sequence** (hypothesis
-H6, supported), so no static field list per command is both sound and minimal. The contract must be
-a conditional obligation attached to an occurrence, evaluated against the state at that occurrence.
-`Kcond`, which guards exactly the dimensions proven necessary at each state, has **0 unsound pairs**
-over all 9,720 evaluations. This independently supports PR #79's occurrence-keyed obligation
-architecture, while showing its field set is larger than required.
+**(b) What can be computed from recorded pre-state evidence.** A compiler that accepts only the
+recorded operation list and the permitted pre-state observations (`stat` of parent and destination,
+umask, process tree, inherited descriptor validity/access/binding/reference count) produces keys
+with **0 false acceptances** against an independently generated oracle. Its coarsest form that needs
+no dependency reasoning (`C_obs`, the exact recorded pre-state) merges 36,652 pairs, all sound, and
+refuses 10,803,395 sound merges. The dependency-and-observability rule (`C_dep`) merges 9,417,303
+pairs, all sound, and refuses 1,447,902 sound merges.
 
-## 2. Contract measurements
+**(c) What is still not established.** That either key is minimal. `C_dep` is conservative: about
+15 % of the pairs the partition proves safe are still refused. No claim is made that PR #79's
+architecture is validated, that production correctness follows, or that any key is cheap.
 
-`merged` = unordered state pairs the contract treats as interchangeable. `unsound` = merged pairs
-with different observations on at least one bound sequence. `safe` = merged pairs with equal
-observations on **all** 18.
+The structural finding survives revision 1 but its statement changes. Necessity is
+**state-dependent**: no dimension except destination presence and destination mode is necessary for
+every sequence, and even those two are state-dependent on other sequences. A per-command static
+field list is therefore either unsound or over-refusing, and an obligation must be attached to an
+occurrence. Revision 1 stated this; revision 2 states it on a model that agrees with the kernel.
 
-| Contract | Classes / 540 | Merged pairs | Globally safe | Unsound |
+## 2. Model repair
+
+| Finding | Repair |
+| --- | --- |
+| B1 existing destinations | An existing entry is opened on the *file's* write permission; the parent directory is consulted only when a new entry is created. Exclusive create reports `EEXIST` before the directory check. Applied to `child_create` too. Verified by `semantics_probe.py` (11 open cases) and 5 native rows. |
+| B2 closure | Destination-mode domain is the transition closure (`0666` added, `0444` kept as an initial value); closure is verified for all 1,782 × 16 primitive transitions, and a successor outside the domain is a hard failure. |
+| B3 descriptors | Descriptor = `open(access, binding, refs)`, `closed`, or `absent`. `close_fd` on an invalid descriptor is `EBADF`; `fchmod_fd` through an orphaned descriptor does not touch the path; `write_fd` requires `rw`. Facet necessity is measured separately (§5). |
+| B5 pass-through | Replaced by the dependency-and-observability rule; the intermediate-`stat` counterexample to the old rule is recorded (§6). |
+| B6 sessions | Observations are compared first, then the transition is applied, then successor classes are compared. Six trajectories, three of them with mutating second and third invocations. |
+| B7 gates | The decision is computed from the model artifact, the native artifact and the compiler artifact. `native_probe.py` exits non-zero on any mismatch and refuses to run as root; the child reports its real errno through a pipe; the two hardcoded out-of-domain predictions are gone. |
+
+## 3. Contract measurements
+
+`merged` = unordered state pairs the contract treats as interchangeable. `unsound` = comparable
+merged pairs with different observations on at least one shared sequence. Pairs that differ only
+where a sequence is inapplicable are counted separately (`not_comparable`).
+
+| Contract | Classes / 1,782 | Merged | Safe | Unsound |
 | --- | --- | --- | --- | --- |
-| `K0` identity only (current `main`) | 1 | 145,530 | 1,257 | **144,273** |
-| `K1` umask only (P0's minimal fix) | 3 | 48,330 | 807 | **47,523** |
-| `K2` destination class only (old `OutputPrestate`) | 2 | 98,874 | 1,257 | **97,617** |
-| `K3` PR #79 shape without descriptor state | 135 | 810 | 135 | **675** |
-| `K4` full exact state | 540 | 0 | 0 | 0 |
-| `K5` parent access class (rest exact) | 360 | 180 | 180 | 0 |
-| `K6` destination access class | 216 | 648 | 0 | **648** |
-| `Kstar_bounded` (coarsest bounded equivalence) | 126 | 1,257 | 1,257 | 0 |
-| **`Kstar_stable` (coarsest stable sound)** | **150** | **1,065** | **1,065** | **0** |
+| `K0` identity only (current `main`) | 1 | 1,586,871 | 7,361 | **1,579,510** |
+| `K1` umask only (P0's minimal fix) | 3 | 528,363 | 4,985 | **523,378** |
+| `K2` destination class only (old `OutputPrestate`) | 2 | 1,324,431 | 7,361 | **1,317,070** |
+| `K3` PR #79 shape without descriptor state | 189 | 7,695 | 297 | **7,398** |
+| `K4` full exact state | 1,782 | 0 | 0 | 0 |
+| `K5` parent access class (rest exact) | 1,188 | 594 | 594 | 0 |
+| `K6` destination access class | 702 | 2,700 | 0 | **2,700** |
+| `Kstar_bounded` (coarsest single-invocation equivalence) | 450 | 3,665 | 3,665 | 0 |
+| **`Kstar_stable` (coarsest stable sound)** | **590** | **2,669** | **2,669** | **0** |
 
-Consequences:
+Consequences, stated only for this model:
 
-- H1, H2, H3 supported: identity, umask and destination class are each unsound alone. This
+- H1, H2, H3 are supported: identity, umask and destination class are each unsound alone. This
   reproduces the P0 findings inside an independent model.
-- H4 supported: the exact full state is sound (0 unsound), and it merges nothing.
-- H5 supported: the flat contract is 3.6× larger than the stable sound contract (540 vs 150
-  classes), with 1,065 pairs of sound reuse it refuses.
-- `K6` shows the destination cannot be reduced to an access class: 648 unsound pairs. The parent can
-  (`K5`, 180 sound merges). Access decisions are the right observation for the parent, and the wrong
-  one for the destination.
+- H4 is supported: the exact full state is sound and merges nothing.
+- H5 is supported: 2,669 pairs have equal observations on every sequence and are separated by
+  `K4`. This is a statement about classes, not about cache-key size or lookup cost; no reduction
+  factor is claimed.
+- `K5` is sound (parent exact mode is redundant, 594 merges, 0 unsound).
+- `K6` is unsound (2,700 of 2,700 merges): the destination cannot be reduced to an access class.
 
-## 3. Ablations and necessity witnesses
+## 4. Ablations and necessity witnesses
 
-Each ablation removes one class from the exact state. A non-zero unsound count is the necessity
-witness. Witnesses are minimised by the deterministic procedure in `PROTOCOL.md` §6. Modes are
-octal; `None` is absent.
+Modes are octal; `None` is absent; descriptors are `access:binding:refs`.
 
 | Ablation | Merged | Unsound | Minimised witness |
 | --- | --- | --- | --- |
-| `A1` no umask | 540 | **360** | `(0755, 0000, absent)` vs `(0755, 0022, absent)`, `create(0666)` → final `0666` vs `0644` |
-| `A2` no parent mode | 540 | **360** | `(0755, 0000, absent)` vs `(0555, 0000, absent)`, `create(0666)` → success vs `EACCES` |
-| `A3` parent **access decision** instead of exact mode | 180 | **0** | sound: exact parent mode is redundant |
-| `A4` destination class instead of exact mode | 648 | **648** | `(0755, 0000, 0600)` vs `(0755, 0000, 0644)`, `create(0666)` → final `0600` vs `0644` |
-| `A5` no tree shape | 540 | **376** | `(0755, 0022, absent, parent)` vs `(…, fork_same)`, `child_create(0666)` → inapplicable vs `0644` |
-| `A6` no descriptor state | 810 | **675** | `(0755, 0000, absent, parent, none)` vs `(…, inh)`, `write_fd` → `EBADF` vs success |
-| `A7` no permission state | 145,530 | **144,273** | identity alone is unsound |
+| `A1` no umask | 1,782 | **1,188** | `(0755, 0000, absent)` vs `(0755, 0022, absent)`, `create(0666)` → final `0666` vs `0644` |
+| `A2` no parent mode | 1,782 | **1,188** | `(0755, 0000, absent)` vs `(0555, 0000, absent)`, `create(0666)` → success vs `EACCES` |
+| `A3` parent **access decision** | 594 | **0** | sound: exact parent mode is redundant |
+| `A4` destination class only | 4,050 | **4,050** | `(0755, 0000, 0600)` vs `(0755, 0000, 0644)`, `create(0666)` → final `0600` vs `0644` |
+| `A5` no tree shape | 1,782 | **24** | `fork_same` vs `fork_new`, absent destination, `child_create(0666)` → `0666` vs `0600` |
+| `A6` no descriptor state | 7,695 | **7,398** | `absent` vs `open:ro:orphan:refs1`, `fchmod_fd(0600)` → `EBADF` vs success |
+| `A7` no permission state | 1,586,871 | **1,579,510** | identity alone is unsound |
 
-`A3` is the one ablation that is sound: the parent's exact mode carries no information beyond its
-write+search decision. `A6` is the ablation that contradicts a PR #79-shaped contract without its
-refusal rule; PR #79 refuses inherited-descriptor writes instead
-(`docs/P0_F1_OUTPUT_PERMISSION_DESIGN.md`, construction rule 6), which restores soundness at the cost
-of eligibility. The model's uniform prior puts 405 of 540 states (75 %) in that refused class. That
-is a property of the model's state space, **not** a workload distribution, and must not be quoted as
-one.
+`A3` is the only sound ablation: the parent's exact mode carries no information beyond its
+write+search decision. `A5`'s count is small because only `fork_same`/`fork_new` pairs are
+comparable on `child_create`; a `parent`-tree state has no child and the sequence does not apply.
 
-Per-dimension necessity over the 18 sequences (pairs tested in brackets):
+## 5. Dimension and descriptor-facet necessity (28 sequences)
 
-| Dimension | Necessary | State-dependent | Redundant |
-| --- | --- | --- | --- |
-| Destination presence [432] | 9 | 9 | 0 |
-| Destination exact mode [648] | 12 | 3 | 3 |
-| Parent exact mode [540] | 0 | 13 | 5 |
-| Umask [540] | 0 | 9 | 9 |
-| Tree shape [540] | 0 | 1 | 17 |
-| Inherited descriptor [810] | 0 | 2 | 16 |
+| Dimension | Pairs tested | Necessary | State-dependent | Redundant |
+| --- | --- | --- | --- | --- |
+| Destination presence | 972 | 17 | 11 | 0 |
+| Destination exact mode | 4,050 | 17 | 8 | 3 |
+| Parent exact mode | 1,782 | 0 | 16 | 12 |
+| Umask | 1,782 | 0 | 11 | 17 |
+| Tree shape | 1,782 | 0 | 1 | 27 |
+| Descriptor state | 7,695 | 0 | 9 | 19 |
 
-No dimension except destination presence and mode is ever unconditionally necessary. That is the
-evidence for the obligation-locality rule and against a static field list.
+No dimension is unconditionally necessary for every sequence. Destination presence and mode are
+necessary for the most sequences; parent mode, umask, tree and descriptor are necessary for none.
 
-## 4. Positive reuse controls (blanket refusal is not a result)
+Descriptor facets, measured on pairs that differ in one facet only:
 
-| Control | Pair | Merges on its sequence | Merges on all 18 |
-| --- | --- | --- | --- |
-| `PC1` | parent `0755` vs `0775` | yes | **yes** |
-| `PC2` | destination `0644` vs `0664` under `create → chmod 0600` | yes | no (a `stat` sequence sees the mode) |
-| `PC3` | umask `0022` vs `0077` under `create(0600)` | yes | no (`create(0666)` differs) |
-| `PC4` | descriptor `inh` vs `none` under `close_fd → create` | yes | no (a descriptor sequence differs) |
-| `PC5` | destination `0644` vs `0600` under `rename_over` | yes | no (a `stat` sequence sees the mode) |
+| Facet | Pairs | Sequences where it is observable |
+| --- | --- | --- |
+| Validity (`open` vs `closed`/`absent`) | 2,997 | 9 (`write_fd`, `fchmod_fd600`, all `close_fd` sequences) |
+| Access mode (`ro` vs `rw`) | 2,700 | 7 (descriptor writes and `fchmod`) |
+| Inode binding (`bound` vs orphaned) | 1,296 | 5 (`fchmod` after a path replacement) |
+| Reference count (1 vs 2) | 702 | 2 (`close_fd_write_fd`, `close_fd_close_fd_write_fd`) |
 
-5/5 control merges hold. `PC1` is a globally safe merge: the two parent modes are interchangeable
-for every sequence. The other four are sequence-local merges, which is the finding, not a
-qualification: a correct contract must be per-operation, so a merge that holds for one command need
-not hold for another that reads the mode.
+The binding facet is why revision 1's descriptor model was incomplete: a descriptor that keeps
+working after the path is replaced points at an inode the path no longer names, and `fchmod` through
+it must not change the artifact.
 
-Session controls: 4 trajectories × the contract classes; `Kstar_stable` compares 1,065 pairs per
-trajectory and stays sound. `K4` compares 0 pairs — it is sound because it refuses everything.
-
-## 5. Stability, and why the naive minimum is not enough
-
-`Kstar_bounded` (126 classes) is the coarsest equivalence for a **single** invocation. It is not
-stable: 16 classes split when successors are considered, giving `Kstar_stable` (150 classes).
-Minimised witness:
+## 6. The intermediate-observation counterexample (finding B5)
 
 ```
-a = (0755, 0000, 0644, parent,    none)     b = (0755, 0000, 0644, fork_new, none)
-   observations on all 18 sequences: equal      (the destination exists, so
-                                                 child_create keeps its mode)
-   after unlink:  a' = (…, parent, none)          b' = (…, fork_new, none)
-   child_create(0666) observes 0644               observes 0600
+state A = (0755, 0022, 0644, parent, absent)     state B = (0755, 0022, 0664, parent, absent)
+session: stat(dest); chmod(dest, 0600)
+  A: stat reports 0644, then final mode 0600
+  B: stat reports 0664, then final mode 0600
 ```
 
-The two invocations are indistinguishable until the destination is removed, and distinguishable
-afterwards. So the reuse state must include a dimension that no single-invocation observation
-reveals, exactly as the contract's `PROVEN`/`GUARDED` guards must survive a session, not just one
-run. This is the formal reason the contract has to be a *congruence*, and the reason PR #79's
-`LifetimeId`/occurrence model is the right shape.
+Final modes are equal; the recorded observation is not. A rule that makes the pre-state mode
+unnecessary whenever the final mode is re-derived is therefore unsound, and the same counterexample
+applies to the revision-1 claim about the umask. The dependency-and-observability rule of
+`MODEL.md` §6 is the replacement; `model/contract_compiler.py` implements and measures it.
 
-## 6. Native sample
+## 7. Positive reuse controls, including the failed one
 
-`model/native_probe.py`: 40 fixed native executions as ordinary processes on `ext4`, no TraceJIT
-binary, no build. The sample covers creation under three umasks, truncation over four destination
-modes under two umasks, rename replacement, chmod-before-truncate, `stat`, `open` for write,
-parent-denial (`0555`) on create/unlink/rename, child creation with inherited and reset masks,
-descriptor lifetime with and without `dup`, write-after-unlink, and two out-of-domain rows
-(`0444`) that check the access rule.
+Revision 1's `PC4` claimed that closing the inherited descriptor makes its presence irrelevant. Under
+the corrected semantics, `close_fd` on an invalid descriptor is `EBADF` and on a valid one is
+success, so the control fails. It is kept, with its failure, as evidence.
 
-**40/40 match.** The model's arithmetic is right for this kernel: `literal & ~umask & 0777`,
-truncation preserving the destination mode, rename replacing it, parent `0555` returning `EACCES`,
-a duplicated description surviving `close`, a closed one returning `EBADF`, and `EPERM`-free `chmod`
-for the owner. This is a fidelity check on a fixed sample, not a population study.
+| Control | Pair | Sequence | Merges | Merge on all 28 |
+| --- | --- | --- | --- | --- |
+| `PC1` | parent `0755` vs `0775` | `create666_stat` | yes | **yes** |
+| `PC2` | destination `0644` vs `0664` | `create666_chmod600` | yes | no (10/28) |
+| `PC3` | umask `0022` vs `0077`, literal `0600` | `create600` | yes | no (18/28) |
+| `PC4` (revision 1) | descriptor `open` vs `absent` | `close_fd_create666` | **no** | **no (19/28)** — control invalidated, kept |
+| `PC4b` | descriptor `closed` vs `absent` | `write_fd` | yes | **yes** |
+| `PC4c` | descriptor `rw` vs `ro`, same binding | `close_fd_create666` | yes | no (24/28) |
+| `PC5` | destination `0644` vs `0600` | `rename_over666` | yes | no (10/28) |
 
-## 7. Deviations from the frozen protocol
+The decision gate requires `PC1`, `PC2`, `PC3`, `PC4b`, `PC4c`, `PC5`: 6/6 pass. `PC4` is excluded
+from the gate and retained in the evidence as a failed control. `PC4b` and `PC4c` replace it: a
+closed and a never-opened descriptor are indistinguishable (`EBADF` for every descriptor
+operation), and the access mode is invisible to path operations.
 
-Disclosed because the model and harness were edited after the first execution. No protocol
-parameter, hypothesis, contract, ablation, budget or decision rule changed; the final measurement is
-the only one reported.
+## 8. Stability and sessions (finding B6)
 
-1. **Mode observability.** The first observation function recorded the destination mode on every
-   operation. That overstates what a program sees: `open`, `create`, `truncate` and `rename` do not
-   return the mode. The function now records a mode only for `stat` (and always the final artifact
-   mode). This was a model-fidelity defect, found by reasoning about H8, and it changes the
-   necessity of `dest_mode` from "every sequence" to the pass-through pattern of Proposition 5.
-2. **`dup` lifetime.** The first `close_fd` primitive cleared the descriptor unconditionally, so a
-   duplicated description vanished. Native run 37 (`EBADF` where the model expected success) caught
-   it; `close_fd` now steps `inh_dup → inh`.
-3. **Harness event shape.** The native probe did not record the `close` event and reported a mode on
-   failed operations; corrected to the model's event shape.
-4. **Positive-control criterion.** The first implementation compared each control on all 18
-   sequences; the protocol defines each control on a designated sequence. Corrected to report both,
-   as §4 does.
+`Kstar_bounded` (450 classes) is not stable; 2 refinements give `Kstar_stable` (590). Congruence is
+verified on the final partition: for every pair in a class and every primitive, the successor
+classes agree (or both are inapplicable). 0 violations.
 
-Defects 2 and 3 were found by the native sample, which is what the sample exists for. Defect 1 is a
-model correction and is the largest single change; the reader should treat the pass-through result
-as conditional on it, and it is directly checkable in `model/perm_model.py::observe`.
+Witness pair, which is equal on all 28 single-invocation sequences:
 
-## 8. Decision
+```
+a = (0755, 0000, 0600, parent, open:ro:orphan:refs1)
+b = (0755, 0000, 0600, parent, open:ro:bound:refs1)
+   a is observationally equal to b for one invocation
+   after chmod:  a' and b' are in different classes
+   separating sequence: fchmod_fd600
+     a' → event success, final mode 0644        (orphan: the path keeps its mode)
+     b' → event success, final mode 0600        (bound: the path inode changes)
+```
 
-**FEASIBLE.** All four conditions of `PROTOCOL.md` §9 hold:
+This is the formal reason the reuse state must be a congruence and must track inode binding, not
+just descriptor validity: the two invocations cannot be told apart until the path is rewritten.
 
-| Condition | Result |
-| --- | --- |
-| `Kstar_stable` sound on the bounded alphabet | 0 unsound of 1,065 merges, 9,720 evaluations |
-| Positive reuse controls | 5/5 designated-sequence merges |
-| Each dimension witnessed or assumption-carried | 5 witnessed (incl. parent-access and descriptor, with the shortcut named); credentials assumption-carried and stated |
-| Native sample | 40/40 |
+Session validation (observations first, then transition, then successor class):
 
-What a production change would need, stated as design and **not** performed here (PR #79 must not be
-changed by this work):
+| Contract | Trajectories | Pairs per trajectory | Sound |
+| --- | --- | --- | --- |
+| `K3` PR #79 shape without descriptors | 6 | 7,695 | **no** — fails `close_then_write_then_close` (7 pairs) |
+| `K4` full state | 6 | 0 | vacuous (refuses every merge) |
+| `Kstar_stable` | 6 | 2,669 | **yes, 6/6** |
 
-1. Split the pre-state obligation into an **access decision** for the parent and an **exact mode**
-   for the destination, valid only for lifetimes whose final mode is inherited or whose operation
-   failed.
-2. Attach the exact-mode obligation to the occurrence, not to the artifact: `chmod`-terminated and
-   rename-terminated lifetimes do not need it.
-3. Keep the inherited-descriptor refusal, or observe the inherited descriptor set; both are sound,
-   and the refusal is the cheaper choice for the current design.
-4. Keep the umask out of the identity when the artifact mode is postconditioned, unless the command
-   itself reads `umask(2)`; that is a process-state observation, not permission state.
+The failing `K3` trajectory is the point: a contract that ignores descriptors is sound for
+single invocations that never touch a descriptor and unsound once a descriptor is closed and used.
 
-The honest limit: 540 states and 18 sequences on one ext2/3 volume and one kernel, with ACLs,
-capabilities, special bits, multiple credentials and concurrent mutation excluded. The result is
-evidence about the *shape* of a minimal contract, not a proof for arbitrary programs. The next
-step, after PR #79 is independently approved, is to test the pass-through rule on the corrected
-binary with the P0 harness; that test is blocked here by instruction and was not run.
+## 9. Reference contract compiler (finding B4)
 
-## 9. Artifact manifest
+`model/contract_compiler.py` implements two compilers, both restricted to recorded operations and
+permitted pre-state observations. It is evaluated against `model/oracle_model.py`, a second
+implementation of the same rules in a different representation. The oracle agrees with the model on
+all **49,896** evaluations (0 disagreements).
 
-See `ARTIFACTS.json` for sizes and BLAKE3/SHA-256 digests. Contents:
+| Compiler | Classes (range) | Merged | Accepted (sound) | False acceptances | False refusals |
+| --- | --- | --- | --- | --- | --- |
+| `C_obs` exact recorded pre-state | 944 (constant) | 36,652 | 36,349 | **0** | 10,803,395 |
+| `C_dep` dependency and observability | 2–30 per sequence | 9,417,303 | 9,391,842 | **0** | 1,447,902 |
+
+`C_dep` keys carry 1–6 recorded facts (mean 1.0–5.1 by sequence). All six gate controls are admitted
+by `C_dep`; `PC4` is correctly refused because the pair really is distinguishable.
+
+What this demonstrates: keys computed only from recorded evidence can be sound and materially
+coarser than the exact pre-state, and the conservative rule refuses about 15 % of the merges the
+partition proves safe. What it does not demonstrate: minimality, or that any key is cheap to
+compute, or that PR #79's architecture is validated. The first column of the table above is a
+*compiler*, not a proof.
+
+## 10. Native validation (finding B7)
+
+`model/native_probe.py` runs 58 fixed native executions as ordinary unprivileged processes in a
+directory on the workspace volume (`ext4`, recorded). It refuses to run with effective uid 0, it
+compares every run against the model, it reports a child's real errno through a pipe, and it exits
+non-zero on any mismatch. It builds, loads and runs no TraceJIT binary.
+
+Coverage: creation under three umasks; an existing destination with a non-writable parent
+(`create`, `trunc`, `excl`, `open_w`); an absent destination under a denied parent; a read-only
+destination (`create`, `trunc`, `excl`, `open_w`, `open_r`); truncation over three destination modes; rename
+under three umasks and under a denied parent; `stat` over four modes; `stat` before `chmod` over
+three modes; `chmod` before truncation; descriptor writes through `rw`, `ro`, `closed` and absent
+descriptors; `fchmod` through `rw`, `ro` and absent descriptors; close of a valid and a closed
+descriptor; one of two duplicated references; double close; write and `fchmod` after the path is
+replaced; child creation with inherited and reset masks, with a denied parent, and over an existing
+destination.
+
+**58/58 match**, 0 mismatches, kernel `7.0.0-38-generic`, `ext4`, unprivileged.
+
+The revision-1 sample is kept at `evidence/native_sample_v1_original_40.json` (40 runs, 40/40
+match). It was taken against the revision-1 rules, one of which the review showed to be wrong, so it
+is evidence about revision 1 only. It is not counted as validation of revision 2.
+
+The syscall rules themselves are checked separately by `model/semantics_probe.py`
+(`evidence/semantics_probe.json`, 22 rows), which reproduces every contested case directly against
+the kernel: existing destination under a denied parent succeeds, exclusive create over an existing
+entry is `EEXIST`, a read-only destination denies `create` with `EACCES`, closing an invalid
+descriptor is `EBADF`, `fchmod` through a read-only descriptor succeeds, `fchmod` through an
+orphaned descriptor leaves the path unchanged, and `stat` before `chmod` sees the pre-state mode.
+
+## 11. Decision
+
+**FEASIBLE**, for the bounded model only. The decision is computed by `perm_model.py` from the
+artifacts; every condition must hold or the program exits non-zero.
+
+| Gate | Value | Required |
+| --- | --- | --- |
+| Domain closed under transitions | 0 out-of-domain successors | 0 |
+| `Kstar_stable` sound | 0 unsound of 2,669 merges | 0 |
+| Congruence verified directly | 0 violations | 0 |
+| Positive controls | 6/6 (`PC1`, `PC2`, `PC3`, `PC4b`, `PC4c`, `PC5`) | all |
+| Native sample | 58/58, unprivileged | all match |
+| Reference compiler | 0 false acceptances, 0 oracle disagreements | 0 |
+
+What the work may claim: a computed equivalence partition with verified transition closure; native
+confirmation across the environment actually tested; and evidence that motivates per-occurrence
+permission guards, with a dependency-and-observability rule that a compiler can follow.
+
+What it may not claim: production correctness; implementation-level minimality; a key-size
+reduction; superiority over Riker; real-world cache improvement. None of those is measured here.
+
+Conditions that remain open: credentials are a single value (no witness possible); ACLs,
+capabilities, special bits, multiple filesystems and concurrent mutation are excluded; the model is
+1,782 states on one kernel; and the corrected binary is still blocked by instruction until PR #79 is
+independently approved.
+
+## 12. Deviations from the frozen protocol
+
+The protocol was frozen before revision 1. Revision 2 is an amendment, not a silent change:
+`PROTOCOL.md` §0 records amendment A-1 (corrected semantics, closed domain, descriptor model,
+28 sequences, 60,000-evaluation cap, corrected control set, enforced gates). The evaluation count
+rose from 9,720 to 49,896 because the domain is closed and the required sequences were added; the
+2-hour CPU cap is unchanged and 7.4 s were used. No hypothesis was removed, and the revision-1
+failed control and failed sample are kept.
+
+## 13. Artifacts and reproduction
 
 | Path | Role |
 | --- | --- |
-| `PROTOCOL.md` | preregistered protocol, budgets, hypotheses, decision rule |
-| `MODEL.md` | state space, transitions, contract definitions, Propositions 1–5 |
-| `PRIOR_ART.md` | Riker (ATC'22, read), PR #79, P0 audit, and the distinctions |
+| `PROTOCOL.md` | preregistered protocol plus amendment A-1 |
+| `MODEL.md` | state space, rules, propositions, dependency rule, limits |
+| `REPAIR_NOTES.md` | review finding → change → evidence |
+| `PRIOR_ART.md` | Riker (ATC'22, read), PR #79, P0 audit, qualified distinctions |
 | `REPORT.md` | this report |
-| `model/perm_model.py` | enumerator, contracts, ablations, stability, minimisation |
-| `model/native_probe.py` | fixed 40-run kernel fidelity sample |
-| `evidence/model_evidence.json` | all contract, ablation, dimension, control, session measurements |
-| `evidence/witnesses.json` | counterexamples, including minimised pairs |
-| `evidence/native_sample.json` | every native run and its model prediction |
-
-Reproduce with:
+| `model/perm_model.py` | enumeration, contracts, ablations, stability, gates |
+| `model/oracle_model.py` | independent second implementation of the same rules |
+| `model/contract_compiler.py` | reference compiler and its evaluation |
+| `model/semantics_probe.py` | direct kernel check of the contested syscall rules |
+| `model/native_probe.py` | 58-run native fidelity sample |
+| `evidence/model_evidence.json` | contracts, ablations, dimensions, facets, controls, sessions, gates |
+| `evidence/witnesses.json` | counterexamples, including the failed control |
+| `evidence/compiler_evidence.json` | compiler keys, oracle check, false acceptances and refusals |
+| `evidence/semantics_probe.json` | kernel rows for the corrected rules |
+| `evidence/native_sample.json` | every revision-2 native run and its prediction |
+| `evidence/native_sample_v1_original_40.json` | the revision-1 sample, kept unchanged |
 
 ```bash
-python3 research/tj-r001/model/perm_model.py --out research/tj-r001/evidence
-python3 research/tj-r001/model/native_probe.py --out research/tj-r001/evidence
+python3 research/tj-r001/model/semantics_probe.py --out research/tj-r001/evidence
+python3 research/tj-r001/model/native_probe.py    --out research/tj-r001/evidence
+python3 research/tj-r001/model/contract_compiler.py --out research/tj-r001/evidence
+python3 research/tj-r001/model/perm_model.py      --out research/tj-r001/evidence
 ```
+
+Each program exits non-zero on a failed validation. `ARTIFACTS.json` records sizes and SHA-256
+digests.

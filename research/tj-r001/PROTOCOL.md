@@ -1,9 +1,36 @@
 # TJ-R001: permission-state correctness contract — preregistered protocol
 
-Status: **frozen before any measurement.** This document, `MODEL.md` and the two programs in
-`model/` are committed together, before the model is run and before the native sample is taken.
-The commit that introduces them is the freeze point. The commit that follows contains only
-evidence, the report and the decision.
+Status: **frozen before any measurement** (revision 1, commit `4c1f80f`), then **amended after the
+PR #80 review** returned CHANGES REQUIRED with eight blocking findings. Amendment A-1 (§0) is part
+of this document: it records every parameter that changed and why. Revision-1 measurements taken
+before the amendment are superseded, and their failures are retained in the evidence.
+
+## 0. Amendment A-1 (post-review repair)
+
+The review showed that the revision-1 model disagrees with Linux on ordinary operations inside its
+own declared domain. The amendment repairs the model instead of enlarging the sample.
+
+| Item | Revision 1 | Revision 2 (this document) | Reason |
+| --- | --- | --- | --- |
+| Existing-destination access | parent write+search checked first | file write permission decides; directory only for a new entry; `O_EXCL` reports `EEXIST` first | finding B1, kernel rows in `evidence/semantics_probe.json` |
+| Destination-mode domain | `0600`, `0644`, `0664`, `0755` | plus `0666` (transition closure) and `0444` (write-denied initial state) | finding B2 |
+| Descriptor domain | `none`, `inh`, `inh_dup`, `inh_closed` | `absent`, `closed`, `open(access, binding, refs)` | finding B3 |
+| Negative-carrier rule | final-mode pass-through | dependency and observability | finding B5 |
+| Session check | transition applied before observation | observation, then transition, then successor class | finding B6 |
+| States | 540 | **1,782** | closed domain and descriptor model |
+| Sequences | 18 | **28** | successors, intermediate `stat`, descriptor lifetime, invalid descriptor |
+| Evaluations | 9,720 | **49,896** | consequence of the above; not a sample increase |
+| Evaluation cap | 10,000 | **60,000** | the closed domain needs 49,896; the 2-hour CPU cap is unchanged |
+| Native cap | 48 | **96** (58 used) | corrected rows |
+| Positive controls | `PC1`–`PC5` | `PC1`, `PC2`, `PC3`, `PC4b`, `PC4c`, `PC5`; `PC4` kept as a **failed** control | finding B3 |
+| Decision | stated in prose | computed from the model, native and compiler artifacts; non-zero exit on failure | finding B7 |
+
+No hypothesis was removed and no decision condition was weakened. The corrected conditions are
+stricter: transition closure, direct congruence verification and the reference compiler are new
+requirements.
+
+This document, `MODEL.md` and the programs in `model/` are committed together at each revision. The
+commit that introduces a revision is the freeze point for that revision.
 
 | Item | Value |
 | --- | --- |
@@ -54,15 +81,15 @@ Defined in `MODEL.md` §2. Concrete bounds, frozen here:
 | --- | --- |
 | Parent mode values | `0755`, `0775`, `0555` |
 | Umask values | `0000`, `0022`, `0077` |
-| Destination values | absent, `0600`, `0644`, `0664`, `0755` |
+| Destination values | absent, `0600`, `0644`, `0664`, `0666`, `0755`, `0444` (transition closure; amendment A-1) |
 | Process tree shapes | `parent`, `fork_same`, `fork_new` (child sets `077` after fork) |
-| Inherited descriptor states | `none`, `inh`, `inh_dup`, `inh_closed` (descriptor on the destination) |
-| States | **540** = 3 × 3 × 5 × 3 × 4 |
-| Sequences | **18** (11 single operations, 7 two-operation sequences; `MODEL.md` §2.3) |
-| Model evaluations | `540 × 18 = 9,720` |
-| Evaluation cap | **10,000** — the program aborts if the matrix would exceed it |
-| CPU cap | **2 hours** — measured wall clock of the two programs |
-| Native sample | at most **48** fixed runs; the exact list is frozen in `model/native_probe.py` before it runs |
+| Descriptor states | `absent`, `closed`, `open(access ∈ {ro, rw}, binding ∈ {bound, orphan}, refs ∈ {1, 2})` |
+| States | **1,782** = 3 × 3 × 3 × 66 valid (path, descriptor) pairs |
+| Sequences | **28** (16 single operations, 12 multi-operation sequences; `MODEL.md` §4) |
+| Model evaluations | `1,782 × 28 = 49,896` |
+| Evaluation cap | **60,000** — the program aborts if the matrix would exceed it |
+| CPU cap | **2 hours** — measured wall clock of the programs |
+| Native sample | at most **96** fixed runs; the exact list is frozen in `model/native_probe.py` before it runs |
 
 Budget accounting rule, fixed in advance: one **model-state/sequence evaluation** is one execution
 of the native model for one `(state, sequence)` pair. Contract projections, equivalence-class
@@ -97,12 +124,12 @@ refuted hypothesis is a result, not a defect: H5 and H6 refutations are the inte
 | `K2_dest_class` | destination absent/present | old `OutputPrestate`; H3 |
 | `K3_pr79_flat_no_fd` | parent mode, umask, tree, exact destination state | PR #79 shape, without descriptor state |
 | `K4_full_state` | `K3` plus inherited descriptor state | H4, H5 |
-| `K5_access_class` | parent **access decision** + umask + tree + exact destination + descriptor | tests whether exact parent mode is needed |
-| `K6_dest_access` | exact parent + umask + tree + destination **access class** + descriptor | tests whether exact destination mode is needed |
-| `Kstar_bounded` | signature of all 26 observations | computed; coarsest sound equivalence on the bounded set |
+| `K5_parent_access_class` | parent **access decision** + umask + tree + exact destination + descriptor | tests whether exact parent mode is needed |
+| `K6_dest_access_class` | exact parent + umask + tree + destination **access class** + descriptor | tests whether exact destination mode is needed |
+| `Kstar_bounded` | signature of all 28 observations | computed; coarsest single-invocation equivalence |
 | `Kstar_stable` | fixed point of `Kstar_bounded` under the operation transitions | H7; the contract a session needs |
 | `A1`–`A7` | `K4` with one class ablated | necessity witnesses per class |
-| `Kcond` | per-state dimension set proven necessary **at that state** | H6; conditional obligation contract |
+| `C_obs`, `C_dep` | reference compilers over recorded evidence only (`model/contract_compiler.py`) | finding B4; replaces revision 1's `Kcond`, which read the observation matrix |
 
 ## 6. Ablations and necessity witnesses
 
@@ -139,7 +166,9 @@ The following positive controls are fixed in advance and must merge:
 | `PC1` | parent `0755` vs `0775`, all else equal | the command runs as the directory owner; owner bits decide, so every access outcome is identical |
 | `PC2` | destination `0644` vs `0664` under a sequence that `chmod`s to `0600` | the pre-state mode is overwritten before any observation |
 | `PC3` | umask `0022` vs `0077` under a sequence whose creations use a `0600` literal | no literal bit is masked away; the emitted mode is `0600` in both |
-| `PC4` | descriptor `inh` vs `none` under `close_then_create` | the command closes the descriptor before any use |
+| `PC4` | descriptor `open` vs `absent` under `close_then_create` | **invalidated by finding B3 and kept as a failed control**: closing an invalid descriptor is `EBADF` |
+| `PC4b` | descriptor `closed` vs `absent` under `write_fd` | both are invalid, so every descriptor operation returns `EBADF` |
+| `PC4c` | descriptor `rw` vs `ro`, same binding, under `close_then_create` | the access mode is invisible to path operations |
 | `PC5` | destination `0644` vs `0600` under `rename_over` | the destination inode is replaced; its mode never reaches an observation |
 
 Each control is verified by direct evaluation, not by assumption. A control that fails to merge is
@@ -164,7 +193,7 @@ TJ-R001 returns exactly one of:
 
 | Decision | Condition |
 | --- | --- |
-| **FEASIBLE** | `Kstar_stable` is sound (0 unsound pairs over 9,720 evaluations); at least one nontrivial merge exists (positive controls 5/5); each of the six dimensions has either a necessity witness or an explicit assumption-carried justification; and the native sample matches every run |
+| **FEASIBLE** | the transition domain is closed (0 out-of-domain successors); `Kstar_stable` is sound (0 unsound pairs over 49,896 evaluations) and its congruence is verified directly (0 violations); the gate controls (`PC1`, `PC2`, `PC3`, `PC4b`, `PC4c`, `PC5`) all merge; each of the six dimensions has either a necessity witness or an explicit assumption-carried justification; the native sample matches every run and records unprivileged execution; and the reference compiler has 0 false acceptances and 0 oracle disagreements |
 | **FEASIBLE, NARROWED** | the above, except one or more dimensions has no witness and cannot be justified from the contract; the decision names the narrowed scope |
 | **NOT FEASIBLE** | no stable sound contract below the full state exists, or the native sample disagrees with the model, or the corrected-binary gate cannot be honoured |
 

@@ -1,79 +1,75 @@
 # TJ-R001: prior-art comparison
 
-What earlier systems actually observe about permission state, and what this study adds. Claims about
-Riker are read from the paper, not inferred: Curtsinger and Barowy, *Riker: Always-Correct and Fast
-Incremental Builds from Simple Specifications*, USENIX ATC'22, pp. 885–898
+What earlier systems observe about permission state, and what this study adds. Claims about Riker are
+read from the paper, not inferred: Curtsinger and Barowy, *Riker: Always-Correct and Fast Incremental
+Builds from Simple Specifications*, USENIX ATC'22, pp. 885–898
 (`usenix.org/system/files/atc22-curtsinger.pdf`). TraceJIT's own prior-art notes
 (`research/LITERATURE.md`, `docs/audits/PHASE2C_PIPE_SOUNDNESS.md`,
-`docs/audits/PHASE2D_NONINTERFERENCE_RESEARCH.md`) previously marked Riker as *unverified* because
-the PDF could not be fetched. It was fetched for this study; the claims below replace that marker
-for the parts cited.
+`docs/audits/PHASE2D_NONINTERFERENCE_RESEARCH.md`) previously marked Riker as *unverified* because the
+PDF could not be fetched. It was fetched for this study; the claims below replace that marker for the
+parts cited.
+
+Everything in this file is about **observation choice on a bounded model**. It is not a claim about
+any system's correctness, speed or design quality, and revision 2 removes the comparative framing
+that revision 1 used.
 
 ## 1. The four systems that matter here
 
 | System | Unit of reuse | Permission state it observes | Where soundness comes from |
 | --- | --- | --- | --- |
-| **Riker** (ATC'22) | command, whole transcript of syscalls | `MATCHMETADATA(uid, gid, type, perms)` — *exact* metadata; `PATHREF` carries the requested access flags (`r--`, `-w-`, `create`, `truncate`) | every dependency predicate is re-evaluated against a filesystem model before a command is skipped; model deviation from real syscalls raises a warning (assumption A4) |
-| **TraceJIT `main`** | whole command observation | none: `OutputPrestate` compares the destination's *class* only; `umask` is absent from identity | guards on content and metadata of read paths; output mode replayed from the record |
-| **TraceJIT PR #79** (design + implementation, unmerged) | whole command observation | exact destination pre-state (`07777` mode, uid, gid, nlink), exact parent context, ordered umask replay per process, credential digest, filesystem identity | obligations attach to *occurrences*; internal lifetimes replayed symbolically; inherited-descriptor writes, `CLONE_FS`, ACLs, capabilities and unsupported filesystems are refused |
-| **This study (TJ-R001)** | not a system: a contract analysis | necessity per `(dimension, sequence, state)`, derived from a bounded operational model | coarsest *stable* sound contract on a finite state space; native sample validates the arithmetic |
+| **Riker** (ATC'22) | command, whole transcript of syscalls | `MATCHMETADATA(uid, gid, type, perms)` — exact metadata; `PATHREF` carries the requested access flags (`r--`, `-w-`, `create`, `truncate`) | every dependency predicate is re-evaluated against a filesystem model before a command is skipped; model deviation raises a warning (assumption A4) |
+| **TraceJIT `main`** | whole command observation | none for output pre-state: `OutputPrestate` compares the destination's class only; `umask` is absent from identity | guards on content and metadata of read paths; output mode replayed from the record |
+| **TraceJIT PR #79** (design + implementation, unmerged) | whole command observation | exact destination pre-state (`07777` mode, uid, gid, nlink), exact parent context, ordered umask replay per process, credential digest, filesystem identity | obligations attach to occurrences; internal lifetimes are replayed symbolically; inherited-descriptor writes, `CLONE_FS`, ACLs, capabilities and unsupported filesystems are refused |
+| **This study (TJ-R001)** | not a system: a contract analysis | necessity per (dimension, sequence, state) on a bounded model | coarsest *stable* sound contract on a finite state space, plus a reference compiler over recorded evidence and a fixed native sample |
 
-## 2. The distinction that is new
+## 2. Three distinctions, each limited to what was measured
 
-Three distinctions separate this study from all three systems above. None of them is a performance
-claim.
+**(a) Exact metadata is sound but not minimal on this model.** Riker's metadata identity is
+`uid, gid, type, perms`; PR #79's pre-state obligation is the same idea with `nlink` and dev/ino
+added. Both are flat: the exact mode is always part of the decision. On the bounded model the flat
+exact-state contract has 1,782 classes and the coarsest stable sound contract has 590, with 2,669
+state pairs that the flat contract separates and whose observations are equal on all 28 sequences.
+That is a statement about an equivalence relation, not about cache-key size: the study measures no
+lookup cost and claims no reduction factor. Riker's own text shows the flat choice made
+deliberately, and it is a defensible choice for a build system that compares one predicate at a
+time.
 
-**(a) Exact metadata is sound but not minimal, and that is measurable.** Riker's metadata identity
-is `uid, gid, type, perms`; PR #79's pre-state obligation is the same idea with `nlink` and dev/ino
-added. Both are *flat*: the exact mode is always part of the decision. The model shows that a
-destination's exact mode is necessary only when its final mode is **inherited** from the pre-state
-(MODEL.md Proposition 5): 12 of 18 sequences need it, 3 do not, and 3 are state-dependent. On the
-bounded space, the flat exact-state contract distinguishes 540 permission states; the coarsest
-stable sound contract distinguishes 150, and the difference is all sound reuse
-(1,065 state pairs merged, 0 unsound). A flat contract is therefore not *wrong*; it is a 3.6×
-oversized permission key. Riker's own text shows the same choice made deliberately — metadata
-versions are identical "if and only if their permission bits and ownership are the same" — and it
-is the right choice for a build system, which must be conservative with one comparison per
-predicate. It is not the minimal observation contract for a command cache, and no prior system
-states the pass-through rule.
+**(b) The parent and the destination need different observations.** Riker records the requested
+access flags in `PATHREF` and then checks exact metadata. The model separates the two objects:
+replacing the parent's exact mode by its access decision (owner write and search) is sound and
+merges 594 pairs (`A3`, 0 unsound); replacing the destination's exact mode by its access class is
+unsound (2,700 unsound pairs in `K6`). So on this model the parent needs a decision and the
+destination needs a mode. This is a measured difference on a bounded space, not a claim that either
+system is wrong.
 
-**(b) The observation that makes access decisions sound is not the mode.** Riker records the
-requested access flags in `PATHREF` and then checks exact metadata. The model separates the two:
-replacing the parent's exact mode by its **access decision** (owner write+search) is sound and
-merges 180 state pairs (ablation `A3`, 0 unsound); replacing the destination's exact mode by its
-access class is **unsound** (648 unsound pairs, `K6`). So the two filesystem objects need different
-observations: the parent needs a decision, the destination needs a mode. Neither Riker nor PR #79
-makes this split; both use exact metadata everywhere.
-
-**(c) Necessity is state-dependent, so it cannot be a field list.** Six dimensions were tested
-independently. Only two are ever *unconditionally* necessary (destination presence and destination
-mode). Parent mode, umask, tree shape and descriptor state are each redundant for between 5 and 17
-of the 18 sequences, and necessary for others; some are necessary only in some **states** of the
-same sequence (umask for `create` is necessary when the destination is absent, irrelevant when it
-exists). A per-command static field set is therefore either unsound or over-refusing. The sound
-fine-grained form is a per-occurrence **conditional** obligation, which is exactly the shape PR #79
-chose (`PermissionOccurrence` keyed by `(effect_sequence, process, lifetime, operation)`) — the
-model independently justifies that architecture while showing that its field set is larger than
-necessary.
+**(c) Necessity is state-dependent, so it cannot be a per-command field list.** Six dimensions were
+tested. None is unconditionally necessary for every sequence: destination presence is necessary for
+17 of 28 sequences, destination mode for 17, and parent mode, umask, tree shape and descriptor state
+for none. Each is redundant or state-dependent elsewhere. A static per-command field set is
+therefore either unsound or over-refusing. The sound fine-grained form is a per-occurrence
+**conditional** obligation, which is the shape PR #79 chose (`PermissionOccurrence` keyed by
+`(effect_sequence, process, lifetime, operation)`). The model is *consistent* with that
+architecture; it does not validate it, and revision 2 does not claim it does.
 
 ## 3. Where each prior claim now stands
 
-| Prior claim | Status after TJ-R001 |
+| Prior claim | Status after TJ-R001 revision 2 |
 | --- | --- |
-| PR #79: "guard the exact output pre-state mode, the parent context, umask, and credentials" | Sound (0 unsound pairs when descriptor state is present or refused). Not minimal: parent exact mode is replaceable by its access decision; exact destination mode is needed only for inherited-final-mode lifetimes and for the failure path. |
-| PR #79: "inherited-descriptor writes are `Unknown`" | Confirmed necessary *unless* descriptor state is observed: dropping it gives 675 unsound pairs out of 810 merged. The model quantifies the refusal cost as 75 % of its state space — a model prior, not a workload distribution. |
-| P0 audit: "umask is not in the reuse identity" | Reproduced as an unsound contract (`K1`, 47,523 unsound pairs). But the model also shows umask is *not* the only sound remedy: recording the derived artifact mode and honouring the pass-through rule is sound without observing the umask, except when the command reads `umask(2)` itself. |
-| P0 audit: "`OutputPrestate` compares only the class" | Reproduced as unsound (`K2`, 97,617 unsound pairs; ablation `A4`, 648). |
-| Riker: exact metadata identity + replay | Sound in its own setting. The model shows the same contract is 3.6× larger than necessary for permission state and that its `PATHREF` access flags do not by themselves make it minimal; they do make the *parent* decision observable, which this study shows is the correct observation for that object. |
-| "TraceIR models the whole POSIX filesystem" (Riker) | Consistent with the model: files, directories, absence and metadata are all needed. This study adds that the *mode* is not needed uniformly, and that descriptor state is a separate axis Riker's transcript does not name. |
+| PR #79: "guard the exact output pre-state mode, the parent context, umask, and credentials" | Sound on this model when descriptor state is present or descriptor writes are refused (0 unsound pairs). Not minimal: parent exact mode is replaceable by its access decision, and destination exact mode is unnecessary for some sequences. No statement about the implementation. |
+| PR #79: "inherited-descriptor writes are `Unknown`" | Dropping descriptor state gives 7,398 unsound merges out of 7,695 (`A6`), so observing it or refusing it is necessary. The refusal cost as a share of the model's states is a property of this state space, not a workload distribution, and is not quoted as one. |
+| P0 audit: "umask is not in the reuse identity" | Reproduced as an unsound contract (`K1`, 523,378 unsound pairs). The model does not show that recording umask is the only remedy: recording the emitted mode is sound too, and the compiler's keys use the emitted mode rather than the umask. |
+| P0 audit: "`OutputPrestate` compares only the class" | Reproduced as unsound (`K2`, 1,317,070 unsound pairs; `A4`, 4,050). |
+| Riker: exact metadata identity + replay | Sound in its own setting. On this model the same choice is coarser than necessary for some sequences, and `PATHREF` access flags make the parent decision observable, which the model shows is the right observation for that object. |
+| "TraceIR models the whole POSIX filesystem" (Riker) | Consistent with the model: files, directories, absence and metadata are all needed. The model adds that mode is not needed uniformly, and that descriptor state, including inode binding, is a separate axis. |
 
 ## 4. What is not claimed
 
-No claim that Riker is unsound, and none that it should change: its guarantee is per build command
-with a model checker over recorded predicates, and exact metadata is a legitimate conservative
-choice there. No claim that TJ-R001 supersedes Riker's or PR #79's reasoning — it is a *minimality*
-analysis over the same state, on a bounded model, with a 40-run kernel check. No performance claim:
-the study deliberately measures no time.
+- No claim that Riker is unsound, oversized or should change.
+- No claim that this study supersedes any prior reasoning, validates PR #79's architecture, proves
+  production correctness, or measures a performance or size improvement.
+- No claim beyond the bounded model: 1,782 states, 28 sequences, one privilege level, one filesystem
+  family, one kernel (`7.0.0-38-generic`), with ACLs, capabilities, special bits, multiple
+  credentials and concurrent mutation excluded.
 
 ## 5. Citations
 
