@@ -179,22 +179,30 @@ how the modelled state is reconstructed (A-2).
 
 The superseded executions are kept and give a direct sensitivity measurement:
 
-| Execution | Verified matching reuses | Conservative refusals | Correct non-reuse |
-| --- | --- | --- | --- |
-| v1, stdio fixture (A-1 defect) | 0 | 33 | 15 |
-| v2, inode re-creation (A-2 first form) | 10 | 23 | 15 |
-| v3, redundant `chmod` (A-2 final form, pre-idempotence) | 10 | 23 | 15 |
-| **final, amended protocol** | **14** | **19** | **15** |
+| Execution | Verified reuses | Conservative refusals | Correct non-reuse | Recorded model disagreements |
+| --- | --- | --- | --- | --- |
+| v1, stdio fixture (A-1 defect) | 0 | 33 | 15 | **1** |
+| v2, inode re-creation (A-2 first form) | 10 | 23 | 15 | 0 |
+| v3, redundant `chmod` (A-2 final form, pre-idempotence) | 10 | 23 | 15 | 0 |
+| **final, amended protocol** | **14** | **19** | **15** | **0** |
+
+v1 recorded 47 agreements and one disagreement, on P44 (`fchmod_fd600_1`): the preexec-hook defect
+meant the fixture never had the declared descriptors on fds 3 and 4, so both the source run and the
+oracle observed `EBADF`. This is a **superseded harness defect**, not a genuine contradiction of the
+TJ-R001 prediction, and it is excluded from the final population; it is recorded here so the
+historical record does not claim that every execution had zero disagreements.
 
 The comparison shows that the reconstruction policy moves the count of accepted reuses while the
-safety categories do not change (0 incorrect hits and 0 model disagreements in every pass). It does
-not show that TraceJIT reuses when the inode or ctime changes; it shows the opposite, and that is why
-those dimensions are part of the production observation but not of the model.
+safety categories do not change (0 incorrect hits in every pass). It does not show that TraceJIT
+reuses when the inode or ctime changes; it shows the opposite, and that is why those dimensions are
+part of the production observation but not of the model.
 
 ## 7. Failures, discrepancies, skips
 
 - No supported-contract incorrect hit.
-- No model-versus-native disagreement among the 48 pairs or the 77 native cases.
+- No model-versus-native disagreement among the 48 final pairs or the 77 native cases. The superseded
+  v1 execution recorded one disagreement (P44) caused by the A-1 harness defect; it is preserved and
+  is not a genuine contradiction of the model.
 - No skipped pair; every frozen pair has exactly one record.
 - Two harness defects were found and corrected before any accepted result, both disclosed as
   amendments: A-1, stdio `fstat(1)` made every record ineligible and the Python preexec hook could
@@ -214,19 +222,21 @@ checks the pre-state reconstruction against the oracle's pre-state; and recomput
 For every reuse it recomputes the **full production observation** from the committed cached report
 and the fresh oracle: stdout by SHA-256, stderr, exit status, destination presence, destination mode,
 destination content digest, workspace entry list, parent-directory mode, and the binding of the
-recorded delivered observation to the report's own `stdout_bytes`. A missing field makes the reuse
-`unverified_observation`, never a match. All 14 reuses pass every one of those checks.
+recorded delivered observation to the report's own `stdout_bytes`. A missing required field — stdout bytes, stdout digest, stderr, exit status, or a workspace
+field — makes the reuse `unverified_observation`, never a match; the verifier checks that the fields
+exist before it compares them. All 14 reuses pass every one of those checks.
 
 Result: all integrity gates pass, decision INCOMPLETE with the single reason
 `cross_state_controls (6 cross-state verified reuses, threshold 8)`. The verifier summary separately
 reports the split: 5 latent-tree cases (P10, P11, P13, P14, P15) and 1 physically instantiated
 parent-mode case (P17).
-`test_verify.py`: **21/21 tamper cases rejected** (omitted pair, duplicated pair, invalid modeled
+`test_verify.py`: **26/26 tamper cases rejected** (omitted pair, duplicated pair, invalid modeled
 state, mismatched pre-state, missing oracle, fabricated positive, skipped-as-pass, hidden incorrect
 hit, contradictory model agreement, changed manifest observation, changed stdout digest, changed
 stderr, changed exit status, changed destination mode, changed destination content, unbound delivered
-observation, missing delivered workspace, wrong binary, wrong model, hidden native disagreement,
-edited protocol) and the unmodified control accepted.
+observation, missing delivered workspace, missing stderr field, missing exit-status field, missing
+oracle stdout digest, missing oracle return code, missing oracle stderr text, wrong binary, wrong
+model, hidden native disagreement, edited protocol) and the unmodified control accepted.
 
 ## 9. Decision
 

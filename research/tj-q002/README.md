@@ -21,7 +21,7 @@ The measured coverage is in `conformance-report.md`; the decision and its exact 
 | Model | TJ-R001 revision `4.0.0-post-review-3`, frozen and re-hashed |
 | Native sample | 77/77 agree; 0 disagreements; 0 skips |
 | Production pairs | 48 of the 96 cap: 14 verified matching reuses (6 cross-state), 19 conservative refusals, 15 correct non-reuses, 0 incorrect hits |
-| Verifier | all integrity gates pass; full observation recomputed for all 14 reuses (stdout digest, stderr, exit status, destination presence/mode/content, entries, parent mode); 21/21 tamper cases rejected; unmodified evidence accepted |
+| Verifier | all integrity gates pass; full observation recomputed for all 14 reuses (stdout digest, stderr, exit status, destination presence/mode/content, entries, parent mode; a missing required field is unverified); 26/26 tamper cases rejected; unmodified evidence accepted |
 
 ## Files
 

@@ -755,6 +755,6 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Bounded permission-model-to-production conformance, **INCOMPLETE** by the frozen threshold: 48
   prespecified pairs, 14 verified reuses (6 model-label cross-state: 5 latent tree, 1 physical parent
   mode), 19 conservative refusals, 15 correct non-reuse, 0 incorrect hits, 0 model disagreements.
-- 77/77 native probes agree; 39/39 sequences classified; verifier rejects 21/21 tamper cases.
+- 77/77 native probes agree; 39/39 sequences classified; verifier rejects 26/26 tamper cases.
 - Amended-protocol measurement (A-1 fixture encoding, A-2 state reconstruction); superseded runs kept.
 - No production, admission or guard change.

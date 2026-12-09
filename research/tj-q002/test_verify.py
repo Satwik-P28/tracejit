@@ -223,7 +223,31 @@ def main() -> int:
     pair_case("delivered_workspace_mode_changed", workspace_mode_changed)
     pair_case("delivered_workspace_content_changed", workspace_content_changed)
     pair_case("delivered_observation_not_bound_to_report", observation_unbound)
-    pair_case("delivered_workspace_missing", workspace_missing)
+    def missing_stderr(data):
+        record_p01(data)["decision_run"]["report"].pop("stderr_bytes")
+
+    def missing_exit_code(data):
+        record_p01(data)["decision_run"]["report"].pop("exit_code")
+
+    def missing_oracle_stdout_digest(data):
+        record_p01(data)["oracle"].pop("stdout_sha256")
+
+    def missing_oracle_returncode(data):
+        record_p01(data)["oracle"].pop("returncode")
+
+    def missing_oracle_stderr_text(data):
+        record_p01(data)["oracle"].pop("stderr_text")
+
+    pair_case("delivered_workspace_missing", workspace_missing,
+              expected="observation_scope_complete")
+    pair_case("missing_stderr_field", missing_stderr, expected="observation_scope_complete")
+    pair_case("missing_exit_status_field", missing_exit_code, expected="observation_scope_complete")
+    pair_case("missing_oracle_stdout_digest", missing_oracle_stdout_digest,
+              expected="observation_scope_complete")
+    pair_case("missing_oracle_returncode", missing_oracle_returncode,
+              expected="observation_scope_complete")
+    pair_case("missing_oracle_stderr_text", missing_oracle_stderr_text,
+              expected="observation_scope_complete")
 
     # a binary that does not match the recorded bytes must be rejected
     case_dir = TMP / "wrong_binary_bytes"

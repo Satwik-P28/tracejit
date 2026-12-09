@@ -1,8 +1,8 @@
 {
   "study": "TJ-Q002",
-  "cases": 22,
-  "tamper_cases": 21,
-  "rejected": 21,
+  "cases": 27,
+  "tamper_cases": 26,
+  "rejected": 26,
   "control_accepted": true,
   "all_passed": true,
   "results": [
@@ -216,7 +216,67 @@
     },
     {
       "case": "delivered_workspace_missing",
-      "expected_gate": "pair_records_recomputed",
+      "expected_gate": "observation_scope_complete",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "observation_scope_complete",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "missing_stderr_field",
+      "expected_gate": "observation_scope_complete",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "observation_scope_complete",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "missing_exit_status_field",
+      "expected_gate": "observation_scope_complete",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "observation_scope_complete",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "missing_oracle_stdout_digest",
+      "expected_gate": "observation_scope_complete",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "observation_scope_complete",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "missing_oracle_returncode",
+      "expected_gate": "observation_scope_complete",
+      "exit": 1,
+      "failed_gates": [
+        "pair_records_recomputed",
+        "observation_scope_complete",
+        "cross_state_controls"
+      ],
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "missing_oracle_stderr_text",
+      "expected_gate": "observation_scope_complete",
       "exit": 1,
       "failed_gates": [
         "pair_records_recomputed",

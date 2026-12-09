@@ -111,22 +111,28 @@ def observation_comparison(record):
     """
     report = ((record.get("decision_run") or {}).get("report")) or {}
     oracle = record.get("oracle") or {}
-    raw = report.get("stdout_bytes")
-    if raw is None:
+    if "stdout_bytes" not in report:
         return None
-    delivered_bytes = bytes(raw)
+    delivered_bytes = bytes(report["stdout_bytes"])
     try:
         delivered_document = json.loads(delivered_bytes)
     except (ValueError, UnicodeDecodeError):
         delivered_document = None
     checks = {}
     checks["delivered_is_report_stdout"] = (
-        None if delivered_document is None else
+        None if delivered_document is None or record.get("delivered_observation") is None else
         normalise(delivered_document) == normalise(record.get("delivered_observation")))
-    checks["stdout_sha256"] = sha256_bytes(delivered_bytes) == oracle.get("stdout_sha256")
-    stderr_full = bytes(report.get("stderr_bytes") or []).decode("utf-8", "replace")
-    checks["stderr"] = None if len(stderr_full) > 4000 else stderr_full == (oracle.get("stderr_text") or "")
-    checks["exit_status"] = report.get("exit_code") == oracle.get("returncode")
+    checks["stdout_sha256"] = (
+        None if "stdout_sha256" not in oracle else
+        sha256_bytes(delivered_bytes) == oracle["stdout_sha256"])
+    if "stderr_bytes" not in report or "stderr_text" not in oracle:
+        checks["stderr"] = None
+    else:
+        stderr_full = bytes(report["stderr_bytes"]).decode("utf-8", "replace")
+        checks["stderr"] = None if len(stderr_full) > 4000 else stderr_full == oracle["stderr_text"]
+    checks["exit_status"] = (
+        None if "exit_code" not in report or "returncode" not in oracle
+        else report["exit_code"] == oracle["returncode"])
     delivered_ws = record.get("delivered_workspace") or {}
     oracle_ws = oracle.get("workspace") or {}
     for field in ("dest_present", "dest_mode", "dest_sha256", "entries", "parent_mode"):

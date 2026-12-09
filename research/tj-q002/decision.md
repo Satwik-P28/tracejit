@@ -29,7 +29,7 @@ conformance result.
 | --- | --- | --- | --- |
 | All 39 sequences classified | 39 | 39 | pass |
 | Native cases accounted for | 77 | 77 agree, 0 disagree, 0 skip | pass |
-| Unresolved model-vs-native disagreements | 0 | 0 | pass |
+| Unresolved model-vs-native disagreements (final population) | 0 | 0 | pass |
 | Frozen pairs accounted for | all | 48/48 | pass |
 | Supported-contract incorrect hits | 0 | 0 | pass |
 | Genuine read-only reuse control | ≥ 1 | 5 | pass |
@@ -38,7 +38,7 @@ conformance result.
 | Cross-state operation families | ≥ 3 | 5 | pass |
 | Model-distinguishable mutation controls | ≥ 8, ≥ 3 families | 14, 9 families | pass |
 | Refusals classified, no unnecessary-conservatism claim | all | 19 conservative + 15 correct non-reuse | pass |
-| Verifier integrity and tamper tests | pass | 14/14 rejected, control accepted | pass |
+| Verifier integrity and tamper tests | pass | 26/26 rejected, control accepted | pass |
 | `cargo fmt --all -- --check` | clean | exit 0 | pass |
 | Strict workspace Clippy | clean | exit 0 | pass |
 | Production / admission / guard changes | none | none | pass |
@@ -66,16 +66,22 @@ evaluation**, not an untouched preregistered experiment. No pair, state, sequenc
 artifact changed in response to a result. The superseded executions are kept as a sensitivity
 measurement:
 
-| Execution | Verified matching reuses | Conservative refusals | Correct non-reuse |
-| --- | --- | --- | --- |
-| v1, stdio fixture | 0 | 33 | 15 |
-| v2, inode re-creation | 10 | 23 | 15 |
-| v3, redundant `chmod` | 10 | 23 | 15 |
-| final, amended protocol | 14 | 19 | 15 |
+| Execution | Verified reuses | Conservative refusals | Correct non-reuse | Recorded model disagreements |
+| --- | --- | --- | --- | --- |
+| v1, stdio fixture | 0 | 33 | 15 | **1** |
+| v2, inode re-creation | 10 | 23 | 15 | 0 |
+| v3, redundant `chmod` | 10 | 23 | 15 | 0 |
+| final, amended protocol | 14 | 19 | 15 | 0 |
 
-The reconstruction policy moves the accepted-reuse count; the safety categories are unchanged
-(0 incorrect hits, 0 model disagreements in every pass). The comparison does not show that TraceJIT
-reuses when the inode or ctime changes.
+v1 recorded 47 agreements and one disagreement, on P44 (`fchmod_fd600_1`). That pass could not place
+the declared descriptors on fds 3 and 4 because of the Python preexec-hook defect described in A-1;
+both the source run and the oracle observed `EBADF`, so the fixture, not the kernel, contradicted the
+model. It is a **superseded harness defect**, not a genuine contradiction of TJ-R001, and it does not
+belong to the final population. The v2, v3 and final executions recorded zero model disagreements.
+
+The reconstruction policy moves the accepted-reuse count; the safety categories do not change
+(0 incorrect hits in every pass). The comparison does not show that TraceJIT reuses when the inode or
+ctime changes.
 
 ## Resources
 
