@@ -3369,17 +3369,21 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             .unwrap_or(0);
         panic!(
             "the record was not reused: {reused}\n\
-             discovery: kind={} classification={} cache_decision={} eligible={}\n\
-             enforced: kind={} classification={} cache_decision={} eligible={}\n\
+             discovery: kind={} classification={} cache_decision={} eligible={} id={}\n\
+             enforced: kind={} classification={} cache_decision={} eligible={} id={}\n\
+             third: id={}\n\
              cache entries: {stored}\nplain report:\n{}",
             discovery["kind"],
             discovery["classification"],
             discovery["cache_decision"],
             discovery["eligible_for_reuse"],
+            discovery["execution_id"],
             enforced["kind"],
             enforced["classification"],
             enforced["cache_decision"],
             enforced["eligible_for_reuse"],
+            enforced["execution_id"],
+            reused["execution_id"],
             stderr_of(&plain)
         );
     }
