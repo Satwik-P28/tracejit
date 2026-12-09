@@ -3418,6 +3418,7 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             &[
                 "run",
                 "--enforce",
+                "--verbose",
                 "--",
                 binary.to_str().unwrap(),
                 "plain_file_read",
@@ -3425,35 +3426,33 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
             ],
             None,
         );
-        let identity = || {
+        let stdin_now = || {
             tracejit_guards::current_runtime_identity()
-                .map(|identity| serde_json::to_string(&identity).unwrap_or_default())
+                .map(|identity| format!("{:?}", identity.stdin))
                 .unwrap_or_else(|error| format!("unavailable: {error}"))
         };
         let stored = std::fs::read_dir(&cache)
             .map(|entries| entries.filter_map(|entry| entry.ok()).count())
             .unwrap_or(0);
         panic!(
-            "the record was not reused: {reused}\n\
-             discovery: kind={} classification={} cache_decision={} eligible={} id={}\n\
-             enforced: kind={} classification={} cache_decision={} eligible={} id={}\n\
-             third: id={}\n\
+            "the record was not reused\n\
+             discovery id={} decision={} eligible={}\n\
+             enforced  id={} decision={} eligible={}\n\
+             third     id={} decision={} eligible={}\n\
              cache entries: {stored}\n\
-             identity now:     {}\n\
-             identity again:   {}\n\nplain report:\n{}",
-            discovery["kind"],
-            discovery["classification"],
+             stdin now: {}\n\
+             stdin again: {}\n\nplain report:\n{}",
+            discovery["execution_id"],
             discovery["cache_decision"],
             discovery["eligible_for_reuse"],
-            discovery["execution_id"],
-            enforced["kind"],
-            enforced["classification"],
+            enforced["execution_id"],
             enforced["cache_decision"],
             enforced["eligible_for_reuse"],
-            enforced["execution_id"],
             reused["execution_id"],
-            identity(),
-            identity(),
+            reused["cache_decision"],
+            reused["eligible_for_reuse"],
+            stdin_now(),
+            stdin_now(),
             stderr_of(&plain)
         );
     }
