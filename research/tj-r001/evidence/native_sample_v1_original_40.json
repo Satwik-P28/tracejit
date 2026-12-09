@@ -1,0 +1,1444 @@
+{
+  "study": "TJ-R001",
+  "generated_by": "research/tj-r001/model/native_probe.py",
+  "binary_under_test": null,
+  "corrected_binary_blocked": true,
+  "kernel": "7.0.0-38-generic",
+  "filesystem_type": "ext4",
+  "runs": 40,
+  "matches": 40,
+  "mismatches": [],
+  "elapsed_seconds": 0.006,
+  "records": [
+    {
+      "run": 1,
+      "sequence": "create666",
+      "state": [
+        "0o755",
+        "0o0",
+        null,
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "match": true
+    },
+    {
+      "run": 2,
+      "sequence": "create666",
+      "state": [
+        "0o755",
+        "0o22",
+        null,
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 3,
+      "sequence": "create666",
+      "state": [
+        "0o755",
+        "0o77",
+        null,
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 4,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o600",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 5,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 6,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o664",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true
+    },
+    {
+      "run": 7,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o755",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "match": true
+    },
+    {
+      "run": 8,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o600",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 9,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 10,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o664",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true
+    },
+    {
+      "run": 11,
+      "sequence": "create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o755",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "match": true
+    },
+    {
+      "run": 12,
+      "sequence": "rename_over666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o666"
+      },
+      "match": true
+    },
+    {
+      "run": 13,
+      "sequence": "rename_over666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 14,
+      "sequence": "rename_over666",
+      "state": [
+        "0o755",
+        "0o77",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 15,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o600",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 16,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 17,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o664",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 18,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o0",
+        "0o755",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 19,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o600",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 20,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 21,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o664",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 22,
+      "sequence": "chmod600_create_trunc666",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o755",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 23,
+      "sequence": "stat",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o600",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            384
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 24,
+      "sequence": "stat",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            420
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 25,
+      "sequence": "stat",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o664",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            436
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true
+    },
+    {
+      "run": 26,
+      "sequence": "stat",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o755",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            493
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            493
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "match": true
+    },
+    {
+      "run": 27,
+      "sequence": "open_w",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o600",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 28,
+      "sequence": "open_w",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 29,
+      "sequence": "open_w",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o664",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o664"
+      },
+      "match": true
+    },
+    {
+      "run": 30,
+      "sequence": "open_w",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o755",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o755"
+      },
+      "match": true
+    },
+    {
+      "run": 31,
+      "sequence": "create666",
+      "state": [
+        "0o555",
+        "0o22",
+        null,
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true
+    },
+    {
+      "run": 32,
+      "sequence": "unlink",
+      "state": [
+        "0o555",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 33,
+      "sequence": "rename_over666",
+      "state": [
+        "0o555",
+        "0o22",
+        "0o644",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 34,
+      "sequence": "child_create666",
+      "state": [
+        "0o755",
+        "0o22",
+        null,
+        "fork_same",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 35,
+      "sequence": "child_create666",
+      "state": [
+        "0o755",
+        "0o22",
+        null,
+        "fork_new",
+        "none"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o600"
+      },
+      "match": true
+    },
+    {
+      "run": 36,
+      "sequence": "close_fd_write_fd",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "inh"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            -1,
+            "EBADF",
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 37,
+      "sequence": "close_fd_write_fd",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "inh_dup"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o644"
+      },
+      "match": true
+    },
+    {
+      "run": 38,
+      "sequence": "unlink_write_fd",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o644",
+        "parent",
+        "inh"
+      ],
+      "in_model_domain": true,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ],
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": null
+      },
+      "match": true
+    },
+    {
+      "run": 39,
+      "sequence": "open_w",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o444",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": false,
+      "kernel_native": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            -1,
+            "EACCES",
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true
+    },
+    {
+      "run": 40,
+      "sequence": "open_r",
+      "state": [
+        "0o755",
+        "0o22",
+        "0o444",
+        "parent",
+        "none"
+      ],
+      "in_model_domain": false,
+      "kernel_native": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "model_prediction": {
+        "events": [
+          [
+            0,
+            null,
+            null
+          ]
+        ],
+        "final_mode": "0o444"
+      },
+      "match": true
+    }
+  ]
+}

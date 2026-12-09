@@ -594,3 +594,47 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Verification: `cargo test --workspace` 390 passed / 0 failed / 1 ignored, `linux_integration` 94,
   strict Clippy `-D warnings` and `cargo fmt --check` clean. Evidence:
   `docs/P0_F1_PHASE_D_EVIDENCE.md` §11. Not merged; no self-approval; no optimisation attempted.
+
+## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
+
+- Revision 4, the final targeted repair authorised by the third PR #80 review (three blocking
+  findings, one round only, then the frozen confirmation experiment). `unlink` now discovers an
+  absent destination before it checks parent write permission (`ENOENT`, not `EACCES`); the model and
+  the oracle had the same wrong rule, which is why the oracle agreed. Propositions 2 and 4 are
+  proved correctly, the witness claim is narrowed to the bounded set, and the gate recomputes compiler
+  pair counts, oracle disagreements, control outcomes and inode identity.
+- Post-review-4 integrity cleanup (R4-B1, R4-B2): the `unlink` regression is cited by its unique
+  label, `R3-B1: unlink absent dest, parent 0555: ENOENT` (native run 48), in the report, the source
+  commentary and the PR description; the gate also compares `key_facts_mean`, the published
+  `obs_totals` block and the repeated witness inode numbers with their sources. No measurement was
+  re-run and no reported value changed. See `research/tj-r001/REPAIR_NOTES.md`.
+- No production change, no crate built, PR #79 read only. 4,266 states × 39 declared sequences =
+  166,374 evaluations (amended cap 250,000), 26.7 s CPU (cap 2 h) including the gate's own
+  recomputation; 81,054 transitions checked with 0 out-of-domain successors; 77/77 fixed native runs
+  match on `ext4`, unprivileged, kernel `7.0.0-38-generic`, including the `unlink` regression. Oracle
+  agreement is a coding check only; the kernel evidence is the probe and the native sample.
+- **Decision: FEASIBLE, for the bounded model only.** `Kstar_stable` has 850 classes (646 for the
+  single-invocation quotient) with 13,264 sound merges, 0 unsound pairs, and a directly verified
+  congruence. The reference compiler (recorded evidence only) has 0 false acceptances and 9,081,072
+  false refusals (12.65 % of safe pairs); the exact-pre-state compiler refuses 71,502,321 sound
+  merges. The gate self-test accepts the 2 committed artifacts and rejects 22 tampered copies,
+  including fabricated compiler rows and contradictory inode identities.
+- The separating witness (orphaned vs bound description) runs natively with `fstat`/`stat`
+  identity: inodes differ (`531347` vs `531346`) and the final modes are `0o644` and `0o600`. It is
+  equal on all 39 declared sequences (one bounded class) but the stable refinement splits it (two
+  classes), so bounded equality is not preserved by composition; the binding obligation stays
+  occurrence-specific.
+- Necessity is occurrence-specific: no dimension is necessary for every sequence; destination
+  presence and mode lead at 27 and 22 of 39. `PC4` fails and is kept; `PC4b`, `PC4c`, `PC6` and the
+  counterexample control `PCX1` replace the revision-2 control set.
+- Not claimed: production correctness, implementation-level minimality, key-size reduction,
+  superiority over Riker, cache improvement. PR #80 cannot establish PR #79's production
+  correctness and PR #79 cannot establish PR #80's minimality. Corrected-binary testing stays
+  blocked until PR #79 is independently approved.
+- Revision-1, revision-2 and revision-3 evidence is kept
+  (`evidence/native_sample_v1_original_40.json`, `evidence/superseded/*_v2.json`,
+  `evidence/superseded/*_v3.json`) and is not reused.
+- `docs/`: none. Study artifacts: `research/tj-r001/{PROTOCOL,MODEL,PRIOR_ART,REPORT,REPAIR_NOTES}.md`,
+  `model/*.py`, `evidence/*.json`, `ARTIFACTS.json`.
+- Next step (blocked by instruction): test the dependency rule on the corrected binary with the P0
+  harness, after PR #79 is independently approved.

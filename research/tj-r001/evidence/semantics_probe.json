@@ -1,0 +1,217 @@
+{
+  "study": "TJ-R001",
+  "probe": "syscall semantics, run directly against the kernel",
+  "kernel": "7.0.0-38-generic",
+  "unprivileged": true,
+  "euid": 263745097,
+  "rows": [
+    {
+      "case": "existing dest, parent denied",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "open(flags=0o101)",
+      "outcome": "ok",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "existing dest, parent denied, trunc",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "open(flags=0o1101)",
+      "outcome": "ok",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "existing dest, parent denied, excl",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "open(flags=0o301)",
+      "outcome": "EEXIST",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "existing dest, parent denied, open only",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "open(flags=0o1)",
+      "outcome": "ok",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "existing dest, parent denied, read only",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "open(flags=0o0)",
+      "outcome": "ok",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "absent dest, parent denied, excl",
+      "parent_mode": "0o555",
+      "dest_mode": null,
+      "operation": "open(flags=0o301)",
+      "outcome": "EACCES",
+      "final_mode": null
+    },
+    {
+      "case": "absent dest, parent denied, create",
+      "parent_mode": "0o555",
+      "dest_mode": null,
+      "operation": "open(flags=0o101)",
+      "outcome": "EACCES",
+      "final_mode": null
+    },
+    {
+      "case": "read-only dest, create",
+      "parent_mode": "0o755",
+      "dest_mode": "0o444",
+      "operation": "open(flags=0o101)",
+      "outcome": "EACCES",
+      "final_mode": "0o444"
+    },
+    {
+      "case": "read-only dest, trunc",
+      "parent_mode": "0o755",
+      "dest_mode": "0o444",
+      "operation": "open(flags=0o1101)",
+      "outcome": "EACCES",
+      "final_mode": "0o444"
+    },
+    {
+      "case": "read-only dest, create excl",
+      "parent_mode": "0o755",
+      "dest_mode": "0o444",
+      "operation": "open(flags=0o301)",
+      "outcome": "EEXIST",
+      "final_mode": "0o444"
+    },
+    {
+      "case": "read-only dest, read only",
+      "parent_mode": "0o755",
+      "dest_mode": "0o444",
+      "operation": "open(flags=0o0)",
+      "outcome": "ok",
+      "final_mode": "0o444"
+    },
+    {
+      "case": "read-only dest, open write",
+      "parent_mode": "0o755",
+      "dest_mode": "0o444",
+      "operation": "open(flags=0o1)",
+      "outcome": "EACCES",
+      "final_mode": "0o444"
+    },
+    {
+      "case": "close an invalid descriptor",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "close(fd)",
+      "outcome": "EBADF",
+      "final_mode": null
+    },
+    {
+      "case": "write an invalid descriptor",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "write(fd)",
+      "outcome": "EBADF",
+      "final_mode": null
+    },
+    {
+      "case": "fchmod through a read-only descriptor",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "fchmod(fd,0600)",
+      "outcome": "ok",
+      "final_mode": "0o600"
+    },
+    {
+      "case": "write through fd after rename replaced the path",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "write(fd) after rename",
+      "outcome": "ok",
+      "final_mode": "0o600"
+    },
+    {
+      "case": "fchmod through fd after rename replaced the path",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "fchmod(fd,0640) after rename",
+      "outcome": "ok",
+      "final_mode": "0o600"
+    },
+    {
+      "case": "write the surviving duplicate",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "dup,close,write",
+      "outcome": "ok",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "write after closing both copies",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "dup,close,close,write",
+      "outcome": "EBADF",
+      "final_mode": null
+    },
+    {
+      "case": "unlink absent dest, parent denied",
+      "parent_mode": "0o555",
+      "dest_mode": null,
+      "operation": "unlink(dest)",
+      "outcome": "ENOENT",
+      "final_mode": null
+    },
+    {
+      "case": "unlink existing dest, parent denied",
+      "parent_mode": "0o555",
+      "dest_mode": "0o644",
+      "operation": "unlink(dest)",
+      "outcome": "EACCES",
+      "final_mode": "0o644"
+    },
+    {
+      "case": "unlink absent dest, parent writable",
+      "parent_mode": "0o755",
+      "dest_mode": null,
+      "operation": "unlink(dest)",
+      "outcome": "ENOENT",
+      "final_mode": null
+    },
+    {
+      "case": "unlink existing dest, parent writable",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "unlink(dest)",
+      "outcome": "ok",
+      "final_mode": null
+    },
+    {
+      "case": "stat then chmod",
+      "parent_mode": "0o755",
+      "dest_mode": "0o644",
+      "operation": "stat,chmod(0600)",
+      "outcome": "stat_saw_0o644",
+      "final_mode": "0o600"
+    },
+    {
+      "case": "stat then chmod",
+      "parent_mode": "0o755",
+      "dest_mode": "0o664",
+      "operation": "stat,chmod(0600)",
+      "outcome": "stat_saw_0o664",
+      "final_mode": "0o600"
+    },
+    {
+      "case": "stat then chmod",
+      "parent_mode": "0o755",
+      "dest_mode": "0o666",
+      "operation": "stat,chmod(0600)",
+      "outcome": "stat_saw_0o666",
+      "final_mode": "0o600"
+    }
+  ]
+}
