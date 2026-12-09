@@ -1589,6 +1589,9 @@ const SUPERVISOR_INSTRUMENTATION: &[&str] = &[
     "TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX",
     "TRACEJIT_TEST_CAS_PATH",
     "TRACEJIT_TEST_CAS_ACTION",
+    // A diagnostic that names the key a run looked up. It must not change the key it prints,
+    // which is exactly what an unfiltered name in the environment would do.
+    "TRACEJIT_DEBUG_LOOKUP",
 ];
 
 /// Whether `key` is one of the supervisor's own instrumentation knobs (see
