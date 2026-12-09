@@ -526,6 +526,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     let mut last_guard_report = None;
     let mut last_deopt_reason: Option<String> = None;
     let mut refusal_reasons: Vec<String> = Vec::new();
+    let mut guard_refusals: Vec<String> = Vec::new();
     let mut enforcement_candidate = None;
 
     for encoded in candidates {
@@ -666,8 +667,10 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         let admitted = match reuse_hit::GuardsPassed::admit(guards) {
             Ok(admitted) => admitted,
             Err(failed) => {
-                // A record whose guard fails is refused for a reason, and that reason used to be
-                // dropped whenever a later candidate produced a different path.
+                // A guard failure is not an ineligible record: the retrace records the failed
+                // guards, so the new execution is reported as Deoptimized. Its reason is kept
+                // apart from `last_deopt_reason` for that reason, and it is used only to explain a
+                // run that takes the enforcement path instead.
                 let reason = failed.failure.as_ref().map_or_else(
                     || "a recorded guard failed; retracing".to_owned(),
                     |failure| {
@@ -677,7 +680,9 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                         )
                     },
                 );
-                record_refusal(&mut refusal_reasons, &mut last_deopt_reason, reason);
+                if !guard_refusals.contains(&reason) {
+                    guard_refusals.push(reason);
+                }
                 if last_guard_report.is_none() {
                     last_guard_report = Some(failed);
                 }
@@ -816,6 +821,9 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             // is not reported as a policy choice.
             if let Some(refusal) = last_deopt_reason.take() {
                 reason = format!("{refusal}; {reason}");
+            }
+            if !guard_refusals.is_empty() {
+                reason = format!("{}; {reason}", guard_refusals.join("; "));
             }
             return execute_and_store(
                 prepared,
