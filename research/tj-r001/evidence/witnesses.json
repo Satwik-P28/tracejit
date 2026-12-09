@@ -1,1129 +1,927 @@
 {
   "study": "TJ-R001",
+  "model_version": "2.0.0-post-review",
   "contract_witnesses": {
     "K0_identity_only": [
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_dup"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
-          "close_fd_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "none"
-        ],
-        "differing_sequences": [
-          "child_create666"
-        ],
-        "observations_a": [
-          null
-        ],
-        "observations_b": [
-          "(((0, None, None),), 438)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
-          "child_create666"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          null
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None),), 438)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh_dup"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
           "close_fd_write_fd",
-          "child_create666"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)",
-          null
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)",
-          "(((0, None, None),), 438)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh_closed"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "child_create666"
-        ],
-        "observations_a": [
-          null
-        ],
-        "observations_b": [
-          "(((0, None, None),), 438)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       }
     ],
     "K1_umask_only": [
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_dup"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
-          "close_fd_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "none"
-        ],
-        "differing_sequences": [
-          "child_create666"
-        ],
-        "observations_a": [
-          null
-        ],
-        "observations_b": [
-          "(((0, None, None),), 438)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
-          "child_create666"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          null
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None),), 438)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh_dup"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
           "close_fd_write_fd",
-          "child_create666"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)",
-          null
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)",
-          "(((0, None, None),), 438)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh_closed"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "child_create666"
-        ],
-        "observations_a": [
-          null
-        ],
-        "observations_b": [
-          "(((0, None, None),), 438)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": null,
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o22",
+          "dest": null,
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       }
     ],
     "K2_dest_class": [
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_dup"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
-          "close_fd_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "none"
-        ],
-        "differing_sequences": [
-          "child_create666"
-        ],
-        "observations_a": [
-          null
-        ],
-        "observations_b": [
-          "(((0, None, None),), 438)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
-          "child_create666"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          null
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None),), 438)"
-        ]
-      },
-      {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh_dup"
-        ],
-        "differing_sequences": [
-          "unlink_write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
           "close_fd_write_fd",
-          "child_create666"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)",
-          null
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)",
-          "(((0, None, None),), 438)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh_closed"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "child_create666"
-        ],
-        "observations_a": [
-          null
-        ],
-        "observations_b": [
-          "(((0, None, None),), 438)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "fork_same",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
+        ]
+      },
+      {
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "differing_sequences": [
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       }
     ],
     "K3_pr79_flat_no_fd": [
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": null,
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_dup"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd",
-          "close_fd_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_dup"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "close_fd_write_fd"
-        ],
-        "observations_a": [
-          "(((0, None, None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((0, None, None), (0, None, None)), None)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_closed"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o664",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o664",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_dup"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "parent",
-          "inh_closed"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o666",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o666",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd",
-          "close_fd_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)",
-          "(((0, None, None), (0, None, None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)",
-          "(((0, None, None), (-1, 'EBADF', None)), None)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          null,
-          "fork_same",
-          "inh"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o755",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o755",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
-          "unlink_write_fd"
-        ],
-        "observations_a": [
-          "(((-1, 'ENOENT', None), (-1, 'EBADF', None)), None)"
-        ],
-        "observations_b": [
-          "(((-1, 'ENOENT', None), (0, None, None)), None)"
+          "fchmod_fd600",
+          "close_fd",
+          "unlink_fchmod600_stat",
+          "close_fd_write_fd",
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat"
         ]
       }
     ],
     "K4_full_state": [],
-    "K5_access_class": [],
-    "K6_dest_access": [
+    "K5_parent_access_class": [],
+    "K6_dest_access_class": [
       {
-        "a": [
-          493,
-          0,
-          384,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          420,
-          "parent",
-          "none"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "absent"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "absent"
+        },
         "differing_sequences": [
           "create666",
           "create664",
           "create600",
           "create_excl666",
+          "create_trunc666",
           "open_w",
           "open_r",
-          "create_trunc666",
           "stat",
+          "write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "stat_chmod600",
           "create666_stat",
           "close_fd_write_fd",
-          "close_fd_create666"
-        ],
-        "observations_a": [
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((-1, 'EEXIST', None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, 384),), 384)",
-          "(((0, None, None), (0, None, 384)), 384)",
-          "(((0, None, None), (-1, 'EBADF', None)), 384)",
-          "(((0, None, None), (0, None, None)), 384)"
-        ],
-        "observations_b": [
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((-1, 'EEXIST', None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, 420),), 420)",
-          "(((0, None, None), (0, None, 420)), 420)",
-          "(((0, None, None), (-1, 'EBADF', None)), 420)",
-          "(((0, None, None), (0, None, None)), 420)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat",
+          "create666_open_w"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          384,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          436,
-          "parent",
-          "none"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "closed"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "closed"
+        },
         "differing_sequences": [
           "create666",
           "create664",
           "create600",
           "create_excl666",
+          "create_trunc666",
           "open_w",
           "open_r",
-          "create_trunc666",
           "stat",
+          "write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "stat_chmod600",
           "create666_stat",
           "close_fd_write_fd",
-          "close_fd_create666"
-        ],
-        "observations_a": [
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((-1, 'EEXIST', None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, 384),), 384)",
-          "(((0, None, None), (0, None, 384)), 384)",
-          "(((0, None, None), (-1, 'EBADF', None)), 384)",
-          "(((0, None, None), (0, None, None)), 384)"
-        ],
-        "observations_b": [
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((-1, 'EEXIST', None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, 436),), 436)",
-          "(((0, None, None), (0, None, 436)), 436)",
-          "(((0, None, None), (-1, 'EBADF', None)), 436)",
-          "(((0, None, None), (0, None, None)), 436)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat",
+          "create666_open_w"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          384,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          493,
-          "parent",
-          "none"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs1"
+        },
         "differing_sequences": [
           "create666",
           "create664",
           "create600",
           "create_excl666",
+          "create_trunc666",
           "open_w",
           "open_r",
-          "create_trunc666",
           "stat",
+          "write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "stat_chmod600",
           "create666_stat",
           "close_fd_write_fd",
-          "close_fd_create666"
-        ],
-        "observations_a": [
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((-1, 'EEXIST', None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, None),), 384)",
-          "(((0, None, 384),), 384)",
-          "(((0, None, None), (0, None, 384)), 384)",
-          "(((0, None, None), (-1, 'EBADF', None)), 384)",
-          "(((0, None, None), (0, None, None)), 384)"
-        ],
-        "observations_b": [
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((-1, 'EEXIST', None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, 493),), 493)",
-          "(((0, None, None), (0, None, 493)), 493)",
-          "(((0, None, None), (-1, 'EBADF', None)), 493)",
-          "(((0, None, None), (0, None, None)), 493)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat",
+          "create666_open_w"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          420,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          436,
-          "parent",
-          "none"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "open:ro:bound:refs1"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "open:ro:bound:refs1"
+        },
         "differing_sequences": [
           "create666",
           "create664",
           "create600",
           "create_excl666",
+          "create_trunc666",
           "open_w",
           "open_r",
-          "create_trunc666",
           "stat",
+          "write_fd",
+          "close_fd",
+          "stat_chmod600",
           "create666_stat",
           "close_fd_write_fd",
-          "close_fd_create666"
-        ],
-        "observations_a": [
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((-1, 'EEXIST', None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, 420),), 420)",
-          "(((0, None, None), (0, None, 420)), 420)",
-          "(((0, None, None), (-1, 'EBADF', None)), 420)",
-          "(((0, None, None), (0, None, None)), 420)"
-        ],
-        "observations_b": [
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((-1, 'EEXIST', None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, 436),), 436)",
-          "(((0, None, None), (0, None, 436)), 436)",
-          "(((0, None, None), (-1, 'EBADF', None)), 436)",
-          "(((0, None, None), (0, None, None)), 436)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "create666_open_w"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          420,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          493,
-          "parent",
-          "none"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs2"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "open:ro:orphan:refs2"
+        },
         "differing_sequences": [
           "create666",
           "create664",
           "create600",
           "create_excl666",
+          "create_trunc666",
           "open_w",
           "open_r",
-          "create_trunc666",
           "stat",
+          "write_fd",
+          "fchmod_fd600",
+          "close_fd",
+          "stat_chmod600",
           "create666_stat",
           "close_fd_write_fd",
-          "close_fd_create666"
-        ],
-        "observations_a": [
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((-1, 'EEXIST', None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, None),), 420)",
-          "(((0, None, 420),), 420)",
-          "(((0, None, None), (0, None, 420)), 420)",
-          "(((0, None, None), (-1, 'EBADF', None)), 420)",
-          "(((0, None, None), (0, None, None)), 420)"
-        ],
-        "observations_b": [
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((-1, 'EEXIST', None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, 493),), 493)",
-          "(((0, None, None), (0, None, 493)), 493)",
-          "(((0, None, None), (-1, 'EBADF', None)), 493)",
-          "(((0, None, None), (0, None, None)), 493)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "write_fd_fchmod600_stat",
+          "create666_open_w"
         ]
       },
       {
-        "a": [
-          493,
-          0,
-          436,
-          "parent",
-          "none"
-        ],
-        "b": [
-          493,
-          0,
-          493,
-          "parent",
-          "none"
-        ],
+        "a": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o600",
+          "tree": "parent",
+          "fd": "open:ro:bound:refs2"
+        },
+        "b": {
+          "parent": "0o755",
+          "umask": "0o0",
+          "dest": "0o644",
+          "tree": "parent",
+          "fd": "open:ro:bound:refs2"
+        },
         "differing_sequences": [
           "create666",
           "create664",
           "create600",
           "create_excl666",
+          "create_trunc666",
           "open_w",
           "open_r",
-          "create_trunc666",
           "stat",
+          "write_fd",
+          "close_fd",
+          "stat_chmod600",
           "create666_stat",
           "close_fd_write_fd",
-          "close_fd_create666"
-        ],
-        "observations_a": [
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((-1, 'EEXIST', None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, None),), 436)",
-          "(((0, None, 436),), 436)",
-          "(((0, None, None), (0, None, 436)), 436)",
-          "(((0, None, None), (-1, 'EBADF', None)), 436)",
-          "(((0, None, None), (0, None, None)), 436)"
-        ],
-        "observations_b": [
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((-1, 'EEXIST', None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, None),), 493)",
-          "(((0, None, 493),), 493)",
-          "(((0, None, None), (0, None, 493)), 493)",
-          "(((0, None, None), (-1, 'EBADF', None)), 493)",
-          "(((0, None, None), (0, None, None)), 493)"
+          "close_fd_create666",
+          "close_fd_close_fd_write_fd",
+          "create666_open_w"
         ]
       }
     ]
   },
   "ablation_witnesses": {
     "A1_no_umask": {
-      "a": [
-        493,
-        0,
-        null,
-        "parent",
-        "none"
-      ],
-      "b": [
-        493,
-        18,
-        null,
-        "parent",
-        "none"
-      ],
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": "absent"
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": null,
+        "tree": "parent",
+        "fd": "absent"
+      },
       "sequence": [
         "create"
       ],
       "observations": [
-        "(((0, None, None),), 438)",
-        "(((0, None, None),), 420)"
+        "(((0, None, None),), True, 438)",
+        "(((0, None, None),), True, 420)"
       ]
     },
     "A2_no_parent": {
-      "a": [
-        493,
-        0,
-        null,
-        "parent",
-        "none"
-      ],
-      "b": [
-        365,
-        0,
-        null,
-        "parent",
-        "none"
-      ],
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": "absent"
+      },
+      "b": {
+        "parent": "0o555",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": "absent"
+      },
       "sequence": [
         "create"
       ],
       "observations": [
-        "(((0, None, None),), 438)",
-        "(((-1, 'EACCES', None),), None)"
+        "(((0, None, None),), True, 438)",
+        "(((-1, 'EACCES', None),), False, None)"
       ]
     },
+    "A3_parent_access": null,
     "A4_dest_class": {
-      "a": [
-        493,
-        0,
-        384,
-        "parent",
-        "none"
-      ],
-      "b": [
-        493,
-        0,
-        420,
-        "parent",
-        "none"
-      ],
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o600",
+        "tree": "parent",
+        "fd": "absent"
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": "absent"
+      },
       "sequence": [
         "create"
       ],
       "observations": [
-        "(((0, None, None),), 384)",
-        "(((0, None, None),), 420)"
+        "(((0, None, None),), True, 384)",
+        "(((0, None, None),), True, 420)"
       ]
     },
     "A5_no_tree": {
-      "a": [
-        493,
-        0,
-        null,
-        "parent",
-        "none"
-      ],
-      "b": [
-        493,
-        0,
-        null,
-        "fork_same",
-        "none"
-      ],
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": "absent"
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "fork_new",
+        "fd": "absent"
+      },
       "sequence": [
         "child_create"
       ],
       "observations": [
-        null,
-        "(((0, None, None),), 438)"
+        "(((0, None, None),), True, 438)",
+        "(((0, None, None),), True, 384)"
       ]
     },
     "A6_no_fd": {
-      "a": [
-        493,
-        0,
-        null,
-        "parent",
-        "none"
-      ],
-      "b": [
-        493,
-        0,
-        null,
-        "parent",
-        "inh"
-      ],
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": "absent"
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "parent",
+        "fd": "open:ro:orphan:refs1"
+      },
       "sequence": [
-        "write_fd"
+        "fchmod_fd"
       ],
       "observations": [
-        "(((-1, 'EBADF', None),), None)",
-        "(((0, None, None),), None)"
+        "(((-1, 'EBADF', None),), False, None)",
+        "(((0, None, None),), False, None)"
       ]
     },
     "A7_no_permission_state": {
-      "a": [
-        493,
-        0,
-        null,
-        "parent",
-        "none"
-      ],
-      "b": [
-        493,
-        0,
-        null,
-        "parent",
-        "inh"
-      ],
+      "a": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": "absent"
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o0",
+        "dest": null,
+        "tree": "fork_same",
+        "fd": "open:ro:orphan:refs1"
+      },
       "sequence": [
-        "write_fd"
+        "fchmod_fd"
       ],
       "observations": [
-        "(((-1, 'EBADF', None),), None)",
-        "(((0, None, None),), None)"
+        "(((-1, 'EBADF', None),), False, None)",
+        "(((0, None, None),), False, None)"
       ]
     }
-  }
+  },
+  "positive_control_failures": [
+    {
+      "id": "PC4",
+      "label": "revision 1: close a descriptor that may be invalid",
+      "revision": 1,
+      "a": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": "open:rw:bound:refs1"
+      },
+      "b": {
+        "parent": "0o755",
+        "umask": "0o22",
+        "dest": "0o644",
+        "tree": "parent",
+        "fd": "absent"
+      },
+      "sequence": "close_fd_create666",
+      "designated_sequence_equal": false,
+      "equal_on_all_sequences": false,
+      "equal_sequence_count": 19,
+      "sequence_count": 28,
+      "observations": [
+        "(((0, None, None), (0, None, None)), True, 420)",
+        "(((-1, 'EBADF', None), (0, None, None)), True, 420)"
+      ],
+      "status": "fail"
+    }
+  ]
 }
