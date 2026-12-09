@@ -1,0 +1,86 @@
+{
+  "study": "TJ-E001",
+  "title": "Eligibility-weighted reuse economics",
+  "revision": "1.0.0",
+  "status": "preregistered-execution-pending",
+  "frozen_at": "2026-12-09",
+  "branch": "research/tj-e001-eligibility-weighted-economics",
+  "issue": "Satwik-P28/tracejit#76",
+  "base": {
+    "commit": "ed18578deda93217b4bb9794b97a0a903f4eb31a",
+    "tree": "6b727a6e0b6577014e3131ad05be93edac49f269",
+    "description": "main after the normal merge of PR #82 (TJ-Q002 INCOMPLETE research record)"
+  },
+  "production_code_modified": false,
+  "admission_weakened": false,
+  "guard_optimisation_performed": false,
+  "execution_performed": false,
+  "historical_evidence_modified": false,
+  "paid_resources": false,
+  "privileged_infrastructure": false,
+  "scheduled_workflow_change": false,
+  "hashes": {
+    "protocol_sha256": "2e7b00569d925557bcee16265429936eb6743b6122f763142613426c1a1e402f",
+    "population_sha256": "8861c6792e70640d2a206f1a21221963bd8bdbc82160c8e7b7b48a5f002f08b3"
+  },
+  "counts": {
+    "specs_total": 200,
+    "specs_pilot": 20,
+    "families": 10,
+    "per_family": 20,
+    "contracts": {
+      "native": 140,
+      "compiler-runtime-v1": 40,
+      "allocator-entropy-v1": 20
+    }
+  },
+  "repetition_counts": [1, 2, 5, 10, 100],
+  "metrics": [
+    "native_s",
+    "eligible",
+    "reused",
+    "recording_s",
+    "hit_verify_s",
+    "restore_s",
+    "miss_s",
+    "refusal_s",
+    "end_to_end_s",
+    "net_cost",
+    "speedup",
+    "break_even_n",
+    "smax"
+  ],
+  "formulas": {
+    "net_native": "C_native(N) = N * C_native",
+    "net_reuse": "C_reuse(N) = C_setup + C_record + C_native + (N - 1) * C_hit",
+    "speedup": "S_i(N) = C_native(N) / C_measured(N)",
+    "eligibility_weight": "w_i = eligible_i / sum_j eligible_j",
+    "weighted_speedup": "S_w(N) = sum_i w_i * S_i(N)",
+    "break_even": "N*_i = ceil((C_setup + C_record + C_native - C_hit) / (C_native - C_hit))",
+    "smax": "Smax = 1 / (1 - p), p = C_record / C_native"
+  },
+  "pilot_gate": {
+    "repetitions": 5,
+    "max_workloads": 20,
+    "stop_if": [
+      "no verified hit under the applicable contract",
+      "eligibility-weighted speedup below 1.0 at N = 5",
+      "any incorrect hit or unexplained oracle disagreement",
+      "paired timing unusable from host instability"
+    ]
+  },
+  "prohibitions": [
+    "no production, admission, guard or contract change",
+    "no admission weakening",
+    "no guard optimisation",
+    "no population conditioning on eligibility",
+    "no filtering of refusals, misses or negative results",
+    "no speed claim on selected hits alone",
+    "no reuse of holdouts",
+    "no paid resources",
+    "no privileged infrastructure",
+    "no scheduled-workflow change",
+    "no force-push",
+    "no self-approval"
+  ]
+}
