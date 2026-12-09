@@ -3345,10 +3345,17 @@ fn enforced_execution_is_proven_reused_and_invalidated() {
 
     // The destination stays in place: deleting it would change the recorded destination
     // pre-state, which the permission guard refuses by design (see RESTORE-02).
-    let reused = invoke(&cache, &args, None);
-    assert!(reused.status.success());
-    let reused: Value = serde_json::from_slice(&reused.stdout).unwrap();
-    assert_eq!(reused["kind"], "Reused", "{reused}");
+    let reused_output = invoke(&cache, &args, None);
+    assert!(reused_output.status.success());
+    let reused: Value = serde_json::from_slice(&reused_output.stdout).unwrap();
+    // The stderr carries the refusal reasons (`reuse disabled: ...`) that explain a non-hit;
+    // without them a failure on another host is not diagnosable from the run page.
+    assert_eq!(
+        reused["kind"],
+        "Reused",
+        "{reused}\nstderr:\n{}",
+        stderr_of(&reused_output)
+    );
     assert_eq!(reused["classification"], "Proven", "{reused}");
     assert_eq!(reused["cache_decision"], "Reused", "{reused}");
     assert_eq!(fs::read(&output).unwrap(), b"input one\n");
