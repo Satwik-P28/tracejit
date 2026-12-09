@@ -2,11 +2,40 @@
 
 **Decision: PREREGISTERED, implementation complete, execution not cleared.**
 
-The protocol (`PROTOCOL.md`, revision 1.3.1), the population (`population.json`, 200
+The protocol (`PROTOCOL.md`, revision 1.3.2), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
-`6b727a6e`, before any experimental execution. Revision 1.3.1 repairs the seven blocking findings
-of the independent implementation review of 1.3.0: E001-B3, E001-B4, E001-B7, E001-B8, E001-B9,
-E001-B10 and E001-B12. It grants no clearance and changes no threshold.
+`6b727a6e`, before any experimental execution. Revision 1.3.2 is a bounded repair of the six
+remaining findings of the independent review of 1.3.1: B4.1, B4.2, B7.1, B7.3, B8.1, B8.2 and
+B8.4 are repaired. B7.2 (contract-matched fresh procedure for the two controlled contracts) and
+B8.3 (removal of every unrestricted caller override) remain blocking, and the 1.3.2 review has
+not yet run. It grants no clearance and changes no threshold.
+
+## What revision 1.3.2 repaired
+
+- **B4.1.** `preflight` requires `--derived-build`. All six derived files must exist, match their
+  registered hashes and metadata, and match the toolchain fingerprint and retained `build-log.json`.
+  A copied fixture without a retained rebuild record fails.
+- **B4.2.** The oracle records the sandbox root as entry `.` and modification times. Every restored
+  pre-state is compared entry by entry, including the root and times, with the registered pristine
+  input. Times are excluded from delivered-output equality only, because new outputs get new times.
+- **B7.1.** `corpus/command-map.json` carries a frozen argument vector and a `shell` flag for each
+  specification. A shell appears only where shell interpretation is registered; a direct command
+  gets no wrapper.
+- **B7.3.** Explicit Always admission is registered under `implementation.admission_policy` and is
+  labelled as not default TraceJIT performance.
+- **B8.1.** One stable absolute working directory per arm and trial is restored in place before
+  every repetition; the cache stays outside it. An integration test checks stable identity inputs.
+- **B8.2.** The grant is authenticated by a detached HMAC-SHA256 signature with a key held outside
+  the repository. An unauthenticated document is refused, and the grant is checked at the
+  execution boundary.
+- **B8.4.** The run header is immutable. Host probes and attempted invocations are appended,
+  infrastructure faults are distinguished from experiment defects, the retry limit is enforced and
+  partial observations are kept.
+
+**Still blocking.** B7.2: only the native fresh reference is implemented; `allocator-entropy-v1`
+and `compiler-runtime-v1` have no approved fresh-reference procedure, so their workloads are
+refused. B8.3: the entry point still accepts caller-supplied environment and contract objects for
+its test path, which the production grant refuses but which the review requires to be removed.
 
 ## What revision 1.3.1 repaired
 

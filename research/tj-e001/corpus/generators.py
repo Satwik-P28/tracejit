@@ -866,7 +866,7 @@ def manifest_for(population: dict, root: str = INPUT_ROOT_DEFAULT) -> dict:
     """Expected manifest. Pure computation: no bytes are written."""
     manifest = {
         "study": STUDY,
-        "revision": "1.3.1",
+        "revision": "1.3.2",
         "format_version": MANIFEST_FORMAT_VERSION,
         "generated_by": "corpus/generators.py via corpus/prepare.py author",
         "generator_sha256": _sha(Path(__file__).read_bytes()),

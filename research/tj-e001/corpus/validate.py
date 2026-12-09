@@ -48,6 +48,23 @@ PATH_EXTENSIONS = (
 BARE_PATHS = frozenset({"Makefile", "app", "copy", "dst", "src-tree", "build", "extracted", "out", "out2"})
 PATH_LITERALS = frozenset({"/usr/local/bin", "/usr/local/bin/app", "../data/real.txt"})
 
+# Frozen argument-vector rule (review B7.1). Shell interpretation is explicit:
+# a command is run by an explicit shell only when the registered command starts
+# with `sh -c`, or when it contains a shell metacharacter. A direct command is
+# never wrapped in a shell, because that would change the traced workload.
+SHELL_METACHARACTERS = frozenset("|&;<>()$`*?[]{}~!#\\\n")
+REVISION = "1.3.2"
+
+
+def freeze_argv(command: str) -> tuple:
+    """Return the frozen ``(shell, argv)`` for one registered command."""
+    top = shlex.split(command, posix=True)
+    if top[:2] == ["sh", "-c"] and len(top) > 2:
+        return True, ["sh", "-c", top[2]]
+    if any(character in SHELL_METACHARACTERS for character in command):
+        return True, ["sh", "-c", command]
+    return False, top
+
 
 def load_population() -> dict:
     return json.loads((STUDY_ROOT / "population.json").read_text())
@@ -150,12 +167,14 @@ def build_candidate_map(population: dict, manifest: dict) -> dict:
         entries[spec["id"]] = {
             "id": spec["id"],
             "program": program,
+            "shell": freeze_argv(spec["command"])[0],
+            "argv": freeze_argv(spec["command"])[1],
             "reads": sorted(set(reads) - set(writes)),
             "writes": sorted(set(writes) - set(reads)),
             "creates_dirs": [],
             "arguments": sorted(set(arguments)),
         }
-    return {"study": "TJ-E001", "revision": "1.3.1", "commands": entries}
+    return {"study": "TJ-E001", "revision": REVISION, "commands": entries}
 
 
 def _declared_entry(command_map: dict, spec_id: str) -> dict:
@@ -185,6 +204,39 @@ def validate(population: dict, manifest: dict, derived: dict, pinned: dict,
                             % (spec_id, entry.get("program"), program))
         if program not in PROGRAMS:
             problems.append("%s: program %r is not in the pinned toolchain" % (spec_id, program))
+
+        expected_shell, expected_argv = freeze_argv(spec["command"])
+        declared_shell = entry.get("shell")
+        declared_argv = entry.get("argv")
+        if declared_shell is not expected_shell:
+            problems.append("%s: frozen shell flag %r != derived %r"
+                            % (spec_id, declared_shell, expected_shell))
+        if not isinstance(declared_argv, list) or not declared_argv \
+                or not all(isinstance(token, str) for token in declared_argv):
+            problems.append("%s: frozen argv is not a non-empty list of strings" % spec_id)
+        else:
+            if declared_argv != expected_argv:
+                problems.append("%s: frozen argv does not reproduce the registered command"
+                                % spec_id)
+            if expected_shell:
+                if len(declared_argv) != 3 or declared_argv[:2] != ["sh", "-c"]:
+                    problems.append("%s: a shell command must freeze ['sh', '-c', script]"
+                                    % spec_id)
+                else:
+                    script = declared_argv[2]
+                    top = shlex.split(spec["command"], posix=True)
+                    if top[:2] == ["sh", "-c"]:
+                        if script != top[2]:
+                            problems.append("%s: frozen shell script differs from the command"
+                                            % spec_id)
+                    elif script != spec["command"]:
+                        problems.append("%s: frozen shell script differs from the command"
+                                        % spec_id)
+            else:
+                if any(any(character in SHELL_METACHARACTERS for character in token)
+                       for token in declared_argv):
+                    problems.append("%s: a direct argv contains a shell metacharacter"
+                                    % spec_id)
 
         provided = provided_paths(manifest, spec)
         reads = set(entry.get("reads", ()))
@@ -254,9 +306,9 @@ def command_map_preflight() -> list:
     command_map = json.loads(DEFAULT_MAP.read_text())
     if command_map.get("study") != "TJ-E001":
         problems.append("command map study is not TJ-E001")
-    if command_map.get("revision") != "1.3.1":
-        problems.append("command map revision %r != '1.3.1'"
-                        % (command_map.get("revision"),))
+    if command_map.get("revision") != REVISION:
+        problems.append("command map revision %r != %r"
+                        % (command_map.get("revision"), REVISION))
     expected = {spec["id"] for spec in population["specs"]}
     if set(command_map.get("commands", {})) != expected:
         problems.append("command map does not cover exactly the registered specifications")

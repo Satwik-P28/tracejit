@@ -1,9 +1,9 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.1",
+  "revision": "1.3.2",
   "format_version": 3,
   "generated_by": "corpus/generators.py via corpus/prepare.py author",
-  "generator_sha256": "b2b89c569ddde0520ab3e298da593fd60b19f8938a0687170dd8b00c2f4ba9c5",
+  "generator_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
   "frozen_before_execution": true,
   "note": "Inputs are frozen by this implementation and its arguments, not by a seed number alone. Verification compares actual bytes and metadata with this manifest and never regenerates the expected hashes.",
   "shapes": {
@@ -31949,7 +31949,7 @@
   "entry_count": 2854,
   "filesystem_entry_count": 3048,
   "total_bytes": 39415338,
-  "derived_manifest_sha256": "2f8226a6108847b601ddc7ab8abb2cc91aa92f163dc77380867ffeebd11df879",
-  "pinned_manifest_sha256": "f22a118dc15a10434877121d384791f68b52dd1b2a663fd4cbec3cbb4ee56091",
+  "derived_manifest_sha256": "92fedf31b2d9c611da4d78a4083803d5c71a9e103fdb2b9067a7f82bd827262e",
+  "pinned_manifest_sha256": "3533b62867da147d2f803b40eeeaa4a61d665d28e87ebdc4530f27c0eee25f71",
   "artifact_sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
 }

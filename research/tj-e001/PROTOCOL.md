@@ -1,11 +1,11 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
-Status: **preregistered, implementation complete, execution not cleared** (revision 1.3.1,
+Status: **preregistered, implementation complete, execution not cleared** (revision 1.3.2,
 2026-12-09). This file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/`
 are committed before the pilot runs. `STATE.md` records that no measurement has been taken.
-Revision 1.3.1 repairs the seven blocking findings of the independent implementation review of
-1.3.0: E001-B3, E001-B4, E001-B7, E001-B8, E001-B9, E001-B10 and E001-B12. It authorises no
-execution. A change of any
+Revision 1.3.2 repairs the six remaining findings of the independent implementation review of
+1.3.1 (E001-B4, E001-B7, E001-B8) and records B4.2, B7.2 and B8.3 as still blocking. It
+authorises no execution. A change of any
 registered parameter is an amendment in §15; a measurement taken under an earlier amendment is
 superseded and never edited.
 
@@ -19,7 +19,7 @@ superseded and never edited.
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.3.1 must pass an independent executable implementation review on the new head with complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
+| Execution | **not authorised.** Revision 1.3.2 must pass an independent executable implementation review on the new head with complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
 not authorise guard optimisation, admission weakening, contract changes or a performance claim. A
@@ -606,6 +606,34 @@ medians are bootstrapped as medians; a separate pilot evidence and gate evaluato
 is issued only by the verifier; the affirmative threshold is inclusive; zero guard cost gives 1.00;
 break-even is sustained. No population id, family, contract, count, demand weight, pilot membership
 or threshold changed. No measurement exists, so nothing is superseded.
+
+**A-5 (2026-12-09, revision 1.3.2).** Bounded repair of the six remaining findings of the 1.3.1
+review. (a) E001-B4.1: preflight now requires `--derived-build`; all six derived files must exist,
+match their registered hashes and metadata, and the toolchain fingerprint and retained
+`build-log.json` are checked. An absent derived output fails. (b) E001-B4.2: the runtime oracle
+records the sandbox root as entry `.` and modification time metadata. Every repetition's restored
+pre-state is compared, entry by entry including the root and modification times, with the
+registered pristine input. Modification times are not part of delivered-output equality, because
+new outputs legitimately carry new times. (c) E001-B7.1: each specification has a frozen argument
+vector in `corpus/command-map.json` with an explicit `shell` flag; a shell is present only where
+shell interpretation is registered, and no wrapper is added to a direct command. (d) E001-B7.2: a
+fresh-reference procedure is registered per contract. Only `native` is implemented; the two
+controlled contracts have no approved fresh reference and their workloads are refused. An
+environment override is not a contract match. (e) E001-B7.3: explicit Always admission is
+registered and labelled; results are not default TraceJIT performance. (f) E001-B7.4: a read-only
+instrumentation proposal maps the requested components to the existing production phase interface;
+no instrumentation is executed. (g) E001-B8.1: one stable absolute working directory per arm and
+trial, restored in place before each invocation, with the cache outside it; an integration test
+checks stable production identity inputs. (h) E001-B8.2: the grant is authenticated by a detached
+HMAC-SHA256 signature over its canonical payload with a key held outside the repository; an
+unauthenticated document is refused and the grant is checked at the execution boundary. (i)
+E001-B8.3: the grant binds the exact ordered workload, repetition and schedule; caller-supplied
+population, environment, contract and base environment substitutions are refused at the entry
+point. (j) E001-B8.4: the run header is written once and never overwritten; every host probe and
+attempted invocation is appended; infrastructure faults and experiment defects are distinguished;
+the retry limit is enforced; partial observations are preserved. No population id, family,
+contract, count, pilot membership, seed, trial count, repetition count or threshold changed. No
+measurement exists, so nothing is superseded.
 
 **A-3 (2026-12-09, revision 1.3.0).** Implementation-completion revision authorised by the
 implementation review. (a) E001-B3: the scalar native baseline is replaced by raw paired

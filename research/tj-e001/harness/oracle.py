@@ -51,6 +51,7 @@ class Entry:
     mode: Optional[int] = None
     uid: Optional[int] = None
     gid: Optional[int] = None
+    mtime_ns: Optional[int] = None
 
     def __post_init__(self) -> None:
         if self.kind not in OBSERVABLE_KINDS:
@@ -59,7 +60,8 @@ class Entry:
             raise OracleError("a symlink entry needs its target")
         if self.kind == "file" and self.content is None:
             raise OracleError("a file entry needs its content bytes")
-        for name, value in (("mode", self.mode), ("uid", self.uid), ("gid", self.gid)):
+        for name, value in (("mode", self.mode), ("uid", self.uid), ("gid", self.gid),
+                            ("mtime_ns", self.mtime_ns)):
             if value is not None and value < 0:
                 raise OracleError("%s must be non-negative" % name)
 
@@ -107,7 +109,7 @@ def prestate_digest(observation: Observation) -> str:
             h.update(content_digest(entry.content).encode())
         if entry.target is not None:
             h.update(entry.target.encode())
-        for value in (entry.mode, entry.uid, entry.gid):
+        for value in (entry.mode, entry.uid, entry.gid, entry.mtime_ns):
             h.update(b"\0" if value is None else str(value).encode())
         h.update(b"\n")
     return h.hexdigest()
@@ -131,13 +133,18 @@ def mode_digest(observation: Observation) -> str:
 
 
 def capture_tree(root, *, require_metadata: bool = True) -> Observation:
-    """Capture the file tree under ``root`` as an oracle observation.
+    """Capture the complete file tree under ``root`` as an oracle observation.
 
-    Paths are relative to ``root``. Standard streams and the exit status are
-    attached by the caller, which measures the process separately.
+    Paths are relative to ``root``. The root directory itself is entry ``.``,
+    with its own mode, owner, group and modification time. Standard streams and
+    the exit status are attached by the caller.
     """
     entries: Dict[str, Entry] = {}
     base = Path(root)
+    root_stat = base.lstat()
+    entries["."] = Entry(kind="dir", mode=root_stat.st_mode & 0o777,
+                         uid=root_stat.st_uid, gid=root_stat.st_gid,
+                         mtime_ns=root_stat.st_mtime_ns)
     for current, dirnames, filenames in os.walk(base):
         current_path = Path(current)
         for name in list(dirnames):
@@ -147,11 +154,12 @@ def capture_tree(root, *, require_metadata: bool = True) -> Observation:
             if path.is_symlink():
                 entries[relative] = Entry(kind="symlink", target=os.readlink(path),
                                           mode=stat.st_mode & 0o777, uid=stat.st_uid,
-                                          gid=stat.st_gid)
+                                          gid=stat.st_gid, mtime_ns=stat.st_mtime_ns)
                 dirnames.remove(name)
             else:
                 entries[relative] = Entry(kind="dir", mode=stat.st_mode & 0o777,
-                                          uid=stat.st_uid, gid=stat.st_gid)
+                                          uid=stat.st_uid, gid=stat.st_gid,
+                                          mtime_ns=stat.st_mtime_ns)
         for name in filenames:
             path = current_path / name
             relative = path.relative_to(base).as_posix()
@@ -159,11 +167,11 @@ def capture_tree(root, *, require_metadata: bool = True) -> Observation:
             if path.is_symlink():
                 entries[relative] = Entry(kind="symlink", target=os.readlink(path),
                                           mode=stat.st_mode & 0o777, uid=stat.st_uid,
-                                          gid=stat.st_gid)
+                                          gid=stat.st_gid, mtime_ns=stat.st_mtime_ns)
             else:
                 entries[relative] = Entry(kind="file", content=path.read_bytes(),
                                           mode=stat.st_mode & 0o777, uid=stat.st_uid,
-                                          gid=stat.st_gid)
+                                          gid=stat.st_gid, mtime_ns=stat.st_mtime_ns)
     if require_metadata:
         for path, entry in entries.items():
             if entry.mode is None:
@@ -178,11 +186,14 @@ def observation_record(observation: Observation) -> dict:
     model and the verifier treat as UNRESOLVED.
     """
     if observation.entries is None:
-        tree = mode = ""
+        tree = mode = mtimes = ""
         count = 0
     else:
-        tree = prestate_digest(observation)
+        # Structure/content, permissions and modification times are stored
+        # separately so the verifier can apply each to the right contract.
+        tree = _structure_digest(observation)
         mode = mode_digest(observation)
+        mtimes = _mtime_digest(observation)
         count = len(observation.entries)
     return {
         "stdout_sha256": (content_digest(observation.stdout)
@@ -193,8 +204,41 @@ def observation_record(observation: Observation) -> dict:
                         if observation.exit_status is not None else -999),
         "tree_sha256": tree or UNRESOLVED_SHA,
         "mode_sha256": mode or UNRESOLVED_SHA,
+        "mtime_sha256": mtimes or UNRESOLVED_SHA,
         "entry_count": count,
     }
+
+
+def _structure_digest(observation: Observation) -> str:
+    """Digest of paths, kinds, content and symlink targets only."""
+    h = hashlib.sha256()
+    if observation.entries is None:
+        raise OracleError("observation has no entries")
+    for path in sorted(observation.entries):
+        entry = observation.entries[path]
+        h.update(path.encode())
+        h.update(b"\0")
+        h.update(entry.kind.encode())
+        if entry.content is not None:
+            h.update(content_digest(entry.content).encode())
+        if entry.target is not None:
+            h.update(entry.target.encode())
+        h.update(b"\n")
+    return h.hexdigest()
+
+
+def _mtime_digest(observation: Observation) -> str:
+    """Digest of every entry's modification time, independent of content."""
+    h = hashlib.sha256()
+    if observation.entries is None:
+        raise OracleError("observation has no entries")
+    for path in sorted(observation.entries):
+        entry = observation.entries[path]
+        h.update(path.encode())
+        h.update(b"\0")
+        h.update(b"" if entry.mtime_ns is None else str(entry.mtime_ns).encode())
+        h.update(b"\n")
+    return h.hexdigest()
 
 
 def restore_tree(source, target) -> None:
@@ -291,6 +335,14 @@ def compare(
                     mismatches.append(
                         "permission metadata differs at %s: %r vs %r"
                         % (path, (e.mode, e.uid, e.gid), (a.mode, a.uid, a.gid))
+                    )
+                # Modification time is a restored pre-state contract, not a
+                # delivered-output equality: new or renamed outputs get a new
+                # timestamp in every arm. Its presence is still required.
+                if e.mtime_ns is None or a.mtime_ns is None:
+                    return OracleResult(
+                        status=UNRESOLVED,
+                        mismatches=("missing modification time at %s" % path,),
                     )
 
     if mismatches:

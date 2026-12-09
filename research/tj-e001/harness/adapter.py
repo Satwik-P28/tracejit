@@ -30,10 +30,10 @@ That missing measurement is documented in PROTOCOL.md section 12.
 from __future__ import annotations
 
 import json
-import shlex
 import subprocess
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Mapping, Optional, Sequence
 
 from .model import CONTRACTS, PRODUCTION_COMPONENTS
@@ -129,11 +129,11 @@ class ProcessResult:
             raise AdapterError("invocation duration is negative")
 
 
-def build_argv(binary: str, command: str, contract: str) -> list:
-    """Build the production argument vector with preserved boundaries."""
+def build_argv(binary: str, tokens, contract: str) -> list:
+    """Build the production argument vector from frozen tokens."""
     if contract not in CONTRACTS:
         raise AdapterError("unregistered contract: %r" % (contract,))
-    tokens = shlex.split(command, posix=True)
+    tokens = list(tokens)
     if not tokens:
         raise AdapterError("registered command is empty")
     argv = [binary, "run", "--json", "--admission", ADMISSION_POLICY]
@@ -144,11 +144,25 @@ def build_argv(binary: str, command: str, contract: str) -> list:
     return argv
 
 
-def native_argv(command: str) -> list:
-    tokens = shlex.split(command, posix=True)
-    if not tokens:
+def native_argv(tokens) -> list:
+    """The frozen tokens, run directly. A shell is present only if registered."""
+    result = list(tokens)
+    if not result:
         raise AdapterError("registered command is empty")
-    return tokens
+    return result
+
+
+def identity_inputs(cwd: str, env: Mapping[str, str]) -> dict:
+    """Identity-sensitive inputs that must stay frozen across a sequence.
+
+    The pinned production cache key hashes the current working directory. The
+    harness records the absolute path and the identity-sensitive environment so
+    a reviewer can check that both are stable across repetitions.
+    """
+    keys = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR", "TRACEJIT_ADMISSION",
+            "LC_ALL", "LANG", "TZ")
+    return {"cwd": str(Path(cwd).resolve()),
+            "environment": {name: env.get(name, "") for name in keys if name in env}}
 
 
 def _bytes(value, field: str) -> bytes:
@@ -207,16 +221,16 @@ class ProductionAdapter:
         self.binary = binary
         self.contract = contract
 
-    def argv(self, command: str) -> list:
-        return build_argv(self.binary, command, self.contract)
+    def argv(self, tokens) -> list:
+        return build_argv(self.binary, tokens, self.contract)
 
     @staticmethod
     def parse_report(payload: bytes) -> EngineReport:
         return parse_report(payload)
 
-    def run(self, command: str, *, cwd: str, env: Mapping[str, str],
+    def run(self, tokens, *, cwd: str, env: Mapping[str, str],
             timeout_s: float) -> ProcessResult:
-        argv = self.argv(command)
+        argv = self.argv(tokens)
         start = time.monotonic_ns()
         try:
             completed = subprocess.run(
@@ -270,9 +284,9 @@ class SubprocessInvoker:
 class NativeRunner:
     """Run one command directly, without the engine."""
 
-    def run(self, command: str, *, cwd: str, env: Mapping[str, str],
+    def run(self, tokens, *, cwd: str, env: Mapping[str, str],
             timeout_s: float) -> ProcessResult:
-        argv = native_argv(command)
+        argv = native_argv(tokens)
         start = time.monotonic_ns()
         try:
             completed = subprocess.run(

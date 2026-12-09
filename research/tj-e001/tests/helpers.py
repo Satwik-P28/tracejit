@@ -40,7 +40,8 @@ def components_for(t_ns: int) -> dict:
 
 
 def observation(*, stdout: bytes = b"", stderr: bytes = b"", exit_status: int = 0,
-                tree: str = TREE, mode: str = MODE, entry_count: int = 3) -> dict:
+                tree: str = TREE, mode: str = MODE, mtime: str = "3" * 64,
+                entry_count: int = 3) -> dict:
     import hashlib
     return {
         "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
@@ -48,6 +49,7 @@ def observation(*, stdout: bytes = b"", stderr: bytes = b"", exit_status: int = 
         "exit_status": exit_status,
         "tree_sha256": tree,
         "mode_sha256": mode,
+        "mtime_sha256": mtime,
         "entry_count": entry_count,
     }
 

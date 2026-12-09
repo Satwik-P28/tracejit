@@ -48,6 +48,7 @@ def observation(**overrides) -> dict:
         "exit_status": 0,
         "tree_sha256": sha("tree"),
         "mode_sha256": sha("mode"),
+        "mtime_sha256": sha("mtime"),
         "entry_count": 2,
     }
     values.update(overrides)

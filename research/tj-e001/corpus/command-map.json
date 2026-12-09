@@ -1,11 +1,18 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.1",
-  "note": "Frozen command-to-fixture map. Every path-like token in every registered command is a declared read, write or literal argument; every read is provided by the specification's frozen input.",
+  "revision": "1.3.2",
+  "note": "Frozen command-to-fixture map. Every path-like token in every registered command is a declared read, write or literal argument; every read is provided by the specification's frozen input. Each entry also freezes the explicit argument vector and whether an explicit shell interprets the registered command.",
   "commands": {
     "E001-001": {
       "id": "E001-001",
       "program": "sed",
+      "shell": false,
+      "argv": [
+        "sed",
+        "-n",
+        "1,5000p",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -16,6 +23,12 @@
     "E001-002": {
       "id": "E001-002",
       "program": "sed",
+      "shell": false,
+      "argv": [
+        "sed",
+        "s/alpha/beta/g",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -26,6 +39,12 @@
     "E001-003": {
       "id": "E001-003",
       "program": "sed",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "sed -E 's/([0-9]+)/[\\1]/g' lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -36,6 +55,12 @@
     "E001-004": {
       "id": "E001-004",
       "program": "awk",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "awk '{s+=$1} END {print s}' numbers.txt"
+      ],
       "reads": [
         "numbers.txt"
       ],
@@ -46,6 +71,12 @@
     "E001-005": {
       "id": "E001-005",
       "program": "awk",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "awk -F, '{c[$1]++} END {for (k in c) print k, c[k]}' sales.csv"
+      ],
       "reads": [
         "sales.csv"
       ],
@@ -56,6 +87,11 @@
     "E001-006": {
       "id": "E001-006",
       "program": "sort",
+      "shell": false,
+      "argv": [
+        "sort",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -66,6 +102,12 @@
     "E001-007": {
       "id": "E001-007",
       "program": "sort",
+      "shell": false,
+      "argv": [
+        "sort",
+        "-n",
+        "numbers.txt"
+      ],
       "reads": [
         "numbers.txt"
       ],
@@ -76,6 +118,12 @@
     "E001-008": {
       "id": "E001-008",
       "program": "sort",
+      "shell": false,
+      "argv": [
+        "sort",
+        "-u",
+        "words.txt"
+      ],
       "reads": [
         "words.txt"
       ],
@@ -86,6 +134,13 @@
     "E001-009": {
       "id": "E001-009",
       "program": "sort",
+      "shell": false,
+      "argv": [
+        "sort",
+        "-k2,2",
+        "-k1,1n",
+        "sales.csv"
+      ],
       "reads": [
         "sales.csv"
       ],
@@ -96,6 +151,12 @@
     "E001-010": {
       "id": "E001-010",
       "program": "uniq",
+      "shell": false,
+      "argv": [
+        "uniq",
+        "-c",
+        "sorted-words.txt"
+      ],
       "reads": [
         "sorted-words.txt"
       ],
@@ -106,6 +167,13 @@
     "E001-011": {
       "id": "E001-011",
       "program": "cut",
+      "shell": false,
+      "argv": [
+        "cut",
+        "-d,",
+        "-f1,3",
+        "sales.csv"
+      ],
       "reads": [
         "sales.csv"
       ],
@@ -116,6 +184,12 @@
     "E001-012": {
       "id": "E001-012",
       "program": "sh",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "tr '[:lower:]' '[:upper:]' < words.txt"
+      ],
       "reads": [
         "words.txt"
       ],
@@ -126,6 +200,14 @@
     "E001-013": {
       "id": "E001-013",
       "program": "wc",
+      "shell": false,
+      "argv": [
+        "wc",
+        "-l",
+        "-w",
+        "-c",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -136,6 +218,12 @@
     "E001-014": {
       "id": "E001-014",
       "program": "nl",
+      "shell": false,
+      "argv": [
+        "nl",
+        "-ba",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -146,6 +234,13 @@
     "E001-015": {
       "id": "E001-015",
       "program": "head",
+      "shell": false,
+      "argv": [
+        "head",
+        "-n",
+        "1000",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -156,6 +251,13 @@
     "E001-016": {
       "id": "E001-016",
       "program": "tail",
+      "shell": false,
+      "argv": [
+        "tail",
+        "-n",
+        "1000",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -166,6 +268,16 @@
     "E001-017": {
       "id": "E001-017",
       "program": "join",
+      "shell": false,
+      "argv": [
+        "join",
+        "-1",
+        "1",
+        "-2",
+        "1",
+        "ids.txt",
+        "names.txt"
+      ],
       "reads": [
         "ids.txt",
         "names.txt"
@@ -177,6 +289,12 @@
     "E001-018": {
       "id": "E001-018",
       "program": "paste",
+      "shell": false,
+      "argv": [
+        "paste",
+        "ids.txt",
+        "names.txt"
+      ],
       "reads": [
         "ids.txt",
         "names.txt"
@@ -188,6 +306,13 @@
     "E001-019": {
       "id": "E001-019",
       "program": "grep",
+      "shell": false,
+      "argv": [
+        "grep",
+        "-c",
+        "^error",
+        "logs.txt"
+      ],
       "reads": [
         "logs.txt"
       ],
@@ -198,6 +323,13 @@
     "E001-020": {
       "id": "E001-020",
       "program": "fmt",
+      "shell": false,
+      "argv": [
+        "fmt",
+        "-w",
+        "72",
+        "paragraphs.txt"
+      ],
       "reads": [
         "paragraphs.txt"
       ],
@@ -208,6 +340,13 @@
     "E001-021": {
       "id": "E001-021",
       "program": "cp",
+      "shell": false,
+      "argv": [
+        "cp",
+        "-a",
+        "src-tree",
+        "dst-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -220,6 +359,12 @@
     "E001-022": {
       "id": "E001-022",
       "program": "find",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "find src-tree -name '*.c' -newer stamp.txt"
+      ],
       "reads": [
         "src-tree",
         "stamp.txt"
@@ -231,6 +376,12 @@
     "E001-023": {
       "id": "E001-023",
       "program": "du",
+      "shell": false,
+      "argv": [
+        "du",
+        "-sb",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -241,6 +392,13 @@
     "E001-024": {
       "id": "E001-024",
       "program": "stat",
+      "shell": false,
+      "argv": [
+        "stat",
+        "-c",
+        "%n %s %a",
+        "src-tree/main.c"
+      ],
       "reads": [
         "src-tree/main.c"
       ],
@@ -251,6 +409,12 @@
     "E001-025": {
       "id": "E001-025",
       "program": "ls",
+      "shell": false,
+      "argv": [
+        "ls",
+        "-laR",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -261,6 +425,15 @@
     "E001-026": {
       "id": "E001-026",
       "program": "find",
+      "shell": false,
+      "argv": [
+        "find",
+        "src-tree",
+        "-type",
+        "f",
+        "-size",
+        "+1M"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -271,6 +444,14 @@
     "E001-027": {
       "id": "E001-027",
       "program": "install",
+      "shell": false,
+      "argv": [
+        "install",
+        "-m",
+        "0755",
+        "app",
+        "dst/app"
+      ],
       "reads": [
         "app"
       ],
@@ -283,6 +464,14 @@
     "E001-028": {
       "id": "E001-028",
       "program": "find",
+      "shell": false,
+      "argv": [
+        "find",
+        "src-tree",
+        "-type",
+        "d",
+        "-empty"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -293,6 +482,12 @@
     "E001-029": {
       "id": "E001-029",
       "program": "readlink",
+      "shell": false,
+      "argv": [
+        "readlink",
+        "-f",
+        "src-tree/link"
+      ],
       "reads": [
         "src-tree/link"
       ],
@@ -303,6 +498,11 @@
     "E001-030": {
       "id": "E001-030",
       "program": "realpath",
+      "shell": false,
+      "argv": [
+        "realpath",
+        "src-tree/link"
+      ],
       "reads": [
         "src-tree/link"
       ],
@@ -313,6 +513,12 @@
     "E001-031": {
       "id": "E001-031",
       "program": "mv",
+      "shell": false,
+      "argv": [
+        "mv",
+        "build/out.bin",
+        "build/out2.bin"
+      ],
       "reads": [
         "build/out.bin"
       ],
@@ -325,6 +531,12 @@
     "E001-032": {
       "id": "E001-032",
       "program": "cmp",
+      "shell": false,
+      "argv": [
+        "cmp",
+        "a.bin",
+        "b.bin"
+      ],
       "reads": [
         "a.bin",
         "b.bin"
@@ -336,6 +548,13 @@
     "E001-033": {
       "id": "E001-033",
       "program": "diff",
+      "shell": false,
+      "argv": [
+        "diff",
+        "-u",
+        "old.txt",
+        "new.txt"
+      ],
       "reads": [
         "new.txt",
         "old.txt"
@@ -347,6 +566,13 @@
     "E001-034": {
       "id": "E001-034",
       "program": "patch",
+      "shell": false,
+      "argv": [
+        "patch",
+        "-p1",
+        "-i",
+        "fix.patch"
+      ],
       "reads": [
         "fix.patch",
         "src-tree/main.c"
@@ -358,6 +584,12 @@
     "E001-035": {
       "id": "E001-035",
       "program": "rm",
+      "shell": false,
+      "argv": [
+        "rm",
+        "-rf",
+        "build"
+      ],
       "reads": [
         "build"
       ],
@@ -368,6 +600,13 @@
     "E001-036": {
       "id": "E001-036",
       "program": "ls",
+      "shell": false,
+      "argv": [
+        "ls",
+        "-l",
+        "--time-style=+%s",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -378,6 +617,13 @@
     "E001-037": {
       "id": "E001-037",
       "program": "touch",
+      "shell": false,
+      "argv": [
+        "touch",
+        "-d",
+        "@1700000000",
+        "touched.txt"
+      ],
       "reads": [
         "touched.txt"
       ],
@@ -388,6 +634,13 @@
     "E001-038": {
       "id": "E001-038",
       "program": "cp",
+      "shell": false,
+      "argv": [
+        "cp",
+        "--reflink=auto",
+        "blob.bin",
+        "blob2.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -400,6 +653,12 @@
     "E001-039": {
       "id": "E001-039",
       "program": "find",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "find src-tree -type f -exec chmod 0644 {} +"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -410,6 +669,12 @@
     "E001-040": {
       "id": "E001-040",
       "program": "sh",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "mkdir -p out && ln -s ../data/real.txt out/alias.txt"
+      ],
       "reads": [
         "data/real.txt"
       ],
@@ -426,6 +691,13 @@
     "E001-041": {
       "id": "E001-041",
       "program": "gzip",
+      "shell": false,
+      "argv": [
+        "gzip",
+        "-6",
+        "-n",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt"
       ],
@@ -438,6 +710,14 @@
     "E001-042": {
       "id": "E001-042",
       "program": "gzip",
+      "shell": false,
+      "argv": [
+        "gzip",
+        "-9",
+        "-k",
+        "-f",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -450,6 +730,13 @@
     "E001-043": {
       "id": "E001-043",
       "program": "gzip",
+      "shell": false,
+      "argv": [
+        "gzip",
+        "-1",
+        "-c",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -460,6 +747,12 @@
     "E001-044": {
       "id": "E001-044",
       "program": "gzip",
+      "shell": false,
+      "argv": [
+        "gzip",
+        "-dc",
+        "blob.bin.gz"
+      ],
       "reads": [
         "blob.bin.gz"
       ],
@@ -470,6 +763,14 @@
     "E001-045": {
       "id": "E001-045",
       "program": "bzip2",
+      "shell": false,
+      "argv": [
+        "bzip2",
+        "-9",
+        "-k",
+        "-f",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -482,6 +783,13 @@
     "E001-046": {
       "id": "E001-046",
       "program": "bzip2",
+      "shell": false,
+      "argv": [
+        "bzip2",
+        "-1",
+        "-c",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -492,6 +800,12 @@
     "E001-047": {
       "id": "E001-047",
       "program": "bunzip2",
+      "shell": false,
+      "argv": [
+        "bunzip2",
+        "-c",
+        "blob.bin.bz2"
+      ],
       "reads": [
         "blob.bin.bz2"
       ],
@@ -502,6 +816,14 @@
     "E001-048": {
       "id": "E001-048",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-0",
+        "-k",
+        "-f",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -514,6 +836,14 @@
     "E001-049": {
       "id": "E001-049",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-6",
+        "-k",
+        "-f",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -526,6 +856,14 @@
     "E001-050": {
       "id": "E001-050",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-9e",
+        "-k",
+        "-f",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -538,6 +876,15 @@
     "E001-051": {
       "id": "E001-051",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-T1",
+        "-3",
+        "-k",
+        "-f",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -550,6 +897,12 @@
     "E001-052": {
       "id": "E001-052",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-dc",
+        "blob.bin.xz"
+      ],
       "reads": [
         "blob.bin.xz"
       ],
@@ -560,6 +913,12 @@
     "E001-053": {
       "id": "E001-053",
       "program": "gzip",
+      "shell": false,
+      "argv": [
+        "gzip",
+        "-l",
+        "blob.bin.gz"
+      ],
       "reads": [
         "blob.bin.gz"
       ],
@@ -570,6 +929,12 @@
     "E001-054": {
       "id": "E001-054",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-l",
+        "blob.bin.xz"
+      ],
       "reads": [
         "blob.bin.xz"
       ],
@@ -580,6 +945,12 @@
     "E001-055": {
       "id": "E001-055",
       "program": "bzip2",
+      "shell": false,
+      "argv": [
+        "bzip2",
+        "-t",
+        "blob.bin.bz2"
+      ],
       "reads": [
         "blob.bin.bz2"
       ],
@@ -590,6 +961,12 @@
     "E001-056": {
       "id": "E001-056",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-t",
+        "blob.bin.xz"
+      ],
       "reads": [
         "blob.bin.xz"
       ],
@@ -600,6 +977,14 @@
     "E001-057": {
       "id": "E001-057",
       "program": "gzip",
+      "shell": false,
+      "argv": [
+        "gzip",
+        "-d",
+        "-k",
+        "-f",
+        "blob.bin.gz"
+      ],
       "reads": [
         "blob.bin.gz"
       ],
@@ -612,6 +997,14 @@
     "E001-058": {
       "id": "E001-058",
       "program": "bzip2",
+      "shell": false,
+      "argv": [
+        "bzip2",
+        "-d",
+        "-k",
+        "-f",
+        "blob.bin.bz2"
+      ],
       "reads": [
         "blob.bin.bz2"
       ],
@@ -624,6 +1017,14 @@
     "E001-059": {
       "id": "E001-059",
       "program": "xz",
+      "shell": false,
+      "argv": [
+        "xz",
+        "-d",
+        "-k",
+        "-f",
+        "blob.bin.xz"
+      ],
       "reads": [
         "blob.bin.xz"
       ],
@@ -636,6 +1037,12 @@
     "E001-060": {
       "id": "E001-060",
       "program": "sh",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "gzip -c blob.bin | gzip -dc > roundtrip.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -648,6 +1055,14 @@
     "E001-061": {
       "id": "E001-061",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-cf",
+        "bundle.tar",
+        "a.txt",
+        "b.txt"
+      ],
       "reads": [
         "a.txt",
         "b.txt"
@@ -661,6 +1076,13 @@
     "E001-062": {
       "id": "E001-062",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-czf",
+        "bundle.tar.gz",
+        "."
+      ],
       "reads": [],
       "writes": [
         "bundle.tar.gz"
@@ -671,6 +1093,12 @@
     "E001-063": {
       "id": "E001-063",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-tf",
+        "bundle.tar"
+      ],
       "reads": [
         "bundle.tar"
       ],
@@ -681,6 +1109,14 @@
     "E001-064": {
       "id": "E001-064",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-xf",
+        "bundle.tar",
+        "-C",
+        "extracted"
+      ],
       "reads": [
         "bundle.tar"
       ],
@@ -691,6 +1127,14 @@
     "E001-065": {
       "id": "E001-065",
       "program": "zip",
+      "shell": false,
+      "argv": [
+        "zip",
+        "-X",
+        "bundle.zip",
+        "a.txt",
+        "b.txt"
+      ],
       "reads": [
         "a.txt",
         "b.txt"
@@ -704,6 +1148,14 @@
     "E001-066": {
       "id": "E001-066",
       "program": "zip",
+      "shell": false,
+      "argv": [
+        "zip",
+        "-r",
+        "-X",
+        "tree.zip",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -716,6 +1168,14 @@
     "E001-067": {
       "id": "E001-067",
       "program": "unzip",
+      "shell": false,
+      "argv": [
+        "unzip",
+        "-o",
+        "bundle.zip",
+        "-d",
+        "extracted"
+      ],
       "reads": [
         "bundle.zip"
       ],
@@ -726,6 +1186,12 @@
     "E001-068": {
       "id": "E001-068",
       "program": "unzip",
+      "shell": false,
+      "argv": [
+        "unzip",
+        "-l",
+        "bundle.zip"
+      ],
       "reads": [
         "bundle.zip"
       ],
@@ -736,6 +1202,15 @@
     "E001-069": {
       "id": "E001-069",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "--strip-components=1",
+        "-xzf",
+        "zlib-1.3.1.tar.gz",
+        "-C",
+        "zlib-src"
+      ],
       "reads": [
         "zlib-1.3.1.tar.gz"
       ],
@@ -746,6 +1221,13 @@
     "E001-070": {
       "id": "E001-070",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-cJf",
+        "bundle.tar.xz",
+        "."
+      ],
       "reads": [],
       "writes": [
         "bundle.tar.xz"
@@ -756,6 +1238,15 @@
     "E001-071": {
       "id": "E001-071",
       "program": "zip",
+      "shell": false,
+      "argv": [
+        "zip",
+        "-9",
+        "-X",
+        "bundle9.zip",
+        "a.txt",
+        "b.txt"
+      ],
       "reads": [
         "a.txt",
         "b.txt"
@@ -769,6 +1260,14 @@
     "E001-072": {
       "id": "E001-072",
       "program": "unzip",
+      "shell": false,
+      "argv": [
+        "unzip",
+        "-q",
+        "bundle.zip",
+        "-d",
+        "out"
+      ],
       "reads": [
         "bundle.zip"
       ],
@@ -779,6 +1278,12 @@
     "E001-073": {
       "id": "E001-073",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-tvf",
+        "bundle.tar.gz"
+      ],
       "reads": [
         "bundle.tar.gz"
       ],
@@ -789,6 +1294,14 @@
     "E001-074": {
       "id": "E001-074",
       "program": "zip",
+      "shell": false,
+      "argv": [
+        "zip",
+        "-j",
+        "bundle-j.zip",
+        "src-tree/a.txt",
+        "src-tree/b.txt"
+      ],
       "reads": [
         "src-tree/a.txt",
         "src-tree/b.txt"
@@ -802,6 +1315,13 @@
     "E001-075": {
       "id": "E001-075",
       "program": "unzip",
+      "shell": false,
+      "argv": [
+        "unzip",
+        "-d",
+        "out2",
+        "bundle.zip"
+      ],
       "reads": [
         "bundle.zip"
       ],
@@ -812,6 +1332,12 @@
     "E001-076": {
       "id": "E001-076",
       "program": "tar",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "tar --exclude='*.o' -czf noobj.tar.gz src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -824,6 +1350,18 @@
     "E001-077": {
       "id": "E001-077",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "--sort=name",
+        "--mtime=@0",
+        "--owner=0",
+        "--group=0",
+        "--numeric-owner",
+        "-cf",
+        "norm.tar",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -836,6 +1374,13 @@
     "E001-078": {
       "id": "E001-078",
       "program": "tar",
+      "shell": false,
+      "argv": [
+        "tar",
+        "-xf",
+        "bundle.tar",
+        "a.txt"
+      ],
       "reads": [
         "bundle.tar"
       ],
@@ -848,6 +1393,13 @@
     "E001-079": {
       "id": "E001-079",
       "program": "unzip",
+      "shell": false,
+      "argv": [
+        "unzip",
+        "-p",
+        "bundle.zip",
+        "a.txt"
+      ],
       "reads": [
         "bundle.zip"
       ],
@@ -860,6 +1412,12 @@
     "E001-080": {
       "id": "E001-080",
       "program": "sh",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "tar -cf - src-tree | tar -xf - -C copy"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -870,6 +1428,12 @@
     "E001-081": {
       "id": "E001-081",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq '[.[].amount] | add' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -880,6 +1444,12 @@
     "E001-082": {
       "id": "E001-082",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'map(select(.active)) | length' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -890,6 +1460,12 @@
     "E001-083": {
       "id": "E001-083",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq -r '.[] | .id' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -900,6 +1476,12 @@
     "E001-084": {
       "id": "E001-084",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'group_by(.region) | map({region: .[0].region, n: length})' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -910,6 +1492,12 @@
     "E001-085": {
       "id": "E001-085",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq -s 'add | length' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -920,6 +1508,12 @@
     "E001-086": {
       "id": "E001-086",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'sort_by(.amount) | reverse' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -930,6 +1524,12 @@
     "E001-087": {
       "id": "E001-087",
       "program": "jq",
+      "shell": false,
+      "argv": [
+        "jq",
+        "keys",
+        "rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -940,6 +1540,12 @@
     "E001-088": {
       "id": "E001-088",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'to_entries | map({key: .key, size: (.value|length)})' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -950,6 +1556,12 @@
     "E001-089": {
       "id": "E001-089",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'unique_by(.id)' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -960,6 +1572,12 @@
     "E001-090": {
       "id": "E001-090",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'reduce .[] as $r (0; . + $r.amount)' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -970,6 +1588,12 @@
     "E001-091": {
       "id": "E001-091",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq -r '.[] | [.id, .name, .amount] | @csv' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -980,6 +1604,12 @@
     "E001-092": {
       "id": "E001-092",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq --arg r eu 'map(select(.region == $r))' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -990,6 +1620,12 @@
     "E001-093": {
       "id": "E001-093",
       "program": "jq",
+      "shell": false,
+      "argv": [
+        "jq",
+        "length",
+        "rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -1000,6 +1636,12 @@
     "E001-094": {
       "id": "E001-094",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'add | .amount' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -1010,6 +1652,12 @@
     "E001-095": {
       "id": "E001-095",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq '.items | map(.price * .qty) | add' orders.json"
+      ],
       "reads": [
         "orders.json"
       ],
@@ -1020,6 +1668,13 @@
     "E001-096": {
       "id": "E001-096",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/csv_to_json.py",
+        "sales.csv",
+        "report.json"
+      ],
       "reads": [
         "sales.csv",
         "scripts/csv_to_json.py"
@@ -1033,6 +1688,12 @@
     "E001-097": {
       "id": "E001-097",
       "program": "node",
+      "shell": false,
+      "argv": [
+        "node",
+        "scripts/aggregate.js",
+        "rows.json"
+      ],
       "reads": [
         "rows.json",
         "scripts/aggregate.js"
@@ -1044,6 +1705,12 @@
     "E001-098": {
       "id": "E001-098",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/json_summary.py",
+        "rows.json"
+      ],
       "reads": [
         "rows.json",
         "scripts/json_summary.py"
@@ -1055,6 +1722,12 @@
     "E001-099": {
       "id": "E001-099",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq -c '.[] | {id, amount}' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -1065,6 +1738,12 @@
     "E001-100": {
       "id": "E001-100",
       "program": "jq",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "jq 'map(.amount) | max' rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -1075,6 +1754,15 @@
     "E001-101": {
       "id": "E001-101",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "-c",
+        "small.c",
+        "-o",
+        "small.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1088,6 +1776,15 @@
     "E001-102": {
       "id": "E001-102",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O0",
+        "-c",
+        "crc32.c",
+        "-o",
+        "crc32.o"
+      ],
       "reads": [
         "crc32.c"
       ],
@@ -1100,6 +1797,14 @@
     "E001-103": {
       "id": "E001-103",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-E",
+        "main.c",
+        "-o",
+        "main.i"
+      ],
       "reads": [
         "main.c",
         "notes.h"
@@ -1113,6 +1818,15 @@
     "E001-104": {
       "id": "E001-104",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O3",
+        "-c",
+        "small.c",
+        "-o",
+        "small-o3.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1126,6 +1840,15 @@
     "E001-105": {
       "id": "E001-105",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-Os",
+        "-c",
+        "small.c",
+        "-o",
+        "small-os.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1139,6 +1862,17 @@
     "E001-106": {
       "id": "E001-106",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "-I",
+        "include",
+        "-c",
+        "main.c",
+        "-o",
+        "main.o"
+      ],
       "reads": [
         "main.c",
         "include/notes.h"
@@ -1152,6 +1886,15 @@
     "E001-107": {
       "id": "E001-107",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-fanalyzer",
+        "-c",
+        "util.c",
+        "-o",
+        "util.o"
+      ],
       "reads": [
         "util.c"
       ],
@@ -1164,6 +1907,15 @@
     "E001-108": {
       "id": "E001-108",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-fsyntax-only",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "util.c"
+      ],
       "reads": [
         "util.c"
       ],
@@ -1174,6 +1926,15 @@
     "E001-109": {
       "id": "E001-109",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "-c",
+        "deflate.c",
+        "-o",
+        "deflate.o"
+      ],
       "reads": [
         "deflate.c"
       ],
@@ -1186,6 +1947,16 @@
     "E001-110": {
       "id": "E001-110",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-g",
+        "-O0",
+        "-c",
+        "small.c",
+        "-o",
+        "small-g.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1199,6 +1970,18 @@
     "E001-111": {
       "id": "E001-111",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-c",
+        "util.c",
+        "-o",
+        "util.o"
+      ],
       "reads": [
         "util.c"
       ],
@@ -1211,6 +1994,16 @@
     "E001-112": {
       "id": "E001-112",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-DNDEBUG",
+        "-O2",
+        "-c",
+        "small.c",
+        "-o",
+        "small-ndebug.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1224,6 +2017,16 @@
     "E001-113": {
       "id": "E001-113",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-std=c11",
+        "-O2",
+        "-c",
+        "small.c",
+        "-o",
+        "small-c11.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1237,6 +2040,15 @@
     "E001-114": {
       "id": "E001-114",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "-S",
+        "small.c",
+        "-o",
+        "small.s"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1250,6 +2062,14 @@
     "E001-115": {
       "id": "E001-115",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "-c",
+        "main.c",
+        "util.c"
+      ],
       "reads": [
         "main.c",
         "util.c"
@@ -1264,6 +2084,15 @@
     "E001-116": {
       "id": "E001-116",
       "program": "cc",
+      "shell": false,
+      "argv": [
+        "cc",
+        "-O2",
+        "-c",
+        "small.c",
+        "-o",
+        "small-cc.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1277,6 +2106,15 @@
     "E001-117": {
       "id": "E001-117",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O1",
+        "-c",
+        "small.c",
+        "-o",
+        "small-o1.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1290,6 +2128,16 @@
     "E001-118": {
       "id": "E001-118",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-fPIC",
+        "-O2",
+        "-c",
+        "util.c",
+        "-o",
+        "util-pic.o"
+      ],
       "reads": [
         "util.c"
       ],
@@ -1302,6 +2150,16 @@
     "E001-119": {
       "id": "E001-119",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-pg",
+        "-O2",
+        "-c",
+        "small.c",
+        "-o",
+        "small-pg.o"
+      ],
       "reads": [
         "small.c",
         "small.h"
@@ -1315,6 +2173,16 @@
     "E001-120": {
       "id": "E001-120",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "-fno-strict-aliasing",
+        "-c",
+        "util.c",
+        "-o",
+        "util-nsa.o"
+      ],
       "reads": [
         "util.c"
       ],
@@ -1327,6 +2195,14 @@
     "E001-121": {
       "id": "E001-121",
       "program": "ar",
+      "shell": false,
+      "argv": [
+        "ar",
+        "rcs",
+        "libutil.a",
+        "main.o",
+        "util.o"
+      ],
       "reads": [
         "main.o",
         "util.o"
@@ -1340,6 +2216,12 @@
     "E001-122": {
       "id": "E001-122",
       "program": "ar",
+      "shell": false,
+      "argv": [
+        "ar",
+        "t",
+        "libutil.a"
+      ],
       "reads": [
         "libutil.a"
       ],
@@ -1350,6 +2232,12 @@
     "E001-123": {
       "id": "E001-123",
       "program": "ar",
+      "shell": false,
+      "argv": [
+        "ar",
+        "x",
+        "libutil.a"
+      ],
       "reads": [
         "libutil.a"
       ],
@@ -1363,6 +2251,15 @@
     "E001-124": {
       "id": "E001-124",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-O2",
+        "main.o",
+        "util.o",
+        "-o",
+        "app"
+      ],
       "reads": [
         "main.o",
         "util.o"
@@ -1376,6 +2273,14 @@
     "E001-125": {
       "id": "E001-125",
       "program": "ld",
+      "shell": false,
+      "argv": [
+        "ld",
+        "-o",
+        "app",
+        "main.o",
+        "util.o"
+      ],
       "reads": [
         "main.o",
         "util.o"
@@ -1389,6 +2294,12 @@
     "E001-126": {
       "id": "E001-126",
       "program": "strip",
+      "shell": false,
+      "argv": [
+        "strip",
+        "--strip-unneeded",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1399,6 +2310,13 @@
     "E001-127": {
       "id": "E001-127",
       "program": "objcopy",
+      "shell": false,
+      "argv": [
+        "objcopy",
+        "--strip-unneeded",
+        "util.o",
+        "stripped.o"
+      ],
       "reads": [
         "util.o"
       ],
@@ -1411,6 +2329,12 @@
     "E001-128": {
       "id": "E001-128",
       "program": "nm",
+      "shell": false,
+      "argv": [
+        "nm",
+        "--defined-only",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1421,6 +2345,12 @@
     "E001-129": {
       "id": "E001-129",
       "program": "readelf",
+      "shell": false,
+      "argv": [
+        "readelf",
+        "-h",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1431,6 +2361,12 @@
     "E001-130": {
       "id": "E001-130",
       "program": "readelf",
+      "shell": false,
+      "argv": [
+        "readelf",
+        "-S",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1441,6 +2377,12 @@
     "E001-131": {
       "id": "E001-131",
       "program": "readelf",
+      "shell": false,
+      "argv": [
+        "readelf",
+        "-s",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1451,6 +2393,12 @@
     "E001-132": {
       "id": "E001-132",
       "program": "objdump",
+      "shell": false,
+      "argv": [
+        "objdump",
+        "-d",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1461,6 +2409,12 @@
     "E001-133": {
       "id": "E001-133",
       "program": "objdump",
+      "shell": false,
+      "argv": [
+        "objdump",
+        "-h",
+        "util.o"
+      ],
       "reads": [
         "util.o"
       ],
@@ -1471,6 +2425,11 @@
     "E001-134": {
       "id": "E001-134",
       "program": "size",
+      "shell": false,
+      "argv": [
+        "size",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1481,6 +2440,13 @@
     "E001-135": {
       "id": "E001-135",
       "program": "strings",
+      "shell": false,
+      "argv": [
+        "strings",
+        "-n",
+        "4",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1491,6 +2457,15 @@
     "E001-136": {
       "id": "E001-136",
       "program": "gcc",
+      "shell": false,
+      "argv": [
+        "gcc",
+        "-shared",
+        "-fPIC",
+        "-o",
+        "libutil.so",
+        "util-pic.o"
+      ],
       "reads": [
         "util-pic.o"
       ],
@@ -1503,6 +2478,13 @@
     "E001-137": {
       "id": "E001-137",
       "program": "ar",
+      "shell": false,
+      "argv": [
+        "ar",
+        "d",
+        "libutil.a",
+        "util.o"
+      ],
       "reads": [
         "libutil.a"
       ],
@@ -1515,6 +2497,13 @@
     "E001-138": {
       "id": "E001-138",
       "program": "objcopy",
+      "shell": false,
+      "argv": [
+        "objcopy",
+        "--only-keep-debug",
+        "app",
+        "app.debug"
+      ],
       "reads": [
         "app"
       ],
@@ -1527,6 +2516,12 @@
     "E001-139": {
       "id": "E001-139",
       "program": "nm",
+      "shell": false,
+      "argv": [
+        "nm",
+        "-D",
+        "libutil.so"
+      ],
       "reads": [
         "libutil.so"
       ],
@@ -1537,6 +2532,12 @@
     "E001-140": {
       "id": "E001-140",
       "program": "readelf",
+      "shell": false,
+      "argv": [
+        "readelf",
+        "-d",
+        "app"
+      ],
       "reads": [
         "app"
       ],
@@ -1547,6 +2548,11 @@
     "E001-141": {
       "id": "E001-141",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "build"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1566,6 +2572,11 @@
     "E001-142": {
       "id": "E001-142",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "clean"
+      ],
       "reads": [
         "Makefile"
       ],
@@ -1576,6 +2587,11 @@
     "E001-143": {
       "id": "E001-143",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "all"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1593,6 +2609,12 @@
     "E001-144": {
       "id": "E001-144",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-j2",
+        "build"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1612,6 +2634,12 @@
     "E001-145": {
       "id": "E001-145",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-n",
+        "build"
+      ],
       "reads": [
         "Makefile"
       ],
@@ -1624,6 +2652,12 @@
     "E001-146": {
       "id": "E001-146",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-B",
+        "build"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1643,6 +2677,12 @@
     "E001-147": {
       "id": "E001-147",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "install",
+        "DESTDIR=dst"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1659,6 +2699,12 @@
     "E001-148": {
       "id": "E001-148",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "CFLAGS=-O2",
+        "all"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1676,6 +2722,13 @@
     "E001-149": {
       "id": "E001-149",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-C",
+        "subdir",
+        "build"
+      ],
       "reads": [
         "subdir/Makefile"
       ],
@@ -1688,6 +2741,13 @@
     "E001-150": {
       "id": "E001-150",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-f",
+        "alt.mk",
+        "build"
+      ],
       "reads": [
         "alt.mk"
       ],
@@ -1700,6 +2760,12 @@
     "E001-151": {
       "id": "E001-151",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-k",
+        "all"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1717,6 +2783,12 @@
     "E001-152": {
       "id": "E001-152",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-s",
+        "build"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1736,6 +2808,12 @@
     "E001-153": {
       "id": "E001-153",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "--question",
+        "build"
+      ],
       "reads": [
         "Makefile"
       ],
@@ -1748,6 +2826,11 @@
     "E001-154": {
       "id": "E001-154",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "util.o"
+      ],
       "reads": [
         "Makefile",
         "util.c"
@@ -1761,6 +2844,11 @@
     "E001-155": {
       "id": "E001-155",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "libutil.a"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1777,6 +2865,12 @@
     "E001-156": {
       "id": "E001-156",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "V=1",
+        "build"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1796,6 +2890,12 @@
     "E001-157": {
       "id": "E001-157",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "-j1",
+        "build"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1815,6 +2915,11 @@
     "E001-158": {
       "id": "E001-158",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "rebuild"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1832,6 +2937,11 @@
     "E001-159": {
       "id": "E001-159",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "dist"
+      ],
       "reads": [
         "Makefile",
         "main.c",
@@ -1850,6 +2960,11 @@
     "E001-160": {
       "id": "E001-160",
       "program": "make",
+      "shell": false,
+      "argv": [
+        "make",
+        "test"
+      ],
       "reads": [
         "Makefile",
         "tests.sh"
@@ -1861,6 +2976,13 @@
     "E001-161": {
       "id": "E001-161",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "py_compile",
+        "modules/module.py"
+      ],
       "reads": [
         "modules/module.py"
       ],
@@ -1873,6 +2995,14 @@
     "E001-162": {
       "id": "E001-162",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "compileall",
+        "-q",
+        "pkg"
+      ],
       "reads": [
         "pkg"
       ],
@@ -1885,6 +3015,15 @@
     "E001-163": {
       "id": "E001-163",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "zipapp",
+        "app",
+        "-o",
+        "app.pyz"
+      ],
       "reads": [
         "app"
       ],
@@ -1897,6 +3036,13 @@
     "E001-164": {
       "id": "E001-164",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "json.tool",
+        "rows.json"
+      ],
       "reads": [
         "rows.json"
       ],
@@ -1907,6 +3053,14 @@
     "E001-165": {
       "id": "E001-165",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "zipfile",
+        "-l",
+        "bundle.zip"
+      ],
       "reads": [
         "bundle.zip"
       ],
@@ -1917,6 +3071,14 @@
     "E001-166": {
       "id": "E001-166",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "tarfile",
+        "-l",
+        "bundle.tar"
+      ],
       "reads": [
         "bundle.tar"
       ],
@@ -1927,6 +3089,16 @@
     "E001-167": {
       "id": "E001-167",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-q"
+      ],
       "reads": [
         "tests"
       ],
@@ -1939,6 +3111,13 @@
     "E001-168": {
       "id": "E001-168",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "doctest",
+        "modules/module.py"
+      ],
       "reads": [
         "modules/module.py"
       ],
@@ -1949,6 +3128,13 @@
     "E001-169": {
       "id": "E001-169",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "calendar",
+        "2026"
+      ],
       "reads": [],
       "writes": [],
       "creates_dirs": [],
@@ -1957,6 +3143,12 @@
     "E001-170": {
       "id": "E001-170",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/wordcount.py",
+        "lines.txt"
+      ],
       "reads": [
         "lines.txt",
         "scripts/wordcount.py"
@@ -1968,6 +3160,12 @@
     "E001-171": {
       "id": "E001-171",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/dedupe.py",
+        "words.txt"
+      ],
       "reads": [
         "scripts/dedupe.py",
         "words.txt"
@@ -1979,6 +3177,12 @@
     "E001-172": {
       "id": "E001-172",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/sort_json.py",
+        "rows.json"
+      ],
       "reads": [
         "rows.json",
         "scripts/sort_json.py"
@@ -1990,6 +3194,13 @@
     "E001-173": {
       "id": "E001-173",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/json_to_csv.py",
+        "rows.json",
+        "out.csv"
+      ],
       "reads": [
         "rows.json",
         "scripts/json_to_csv.py"
@@ -2003,6 +3214,14 @@
     "E001-174": {
       "id": "E001-174",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "py_compile",
+        "modules/alpha.py",
+        "modules/beta.py"
+      ],
       "reads": [
         "modules/alpha.py",
         "modules/beta.py"
@@ -2014,6 +3233,12 @@
     "E001-175": {
       "id": "E001-175",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/hash_tree.py",
+        "src-tree"
+      ],
       "reads": [
         "scripts/hash_tree.py",
         "src-tree"
@@ -2025,6 +3250,15 @@
     "E001-176": {
       "id": "E001-176",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "compileall",
+        "-q",
+        "-f",
+        "pkg"
+      ],
       "reads": [
         "pkg"
       ],
@@ -2037,6 +3271,12 @@
     "E001-177": {
       "id": "E001-177",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/report.py",
+        "sales.csv"
+      ],
       "reads": [
         "sales.csv",
         "scripts/report.py"
@@ -2048,6 +3288,15 @@
     "E001-178": {
       "id": "E001-178",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "zipfile",
+        "-c",
+        "out.zip",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -2060,6 +3309,15 @@
     "E001-179": {
       "id": "E001-179",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "-m",
+        "tarfile",
+        "-c",
+        "out.tar",
+        "src-tree"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -2072,6 +3330,12 @@
     "E001-180": {
       "id": "E001-180",
       "program": "python3",
+      "shell": false,
+      "argv": [
+        "python3",
+        "scripts/csv_summary.py",
+        "sales.csv"
+      ],
       "reads": [
         "sales.csv",
         "scripts/csv_summary.py"
@@ -2083,6 +3347,11 @@
     "E001-181": {
       "id": "E001-181",
       "program": "sha256sum",
+      "shell": false,
+      "argv": [
+        "sha256sum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2093,6 +3362,11 @@
     "E001-182": {
       "id": "E001-182",
       "program": "sha1sum",
+      "shell": false,
+      "argv": [
+        "sha1sum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2103,6 +3377,11 @@
     "E001-183": {
       "id": "E001-183",
       "program": "md5sum",
+      "shell": false,
+      "argv": [
+        "md5sum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2113,6 +3392,11 @@
     "E001-184": {
       "id": "E001-184",
       "program": "b2sum",
+      "shell": false,
+      "argv": [
+        "b2sum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2123,6 +3407,11 @@
     "E001-185": {
       "id": "E001-185",
       "program": "sha512sum",
+      "shell": false,
+      "argv": [
+        "sha512sum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2133,6 +3422,11 @@
     "E001-186": {
       "id": "E001-186",
       "program": "cksum",
+      "shell": false,
+      "argv": [
+        "cksum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2143,6 +3437,11 @@
     "E001-187": {
       "id": "E001-187",
       "program": "sum",
+      "shell": false,
+      "argv": [
+        "sum",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2153,6 +3452,12 @@
     "E001-188": {
       "id": "E001-188",
       "program": "sha256sum",
+      "shell": false,
+      "argv": [
+        "sha256sum",
+        "-c",
+        "sums.txt"
+      ],
       "reads": [
         "sums.txt",
         "blob0.bin",
@@ -2166,6 +3471,13 @@
     "E001-189": {
       "id": "E001-189",
       "program": "b2sum",
+      "shell": false,
+      "argv": [
+        "b2sum",
+        "-l",
+        "256",
+        "blob.bin"
+      ],
       "reads": [
         "blob.bin"
       ],
@@ -2176,6 +3488,13 @@
     "E001-190": {
       "id": "E001-190",
       "program": "cmp",
+      "shell": false,
+      "argv": [
+        "cmp",
+        "-l",
+        "a.bin",
+        "b.bin"
+      ],
       "reads": [
         "a.bin",
         "b.bin"
@@ -2187,6 +3506,13 @@
     "E001-191": {
       "id": "E001-191",
       "program": "diff",
+      "shell": false,
+      "argv": [
+        "diff",
+        "-q",
+        "old.txt",
+        "new.txt"
+      ],
       "reads": [
         "new.txt",
         "old.txt"
@@ -2198,6 +3524,13 @@
     "E001-192": {
       "id": "E001-192",
       "program": "diff",
+      "shell": false,
+      "argv": [
+        "diff",
+        "-r",
+        "src-tree",
+        "copy"
+      ],
       "reads": [
         "copy",
         "src-tree"
@@ -2209,6 +3542,14 @@
     "E001-193": {
       "id": "E001-193",
       "program": "patch",
+      "shell": false,
+      "argv": [
+        "patch",
+        "--dry-run",
+        "-p1",
+        "-i",
+        "fix.patch"
+      ],
       "reads": [
         "fix.patch",
         "src-tree/main.c"
@@ -2220,6 +3561,12 @@
     "E001-194": {
       "id": "E001-194",
       "program": "comm",
+      "shell": false,
+      "argv": [
+        "comm",
+        "sorted-a.txt",
+        "sorted-b.txt"
+      ],
       "reads": [
         "sorted-a.txt",
         "sorted-b.txt"
@@ -2231,6 +3578,12 @@
     "E001-195": {
       "id": "E001-195",
       "program": "sh",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "find src-tree -type f -print0 | sort -z | xargs -0 sha256sum"
+      ],
       "reads": [
         "src-tree"
       ],
@@ -2241,6 +3594,13 @@
     "E001-196": {
       "id": "E001-196",
       "program": "sha256sum",
+      "shell": false,
+      "argv": [
+        "sha256sum",
+        "a.txt",
+        "b.txt",
+        "c.txt"
+      ],
       "reads": [
         "a.txt",
         "b.txt",
@@ -2253,6 +3613,12 @@
     "E001-197": {
       "id": "E001-197",
       "program": "md5sum",
+      "shell": false,
+      "argv": [
+        "md5sum",
+        "-c",
+        "sums.md5"
+      ],
       "reads": [
         "sums.md5",
         "blob0.bin",
@@ -2266,6 +3632,14 @@
     "E001-198": {
       "id": "E001-198",
       "program": "diff",
+      "shell": false,
+      "argv": [
+        "diff",
+        "-u",
+        "-r",
+        "src-tree",
+        "copy"
+      ],
       "reads": [
         "copy",
         "src-tree"
@@ -2277,6 +3651,12 @@
     "E001-199": {
       "id": "E001-199",
       "program": "cmp",
+      "shell": false,
+      "argv": [
+        "cmp",
+        "a.txt",
+        "b.txt"
+      ],
       "reads": [
         "a.txt",
         "b.txt"
@@ -2288,6 +3668,12 @@
     "E001-200": {
       "id": "E001-200",
       "program": "sh",
+      "shell": true,
+      "argv": [
+        "sh",
+        "-c",
+        "sha256sum *.bin > sums.out"
+      ],
       "reads": [
         "blob0.bin",
         "blob1.bin",

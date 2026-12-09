@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -44,7 +45,8 @@ PINNED_MANIFEST = HERE / "pinned-artifacts.json"
 POPULATION = STUDY_ROOT / "population.json"
 GENERATORS = HERE / "generators.py"
 ARTIFACT_ROOT_DEFAULT = "/tmp/tj-e001-artifacts"
-REVISION = "1.3.1"
+REVISION = "1.3.2"
+BUILD_LOG = "build-log.json"
 ARTIFACT = "zlib-1.3.1.tar.gz"
 ARTIFACT_SHA256 = "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
 METADATA_KEYS = ("kind", "bytes", "sha256", "mode", "uid", "gid", "mtime_ns", "target")
@@ -159,6 +161,7 @@ def build_derived(directory: Path) -> dict:
     """Materialise every derived fixture in dependency order and hash it."""
     from generators import DERIVED
 
+    started_at_ns = time.time_ns()
     directory.mkdir(parents=True, exist_ok=True)
     sources = _write_c_sources(directory)
     fingerprints = {}
@@ -214,6 +217,29 @@ def build_derived(directory: Path) -> dict:
             "preparation_chain": [name for name in order
                                   if output in DERIVED[name]["outputs"]],
         }
+    log = {
+        "study": "TJ-E001",
+        "revision": REVISION,
+        "kind": "derived-build-log",
+        "status": "complete",
+        "started_at_ns": started_at_ns,
+        "finished_at_ns": time.time_ns(),
+        "toolchain": manifest["toolchain"],
+        "recipes": {
+            name: {"commands": DERIVED[name]["commands"],
+                   "outputs": DERIVED[name]["outputs"]}
+            for name in order
+        },
+        "outputs": {
+            output: {key: record[key] for key in
+                     ("sha256", "bytes", "mode", "mode_bits", "uid", "gid", "mtime_ns")}
+            for output, record in fingerprints.items()
+        },
+        "note": ("Retained preparation log. Preflight requires this log and every rebuilt "
+                 "fixture from the same build directory, so a copied input tree alone cannot "
+                 "establish that the pinned host reproduced the fixtures."),
+    }
+    (directory / BUILD_LOG).write_text(json.dumps(log, indent=2) + "\n")
     return manifest
 
 
@@ -595,8 +621,69 @@ def author(root: Path, out: Path) -> dict:
     return manifest
 
 
-def preflight(root: Path) -> list:
-    """Read-only execution preparation against the committed manifests."""
+def _preflight_derived(build_root: Path, derived: dict) -> list:
+    """Require the six rebuilt fixtures, their metadata and a matching build log."""
+    problems = []
+    if not build_root.is_dir():
+        return ["derived build directory is missing: %s" % build_root]
+    log_path = build_root / BUILD_LOG
+    log = None
+    if not log_path.is_file():
+        problems.append("derived build log is missing: %s" % log_path)
+    else:
+        try:
+            log = json.loads(log_path.read_text())
+        except (OSError, ValueError) as error:
+            problems.append("derived build log is not readable JSON: %s" % error)
+        else:
+            for key in ("study", "revision", "kind", "status", "toolchain",
+                        "started_at_ns", "finished_at_ns", "recipes", "outputs"):
+                if key not in log:
+                    problems.append("derived build log is missing %s" % key)
+            if log.get("study") != "TJ-E001":
+                problems.append("derived build log is for another study")
+            if log.get("status") != "complete":
+                problems.append("derived build log status is not complete")
+            if log.get("revision") != REVISION:
+                problems.append("derived build log revision %r != %r"
+                                % (log.get("revision"), REVISION))
+            if log.get("toolchain") != derived.get("toolchain"):
+                problems.append("derived build log toolchain differs from the manifest")
+            current = toolchain_fingerprint()
+            if log.get("toolchain") != current:
+                problems.append("derived build log toolchain does not match this host")
+    for output, record in derived.get("fixtures", {}).items():
+        built = build_root / output
+        if not built.is_file():
+            problems.append("rebuilt derived fixture is missing: %s" % output)
+            continue
+        stat = built.stat()
+        if sha256_file(built) != record.get("sha256"):
+            problems.append("rebuilt derived fixture %s does not match its registered hash"
+                            % output)
+        if stat.st_size != record.get("bytes"):
+            problems.append("rebuilt derived fixture %s size does not match" % output)
+        if (stat.st_mode & 0o777) != record.get("mode_bits", int(record["mode"], 8)):
+            problems.append("rebuilt derived fixture %s mode does not match" % output)
+        if stat.st_uid != record.get("uid") or stat.st_gid != record.get("gid"):
+            problems.append("rebuilt derived fixture %s ownership does not match" % output)
+        if stat.st_mtime_ns != record.get("mtime_ns"):
+            problems.append("rebuilt derived fixture %s mtime does not match" % output)
+        if log is not None:
+            logged = (log.get("outputs") or {}).get(output)
+            if not isinstance(logged, dict):
+                problems.append("derived build log has no record of %s" % output)
+            elif logged.get("sha256") != record.get("sha256"):
+                problems.append("derived build log hash differs for %s" % output)
+    return problems
+
+
+def preflight(root: Path, derived_build: Path | None = None) -> list:
+    """Read-only execution preparation against the committed manifests.
+
+    ``derived_build`` is mandatory. A copied input tree alone does not show that
+    the pinned host rebuilt the six derived fixtures.
+    """
     from generators import root_name, spec_inputs, summarize
 
     problems = []
@@ -662,11 +749,10 @@ def preflight(root: Path) -> list:
             problems.append("derived fixture %s has no registered ownership" % output)
         if record.get("mtime_ns") is None:
             problems.append("derived fixture %s has no registered mtime" % output)
-        build_root = Path(os.environ.get("TJ_E001_DERIVED_BUILD", "/tmp/tj-e001-derived"))
-        built = build_root / output
-        if built.is_file():
-            if sha256_file(built) != record.get("sha256"):
-                problems.append("derived build %s does not match its registered hash" % output)
+    if derived_build is None:
+        problems.append("a derived build directory is required for preflight")
+    else:
+        problems.extend(_preflight_derived(Path(derived_build), derived))
 
     artifact = artifact_path()
     if not artifact.is_file():
@@ -704,6 +790,7 @@ def main(argv=None) -> int:
 
     check = sub.add_parser("preflight", help="read-only check against the committed manifests")
     check.add_argument("--root", required=True)
+    check.add_argument("--derived-build", required=True)
 
     args = parser.parse_args(argv)
     if args.command == "build-derived":
@@ -725,7 +812,7 @@ def main(argv=None) -> int:
               len(manifest["shapes"]), "bytes", manifest["total_bytes"])
         return 0
     if args.command == "preflight":
-        problems = preflight(Path(args.root))
+        problems = preflight(Path(args.root), Path(args.derived_build))
         if problems:
             for problem in problems:
                 print("MISMATCH", problem)

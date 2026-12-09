@@ -26,8 +26,12 @@ from harness.oracle import (  # noqa: E402
 )
 
 
-def file_entry(text, mode=0o644, uid=1000, gid=1000):
-    return Entry(kind="file", content=text.encode(), mode=mode, uid=uid, gid=gid)
+MTIME = 1_704_067_200_000_000_000
+
+
+def file_entry(text, mode=0o644, uid=1000, gid=1000, mtime_ns=MTIME):
+    return Entry(kind="file", content=text.encode(), mode=mode, uid=uid, gid=gid,
+                 mtime_ns=mtime_ns)
 
 
 def observation(entries=None, stdout=b"out\n", stderr=b"", exit_status=0):
@@ -82,9 +86,9 @@ class TestEquality(unittest.TestCase):
 
     def test_symlink_target_change_fails(self):
         expected = observation({"link": Entry(kind="symlink", target="a.txt", mode=0o777,
-                                               uid=1000, gid=1000)})
+                                               uid=1000, gid=1000, mtime_ns=MTIME)})
         actual = observation({"link": Entry(kind="symlink", target="b.txt", mode=0o777,
-                                             uid=1000, gid=1000)})
+                                             uid=1000, gid=1000, mtime_ns=MTIME)})
         result = compare_obs(expected, actual)
         self.assertEqual(result.status, FAIL)
         self.assertIn("symlink target differs", " ".join(result.mismatches))

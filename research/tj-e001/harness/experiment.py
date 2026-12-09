@@ -1,43 +1,49 @@
-"""Single frozen execution entry point for TJ-E001 revision 1.3.1.
+"""Single frozen execution entry point for TJ-E001 revision 1.3.2.
 
-Review item E001-B8. ``run_experiment`` is the only path that can execute a
-registered workload. It refuses unless every prerequisite is independently
-established:
+Review items E001-B8.2, E001-B8.3 and E001-B8.4. ``run_experiment`` is the only
+path that can execute a registered workload. It refuses unless every
+prerequisite is independently established:
 
-* an issued clearance grant that matches the current commit, tree, artifact
-  digests, environment pin and permitted schedule (``harness/grant.py``);
-* a collected host pin that matches the registered approved pin and the tested
-  binary digest;
+* an authenticated clearance grant that matches the reviewed commit, tree,
+  artifact digests, environment, binary and exact ordered schedule;
+* a collected host pin that matches the registered approved pin;
 * a read-only input preflight against the committed manifests;
-* an approved research-only guard-instrumentation procedure;
+* an approved research-only guard-instrumentation procedure whose source digest
+  matches the registered digest;
 * a runner-owned sandbox and cache lifecycle.
 
-It constructs the environment, sandbox, cache, schedule and production adapter
-itself. It writes every completed trial to disk before the next trial starts,
-writes every infrastructure fault, records the host-stability gate and writes an
-explicit abort record if execution raises.
+Production configuration comes from reviewed artifacts, not caller arguments.
+The population is loaded from ``population.json``; the approved pin comes from
+``corpus/approved-environment.json``; the environment is built here (PATH from
+the current process plus fixed locale and timezone, a runner-owned HOME and a
+runner-owned TMPDIR). A request-supplied population must be identical to the
+committed one. Base and contract environment overrides are not accepted.
+
+Evidence is durable. ``run-header.json`` is written once and never overwritten.
+``run.json`` records status only. Every trial, attempted invocation, fault, host
+probe and control result is appended and flushed before the next step.
 """
 
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Optional
 
 from . import environment as host
 from . import grant as grants
-from .adapter import (InstrumentationUnavailable, ProductionAdapter, SubprocessInvoker,
-                      validate_components)
-from .model import CONTRACTS, TRIALS
-from .registry import Population, STUDY_ROOT
-from .runner import HostUnstable, plan, run_schedule
+from .adapter import (AdapterError, InfrastructureFault, InstrumentationUnavailable,
+                      ProductionAdapter, SubprocessInvoker)
+from .model import TRIALS
+from .registry import POPULATION_PATH, Population, STUDY_ROOT, load_population
+from .runner import HostUnstable, run_schedule
 
 APPROVED_ENVIRONMENT_PATH = STUDY_ROOT / "corpus" / "approved-environment.json"
 PROTOCOL_PATH = STUDY_ROOT / "protocol.json"
@@ -54,14 +60,33 @@ class ExperimentError(RuntimeError):
     """Execution cannot start or cannot continue without fabricating a result."""
 
 
-def approved_guard_procedures() -> frozenset:
-    """Approved research-only instrumentation procedures. Empty in 1.3.1."""
+def approved_guard_procedures() -> dict:
+    """Approved research-only procedures: procedure id -> implementation digest."""
     payload = json.loads(PROTOCOL_PATH.read_text())
     block = payload.get("implementation", {}).get("guard_instrumentation", {})
-    procedures = block.get("approved_procedures", [])
-    if not isinstance(procedures, list) or not all(isinstance(item, str) for item in procedures):
-        raise ExperimentError("approved guard instrumentation list is malformed")
-    return frozenset(procedures)
+    procedures = block.get("approved_procedures", {})
+    if not isinstance(procedures, dict):
+        raise ExperimentError("approved guard instrumentation map is malformed")
+    for name, digest in procedures.items():
+        if (not isinstance(name, str) or not name
+                or not isinstance(digest, str) or len(digest) != 64
+                or any(character not in "0123456789abcdef" for character in digest)):
+            raise ExperimentError("approved guard instrumentation entry is malformed")
+    return dict(procedures)
+
+
+def instrumentation_identity(instrumentation) -> str:
+    """The provider's own source digest, required to match the approved map."""
+    digest = getattr(instrumentation, "implementation_sha256", None)
+    if isinstance(digest, str) and len(digest) == 64 and all(
+            character in "0123456789abcdef" for character in digest):
+        return digest
+    source = inspect.getsourcefile(type(instrumentation))
+    if not source or not Path(source).is_file():
+        raise InstrumentationUnavailable(
+            "guard instrumentation has no verifiable implementation digest")
+    data = hashlib.sha256(Path(source).read_bytes()).hexdigest()
+    return data
 
 
 def load_approved_environment(path=None) -> dict:
@@ -85,27 +110,26 @@ def verify_environment(pin, approved: dict) -> None:
     for key in REQUIRED_APPROVED_KEYS:
         if collected.get(key) != approved.get(key):
             raise ExperimentError(
-                "collected environment field %r does not match the approved pin"
-                % key)
+                "collected environment field %r does not match the approved pin" % key)
 
 
 @dataclass
 class HostStability:
-    """10 percent drift gate on a fixed, non-economic probe."""
+    """10 percent drift gate that retains every probe timing in order."""
 
     root: Path
     samples: int = 2
+    _timings: list = None
     _baseline: Optional[int] = None
-    _last: Optional[int] = None
 
     def __post_init__(self) -> None:
         self.root = Path(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
+        self._timings = []
 
     def _probe(self) -> int:
         target = self.root / "probe.bin"
         if not target.exists():
-            digest = hashlib.sha256()
             chunk = b"tj-e001-host-stability-probe\n" * 4096
             with open(target, "wb") as handle:
                 written = 0
@@ -120,57 +144,65 @@ class HostStability:
 
     def start(self) -> None:
         self._baseline = self._probe()
-        self._last = self._baseline
+        self._timings.append(self._baseline)
 
     def check(self) -> None:
         if self._baseline is None:
             raise ExperimentError("host stability gate was not started")
-        self._last = self._probe()
+        self._timings.append(self._probe())
         if self._baseline <= 0:
             raise ExperimentError("host stability baseline is not positive")
-        drift = abs(self._last - self._baseline) / self._baseline
+        drift = self.drift_ratio
         if drift > HOST_DRIFT_LIMIT:
             raise HostUnstable(
-                "host stability drift %.6f exceeds %.2f"
-                % (drift, HOST_DRIFT_LIMIT))
+                "host stability drift %.6f exceeds %.2f" % (drift, HOST_DRIFT_LIMIT))
 
     @property
     def drift_ratio(self) -> float:
-        if not self._baseline or self._last is None:
+        if not self._baseline or len(self._timings) < 2:
             return 0.0
-        return abs(self._last - self._baseline) / self._baseline
+        return abs(self._timings[-1] - self._baseline) / self._baseline
 
     def to_dict(self) -> dict:
         return {
-            "stable": self._baseline is not None
-            and self.drift_ratio <= HOST_DRIFT_LIMIT,
+            "stable": bool(self._timings) and self.drift_ratio <= HOST_DRIFT_LIMIT,
             "drift_ratio": self.drift_ratio,
-            "samples": self.samples,
+            "samples": len(self._timings),
             "limit": HOST_DRIFT_LIMIT,
+            "timings_ns": list(self._timings),
             "probe": "sha256sum of a fixed 1 MiB non-economic file",
         }
 
 
 class EvidenceWriter:
-    """Incremental, durable evidence. Nothing accumulates only in memory."""
+    """Incremental, durable evidence. The run header is immutable."""
 
     def __init__(self, directory, *, header: Mapping[str, object]):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
+        self.header_path = self.directory / "run-header.json"
         self.trials_path = self.directory / "trials.jsonl"
+        self.raw_path = self.directory / "raw-attempts.jsonl"
         self.faults_path = self.directory / "faults.jsonl"
         self.controls_path = self.directory / "controls.json"
         self.host_path = self.directory / "host-stability.json"
         self.run_path = self.directory / "run.json"
+        if self.header_path.exists():
+            raise ExperimentError("run header already exists; refusing to overwrite it")
+        self.header = dict(header)
+        self.header_path.write_text(json.dumps(self.header, indent=2, sort_keys=True) + "\n")
+        os.chmod(self.header_path, 0o444)
         self._trials = open(self.trials_path, "a", encoding="utf-8")
+        self._raw = open(self.raw_path, "a", encoding="utf-8")
         self._faults = open(self.faults_path, "a", encoding="utf-8")
         self._trials_count = 0
-        self._status = "running"
-        self._write_run(dict(header, status=self._status, trials=0))
+        self._write_status("running")
 
-    def _write_run(self, payload: dict) -> None:
+    def _write_status(self, status: str, **payload) -> None:
+        body = {"status": status, "trials": self._trials_count}
+        body.update(payload)
         temporary = self.run_path.with_suffix(".json.tmp")
-        temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        temporary.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n")
         os.replace(temporary, self.run_path)
 
     def _append(self, handle, payload: dict) -> None:
@@ -181,10 +213,14 @@ class EvidenceWriter:
     def trial(self, record) -> None:
         self._append(self._trials, record.to_dict())
         self._trials_count += 1
-        self._write_run({"status": "running", "trials": self._trials_count})
+        self._write_status("running")
+
+    def raw(self, payload: dict) -> None:
+        """One attempted invocation, durable even if a later one fails."""
+        self._append(self._raw, dict(payload))
 
     def fault(self, payload: dict) -> None:
-        self._append(self._faults, payload)
+        self._append(self._faults, dict(payload))
 
     def controls(self, results) -> None:
         self.controls_path.write_text(json.dumps(list(results), indent=2) + "\n")
@@ -193,17 +229,16 @@ class EvidenceWriter:
         self.host_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
     def complete(self, **payload) -> None:
-        self._status = "complete"
-        self._write_run(dict(payload, status=self._status, trials=self._trials_count))
+        self._write_status("complete", **payload)
 
-    def abort(self, message: str, **payload) -> None:
-        self._status = "aborted"
-        self._append(self._faults, {"abort": message})
-        self._write_run(dict(payload, status=self._status, trials=self._trials_count,
-                             abort=message))
+    def abort(self, message: str, *, reason_kind: str = "experiment-defect", **payload) -> None:
+        record = {"abort": message, "reason_kind": reason_kind}
+        self._append(self._faults, record)
+        self._write_status("aborted", abort=message, reason_kind=reason_kind, **payload)
 
     def close(self) -> None:
         self._trials.close()
+        self._raw.close()
         self._faults.close()
 
 
@@ -215,12 +250,9 @@ class ExperimentRequest:
     output_dir: Path
     population: Population
     instrumentation: object
-    approved_environment_path: Optional[Path] = None
     invoker: object = None
     adapter_factory: object = None
     stability: object = None
-    contract_env: Optional[Mapping[str, str]] = None
-    base_env: Optional[Mapping[str, str]] = None
 
 
 @dataclass(frozen=True)
@@ -230,6 +262,7 @@ class ExperimentResult:
     status: str
     grant_token_sha256: str
     environment_fingerprint: str
+    schedule_sha256: str
 
 
 def _binary() -> str:
@@ -245,26 +278,74 @@ def _prepare_import() -> None:
         sys.path.insert(0, corpus)
 
 
+def _committed_population() -> Population:
+    return load_population(POPULATION_PATH)
+
+
+def _fresh_reference_procedures() -> dict:
+    protocol = json.loads((STUDY_ROOT / "protocol.json").read_text())
+    block = protocol.get("implementation", {}).get("fresh_reference")
+    if not isinstance(block, dict):
+        raise ExperimentError("the fresh-reference procedures are not registered")
+    return block
+
+
+def _require_fresh_reference_procedures(population: Population,
+                                        workload_ids) -> None:
+    """Refuse execution when a controlled contract has no fresh reference.
+
+    A different environment hash is not a contract-matched fresh execution.
+    Until an exact reference procedure is registered for a contract, workloads
+    under that contract cannot be measured.
+    """
+    registered = _fresh_reference_procedures()
+    missing = []
+    for workload_id in workload_ids:
+        contract = population.contract_of(workload_id)
+        entry = registered.get(contract)
+        if not isinstance(entry, dict) or entry.get("status") != "implemented":
+            missing.append("%s (%s)" % (workload_id, contract))
+    if missing:
+        raise ExperimentError(
+            "no implemented fresh-reference procedure for: %s" % ", ".join(missing[:5]))
+
+
+def _frozen_environment(output_dir: Path) -> dict:
+    home = Path(output_dir) / "home"
+    home.mkdir(parents=True, exist_ok=True)
+    env = {
+        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "HOME": str(home),
+        "LC_ALL": "C",
+        "LANG": "C",
+        "TZ": "UTC",
+    }
+    return env
+
+
 def run_experiment(request: ExperimentRequest) -> ExperimentResult:
     """The single frozen execution entry point."""
     _prepare_import()
     import prepare
 
-    if not isinstance(request.population, Population):
-        raise ExperimentError("a validated registered population is required")
     if request.scope_kind not in ("pilot", "full"):
         raise ExperimentError("unregistered scope: %r" % (request.scope_kind,))
     if request.output_dir.exists() and any(request.output_dir.iterdir()):
         raise ExperimentError("output directory is not empty")
 
+    committed = _committed_population()
+    if not isinstance(request.population, Population):
+        raise ExperimentError("the committed registered population is required")
+    if request.population.data != committed.data or request.population.manifest != committed.manifest:
+        raise ExperimentError("the request population is not the committed population")
+
     binary = _binary()
     pin = host.collect(binary)
-    approved_path = request.approved_environment_path or APPROVED_ENVIRONMENT_PATH
-    verify_environment(pin, load_approved_environment(approved_path))
+    verify_environment(pin, load_approved_environment())
 
     artifacts = grants.reviewed_artifacts()
     issued = grants.load_grant(
-        request.grant_path, kind=request.scope_kind, population=request.population,
+        request.grant_path, kind=request.scope_kind, population=committed,
         artifacts=artifacts, environment_fingerprint=pin.fingerprint,
         binary_sha256=pin.binary_sha256)
 
@@ -273,19 +354,25 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
                                  or request.stability is not None):
         raise ExperimentError("a production grant cannot inject execution objects")
 
-    problems = prepare.preflight(Path(request.input_root))
+    if not issued.test_mode:
+        _require_fresh_reference_procedures(committed, issued.workload_ids)
+
+    derived_build = os.environ.get("TJ_E001_DERIVED_BUILD")
+    if not derived_build:
+        raise ExperimentError(
+            "TJ_E001_DERIVED_BUILD is not set; the pinned host rebuild cannot be verified")
+    problems = prepare.preflight(Path(request.input_root), Path(derived_build))
     if problems:
         raise ExperimentError("input preflight failed: %s" % "; ".join(problems[:10]))
 
     approved = approved_guard_procedures()
     procedure = getattr(request.instrumentation, "procedure_id", "UNREGISTERED")
-    if procedure not in approved:
+    identity = instrumentation_identity(request.instrumentation)
+    if approved.get(procedure) != identity:
         raise InstrumentationUnavailable(
-            "guard instrumentation procedure %r is not approved; the nine components "
-            "cannot be measured by the unchanged production CLI" % (procedure,))
-    # Refuse now if the approved procedure still has no usable implementation.
-    probe = request.instrumentation.components
-    if not callable(probe):
+            "guard instrumentation procedure %r is not approved at implementation %s"
+            % (procedure, identity))
+    if not callable(getattr(request.instrumentation, "components", None)):
         raise InstrumentationUnavailable("approved instrumentation has no component source")
 
     if issued.test_mode:
@@ -299,23 +386,30 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
         invoker = SubprocessInvoker()
         factory = lambda contract: ProductionAdapter(binary, contract)  # noqa: E731
 
-    schedule = plan(list(issued.workload_ids), list(issued.repetitions))
+    schedule = grants.build_schedule(issued)
     stability = request.stability or HostStability(Path(request.output_dir) / "stability")
     stability.start()
+    base_env = _frozen_environment(Path(request.output_dir))
 
     writer = EvidenceWriter(request.output_dir, header={
         "study": "TJ-E001",
         "scope": issued.kind,
         "workloads": len(issued.workload_ids),
+        "workload_order": list(issued.workload_order),
         "repetitions": list(issued.repetitions),
+        "repetition_order": list(issued.repetition_order),
+        "schedule_sha256": issued.schedule_sha256,
         "expected_trials": len(schedule),
         "trials_per_workload": TRIALS,
         "grant_token_sha256": hashlib.sha256(issued.token.encode()).hexdigest(),
+        "grant_key_id": issued.key_id,
         "grant_test_mode": issued.test_mode,
         "commit": artifacts["commit"],
         "tree": artifacts["tree"],
         "environment": pin.to_dict(),
         "environment_fingerprint": pin.fingerprint,
+        "binary_sha256": pin.binary_sha256,
+        "frozen_environment_keys": sorted(base_env),
     })
     status = "aborted"
     try:
@@ -326,25 +420,29 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
             adapter=factory("native"),
             work_root=Path(request.output_dir) / "controls-work",
             environment=pin.to_dict(),
-            base_env=request.base_env or os.environ,
+            base_env=base_env,
             timeout_s=300.0,
         )
         writer.controls(controls)
         run_schedule(
-            schedule, population=request.population, input_root=request.input_root,
+            schedule, population=committed, input_root=request.input_root,
             environment_pin={"fingerprint": pin.fingerprint, **pin.to_dict()},
             work_root=Path(request.output_dir) / "work", invoker=invoker,
             adapter_factory=factory, instrumentation=request.instrumentation,
             approved_procedures=approved, writer=writer, stability=stability,
-            base_env=request.base_env, contract_env=request.contract_env,
+            base_env=base_env, grant=issued,
         )
         writer.host(stability.to_dict())
         writer.complete(scope=issued.kind, aborted=False)
         status = "complete"
     except Exception as error:
         writer.host(stability.to_dict())
+        reason_kind = ("infrastructure"
+                       if isinstance(error, InfrastructureFault)
+                       else "experiment-defect")
         writer.abort("%s: %s" % (type(error).__name__, error),
-                     scope=issued.kind, commit=artifacts["commit"])
+                     reason_kind=reason_kind, scope=issued.kind,
+                     commit=artifacts["commit"])
         raise
     finally:
         writer.close()
@@ -355,4 +453,5 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
         status=status,
         grant_token_sha256=hashlib.sha256(issued.token.encode()).hexdigest(),
         environment_fingerprint=pin.fingerprint,
+        schedule_sha256=issued.schedule_sha256,
     )

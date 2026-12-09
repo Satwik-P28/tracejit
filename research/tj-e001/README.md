@@ -8,7 +8,7 @@ guard validation, restoration, misses and refusals included.
 It measures economic viability only. It does **not** authorise guard optimisation, admission
 weakening, a contract change or a production change, and it makes no speed claim on selected hits.
 
-**Current state: PREREGISTERED, implementation complete, execution not cleared.** Revision 1.3.1
+**Current state: PREREGISTERED, implementation complete, execution not cleared.** Revision 1.3.2
 repairs the seven blocking findings of the independent implementation review of 1.3.0. No pilot, no
 full run, no competitor comparison and no measurement exists. See `STATE.md`.
 
@@ -29,7 +29,7 @@ The population is diverse by construction, not representative by demonstrated sa
 
 | File | Content |
 | --- | --- |
-| `PROTOCOL.md` | frozen protocol, revision 1.3.1: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
+| `PROTOCOL.md` | frozen protocol, revision 1.3.2: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
 | `population.json` | frozen corpus manifest: 200 specifications in 10 families, 20 pilot, each with an executable generator specification, a preparation command and one applicable contract |
 | `protocol.json` | machine-readable freeze: base, counts, cost model, trials, seed, outcome classes, decision states, thresholds, acceptance gate, mixed-contract policy, grant binding, guard-instrumentation status, implementation inventory, competitor policy, prohibitions, artifact SHA-256 |
 | `corpus/generators.py` | frozen input generator implementation, derived-fixture recipes and registered file metadata |

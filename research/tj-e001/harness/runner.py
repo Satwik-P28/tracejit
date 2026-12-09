@@ -30,7 +30,8 @@ from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 from . import oracle
 from .adapter import (AdapterError, EngineReport, InfrastructureFault, ProcessResult,
-                      native_argv, validate_components)
+                      identity_inputs, native_argv, validate_components)
+from .grant import ClearanceError
 from .model import (CONTRACTS, PER_INVOCATION_TIMEOUT_NS, PER_TRIAL_TIMEOUT_NS,
                     PRODUCTION_COMPONENTS, REPETITIONS, TRIALS, UNRESOLVED_SHA,
                     InvocationRecord, TrialRecord, derived_oracle_state,
@@ -111,6 +112,23 @@ def plan(workload_ids: Sequence[str], repetitions: Sequence[int], *,
     return schedule
 
 
+def _require_registered_prestate(actual, expected, label: str) -> None:
+    """The restored work tree must equal the registered input tree exactly.
+
+    This covers the root directory and every metadata field the input
+    preflight verified, including modification times. A command may change
+    them, but every repetition must start from the registered state.
+    """
+    if set(actual.entries) != set(expected.entries):
+        raise RunnerError("%s: restored pre-state paths differ from the registered input"
+                          % label)
+    for path, expected_entry in expected.entries.items():
+        if actual.entries[path] != expected_entry:
+            raise RunnerError(
+                "%s: restored pre-state entry %r differs from the registered input"
+                % (label, path))
+
+
 def _digest_env(env: Mapping[str, str]) -> str:
     payload = json.dumps(dict(sorted(env.items())), separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()
@@ -132,12 +150,23 @@ class Sandbox:
     def trial_root(self, workload_id: str, trial: int) -> Path:
         return self.root / workload_id / ("trial-%03d" % trial)
 
-    def working_directory(self, workload_id: str, trial: int, arm: str, index: int) -> Path:
-        return self.trial_root(workload_id, trial) / ("%s-%03d" % (arm, index))
+    def working_directory(self, workload_id: str, trial: int, arm: str) -> Path:
+        """One stable absolute path for every repetition of one arm.
 
-    def restore(self, pristine, workload_id: str, trial: int, arm: str, index: int) -> Path:
-        target = self.working_directory(workload_id, trial, arm, index)
+        The pinned production cache key hashes the current working directory.
+        A new directory per repetition would give a new key and suppress every
+        intended hit. The path, not the contents, stays fixed; the registered
+        pre-state is restored at that same path before each invocation.
+        """
+        return self.trial_root(workload_id, trial) / ("%s-work" % arm)
+
+    def restore(self, pristine, workload_id: str, trial: int, arm: str,
+                expected=None) -> Path:
+        target = self.working_directory(workload_id, trial, arm)
         oracle.restore_tree(pristine, target)
+        if expected is not None:
+            _require_registered_prestate(oracle.capture_tree(target), expected,
+                                         str(target))
         return target
 
     def cache_root(self, workload_id: str, trial: int, arm: str) -> Path:
@@ -184,16 +213,16 @@ def _run_one(invoker, argv, *, cwd: str, env: Mapping[str, str]) -> ProcessResul
     return invoker.run(argv, cwd=cwd, env=env, timeout_s=PER_INVOCATION_TIMEOUT_S)
 
 
-def _raw_for(invoker, adapter, command: str, *, arm: str, cwd: str,
+def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
              env: Mapping[str, str], index: int, instrumentation,
-             approved_procedures, fault_sink, restore) -> RawInvocation:
+             approved_procedures, fault_sink, restore, retry_budget) -> RawInvocation:
     prestate = oracle.capture_tree(cwd)
     retry = 0
     while True:
         start = time.monotonic_ns()
         try:
             if arm == "tracejit":
-                result = _run_one(invoker, adapter.argv(command), cwd=cwd, env=env)
+                result = _run_one(invoker, adapter.argv(tokens), cwd=cwd, env=env)
                 if result.timed_out:
                     report = None
                 elif result.report is not None:
@@ -201,7 +230,7 @@ def _raw_for(invoker, adapter, command: str, *, arm: str, cwd: str,
                 else:
                     report = adapter.parse_report(result.stdout)
             else:
-                result = _run_one(invoker, native_argv(command), cwd=cwd, env=env)
+                result = _run_one(invoker, native_argv(tokens), cwd=cwd, env=env)
                 report = None
         except InfrastructureFault as error:
             result = ProcessResult(stdout=b"", stderr=b"", exit_status=-1,
@@ -216,6 +245,16 @@ def _raw_for(invoker, adapter, command: str, *, arm: str, cwd: str,
                                      observation=_missing_observation(),
                                      timed_out=False, failed=True, retry=retry,
                                      failure=str(error))
+            if retry_budget["used"] >= 1:
+                if fault_sink is not None:
+                    fault_sink({"index": index, "arm": arm, "retry": retry,
+                                "reason": str(error), "reattempted": False,
+                                "retry_limit_reached": True})
+                return RawInvocation(index=index, result=result, prestate=prestate,
+                                     observation=_missing_observation(),
+                                     failed=True, retry=retry,
+                                     failure=str(error))
+            retry_budget["used"] = 1
             retry = 1
             if fault_sink is not None:
                 fault_sink({"index": index, "arm": arm, "retry": 0,
@@ -358,16 +397,15 @@ def _arm_environment(base: Mapping[str, str], *, contract: str,
 
 
 def execute_trial(entry: TrialPlan, *, population: Population, input_root, environment_pin: dict,
-                  sandbox: Sandbox, invoker, adapter_factory,
-                  instrumentation, approved_procedures: frozenset,
+                  sandbox: Sandbox, invoker, adapter_factory, grant,
+                  instrumentation, approved_procedures,
                   base_env: Optional[Mapping[str, str]] = None,
-                  contract_env: Optional[Mapping[str, str]] = None,
-                  fault_sink=None) -> TrialRecord:
-    """Run one paired trial. Requires no clearance here; the entry point does."""
+                  fault_sink=None, raw_sink=None) -> TrialRecord:
+    """Run one paired trial. Clearance is checked at this boundary."""
+    grant.covers(entry.workload_id, entry.n)
     spec = population.spec(entry.workload_id)
     adapter = adapter_factory(spec.contract)
-    command = next(item["command"] for item in population.data["specs"]
-                   if item["id"] == entry.workload_id)
+    tokens = population.command_argv(entry.workload_id)
     fixture = population.fixture_digest(entry.workload_id)
     environment_digest = environment_pin.get("fingerprint")
     if not environment_digest:
@@ -375,6 +413,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
     pristine = Path(input_root) / population.input_root(entry.workload_id)
     if not pristine.is_dir():
         raise RunnerError("registered input is missing: %s" % pristine)
+    pristine_tree = oracle.capture_tree(pristine)
     base = dict(base_env or os.environ)
     tmp = sandbox.trial_root(entry.workload_id, entry.trial) / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
@@ -382,7 +421,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
     native_env = _arm_environment(base, contract="native", contract_env=None,
                                   tmpdir=tmp, cache_root=None)
     controlled_env = _arm_environment(base, contract=spec.contract,
-                                      contract_env=contract_env, tmpdir=tmp,
+                                      contract_env=None, tmpdir=tmp,
                                       cache_root=None)
     native_digest = _digest_env(native_env)
     controlled_digest = _digest_env(controlled_env)
@@ -392,23 +431,38 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
     deadline = time.monotonic_ns() + PER_TRIAL_TIMEOUT_NS
     raws = {}
     setups = {}
-    retries = 0
+    retry_budget = {"used": 0}
 
     def run_arm(arm: str, env: Mapping[str, str], cache_root: Optional[Path]) -> List[RawInvocation]:
-        nonlocal retries
         produced: List[RawInvocation] = []
         for index in range(entry.n):
             if time.monotonic_ns() > deadline:
                 produced.append(_deferred(index, oracle.capture_tree(pristine),
                                           "registered per-trial timeout"))
                 continue
-            cwd = sandbox.restore(pristine, entry.workload_id, entry.trial, arm, index)
+            cwd = sandbox.restore(pristine, entry.workload_id, entry.trial, arm,
+                                  pristine_tree)
             raw = _raw_for(
-                invoker, adapter, command, arm=arm, cwd=str(cwd), env=env,
+                invoker, adapter, tokens, arm=arm, cwd=str(cwd), env=env,
                 index=index, instrumentation=instrumentation,
                 approved_procedures=approved_procedures, fault_sink=fault_sink,
                 restore=lambda: sandbox.restore(
-                    pristine, entry.workload_id, entry.trial, arm, index))
+                    pristine, entry.workload_id, entry.trial, arm, pristine_tree),
+                retry_budget=retry_budget)
+            if raw_sink is not None and arm == "tracejit":
+                raw_sink({
+                    "workload_id": entry.workload_id, "n": entry.n,
+                    "trial": entry.trial, "arm": arm, "index": index,
+                    "argv": adapter.argv(tokens), "cwd": str(cwd),
+                    "identity": identity_inputs(str(cwd), env),
+                    "duration_ns": raw.result.duration_ns,
+                    "exit_status": raw.result.exit_status,
+                    "stdout_sha256": oracle.content_digest(raw.result.stdout),
+                    "stderr_sha256": oracle.content_digest(raw.result.stderr),
+                    "report": None if raw.report is None else raw.report.decision(),
+                    "failed": raw.failed, "timed_out": raw.timed_out,
+                    "retry": raw.retry, "failure": raw.failure,
+                })
             if raw.retry and not retries:
                 retries = 1
             produced.append(raw)
@@ -418,7 +472,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
         if arm == "fresh":
             setups[arm], env = _measure(
                 lambda: _arm_environment(base, contract=spec.contract,
-                                         contract_env=contract_env, tmpdir=tmp,
+                                         contract_env=None, tmpdir=tmp,
                                          cache_root=None))
             raws[arm] = run_arm("fresh", env, None)
             continue
@@ -432,7 +486,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
         def initialise_controlled_arm():
             cache = sandbox.cache_root(entry.workload_id, entry.trial, "tracejit")
             return _arm_environment(base, contract=spec.contract,
-                                    contract_env=contract_env, tmpdir=tmp,
+                                    contract_env=None, tmpdir=tmp,
                                     cache_root=cache)
         setups[arm], env = _measure(initialise_controlled_arm)
         raws[arm] = run_arm("tracejit", env, None)
@@ -467,7 +521,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
         arm_order=tuple(entry.arms),
         native_environment_sha256=native_digest,
         controlled_environment_sha256=controlled_digest,
-        retries=retries,
+        retries=retry_budget["used"],
     )
     sandbox.close_trial(entry.workload_id, entry.trial)
     return trial
@@ -475,9 +529,8 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
 
 def run_schedule(schedule: Sequence[TrialPlan], *, population: Population, input_root,
                  environment_pin: dict, work_root, invoker, adapter_factory,
-                 instrumentation, approved_procedures: frozenset,
-                 writer, stability, base_env=None,
-                 contract_env=None) -> int:
+                 instrumentation, approved_procedures, grant,
+                 writer, stability, base_env=None) -> int:
     """Execute a frozen schedule, persisting each trial before the next starts."""
     sandbox = Sandbox(work_root)
     written = 0
@@ -485,11 +538,12 @@ def run_schedule(schedule: Sequence[TrialPlan], *, population: Population, input
         trial = execute_trial(
             entry, population=population, input_root=input_root,
             environment_pin=environment_pin, sandbox=sandbox, invoker=invoker,
-            adapter_factory=adapter_factory, instrumentation=instrumentation,
+            adapter_factory=adapter_factory, grant=grant,
+            instrumentation=instrumentation,
             approved_procedures=approved_procedures, base_env=base_env,
-            contract_env=contract_env,
             fault_sink=lambda fault: writer.fault(dict(fault, workload_id=entry.workload_id,
-                                                       trial=entry.trial)))
+                                                       trial=entry.trial)),
+            raw_sink=writer.raw)
         writer.trial(trial)
         written += 1
         stability.check()

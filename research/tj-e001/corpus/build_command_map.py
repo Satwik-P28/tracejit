@@ -15,6 +15,8 @@ import json
 import shlex
 from pathlib import Path
 
+from validate import freeze_argv
+
 HERE = Path(__file__).resolve().parent
 STUDY_ROOT = HERE.parent
 OUT = HERE / "command-map.json"
@@ -184,6 +186,8 @@ def candidate(population: dict, manifest: dict) -> dict:
         commands[spec["id"]] = {
             "id": spec["id"],
             "program": program,
+            "shell": freeze_argv(spec["command"])[0],
+            "argv": freeze_argv(spec["command"])[1],
             "reads": sorted(set(reads)),
             "writes": sorted(set(writes) - set(reads)),
             "creates_dirs": [],
@@ -199,10 +203,12 @@ def main() -> None:
     for spec_id, override in OVERRIDES.items():
         commands[spec_id].update(override)
     OUT.write_text(json.dumps(
-        {"study": "TJ-E001", "revision": "1.3.0",
+        {"study": "TJ-E001", "revision": "1.3.2",
          "note": ("Frozen command-to-fixture map. Every path-like token in every registered "
                   "command is a declared read, write or literal argument; every read is "
-                  "provided by the specification's frozen input."),
+                  "provided by the specification's frozen input. Each entry also freezes the "
+                  "explicit argument vector and whether an explicit shell interprets the "
+                  "registered command."),
          "commands": commands},
         indent=2) + "\n")
     print("wrote", OUT, len(commands), "commands")

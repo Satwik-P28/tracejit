@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import pathlib
+import shutil
 import sys
 import tempfile
 import unittest
@@ -38,7 +39,124 @@ class TestStaticMapping(unittest.TestCase):
         population = validate.load_population()
         command_map = json.loads(validate.DEFAULT_MAP.read_text())
         self.assertEqual(set(command_map["commands"]), {s["id"] for s in population["specs"]})
-        self.assertEqual(command_map["revision"], "1.3.1")
+        self.assertEqual(command_map["revision"], "1.3.2")
+
+
+class TestFrozenArgv(unittest.TestCase):
+    def test_output_producing_form_uses_an_explicit_shell(self):
+        shell, argv = validate.freeze_argv("sed 's/a/b/g' lines.txt > output.txt")
+        self.assertTrue(shell)
+        self.assertEqual(argv, ["sh", "-c", "sed 's/a/b/g' lines.txt > output.txt"])
+
+    def test_a_direct_command_has_no_shell_wrapper(self):
+        shell, argv = validate.freeze_argv("sed -n '1,5000p' lines.txt")
+        self.assertFalse(shell)
+        self.assertEqual(argv, ["sed", "-n", "1,5000p", "lines.txt"])
+
+    def test_explicit_sh_c_is_frozen_without_doubling_the_wrapper(self):
+        command = 'sh -c "mkdir -p out && ln -s ../data/real.txt out/alias.txt"'
+        shell, argv = validate.freeze_argv(command)
+        self.assertTrue(shell)
+        self.assertEqual(argv[0:2], ["sh", "-c"])
+        self.assertNotIn("sh -c", argv[2])
+
+    def test_every_entry_freezes_argv_and_shell(self):
+        command_map = json.loads(validate.DEFAULT_MAP.read_text())
+        self.assertEqual(len(command_map["commands"]), 200)
+        for spec_id, entry in command_map["commands"].items():
+            self.assertIsInstance(entry["shell"], bool, spec_id)
+            self.assertIsInstance(entry["argv"], list, spec_id)
+            self.assertTrue(entry["argv"], spec_id)
+            self.assertTrue(all(isinstance(token, str) for token in entry["argv"]), spec_id)
+
+    def test_tampered_argv_or_shell_flag_fails_validation(self):
+        population = validate.load_population()
+        base = json.loads(validate.DEFAULT_MAP.read_text())
+        for field, value in (("argv", ["sh", "-c", "true"]), ("shell", None)):
+            command_map = copy.deepcopy(base)
+            spec_id = "E001-001"
+            command_map["commands"][spec_id][field] = (
+                not command_map["commands"][spec_id][field] if field == "shell" else value)
+            problems = validate.validate(
+                population, validate.load_manifest(), validate.load_derived(),
+                validate.load_pinned(), command_map)
+            self.assertTrue(problems, field)
+
+
+class TestDerivedRebuildRequirement(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.source = pathlib.Path(cls.tmp.name) / "derived"
+        prepare.build_derived(cls.source)
+        cls.derived = json.loads(prepare.DERIVED_MANIFEST.read_text())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.build = pathlib.Path(self.tmpdir.name) / "derived"
+        shutil.copytree(self.source, self.build)
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def problems(self):
+        return prepare._preflight_derived(self.build, self.derived)
+
+    def test_rebuilt_fixtures_and_log_pass(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_absent_build_directory_fails(self):
+        problems = prepare._preflight_derived(self.build / "absent", self.derived)
+        self.assertTrue(any("build directory is missing" in problem for problem in problems))
+
+    def test_missing_rebuilt_fixture_fails(self):
+        (self.build / "main.o").unlink()
+        self.assertTrue(any("rebuilt derived fixture is missing" in problem
+                            for problem in self.problems()))
+
+    def test_changed_rebuilt_hash_fails(self):
+        target = self.build / "main.o"
+        target.write_bytes(target.read_bytes() + b"x")
+        self.assertTrue(any("registered hash" in problem for problem in self.problems()))
+
+    def test_changed_rebuilt_mode_fails(self):
+        target = self.build / "app"
+        os.chmod(target, 0o600)
+        self.assertTrue(any("mode does not match" in problem for problem in self.problems()))
+
+    def test_changed_rebuilt_mtime_fails(self):
+        target = self.build / "main.o"
+        now = target.stat().st_mtime_ns
+        os.utime(target, ns=(now + 1, now + 1))
+        self.assertTrue(any("mtime does not match" in problem for problem in self.problems()))
+
+    def test_missing_build_log_fails(self):
+        (self.build / prepare.BUILD_LOG).unlink()
+        self.assertTrue(any("build log is missing" in problem for problem in self.problems()))
+
+    def test_incomplete_build_log_fails(self):
+        path = self.build / prepare.BUILD_LOG
+        log = json.loads(path.read_text())
+        log["status"] = "pending"
+        path.write_text(json.dumps(log))
+        self.assertTrue(any("status is not complete" in problem for problem in self.problems()))
+
+    def test_log_from_another_toolchain_fails(self):
+        path = self.build / prepare.BUILD_LOG
+        log = json.loads(path.read_text())
+        log["toolchain"] = {"environment": {}, "tools": {}}
+        path.write_text(json.dumps(log))
+        self.assertTrue(any("toolchain" in problem for problem in self.problems()))
+
+    def test_preflight_without_a_build_directory_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            problems = prepare.preflight(pathlib.Path(tmp))
+            self.assertTrue(any("derived build directory is required" in problem
+                                for problem in problems))
 
 
 class TestManifestVerification(unittest.TestCase):
@@ -126,10 +244,10 @@ class TestAuthoringAndPreflightSeparation(unittest.TestCase):
     def test_preflight_takes_no_manifest_argument_and_never_writes(self):
         manifest_before = prepare.DEFAULT_MANIFEST.read_bytes()
         with tempfile.TemporaryDirectory() as tmp:
-            problems = prepare.preflight(pathlib.Path(tmp))
+            problems = prepare.preflight(pathlib.Path(tmp), pathlib.Path(tmp))
             self.assertTrue(problems)
             with self.assertRaises(SystemExit):
-                prepare.main(["preflight", "--root", tmp,
+                prepare.main(["preflight", "--root", tmp, "--derived-build", tmp,
                               "--manifest", str(prepare.DEFAULT_MANIFEST)])
             with self.assertRaises(SystemExit):
                 prepare.main(["verify", "--root", tmp])
@@ -144,7 +262,7 @@ class TestAuthoringAndPreflightSeparation(unittest.TestCase):
 
     def test_preflight_rejects_missing_configuration_roots(self):
         with tempfile.TemporaryDirectory() as tmp:
-            problems = prepare.preflight(pathlib.Path(tmp))
+            problems = prepare.preflight(pathlib.Path(tmp), pathlib.Path(tmp))
             self.assertTrue(any("missing input configuration root" in problem
                                 for problem in problems))
 
@@ -163,9 +281,9 @@ class TestProtocolHashes(unittest.TestCase):
 
 
 class TestFrozenMetadata(unittest.TestCase):
-    def test_population_is_revision_1_3_1(self):
+    def test_population_is_revision_1_3_2(self):
         population = json.loads((STUDY_ROOT / "population.json").read_text())
-        self.assertEqual(population["revision"], "1.3.1")
+        self.assertEqual(population["revision"], "1.3.2")
         self.assertEqual(len(population["specs"]), 200)
         self.assertEqual(len(population["pilot"]["ids"]), 20)
 
@@ -179,7 +297,7 @@ class TestFrozenMetadata(unittest.TestCase):
         self.assertEqual(manifest["entry_count"], 2854)
         self.assertEqual(manifest["total_bytes"], 39_415_338)
         self.assertEqual(manifest["format_version"], 3)
-        self.assertEqual(manifest["revision"], "1.3.1")
+        self.assertEqual(manifest["revision"], "1.3.2")
 
     def test_derived_manifest_records_hashes_metadata_and_toolchain(self):
         derived = json.loads(prepare.DERIVED_MANIFEST.read_text())
@@ -192,7 +310,7 @@ class TestFrozenMetadata(unittest.TestCase):
             self.assertIsNotNone(record["uid"])
             self.assertIsNotNone(record["gid"])
             self.assertIsNotNone(record["mtime_ns"])
-        self.assertEqual(derived["revision"], "1.3.1")
+        self.assertEqual(derived["revision"], "1.3.2")
         self.assertTrue(derived["toolchain"]["tools"]["gcc"])
 
     def test_pinned_artifact_hash_and_metadata_are_registered(self):

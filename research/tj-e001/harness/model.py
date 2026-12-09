@@ -29,7 +29,7 @@ from typing import Mapping, Optional, Tuple
 
 SCHEMA_VERSION = 2
 STUDY = "TJ-E001"
-REVISION = "1.3.1"
+REVISION = "1.3.2"
 
 REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
 TRIALS = 10
@@ -73,6 +73,7 @@ OBSERVATION_KEYS: Tuple[str, ...] = (
     "exit_status",
     "tree_sha256",
     "mode_sha256",
+    "mtime_sha256",
     "entry_count",
 )
 OBSERVATION_SHA_KEYS: Tuple[str, ...] = (
@@ -80,6 +81,7 @@ OBSERVATION_SHA_KEYS: Tuple[str, ...] = (
     "stderr_sha256",
     "tree_sha256",
     "mode_sha256",
+    "mtime_sha256",
 )
 
 ENGINE_DECISION_KEYS: Tuple[str, ...] = (
@@ -169,6 +171,11 @@ def derived_oracle_state(
     if prestate_sha256 != reference_prestate_sha256:
         return "UNRESOLVED"
     for key in OBSERVATION_KEYS:
+        if key == "mtime_sha256":
+            # Modification times are part of the restored pre-state contract, not
+            # of delivered-output equality: a command that creates or renames an
+            # output legitimately stamps a new time in each arm.
+            continue
         if observation[key] != reference[key]:
             return "FAIL"
     return "PASS"
@@ -178,6 +185,8 @@ def observation_mismatches(observation: Mapping[str, object],
                            reference: Mapping[str, object]) -> Tuple[str, ...]:
     problems = []
     for key in OBSERVATION_KEYS:
+        if key == "mtime_sha256":
+            continue
         if observation.get(key) != reference.get(key):
             problems.append("%s differs: %r vs %r"
                             % (key, observation.get(key), reference.get(key)))

@@ -66,12 +66,12 @@ class TestSandbox(unittest.TestCase):
             sandbox = Sandbox(root / "sandbox")
             baseline = oracle.prestate_digest(oracle.capture_tree(pristine))
 
-            first = sandbox.restore(pristine, "E001-031", 0, "tracejit", 0)
+            first = sandbox.restore(pristine, "E001-031", 0, "tracejit")
             (first / "input.txt").write_text("mutated by the first invocation\n")
             (first / "output.txt").write_text("created\n")
             self.assertNotEqual(baseline, oracle.prestate_digest(oracle.capture_tree(first)))
 
-            second = sandbox.restore(pristine, "E001-031", 0, "tracejit", 1)
+            second = sandbox.restore(pristine, "E001-031", 0, "tracejit")
             self.assertEqual(baseline, oracle.prestate_digest(oracle.capture_tree(second)))
             self.assertFalse((second / "output.txt").exists())
 

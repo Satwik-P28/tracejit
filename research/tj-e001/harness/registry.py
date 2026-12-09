@@ -22,6 +22,8 @@ from .model import CONTRACTS, REPETITIONS, TRIALS, TrialRecord
 STUDY_ROOT = Path(__file__).resolve().parent.parent
 POPULATION_PATH = STUDY_ROOT / "population.json"
 MANIFEST_PATH = STUDY_ROOT / "corpus" / "input-manifest.json"
+COMMAND_MAP_PATH = STUDY_ROOT / "corpus" / "command-map.json"
+REQUIRED_SCHEDULE_TRIALS = 10
 
 
 class RegistryError(ValueError):
@@ -68,8 +70,10 @@ class CoverageReport:
 
 
 class Population:
-    def __init__(self, data: dict, manifest: Optional[dict] = None):
+    def __init__(self, data: dict, manifest: Optional[dict] = None,
+                 command_map: Optional[dict] = None):
         self.data = data
+        self.command_map = command_map
         self.revision = data.get("revision")
         self.specs = tuple(
             Spec(id=item["id"], family=item["family"], contract=item["contract"],
@@ -134,6 +138,27 @@ class Population:
         if scope == "full":
             return self.ids
         raise RegistryError("unknown scope: %r" % (scope,))
+
+    def command_argv(self, spec_id: str) -> tuple:
+        """The frozen argument tokens. A shell is present only if registered."""
+        if self.command_map is None:
+            raise RegistryError("command map is not loaded")
+        entry = self.command_map.get("commands", {}).get(spec_id)
+        if not isinstance(entry, dict):
+            raise RegistryError("no frozen command entry for %s" % spec_id)
+        argv = entry.get("argv")
+        if not isinstance(argv, list) or not argv or not all(
+                isinstance(token, str) for token in argv):
+            raise RegistryError("%s: frozen argument vector is malformed" % spec_id)
+        return list(argv)
+
+    def command_shell(self, spec_id: str) -> bool:
+        if self.command_map is None:
+            raise RegistryError("command map is not loaded")
+        entry = self.command_map["commands"].get(spec_id)
+        if not isinstance(entry, dict) or not isinstance(entry.get("shell"), bool):
+            raise RegistryError("%s: frozen shell flag is missing" % spec_id)
+        return entry["shell"]
 
     def input_root(self, spec_id: str) -> str:
         """Registered configuration root for one specification's input."""
@@ -246,7 +271,15 @@ class Population:
 def load_population(path: Optional[Path] = None, *, with_manifest: bool = True) -> Population:
     data = json.loads((path or POPULATION_PATH).read_text())
     manifest = None
+    command_map = json.loads(COMMAND_MAP_PATH.read_text())
     if with_manifest:
         manifest_path = path.parent / "corpus" / "input-manifest.json" if path else MANIFEST_PATH
         manifest = json.loads(manifest_path.read_text())
-    return Population(data, manifest)
+    population = Population(data, manifest, command_map)
+    missing = set(population.ids) - set(command_map.get("commands", {}))
+    if missing:
+        raise RegistryError("command map is missing %d specifications" % len(missing))
+    for spec_id in population.ids:
+        population.command_argv(spec_id)
+        population.command_shell(spec_id)
+    return population

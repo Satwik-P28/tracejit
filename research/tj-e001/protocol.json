@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.3.1",
+  "revision": "1.3.2",
   "status": "preregistered-implementation-complete-execution-not-cleared",
   "frozen_at": "2026-12-09",
   "branch": "research/tj-e001-eligibility-weighted-economics",
@@ -316,14 +316,28 @@
     "static_validation_only": true,
     "command_semantics_claimed": false,
     "filesystem_entry_count": 3048,
-    "manifest_symlink_count": 5
+    "manifest_symlink_count": 5,
+    "preflight_requires_host_rebuild": true,
+    "derived_preparation_log": "build-log.json",
+    "runtime_observation_metadata": [
+      "stdout_sha256",
+      "stderr_sha256",
+      "exit_status",
+      "tree_sha256",
+      "mode_sha256",
+      "mtime_sha256",
+      "entry_count",
+      "root directory entry"
+    ],
+    "oracle_includes_root": true,
+    "oracle_includes_mtime": true
   },
   "implementation": {
-    "revision": "1.3.1",
+    "revision": "1.3.2",
     "review_items": {
       "E001-B3": "sequence setup measured by an independent span, never from the first invocation; exact arm totals reconstructed from known invocation durations; sustained break-even",
       "E001-B4": "manifest authoring separated from read-only execution preflight; bytes and all registered metadata verified; unexpected configurations rejected; preflight runs before any experimental subprocess",
-      "E001-B7": "production-compatible run --json --contract adapter with preserved argument boundaries, command output separated from engine diagnostics, separate native and controlled environments, and no fabricated guard components",
+      "E001-B7": "frozen sh -c or direct argv per specification; exact contract-matched fresh reference procedures registered per contract (unimplemented contracts refuse execution); explicit Always admission labelled; instrumentation proposal only",
       "E001-B8": "independently issued grant bound to the reviewed commit, tree, artifact digests, environment, binary and schedule; one frozen entry point; incremental durable evidence; host drift gate; implemented retries; containing-mount lookup",
       "E001-B9": "pristine pre-state restored before every invocation; actual oracle status and original digests preserved; incorrect hit recorded as such; four concrete executable controls registered outside the economic pilot",
       "E001-B10": "observation digests let the verifier recompute correctness; failed and incomplete trials preserved and excluded; verifier returns a reconstructed decision",
@@ -347,7 +361,7 @@
       "harness/controls.py": "four concrete registered correctness controls"
     },
     "tests": {
-      "count": 185,
+      "count": 228,
       "framework": "python3 stdlib unittest",
       "executes_economic_workload": false,
       "adversarial_results": [
@@ -392,11 +406,11 @@
     "host_stability_limit": 0.1,
     "guard_instrumentation": {
       "status": "UNREGISTERED",
-      "approved_procedures": [],
+      "approved_procedures": {},
       "production_exposure": "aggregate phase timings and an aggregate guard profile only; the nine protocol components are not exposed",
       "refuses_to_fabricate_components": true,
       "blocks_economic_record": true,
-      "proposal": "A separately reviewed research-only patch that reads the production guard profile and maps each registered component to its own measured counter. It is not authorised by this revision."
+      "proposal": "A separately reviewed research-only instrumentation proposal built on the existing production PhaseTimings interface. Each of the nine registered components must map to its own measured counter. Overlapping spans must be identified and subtracted explicitly. Guard validation, guard recheck, cache preparation, lookup, restoration and presentation are exposed as phase measurements; the remaining economic components must be shown to be unavailable or measured separately. No phase value may be relabelled as a protocol component. Not authorised by this revision."
     },
     "adapter": {
       "argv": [
@@ -415,6 +429,39 @@
       "command_output_source": "production JSON report stdout_bytes, stderr_bytes and exit_code",
       "engine_diagnostics_source": "the CLI process stderr, stored separately and never compared with command stderr",
       "native_and_controlled_environments_separate": true
+    },
+    "admission_policy": {
+      "policy": "always",
+      "default": "Never",
+      "note": "Explicit opt-in under unchanged correctness guards; results are not default TraceJIT performance.",
+      "default_policy": "Never",
+      "default_tracejit_performance": false
+    },
+    "admission_note": "The pinned CLI defaults to Never. The experiment explicitly selects Always under unchanged correctness guards. Results are not default TraceJIT performance and the report must say so.",
+    "frozen_argv": true,
+    "shell_requires_explicit_argv": true,
+    "stable_working_directory": "one absolute working directory per trial and arm, restored in place before every repetition, cache outside the restored tree",
+    "grant_authentication": "detached HMAC-SHA256 over a canonical payload, key from TJ_E001_GRANT_KEY, key id from TJ_E001_GRANT_KEY_ID; issued_by is provenance only",
+    "grant_binds_order": true,
+    "immutable_run_header": true,
+    "raw_attempts_persisted": true,
+    "host_probe_sequence_persisted": true,
+    "fresh_reference": {
+      "native": {
+        "procedure": "direct-subprocess",
+        "status": "implemented",
+        "note": "Registered argument vector; no controlled environment override."
+      },
+      "allocator-entropy-v1": {
+        "procedure": "none",
+        "status": "unimplemented",
+        "reason": "No fresh execution reproduces the allocator-entropy contract without the engine; an environment override is not a substitute."
+      },
+      "compiler-runtime-v1": {
+        "procedure": "none",
+        "status": "unimplemented",
+        "reason": "No fresh execution reproduces the compiler-runtime contract without the engine; an environment override is not a substitute."
+      }
     }
   },
   "authorisation": {
@@ -429,30 +476,30 @@
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "98740707e88e55cc854c12e51cdcaa83568287c482197d263602bb908ed991c2",
-    "population_sha256": "ee7e59df51b46e8ff535f1b02a12bbb00e2dc4882c386490378740171016e9e2",
-    "generators_sha256": "b2b89c569ddde0520ab3e298da593fd60b19f8938a0687170dd8b00c2f4ba9c5",
-    "prepare_sha256": "4eb9eded5ed92aaf33a50ea0afc16ddefc1c43fe537e2738d1c34b2b6c1217c2",
-    "validate_sha256": "21108ad18e7bd3732733b9d8b695f0ed383794f1d982e8461c796aea9a066708",
-    "command_map_sha256": "b3ae609ba5c077321afd3ae18bbea79ffcc326065d6014d804c32673327a3a4d",
-    "input_manifest_sha256": "7006374aff11a96350999c40bfe4f5b2fe11b93a5d4471d4d096108a5fb59c84",
-    "derived_manifest_sha256": "2f8226a6108847b601ddc7ab8abb2cc91aa92f163dc77380867ffeebd11df879",
-    "pinned_artifacts_sha256": "f22a118dc15a10434877121d384791f68b52dd1b2a663fd4cbec3cbb4ee56091",
-    "adapter_sha256": "4f195a460d1be967a11ed990c36dec89a85d792f8289eb5cd14e9148eb417320",
-    "grant_sha256": "da3fe6c008ba04980f7710e3c258a9d1400f90a87471ebc86de7f472023603bf",
-    "experiment_sha256": "99a2867b0ee6177a85a0962a9a33d16876d32095139910e365f18dabfe3b255a",
+    "protocol_md_sha256": "b5cf14f69d85a6283cd4cb2c2984d91e73395b61abe1edeac6e2401ac371edea",
+    "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
+    "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
+    "prepare_sha256": "24e765a50dec0a0968f84559d2e41fd94ab6c7a8aa22a661df72026e292ccbdc",
+    "validate_sha256": "197b88cd04313f1f818c1f17f0655b0dd6dd2e49f111fadd97539153a6a6e397",
+    "command_map_sha256": "39a04058991b953868e92d10ee9b5e4b944cf6850cbc8c4e698d37941b1942be",
+    "input_manifest_sha256": "f2ef98b0d16548084408b79e5fe185d50f967bdadac981cd318b579ceef47ba7",
+    "derived_manifest_sha256": "92fedf31b2d9c611da4d78a4083803d5c71a9e103fdb2b9067a7f82bd827262e",
+    "pinned_artifacts_sha256": "3533b62867da147d2f803b40eeeaa4a61d665d28e87ebdc4530f27c0eee25f71",
+    "adapter_sha256": "7b2252501338e855ea0b7b47f28c0d9c41e92569417783a7f95df6d7813a7d82",
+    "grant_sha256": "4555b29763e6ea07ac18e30a50ec9b2b16e3ad02d22f7de9948b65069f103e20",
+    "experiment_sha256": "7fa326de7cf9e7b10a4a9dc51c06c8c573de376b6c46fe6e9560b1acacf719bb",
     "controls_sha256": "8e12b30aa9f519ddd8cba56ee37a8c1e096db6c9eedbfe91af83bc96d624127a",
     "approved_environment_sha256": "e97f7be1d7778faf3a3619081f900c5e7e65a8303345ef1dbd12b545b7a3d409",
-    "model_sha256": "d3978a80f88aaad185f0693ab1d19c45875363a626357cedf47e225aa5e483f2",
-    "registry_sha256": "ee441e88e66f3e28a741cae745d5442f4f687f376587e8c90cd96ac1381463fb",
+    "model_sha256": "4267ba345cc655174373b43770483341f0300cac922de199959cdf4d77bcc40e",
+    "registry_sha256": "92cdfeb923df0c14f1a2c2398df0e13f22961d3ca5042aba3f7608c5192b1731",
     "timing_sha256": "e5042c3c8e1effb5151973068674d73f23bdde3d7ea34571a05f6ad52d036d17",
     "environment_sha256": "d0e21f0da91d46c0ab671081b0a7b2bf37cc554ae92d3c4c02c219d4befe5b46",
-    "runner_sha256": "c9e19f2413265a5f049a9b33da69f7b44db9e47be6d428c119d05fa250ba6048",
+    "runner_sha256": "704a1a1c7f963556ec3599a98c2aa8ce2d55cb84a0c6566ff8638d4e46a34818",
     "accounting_sha256": "07cc9a953a06068cc61840201c90cca479d0559649d5a09f91fc8a7d94ddc612",
-    "oracle_sha256": "77b46e9465830f19e40fe046e00dff8e392587fea29d2013ce44d34fd907760d",
+    "oracle_sha256": "a145861bf40e12cf71f24f9d715b37bcca491d0d54bcab8c869477248f4769ae",
     "decision_sha256": "5b5a4b8e34cf06ca9243519e5ea87b13e3e8ec206614f0d4a89a0f09689d35ec",
     "verifier_sha256": "dc79eb106066c9b7c6601b4ab451334b7fe7e656b7629f22aa6f0a1571b0efa7",
-    "tests_sha256": "688fb876e4472829f97430ed8ddc4ec6615d83d29254ff187a54100d5304d21f"
+    "tests_sha256": "e0b6e09307879cf7f47572bc7618107efe7c4867f3340c44e5346899f9ddb293"
   },
   "amendments": [
     {
@@ -545,5 +592,6 @@
     "no scheduled-workflow change",
     "no force-push",
     "no self-approval"
-  ]
+  ],
+  "tests_count_note": "see implementation.tests.count"
 }

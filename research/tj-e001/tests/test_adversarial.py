@@ -6,6 +6,7 @@ pilot or full run is executed.
 """
 
 import copy
+import os
 import pathlib
 import sys
 import tempfile
@@ -25,11 +26,14 @@ from harness.decision import (  # noqa: E402
     decide,
 )
 from harness.grant import (  # noqa: E402
+    KEY_ENV,
+    KEY_ID_ENV,
     ClearanceError,
     Grant,
     grant_payload,
     load_grant,
     reviewed_artifacts,
+    signed_grant,
 )
 from harness.model import RecordError  # noqa: E402
 from harness.oracle import UNRESOLVED, Entry, Observation, compare  # noqa: E402
@@ -209,6 +213,20 @@ class TestGrantAdversarial(unittest.TestCase):
         self.artifacts = reviewed_artifacts()
         self.environment = "f" * 64
         self.binary = "a" * 64
+        self.key = "k" * 32
+        self.key_id = "test-key"
+        self._saved = {name: os.environ.get(name)
+                       for name in (KEY_ENV, KEY_ID_ENV)}
+        os.environ[KEY_ENV] = self.key
+        os.environ[KEY_ID_ENV] = self.key_id
+        self.addCleanup(self._restore_keys)
+
+    def _restore_keys(self):
+        for name, value in self._saved.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
     def _write(self, payload, directory=None):
         handle = tempfile.NamedTemporaryFile(
@@ -223,9 +241,9 @@ class TestGrantAdversarial(unittest.TestCase):
         payload = grant_payload(
             token="1" * 64, kind="pilot", population=POPULATION,
             artifacts=self.artifacts, environment_fingerprint=self.environment,
-            binary_sha256=self.binary, test_mode=True)
+            binary_sha256=self.binary, key_id=self.key_id, test_mode=True)
         payload.update(overrides)
-        return payload
+        return signed_grant(payload)
 
     def _load(self, payload):
         return load_grant(self._write(payload), kind="pilot", population=POPULATION,
@@ -282,6 +300,30 @@ class TestGrantAdversarial(unittest.TestCase):
         with self.assertRaises(ClearanceError):
             self._load(payload)
 
+    def test_unsigned_grant_is_rejected(self):
+        payload = self._payload()
+        payload.pop("signature")
+        with self.assertRaises(ClearanceError):
+            self._load(payload)
+
+    def test_grant_signed_with_another_key_is_rejected(self):
+        payload = self._payload()
+        os.environ[KEY_ENV] = "z" * 32
+        with self.assertRaises(ClearanceError):
+            self._load(payload)
+
+    def test_missing_signing_key_is_rejected(self):
+        payload = self._payload()
+        os.environ.pop(KEY_ENV, None)
+        with self.assertRaises(ClearanceError):
+            self._load(payload)
+
+    def test_changed_schedule_order_is_rejected(self):
+        payload = self._payload()
+        payload["workload_order"] = list(reversed(payload["workload_order"]))
+        with self.assertRaises(ClearanceError):
+            self._load(payload)
+
     def test_pilot_grant_cannot_cover_an_extension_workload_or_other_n(self):
         grant = self._load(self._payload())
         with self.assertRaises(ClearanceError):
@@ -322,13 +364,18 @@ class TestGrantAdversarial(unittest.TestCase):
                 mock.patch.object(experiment, "verify_environment",
                                   return_value=None), \
                 mock.patch.object(experiment, "approved_guard_procedures",
-                                  return_value=frozenset({"synthetic-g1"})), \
+                                  return_value={"synthetic-g1": "0" * 64}), \
+                mock.patch.object(experiment, "instrumentation_identity",
+                                  return_value="0" * 64), \
                 mock.patch.object(experiment.grants, "load_grant",
                                   return_value=Grant(
                                       token="1" * 64, kind="pilot",
                                       workload_ids=POPULATION.pilot_ids,
-                                      repetitions=(5,), trials=10,
-                                      test_mode=True)), \
+                                      workload_order=POPULATION.pilot_ids,
+                                      repetitions=(5,), repetition_order=(5,),
+                                      guard_profile_ids=(), schedule_sha256="0" * 64,
+                                      trials=10, test_mode=True,
+                                      key_id=self.key_id)), \
                 mock.patch.object(experiment, "ProductionAdapter", Bomb):
             os_environ = mock.patch.dict("os.environ", {"TJ_E001_BINARY": "/bin/true"})
             os_environ.start()
