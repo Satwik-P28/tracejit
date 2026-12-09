@@ -84,7 +84,9 @@ tracejit_run() (
   done
   # `_` is the shell's last-command variable; it changes between demo steps.
   # Remove it so both runs have the same environment identity.
-  exec env -u _ "$tracejit" "$@"
+  # The workload reads no standard input, so it is `/dev/null`: a pipe has no
+  # content identity, and TraceJIT refuses reuse for one by design.
+  exec env -u _ "$tracejit" "$@" </dev/null
 )
 
 epoch_ns() {

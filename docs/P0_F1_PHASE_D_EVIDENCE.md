@@ -1305,14 +1305,16 @@ Tests:
 Harness input. `benchmarks/phase_w1/audit.py`, `benchmarks/phase_af/enforcement_lifecycle.py`,
 `benchmarks/realworld_v2/adversarial.py` and the CI census (`benchmarks/realworld/census.py`) run
 workloads that read no standard input, so each arm now opens `/dev/null` for it, native and traced
-alike. Their previous standard input was the CI
+alike. `scripts/demo.sh` does the same for its traced runs. Their previous standard input was the CI
 process's inherited pipe: that has no content identity, the refusal is correct, and the harnesses
 read a correct refusal as a failed reuse instead of supplying a defined input. No assertion changed.
 With an inherited pipe, `phase_w1/audit.py` reported 8/13 with two cases as failed non-reuse; with
 `/dev/null` it reports 13/13 (those two stay `REFUSED`), Phase AE reports `capable=True
 assertions_passed=True`, and `adversarial.py` reports `incorrect_hits 0`,
 `preserved_counterexamples_pass true`. The census previously reported `reuse_was_not_obtained` for
-every workload on the CI image and now exits 0.
+every workload on the CI image and now exits 0. `scripts/demo.sh` printed `cache SKIP (admission
+policy)` with `missing 'cache          MISS' in first run` and now prints all five `RESULT … PASS`
+lines with the same assertions.
 
 ### 13.7 The credential domain keeps `NoNewPrivs`, read from the supervisor
 
