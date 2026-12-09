@@ -1302,6 +1302,16 @@ Tests:
   with standard input on `/dev/null` is not adopted by an empty pipe with the same zero bytes; the
   pipe run refuses and names standard input.
 
+Harness input. `benchmarks/phase_w1/audit.py`, `benchmarks/phase_af/enforcement_lifecycle.py` and
+`benchmarks/realworld_v2/adversarial.py` run workloads that read no standard input, so each arm now
+opens `/dev/null` for it, native and traced alike. Their previous standard input was the CI
+process's inherited pipe: that has no content identity, the refusal is correct, and the harnesses
+read a correct refusal as a failed reuse instead of supplying a defined input. No assertion changed.
+With an inherited pipe, `phase_w1/audit.py` reported 8/13 with two cases as failed non-reuse; with
+`/dev/null` it reports 13/13 (those two stay `REFUSED`), Phase AE reports `capable=True
+assertions_passed=True`, and `adversarial.py` reports `incorrect_hits 0`,
+`preserved_counterexamples_pass true`.
+
 ### 13.7 The credential domain keeps `NoNewPrivs`, read from the supervisor
 
 The permission manifest's credential domain holds the digest, `CapBnd`, the user namespace, the id
@@ -1354,7 +1364,8 @@ the supervisor's, and that case is reported by the assertion message.
 | `revision3_repro.py --expect sound` | 4/4 sound, 0 failed |
 | `revision4_repro.py --expect sound` | 4/4 sound, 0 failed |
 | `revision5_repro.py --expect sound` | 2/2 sound, 0 failed |
-| `enforcement_lifecycle.py --assert-capability` | all assertions pass |
+| `enforcement_lifecycle.py --assert-capability` | `capable=True assertions_passed=True` |
+| `phase_w1/audit.py`, `realworld_v2/adversarial.py --trials 2` | 13/13 cases; `incorrect_hits 0`, `preserved_counterexamples_pass true` |
 
 The regression runs used the release build of this tree, sha256
 `f87a4cb1e371a4f98796b827c5a7a166ea55371961cb9e428fd5244cc7ff3434`. Their machine-readable records

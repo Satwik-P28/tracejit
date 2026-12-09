@@ -142,7 +142,11 @@ def main(argv: list[str]) -> int:
         if args.contract:
             prefix += ["--contract", args.contract]
         prefix += ["--verbose", "--", *workload]
-        completed = subprocess.run(prefix, cwd=workspace, env=env, capture_output=True)
+        # The workloads read no standard input, so it is `/dev/null`: an established empty stream.
+        # An inherited pipe carries no content identity and TraceJIT refuses reuse for it.
+        completed = subprocess.run(
+            prefix, cwd=workspace, env=env, capture_output=True, stdin=subprocess.DEVNULL
+        )
         report = completed.stderr.decode(errors="replace")
         decision = runner.parse_plain_decision(completed.stderr)
         return {

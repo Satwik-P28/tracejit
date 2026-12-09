@@ -88,8 +88,12 @@ def compile_helper(source: str, target: Path) -> Path:
     return target
 
 
+# Both arms get `/dev/null` on standard input: these programs read none, and an inherited pipe has
+# no content identity, for which TraceJIT refuses reuse by design.
 def run_native(argv: list[str], ws: Path) -> dict:
-    completed = subprocess.run(argv, cwd=ws, capture_output=True, check=False)
+    completed = subprocess.run(
+        argv, cwd=ws, capture_output=True, check=False, stdin=subprocess.DEVNULL
+    )
     tree = oracle.observe_workspace(ws)
     return oracle.process_observation(completed.returncode, completed.stdout, completed.stderr, tree)
 
@@ -98,7 +102,12 @@ def run_traced(tracejit: Path, cache: Path, argv: list[str], ws: Path) -> dict:
     env = os.environ.copy()
     env["TRACEJIT_CACHE_DIR"] = str(cache)
     completed = subprocess.run(
-        [str(tracejit), "run", "--admission", "always", "--json", "--", *argv], cwd=ws, env=env, capture_output=True, check=False
+        [str(tracejit), "run", "--admission", "always", "--json", "--", *argv],
+        cwd=ws,
+        env=env,
+        capture_output=True,
+        check=False,
+        stdin=subprocess.DEVNULL,
     )
     try:
         report = json.loads(completed.stdout)

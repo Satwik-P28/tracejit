@@ -69,9 +69,15 @@ def snapshot(directory: Path) -> dict[str, dict]:
     return entries
 
 
+# The cases read no standard input, so both arms get `/dev/null`: that is the one non-regular
+# source whose empty content is established by its file type. An inherited pipe has no content
+# identity, and TraceJIT refuses reuse for it by design.
 def run_native(binary: Path, mode: str, workspace: Path) -> dict:
     completed = subprocess.run(
-        [str(binary), mode, str(workspace)], capture_output=True, timeout=120
+        [str(binary), mode, str(workspace)],
+        capture_output=True,
+        timeout=120,
+        stdin=subprocess.DEVNULL,
     )
     return {
         "exit_code": completed.returncode,
@@ -104,6 +110,7 @@ def run_tracejit(
         capture_output=True,
         timeout=180,
         env=environment,
+        stdin=subprocess.DEVNULL,
     )
     payload = None
     try:
