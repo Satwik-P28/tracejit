@@ -2,9 +2,15 @@
 
 **Decision: PREREGISTERED, execution pending.**
 
-The protocol (`PROTOCOL.md`, revision 1.0.0) and the population (`population.json`, 200
+The protocol (`PROTOCOL.md`, revision 1.1.0) and the population (`population.json`, 200
 specifications, 10 families, 20 pilot) are frozen at base `ed18578`, tree `6b727a6e`, before any
 execution. Their SHA-256 values are in `protocol.json`.
+
+Revision 1.1.0 applies preregistration review corrections E001-B1 (headline aggregate is the ratio
+of total costs over the whole population, with equal frozen demand weights) and E001-B2 (two
+separate ceilings: eligibility share and removable guard cost). The population, contracts, counts
+and repetition counts are unchanged. No measurement existed at revision 1.0.0, so nothing is
+superseded.
 
 ## Not done
 

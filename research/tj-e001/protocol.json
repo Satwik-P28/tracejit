@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.0.0",
+  "revision": "1.1.0",
   "status": "preregistered-execution-pending",
   "frozen_at": "2026-12-09",
   "branch": "research/tj-e001-eligibility-weighted-economics",
@@ -20,7 +20,7 @@
   "privileged_infrastructure": false,
   "scheduled_workflow_change": false,
   "hashes": {
-    "protocol_sha256": "2e7b00569d925557bcee16265429936eb6743b6122f763142613426c1a1e402f",
+    "protocol_sha256": "f683b4d7d401ba596a813ad852b18bc542958b4be4b81b4e6e3c627211466df3",
     "population_sha256": "8861c6792e70640d2a206f1a21221963bd8bdbc82160c8e7b7b48a5f002f08b3"
   },
   "counts": {
@@ -34,7 +34,13 @@
       "allocator-entropy-v1": 20
     }
   },
-  "repetition_counts": [1, 2, 5, 10, 100],
+  "repetition_counts": [
+    1,
+    2,
+    5,
+    10,
+    100
+  ],
   "metrics": [
     "native_s",
     "eligible",
@@ -47,24 +53,31 @@
     "end_to_end_s",
     "net_cost",
     "speedup",
+    "demand_weight",
+    "net_speedup",
+    "conditional_speedup",
     "break_even_n",
-    "smax"
+    "p_eligible",
+    "smax_eligible",
+    "smax_guard"
   ],
   "formulas": {
-    "net_native": "C_native(N) = N * C_native",
-    "net_reuse": "C_reuse(N) = C_setup + C_record + C_native + (N - 1) * C_hit",
-    "speedup": "S_i(N) = C_native(N) / C_measured(N)",
-    "eligibility_weight": "w_i = eligible_i / sum_j eligible_j",
-    "weighted_speedup": "S_w(N) = sum_i w_i * S_i(N)",
-    "break_even": "N*_i = ceil((C_setup + C_record + C_native - C_hit) / (C_native - C_hit))",
-    "smax": "Smax = 1 / (1 - p), p = C_record / C_native"
+    "net_native": "B_i(N) = N * C_native_i",
+    "net_tracejit": "T_i(N) = measured total TraceJIT cost at the observed outcome (reuse, miss, refusal or ineligible)",
+    "net_speedup": "S_net(N) = sum_i q_i * B_i(N) / sum_i q_i * T_i(N), q_i = 1 (equal demand, primary)",
+    "conditional_speedup": "S_cond(N) = mean over eligible i of B_i(N) / T_i(N) (diagnostic only)",
+    "break_even": "N*_i = ceil((C_setup + C_record + C_native_i - C_hit) / (C_native_i - C_hit))",
+    "population_break_even": "smallest N with S_net(N) >= 1.0",
+    "p_eligible": "p_eligible = sum_i q_i * e_i * B_i(N) / sum_i q_i * B_i(N)",
+    "smax_eligible": "Smax,eligible = 1 / (1 - p_eligible)",
+    "smax_guard": "Smax,guard = T_current / (T_current - G), G = measured removable synchronous guard cost"
   },
   "pilot_gate": {
     "repetitions": 5,
     "max_workloads": 20,
     "stop_if": [
       "no verified hit under the applicable contract",
-      "eligibility-weighted speedup below 1.0 at N = 5",
+      "full-population net speedup S_net below 1.0 at N = 5",
       "any incorrect hit or unexplained oracle disagreement",
       "paired timing unusable from host instability"
     ]
@@ -82,5 +95,19 @@
     "no scheduled-workflow change",
     "no force-push",
     "no self-approval"
+  ],
+  "protocol_amendments": [
+    {
+      "id": "A-1",
+      "revision": "1.1.0",
+      "date": "2026-12-09",
+      "review_items": [
+        "E001-B1",
+        "E001-B2"
+      ],
+      "change": "Headline aggregate is the ratio of total costs over the complete registered population with equal frozen demand weights (S_net); the eligible-only mean is a labelled conditional diagnostic. The single overhead-derived ceiling is replaced by Smax,eligible from p_eligible and Smax,guard from measured removable guard cost G.",
+      "supersedes_measurements": false,
+      "population_changed": false
+    }
   ]
 }

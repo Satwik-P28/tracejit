@@ -14,7 +14,7 @@ before any run. No pilot, no full run, no competitor comparison and no measureme
 
 | File | Content |
 | --- | --- |
-| `PROTOCOL.md` | frozen protocol, revision 1.0.0: contracts, recorded quantities, net cost, aggregates, break-even, ceiling, population rules, pilot gate, integrity, decision rule |
+| `PROTOCOL.md` | frozen protocol, revision 1.1.0: contracts, recorded quantities, net cost, whole-population net aggregate, break-even, eligibility ceiling and guard ceiling, population rules, pilot gate, integrity, decision rule |
 | `population.json` | frozen corpus manifest: 200 specifications in 10 families, 20 pilot, each with a pinned source and one applicable contract |
 | `protocol.json` | machine-readable freeze: base, counts, repetition counts, metric names, formula strings, prohibitions, protocol and population SHA-256 |
 | `STATE.md` | decision line and the explicit list of what has not been done |
@@ -27,8 +27,9 @@ before any run. No pilot, no full run, no competitor comparison and no measureme
 3. Only after the pilot passes, run all 200 workloads at `N = 1, 2, 5, 10, 100`, paired and
    randomised, with forced-hit and forced-miss controls.
 4. Verify every claimed hit against a fresh execution under its own contract.
-5. Cost every outcome, keep every refusal and miss, and compute `S_w(N)`, `S_uw(N)`, `N*` and
-   `Smax` exactly as defined in the protocol.
+5. Cost every outcome, keep every refusal and miss, and compute `S_net(N)` (headline),
+   `S_cond(N)` (conditional diagnostic), `N*`, `Smax,eligible` and `Smax,guard` exactly as defined
+   in the protocol.
 6. Compare with native rerun and, where present and matched, Firebuild. Mark unsupported workloads
    as unsupported.
 
