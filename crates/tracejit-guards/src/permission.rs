@@ -1377,7 +1377,7 @@ fn filesystem_identity_of(path: &Path) -> Result<FilesystemIdentity, String> {
     let read_only = mount_configuration(mount_id, dev)?;
     let idmap = mount_idmap(unique_mount_id(path)?, mount_id, dev)?;
     Ok(FilesystemIdentity {
-        f_type: stats.f_type as i64,
+        f_type: stats.f_type,
         fsid,
         dev,
         mount_id,

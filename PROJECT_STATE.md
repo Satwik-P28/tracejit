@@ -626,6 +626,49 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   umask 6/6, corpora 26 sound / 2 skipped / 0 failed, prepublication differential 2/2 sound, and its
   records went to `/tmp`, not over the committed evidence. Evidence:
   `docs/P0_F1_PHASE_D_EVIDENCE.md` §12. Not merged; no self-approval; no optimisation attempted.
+- **Wording correction (round 6).** The bullets above describe R5-B2 as if it refused every
+  same-lifetime rename, re-creation and deletion inside the anchored lifetime. It did not: at
+  `975ba6b` those were refused only when they also changed the lifetime, and an occurrence of the
+  anchored lifetime at another pathname was discarded by the pathname filter. The implemented rule is
+  the one in the round-6 section below.
+
+### P0-F1 Phase D, review of `962d51a` (four findings, CI reconciliation, no measurement re-run)
+
+- **R6-B1 every guard-consumed transition is validated.** `admit_permission_manifest` calls
+  `guard_creation_transitions_are_established`, which walks the compiled permission guards and
+  re-establishes each `Creation` transition from the manifest's own occurrences before any artifact
+  anchoring. A record whose artifact is anchored to a later metadata occurrence no longer skips the
+  verifier. Two admission-path tests call `admit_permission_manifest` itself (reversed transition,
+  fabricated final state). Static admission-path repair; no executed production false hit claimed.
+- **R6-B2 the history refuses unsupported transitions.** `relevant_metadata_history` scans every file
+  occurrence after the creation: a same-lifetime rename, re-creation or deletion, an occurrence of the
+  anchored lifetime at another pathname, an entry at the pathname with another lifetime, and a
+  duplicated manifest occurrence are all refused. `establish_creation_transitions` uses the same two
+  functions, so construction and admission share one semantics. Six further malformed-record tests
+  cover rename, deletion, other pathname, duplicate occurrence, a chain returning to the creation
+  mode (accepted) and an empty transition payload.
+- **R6-B4 `utimensat` descriptor forms.** A null pathname, and an empty pathname with `AT_EMPTY_PATH`,
+  both take the descriptor identity check; an empty pathname without the flag and any unmodeled flag
+  are refused. The identity check stays point-in-time: a rename between the entry and exit readings
+  is not detected, and that limitation is now explicit in the code. No descriptor-state model.
+- **CI.** At this head five workflows failed; the same five failed at `975ba6b` and `main` is green,
+  so they are PR #79 properties, not R5/R6 regressions. Rust 1.89 strict Clippy rejected an
+  unnecessary `i64` cast — an actual defect, fixed. The integration suite now reports `SKIP` for the
+  39 positive-reuse tests when the host cannot verify an output filesystem identity (94 passed, 0
+  failed both on ext4 and on an unverifiable overlay), so the older-kernel expectation agrees with the
+  fail-closed contract; the mount-ID guard is untouched. The Phase AE lifecycle probe asserts the
+  documented conservative refusal of the `gzip` producer and adds a copy producer whose positive
+  guarded reuse it asserts when capability allows; it passes locally. Real-world benchmark v2 still
+  fails four preserved-counterexample eligibility expectations, identically with the `975ba6b`
+  binary; that is an open pre-existing eligibility regression, and it reported zero incorrect hits.
+- **Evidence and records.** `docs/P0_F1_PHASE_D_EVIDENCE.md` §13 records the four repairs, the CI
+  classification and the §12.5 wording correction (the committed campaign was not re-run; the
+  targeted regression suites were). Regression records now live in
+  `research/p0/campaign/raw/revision6-regression/`: minimal 14/14, umask 6/6, revision 2 20 trials,
+  revisions 3–5 4/4, 4/4, 2/2, all sound, 0 failed, on release binary `f87a4cb1…`. Checks: `cargo fmt
+  --check` clean; strict Clippy 1.100 and 1.89 exit 0; workspace 408 passed / 0 failed / 1 ignored;
+  `linux_integration` 94 passed. The campaign counts stay those of `143a45a`/`d7a137cb`; nothing is
+  claimed for this tree beyond the targeted suites. Not merged; no self-approval; no optimisation.
 
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 

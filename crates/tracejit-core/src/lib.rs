@@ -2178,39 +2178,19 @@ fn establish_creation_transitions(
 ) -> Option<String> {
     use tracejit_effects::{Effect, PathState, PermissionExpectation, ReadEffect};
 
-    struct Step {
-        sequence: u64,
-        path: PathBuf,
-        lifetime: Option<tracejit_effects::LifetimeId>,
-        target: PathState,
-        observed: PathState,
-    }
-    let mut steps: Vec<Step> = Vec::new();
-    for record in effects.iter() {
-        let Effect::Read(ReadEffect::Permission(observation)) = &record.effect else {
-            continue;
-        };
-        let PermissionExpectation::Metadata {
-            target,
-            outcome,
-            observed,
-            ..
-        } = &observation.expectation
-        else {
-            continue;
-        };
-        if !outcome.succeeded() || *target == PathState::Other || *observed == PathState::Other {
-            continue;
-        }
-        steps.push(Step {
-            sequence: observation.id.effect_sequence,
-            path: observation.id.path.clone(),
-            lifetime: observation.id.lifetime,
-            target: *target,
-            observed: *observed,
-        });
-    }
-    steps.sort_by_key(|step| step.sequence);
+    // The whole-history reconstruction is the same one admission uses. Building it from the
+    // observations alone, and refusing rather than skipping a failed, uninspected, renamed or
+    // recreated occurrence, keeps construction and admission on one set of semantics (round-6
+    // review, R6-B2).
+    let recorded = tracejit_effects::ObligationManifest::new(
+        tracejit_effects::observations(effects)
+            .into_iter()
+            .map(|observation| tracejit_effects::ManifestEntry {
+                id: observation.id.clone(),
+                expectation: observation.expectation.clone(),
+            })
+            .collect(),
+    );
 
     for record in effects.iter_mut() {
         let Effect::Read(ReadEffect::Permission(observation)) = &mut record.effect else {
@@ -2261,34 +2241,29 @@ fn establish_creation_transitions(
         // to match, or stopping at the first state that equals the artifact, would let a record
         // choose which mutations count. The terminal state is the artifact's, never the artifact's
         // state written back into the history.
-        let mut current = *produced;
-        let mut chain: Vec<u64> = Vec::new();
-        for step in steps
-            .iter()
-            .filter(|step| step.path == path && step.lifetime == lifetime)
-        {
-            if !step.target.same_permissions(&current) {
-                return Some(format!(
-                    "metadata occurrence {} on the created output {} starts from a state the recorded history does not explain; retracing",
-                    step.sequence,
-                    path.display()
-                ));
-            }
-            current = step.observed;
-            chain.push(step.sequence);
-        }
-        if !current.same_permissions(&final_state) {
+        let steps = match relevant_metadata_history(
+            &recorded.entries,
+            &path,
+            permission.final_lifetime,
+            observation.id.effect_sequence,
+        ) {
+            Ok(steps) => steps,
+            Err(reason) => return Some(format!("{reason}; retracing")),
+        };
+        if let Err(reason) = walk_metadata_history(&steps, &path, produced, &final_state) {
             return Some(format!(
-                "the created output {} carries metadata that its descriptor-observed creation state and the recorded transitions do not establish; retracing",
+                "the created output {} carries metadata that its descriptor-observed creation state and the recorded transitions do not establish ({reason}); retracing",
                 path.display()
             ));
         }
+        let chain: Vec<u64> = steps.iter().map(|step| step.sequence).collect();
+        let terminal = steps.last().map_or(*produced, |step| step.observed);
         *transition = if chain.is_empty() {
             None
         } else {
             Some(tracejit_effects::CreationTransition {
                 sequence: chain,
-                final_state: current,
+                final_state: terminal,
             })
         };
     }
@@ -2547,7 +2522,46 @@ fn admit_permission_manifest(candidate: &tracejit_cache::StoredExecution) -> Res
     // `FilesystemContext` guards. Checking only the file-occurrence guards let a record omit a
     // process guard and still be admitted.
     permission_guard_correspondence(manifest, &candidate.guards)?;
+    // Every creation transition a compiled permission guard consumes is re-established here, from
+    // the manifest's own occurrences, before any artifact anchoring is consulted. Artifact
+    // correspondence alone let a transition be checked only while an artifact happened to name its
+    // creation occurrence, so a record that anchored the artifact to a later metadata occurrence
+    // never reached the verifier (round-6 review, R6-B1).
+    guard_creation_transitions_are_established(manifest)?;
     artifact_correspondence(manifest, &candidate.outputs)
+}
+
+/// Re-establish every creation transition that a compiled permission guard consumes.
+///
+/// The guard admits `transition.final_state` as a destination class, so the transition is part of
+/// the enforcement payload, not only of the artifact metadata claim. The verifier therefore walks
+/// the compiled permission guards, not the artifact list: a transition is checked whether or not an
+/// output anchors it, and a payload that does not match the manifest's own history is refused.
+fn guard_creation_transitions_are_established(
+    manifest: &tracejit_effects::ObligationManifest,
+) -> Result<(), String> {
+    use tracejit_effects::PermissionExpectation;
+    for guard in tracejit_guards::compile_permission_guards(manifest) {
+        let tracejit_guards::Guard::Permission { id, expected } = &guard else {
+            continue;
+        };
+        let PermissionExpectation::Creation {
+            transition: Some(transition),
+            ..
+        } = expected
+        else {
+            continue;
+        };
+        let Some(origin) = manifest.entries.iter().find(|entry| &entry.id == id) else {
+            return Err(format!(
+                "a creation guard names an occurrence the manifest does not carry: {id:?}; retracing"
+            ));
+        };
+        if let Err(reason) = creation_transition_is_established(origin, transition, manifest) {
+            return Err(format!("{reason}; retracing"));
+        }
+    }
+    Ok(())
 }
 
 /// Set C: the permission guards a record stores must be exactly the guards its manifest compiles
@@ -2608,23 +2622,44 @@ fn relevant_metadata_history(
 ) -> Result<Vec<MetadataHistoryStep>, String> {
     use tracejit_effects::{ObligationKind, PermissionExpectation};
     let mut steps: Vec<MetadataHistoryStep> = Vec::new();
+    let mut occurrences: BTreeSet<u64> = BTreeSet::new();
     for entry in entries {
-        if entry.id.path != path {
+        // Only occurrences after the creation can extend its history, and only file occurrences can
+        // do so at all: a filesystem-context record names an output pathname without touching its
+        // inode.
+        if entry.id.effect_sequence <= creation_sequence || !entry.id.operation.is_file_occurrence()
+        {
             continue;
+        }
+        let same_lifetime = entry.id.lifetime == Some(lifetime);
+        let same_path = entry.id.path == path;
+        // An occurrence of an unrelated inode at another pathname is not part of this history.
+        if !same_lifetime && !same_path {
+            continue;
+        }
+        // One occurrence may appear once. The manifest identity check rejects an exact duplicate
+        // id; this rejects a second record that claims the same execution step under another id.
+        if !occurrences.insert(entry.id.effect_sequence) {
+            return Err(format!(
+                "occurrence {} is recorded more than once in the manifest; an occurrence that is recorded twice is not a history",
+                entry.id.effect_sequence
+            ));
         }
         match entry.id.operation {
             ObligationKind::Metadata => {
-                if entry.id.lifetime != Some(lifetime) {
+                if !same_lifetime {
                     return Err(format!(
-                        "metadata occurrence {} at {} belongs to another lifetime; a lifetime or pathname transition is not supported",
+                        "metadata occurrence {} at {} names the recorded inode lifetime of {} through another lifetime; a lifetime transition is not supported",
                         entry.id.effect_sequence,
-                        path.display()
+                        path.display(),
+                        entry.id.path.display()
                     ));
                 }
-                if entry.id.effect_sequence <= creation_sequence {
+                if !same_path {
                     return Err(format!(
-                        "metadata occurrence {} at {} is not after the creation occurrence {creation_sequence}",
+                        "metadata occurrence {} at {} belongs to the recorded inode lifetime of {}; a pathname transition is not supported",
                         entry.id.effect_sequence,
+                        entry.id.path.display(),
                         path.display()
                     ));
                 }
@@ -2648,6 +2683,15 @@ fn relevant_metadata_history(
                         path.display()
                     ));
                 }
+                if *target == tracejit_effects::PathState::Other
+                    || *observed == tracejit_effects::PathState::Other
+                {
+                    return Err(format!(
+                        "metadata occurrence {} at {} has no inspected state",
+                        entry.id.effect_sequence,
+                        path.display()
+                    ));
+                }
                 steps.push(MetadataHistoryStep {
                     sequence: entry.id.effect_sequence,
                     target: *target,
@@ -2657,14 +2701,35 @@ fn relevant_metadata_history(
             ObligationKind::Create
             | ObligationKind::RenameSource
             | ObligationKind::RenameDestination
-                if entry.id.lifetime != Some(lifetime)
-                    && entry.id.effect_sequence > creation_sequence =>
-            {
-                return Err(format!(
-                    "the pathname {} changes lifetime at occurrence {}; a pathname transition is not supported",
-                    path.display(),
-                    entry.id.effect_sequence
-                ));
+            | ObligationKind::Delete => {
+                // A creation replaces the entry, a rename moves or replaces it, and a deletion
+                // removes it. Each one ends or moves the anchored lifetime, so no history that
+                // continues after it describes one inode. The restricted model refuses them all
+                // instead of reconstructing the lifetime across pathname transitions.
+                return Err(if same_lifetime && same_path {
+                    format!(
+                        "occurrence {} at {} {} the recorded inode lifetime; a change inside the lifetime is not supported",
+                        entry.id.effect_sequence,
+                        path.display(),
+                        match entry.id.operation {
+                            ObligationKind::Delete => "removes",
+                            _ => "replaces",
+                        }
+                    )
+                } else if same_lifetime {
+                    format!(
+                        "occurrence {} moves the recorded inode lifetime of {} to {}; a pathname transition is not supported",
+                        entry.id.effect_sequence,
+                        path.display(),
+                        entry.id.path.display()
+                    )
+                } else {
+                    format!(
+                        "occurrence {} gives the pathname {} another inode lifetime; a lifetime transition is not supported",
+                        entry.id.effect_sequence,
+                        path.display()
+                    )
+                });
             }
             _ => {}
         }
@@ -2953,6 +3018,7 @@ fn artifact_correspondence(
 #[cfg(test)]
 mod permission_admission_tests {
     use super::*;
+    use tracejit_cache::{CacheDecision, DecisionRecord, OutputArtifact, StoredExecution};
     use tracejit_effects::{
         AccessMode, Hash, ManifestEntry, ObligationId, ObligationKind, ObligationManifest,
         ParentContext, PathState, PermissionExpectation, ProcessIdentity,
@@ -3989,5 +4055,432 @@ mod permission_admission_tests {
             reason.contains("does not carry the recorded observations"),
             "{reason}"
         );
+    }
+
+    /// A second metadata occurrence of the anchored lifetime at another pathname. A rename is the
+    /// only way an inode changes its name, so this record describes a pathname transition the
+    /// restricted model does not reconstruct.
+    fn moved_step(sequence: u64, path: &str, target: u32, observed: u32) -> ManifestEntry {
+        let mut entry = metadata_step(
+            sequence,
+            target,
+            observed,
+            tracejit_effects::MetadataOutcome::Succeeded,
+        );
+        entry.id.path = PathBuf::from(path);
+        entry.expectation = PermissionExpectation::Metadata {
+            operation: tracejit_effects::MetadataOperation::Chmod,
+            requested: observed,
+            target: PathState::Regular {
+                dev: 1,
+                ino: 2,
+                mode: target,
+                uid: 3,
+                gid: 4,
+                nlink: 1,
+            },
+            credential: Hash::from(blake3::hash(b"credential")),
+            outcome: tracejit_effects::MetadataOutcome::Succeeded,
+            observed: PathState::Regular {
+                dev: 1,
+                ino: 2,
+                mode: observed,
+                uid: 3,
+                gid: 4,
+                nlink: 1,
+            },
+        };
+        entry
+    }
+
+    /// An occurrence of another kind in the anchored lifetime, at the output's pathname.
+    fn occurrence(sequence: u64, operation: ObligationKind) -> ManifestEntry {
+        ManifestEntry {
+            id: ObligationId {
+                effect_sequence: sequence,
+                process: ProcessIdentity {
+                    pid: 11,
+                    start_time: 7,
+                },
+                lifetime: Some(tracejit_effects::LifetimeId::Created { sequence: 3 }),
+                operation,
+                path: PathBuf::from("out.bin"),
+            },
+            expectation: match operation {
+                ObligationKind::Delete => PermissionExpectation::Delete {
+                    target: PathState::Regular {
+                        dev: 1,
+                        ino: 2,
+                        mode: 0o600,
+                        uid: 3,
+                        gid: 4,
+                        nlink: 1,
+                    },
+                    parent: parent(),
+                    credential: Hash::from(blake3::hash(b"credential")),
+                },
+                _ => PermissionExpectation::Rename {
+                    source: PathState::Regular {
+                        dev: 1,
+                        ino: 2,
+                        mode: 0o600,
+                        uid: 3,
+                        gid: 4,
+                        nlink: 1,
+                    },
+                    source_path: PathBuf::from("out.bin"),
+                    source_parent: parent(),
+                    destination: PathState::Absent,
+                    destination_path: PathBuf::from("moved.bin"),
+                    destination_parent: parent(),
+                    credential: Hash::from(blake3::hash(b"credential")),
+                    internal_source: Some(3),
+                },
+            },
+        }
+    }
+
+    fn candidate_identity() -> tracejit_effects::ExecutionIdentity {
+        tracejit_effects::ExecutionIdentity {
+            executable_hash: Hash::from(blake3::hash(b"bin")),
+            argv: vec!["demo".into()],
+            cwd: PathBuf::from("/tmp"),
+            environment: BTreeMap::new(),
+            input_dependencies: Vec::new(),
+            runtime_identity: tracejit_effects::RuntimeIdentity {
+                os: "linux".into(),
+                architecture: "x86_64".into(),
+                kernel_release: "6".into(),
+                kernel_version: "6".into(),
+                hostname: "host".into(),
+                domain_name: String::new(),
+                uid: 0,
+                euid: 0,
+                gid: 0,
+                egid: 0,
+                stack_limit_soft: 0,
+                stack_limit_hard: 0,
+                nofile_limit_soft: 0,
+                nofile_limit_hard: 0,
+                as_limit_soft: 0,
+                as_limit_hard: 0,
+                rss_limit_soft: 0,
+                rss_limit_hard: 0,
+                stdin: tracejit_effects::FileDescriptorIdentity {
+                    target: PathBuf::from("/dev/null"),
+                    fingerprint: None,
+                },
+            },
+        }
+    }
+
+    /// A complete candidate record whose creation at sequence 3 is followed by recorded metadata
+    /// occurrences. It is fed to `admit_permission_manifest`, so a refusal is reached through the
+    /// admission path, not through one helper: the manifest, the effects, the compiled guards and
+    /// the output artifact are all part of the candidate.
+    fn creation_candidate(
+        steps: &[(u64, u32, u32)],
+        transition: Option<(Vec<u64>, u32)>,
+        artifact: Option<(u64, u32)>,
+    ) -> StoredExecution {
+        let process = ProcessIdentity {
+            pid: 11,
+            start_time: 7,
+        };
+        let lifetime = tracejit_effects::LifetimeId::Created { sequence: 3 };
+        let mut entries = vec![
+            ManifestEntry {
+                id: ObligationId {
+                    effect_sequence: 1,
+                    process,
+                    lifetime: None,
+                    operation: ObligationKind::InitialUmask,
+                    path: PathBuf::from("/proc/self/status"),
+                },
+                expectation: PermissionExpectation::InitialUmask {
+                    inherited: 0o022,
+                    parent: None,
+                    fork_sequence: None,
+                },
+            },
+            ManifestEntry {
+                id: ObligationId {
+                    effect_sequence: 2,
+                    process,
+                    lifetime: None,
+                    operation: ObligationKind::CredentialDomain,
+                    path: PathBuf::from("/proc/self/status"),
+                },
+                expectation: PermissionExpectation::CredentialDomain {
+                    domain: tracejit_effects::CredentialDomain {
+                        digest: Hash::from(blake3::hash(b"digest")),
+                        extra: String::new(),
+                        user_ns: 1,
+                        uid_map: "0 0 1".into(),
+                        gid_map: "0 0 1".into(),
+                        lsm_label: "unconfined".into(),
+                    },
+                },
+            },
+        ];
+        let mut origin = creation("out.bin", 3);
+        if let PermissionExpectation::Creation {
+            transition: slot, ..
+        } = &mut origin.expectation
+        {
+            *slot = transition.map(|(sequence, mode)| tracejit_effects::CreationTransition {
+                sequence,
+                final_state: PathState::Regular {
+                    dev: 1,
+                    ino: 2,
+                    mode,
+                    uid: 3,
+                    gid: 4,
+                    nlink: 1,
+                },
+            });
+        }
+        entries.push(origin.clone());
+        for (sequence, target, observed) in steps {
+            entries.push(metadata_step(
+                *sequence,
+                *target,
+                *observed,
+                tracejit_effects::MetadataOutcome::Succeeded,
+            ));
+        }
+        // The output's filesystem context names the output pathname without touching its inode. The
+        // history reconstruction must skip it rather than read it as a pathname transition.
+        entries.push(ManifestEntry {
+            id: ObligationId {
+                effect_sequence: 6,
+                process,
+                lifetime: None,
+                operation: ObligationKind::FilesystemContext,
+                path: PathBuf::from("out.bin"),
+            },
+            expectation: PermissionExpectation::FilesystemContext {
+                identity: tracejit_effects::FilesystemIdentity {
+                    f_type: 0xef53,
+                    fsid: 1,
+                    dev: 1,
+                    mount_id: 1,
+                    read_only: false,
+                    idmap: tracejit_effects::MountIdMapping::Absent,
+                    path: PathBuf::from("out.bin"),
+                },
+            },
+        });
+        let mut effects = Vec::new();
+        for (index, entry) in entries.iter().enumerate() {
+            if entry.id.operation.is_file_occurrence() {
+                let (semantic, allows_create) = match entry.id.operation {
+                    ObligationKind::Create => {
+                        (tracejit_effects::FileWriteSemantic::Create, Some(true))
+                    }
+                    ObligationKind::Metadata => {
+                        (tracejit_effects::FileWriteSemantic::Metadata, Some(false))
+                    }
+                    _ => (
+                        tracejit_effects::FileWriteSemantic::ExistingWrite,
+                        Some(false),
+                    ),
+                };
+                effects.push(tracejit_effects::EffectRecord {
+                    sequence: entry.id.effect_sequence,
+                    pid: 11,
+                    effect: Effect::Write(WriteEffect::File(tracejit_effects::FileWrite {
+                        path: entry.id.path.clone(),
+                        operation: FileWriteKind::CreateOrModify,
+                        allows_create,
+                        semantic,
+                    })),
+                });
+            }
+            effects.push(tracejit_effects::EffectRecord {
+                sequence: 100 + index as u64,
+                pid: 11,
+                effect: Effect::Read(ReadEffect::Permission(
+                    tracejit_effects::PermissionObservation::new(
+                        entry.id.effect_sequence,
+                        entry.id.process,
+                        entry.id.lifetime,
+                        entry.id.path.clone(),
+                        entry.expectation.clone(),
+                    ),
+                )),
+            });
+        }
+        let manifest = ObligationManifest::new(entries.clone());
+        let guards = tracejit_guards::compile_permission_guards(&manifest);
+        let outputs = artifact
+            .map(|(anchor, mode)| {
+                let entry = entries
+                    .iter()
+                    .find(|entry| entry.id.effect_sequence == anchor)
+                    .expect("an anchored occurrence");
+                OutputArtifact {
+                    path: PathBuf::from("out.bin"),
+                    kind: OutputKind::File,
+                    content: Some(Hash::from(blake3::hash(b"bytes"))),
+                    unix_mode: Some(mode),
+                    unix_file_type: Some(0o100000),
+                    permission: Some(tracejit_effects::PermissionArtifact {
+                        final_lifetime: lifetime,
+                        origin: entry.id.clone(),
+                    }),
+                    unix_uid: Some(3),
+                    unix_gid: Some(4),
+                    unix_accessed_ns: Some(1),
+                    unix_modified_ns: Some(1),
+                    artifact_version: 3,
+                    allows_create: true,
+                }
+            })
+            .into_iter()
+            .collect();
+        StoredExecution {
+            id: "exec-1".into(),
+            lookup_key: Hash::from(blake3::hash(b"key")),
+            command: vec!["demo".into()],
+            executable: PathBuf::from("/bin/demo"),
+            identity: candidate_identity(),
+            classification: DeterminismClass::Guarded,
+            classification_reasons: Vec::new(),
+            effects,
+            permission_obligations: manifest,
+            contract: None,
+            guards,
+            outputs,
+            stdout: Hash::from(blake3::hash(b"out")),
+            stderr: Hash::from(blake3::hash(b"")),
+            exit_code: 0,
+            termination: None,
+            baseline_runtime_ns: 0,
+            process_count: 1,
+            trace: Default::default(),
+            last_decision: DecisionRecord {
+                decision: CacheDecision::Executed,
+                reason: "fixture".into(),
+                guard_failure: None,
+                decided_unix_ms: 0,
+            },
+        }
+    }
+
+    fn transition_of(manifest: &ObligationManifest) -> tracejit_effects::CreationTransition {
+        match &manifest.entries[0].expectation {
+            PermissionExpectation::Creation {
+                transition: Some(transition),
+                ..
+            } => transition.clone(),
+            other => panic!("a recorded transition: {other:?}"),
+        }
+    }
+
+    /// R6-B1: the artifact is anchored to the later metadata occurrence, so the correspondence
+    /// branch checks that occurrence's observed state and never looks at the creation. The reversed
+    /// transition is only refused because every guard-consumed creation transition is re-walked
+    /// independently of artifact anchoring.
+    #[test]
+    fn a_reversed_transition_is_refused_when_the_artifact_anchors_a_later_occurrence() {
+        let candidate = creation_candidate(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+            Some((vec![5, 4], 0o640)),
+            Some((5, 0o640)),
+        );
+        let reason = admit_permission_manifest(&candidate)
+            .expect_err("a reversed creation transition must be refused at admission");
+        assert!(reason.contains("strictly"), "{reason}");
+    }
+
+    /// R6-B1: a transition whose final state the recorded operations never reach is refused even
+    /// though the artifact is anchored to a metadata occurrence whose observed state it matches.
+    #[test]
+    fn a_fabricated_transition_state_is_refused_without_a_creation_artifact_anchor() {
+        let candidate = creation_candidate(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+            Some((vec![4, 5], 0o700)),
+            Some((5, 0o640)),
+        );
+        let reason = admit_permission_manifest(&candidate)
+            .expect_err("a fabricated transition final state must be refused");
+        assert!(reason.contains("does not publish"), "{reason}");
+    }
+
+    #[test]
+    fn a_same_lifetime_rename_is_refused() {
+        let (origin_manifest, manifest, _) =
+            creation_with_history(&[(4, 0o644, 0o600)], Some(vec![4]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        let transition = transition_of(&manifest);
+        let mut renamed = manifest.clone();
+        renamed
+            .entries
+            .push(moved_step(6, "moved.bin", 0o600, 0o600));
+        let reason = creation_transition_is_established(&origin, &transition, &renamed)
+            .expect_err("a same-lifetime rename must be refused");
+        assert!(reason.contains("pathname transition"), "{reason}");
+    }
+
+    #[test]
+    fn a_deletion_inside_the_asserted_lifetime_is_refused() {
+        let (origin_manifest, manifest, _) =
+            creation_with_history(&[(4, 0o644, 0o600)], Some(vec![4]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        let transition = transition_of(&manifest);
+        let mut deleted = manifest.clone();
+        deleted.entries.push(occurrence(6, ObligationKind::Delete));
+        let reason = creation_transition_is_established(&origin, &transition, &deleted)
+            .expect_err("a deletion inside the lifetime must be refused");
+        assert!(reason.contains("removes"), "{reason}");
+    }
+
+    #[test]
+    fn a_metadata_occurrence_on_another_pathname_is_refused() {
+        let (origin_manifest, manifest, _) =
+            creation_with_history(&[(4, 0o644, 0o600)], Some(vec![4]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        let transition = transition_of(&manifest);
+        let mut moved = manifest.clone();
+        moved.entries.push(moved_step(6, "other.bin", 0o600, 0o600));
+        let reason = creation_transition_is_established(&origin, &transition, &moved)
+            .expect_err("a metadata occurrence at another pathname must be refused");
+        assert!(reason.contains("pathname transition"), "{reason}");
+    }
+
+    #[test]
+    fn a_duplicated_manifest_occurrence_is_refused() {
+        let (origin_manifest, manifest, _) =
+            creation_with_history(&[(4, 0o644, 0o600)], Some(vec![4]), 0o600);
+        let origin = origin_manifest.entries[0].clone();
+        let transition = transition_of(&manifest);
+        let mut duplicated = manifest.clone();
+        // A second record of the same execution step under another id: the transition payload does
+        // not name it twice, the manifest carries it twice.
+        duplicated
+            .entries
+            .push(occurrence(4, ObligationKind::RenameSource));
+        let reason = creation_transition_is_established(&origin, &transition, &duplicated)
+            .expect_err("a duplicated manifest occurrence must be refused");
+        assert!(reason.contains("more than once"), "{reason}");
+    }
+
+    #[test]
+    fn a_chain_that_returns_to_the_creation_mode_is_accepted() {
+        let candidate = creation_candidate(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o644)],
+            Some((vec![4, 5], 0o644)),
+            Some((5, 0o644)),
+        );
+        assert!(admit_permission_manifest(&candidate).is_ok());
+    }
+
+    #[test]
+    fn an_empty_transition_payload_on_a_valid_record_is_refused() {
+        let candidate = creation_candidate(&[], Some((Vec::new(), 0o644)), Some((3, 0o644)));
+        let reason = admit_permission_manifest(&candidate)
+            .expect_err("an empty transition payload must be refused");
+        assert!(reason.contains("names no metadata occurrence"), "{reason}");
     }
 }

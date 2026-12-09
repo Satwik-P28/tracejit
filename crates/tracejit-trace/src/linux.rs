@@ -1502,11 +1502,30 @@ fn decode_entry(
             }
         }
         libc::SYS_utimensat => {
-            let path = if args[1] == 0 {
-                descriptor_metadata_path(pid, state, args[0] as i32)
+            // A null pathname names the descriptor. Since Linux 5.8 an empty pathname with
+            // `AT_EMPTY_PATH` names it as well, and that form must reach the same identity check:
+            // routing it through `resolve_path` would attribute the mutation to whatever the
+            // stored pathname names now (round-6 review, R6-B4).
+            let raw = if args[1] == 0 {
+                None
             } else {
-                Some(resolve_path(pid, state, args[0] as i32, args[1])?)
+                Some(read_c_string(pid, args[1])?)
             };
+            let (path, refusal) = match utimensat_uses_descriptor(
+                args[1] == 0,
+                raw.as_ref().is_some_and(|bytes| bytes.is_empty()),
+                args[3] as i32,
+            ) {
+                Ok(true) => (descriptor_metadata_path(pid, state, args[0] as i32), None),
+                Ok(false) => (
+                    Some(resolve_path(pid, state, args[0] as i32, args[1])?),
+                    None,
+                ),
+                Err(detail) => (None, Some(detail)),
+            };
+            if let Some(detail) = refusal {
+                return Ok(PendingSyscall::Unknown { number, detail });
+            }
             match (path, utimensat_uses_wall_clock(pid, args[2])) {
                 (Some(path), false) => metadata_write(path, MetadataChange::Preserve),
                 (Some(_), true) => PendingSyscall::Unknown {
@@ -4199,7 +4218,8 @@ fn resolution_for_fd(state: &ProcessState, fd: i32) -> Option<PathBuf> {
 /// The pathname of a descriptor-based metadata mutation, only when the descriptor still names the
 /// inode that pathname names.
 ///
-/// `fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)` act on the descriptor. The trace
+/// `fchmod`, `fchown`, `ftruncate` and the descriptor forms of `utimensat` (a null pathname, or an
+/// empty pathname with `AT_EMPTY_PATH`) act on the descriptor. The trace
 /// resolves the descriptor through the pathname it was opened with, and the target state the record
 /// stores is read from that pathname. When the name was unlinked or replaced after the open, the
 /// descriptor and the pathname name different inodes: the kernel changes the original object while
@@ -4207,6 +4227,14 @@ fn resolution_for_fd(state: &ProcessState, fd: i32) -> Option<PathBuf> {
 /// a replaced one names another inode, so both are refused instead of being attributed through the
 /// stored path. This is a refusal-only check and not a descriptor-state model; the inode numbers of
 /// an orphan and its replacement differ, so the retired-inode rule alone does not cover the case.
+///
+/// The check is point-in-time, not atomic. The identity is compared once at entry, the pathname is
+/// returned, and the recorded target state is read from it at exit; the exit comparison is against
+/// that captured pathname target, not against the original descriptor identity. A rename that lands
+/// between the two readings is therefore not detected by this check. Closing that window needs the
+/// descriptor identity to be bound to the pending operation and compared at exit, which is a
+/// descriptor-state model this round does not implement; the limitation is recorded in
+/// `docs/P0_F1_PHASE_D_EVIDENCE.md` §13.3.
 fn descriptor_metadata_path(pid: Pid, state: &ProcessState, fd: i32) -> Option<PathBuf> {
     use std::os::unix::fs::MetadataExt;
     let path = resolution_for_fd(state, fd)?;
@@ -4220,6 +4248,30 @@ fn descriptor_metadata_path(pid: Pid, state: &ProcessState, fd: i32) -> Option<P
     } else {
         None
     }
+}
+
+/// Which object `utimensat` changes.
+///
+/// A null pathname always names the descriptor the first argument carries. An empty pathname does
+/// the same only with `AT_EMPTY_PATH`; without the flag that call fails with `ENOENT` and the record
+/// cannot describe it. Any other flag is outside the model, so the combination is refused rather
+/// than resolved through a pathname the kernel would not use.
+fn utimensat_uses_descriptor(
+    path_is_null: bool,
+    pathname_is_empty: bool,
+    flags: i32,
+) -> Result<bool, String> {
+    let modeled = libc::AT_SYMLINK_NOFOLLOW | libc::AT_EMPTY_PATH;
+    if flags & !modeled != 0 {
+        return Err(format!("utimensat flags {flags:#x} are not modeled"));
+    }
+    if path_is_null || (pathname_is_empty && flags & libc::AT_EMPTY_PATH != 0) {
+        return Ok(true);
+    }
+    if pathname_is_empty {
+        return Err("utimensat names an empty pathname without AT_EMPTY_PATH".into());
+    }
+    Ok(false)
 }
 
 /// A short or failed read is treated as uninspectable, so the caller refuses rather than guesses.
@@ -5847,6 +5899,36 @@ mod phase3d_tests {
         fs::remove_file(directory.path().join("old")).unwrap();
         assert_eq!(unsafe { libc::fstat(fd, observed.as_mut_ptr()) }, 0);
         assert!(descriptor_metadata(Pid::this(), fd, &path, address).is_none());
+    }
+
+    /// `utimensat` names the descriptor through a null pathname and, since Linux 5.8, through an
+    /// empty pathname with `AT_EMPTY_PATH`. Both forms have to reach the descriptor identity check;
+    /// a flag combination the model does not describe is refused instead of resolved through a
+    /// pathname the kernel would not use.
+    #[test]
+    fn utimensat_descriptor_forms_are_recognised_and_unknown_flags_are_refused() {
+        assert_eq!(utimensat_uses_descriptor(true, false, 0), Ok(true));
+        assert_eq!(utimensat_uses_descriptor(true, true, 0), Ok(true));
+        assert_eq!(
+            utimensat_uses_descriptor(false, true, libc::AT_EMPTY_PATH),
+            Ok(true)
+        );
+        assert_eq!(
+            utimensat_uses_descriptor(false, false, libc::AT_EMPTY_PATH),
+            Ok(false)
+        );
+        assert_eq!(utimensat_uses_descriptor(false, false, 0), Ok(false));
+        assert_eq!(
+            utimensat_uses_descriptor(false, false, libc::AT_SYMLINK_NOFOLLOW),
+            Ok(false)
+        );
+        // An empty pathname without the flag is `ENOENT`, not a descriptor mutation.
+        assert!(utimensat_uses_descriptor(false, true, 0).is_err());
+        // A bit outside the model is refused even when the pathname is ordinary.
+        assert!(utimensat_uses_descriptor(false, false, 0x4000).is_err());
+        assert!(
+            utimensat_uses_descriptor(false, false, 0x4000 | libc::AT_SYMLINK_NOFOLLOW).is_err()
+        );
     }
 
     /// `fchmod`, `fchown`, `ftruncate` and `utimensat(fd, NULL, ...)` act on the descriptor, but the

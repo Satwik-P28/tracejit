@@ -1028,6 +1028,13 @@ Admission additionally refuses an artifact whose state equals the creation state
 records a later metadata mutation: the record would be omitting a transition, not lacking one. The
 identity of the checked history comes from the manifest, and the payload is only compared with it.
 
+> **Correction (round 6).** The paragraph above overstated what `975ba6b` implemented, and the review
+> of `962d51a` said so. The code refused a creation or rename at the pathname only when it also
+> changed the lifetime (`entry.id.lifetime != Some(lifetime) && entry.id.effect_sequence >
+> creation_sequence`), so a same-lifetime rename, a same-lifetime re-creation and a deletion were not
+> refused, and an occurrence of the anchored lifetime at another pathname was discarded by the
+> pathname filter. §13.2 states the rule that is implemented now.
+
 Nine malformed-record unit tests in `crates/tracejit-core/src/lib.rs` (`permission_admission_tests`)
 fix the outcomes:
 
@@ -1100,8 +1107,175 @@ property and not an effect of this round. No tracer code was changed for it.
 
 ### 12.5 What this round does not claim
 
-- No campaign, corpus or differential was re-run. The recorded counts belong to `975ba6b` and are
-  unchanged; this round tightens admission and adds refusals only.
+- No committed acceptance campaign, corpus or differential was re-run. The recorded counts belong to
+  `975ba6b` and are unchanged. The targeted regression suites listed in §12.4 *were* run locally
+  against this tree; they are not the campaign, and their records were written to `/tmp` instead of
+  over the committed evidence. (§13.5 commits the round-6 records.)
 - No corrected-binary testing against PR #80 is authorised or attempted; the descriptor finding is a
   static one plus the unit regression.
 - PR #79 stays unmerged and unapproved by its author. No rebase, no force-push, no new PR.
+
+## 13. Revision 6, review of `962d51a` (four findings, CI reconciliation, no measurement re-run)
+
+The review of `962d51a` (tree `9fdc5ad`, target `main` at `b3bbe9d`) accepted the experimental
+acceptance within its recorded scope and the prepublication permission-state correction, and
+confirmed the merge state: `975ba6b` and `b3bbe9d` are both ancestors of `962d51a`, no production
+crate differs between `2dd1272` and `b3bbe9d`, `research/tj-r001/` is unchanged against merged main,
+and the `PROJECT_STATE.md` reconciliation stands. It withheld approval on four findings. This round
+re-runs no campaign and changes no reported count; it tightens admission, repairs CI compatibility
+and corrects the wording of §12.
+
+### 13.1 R6-B1 — every guard-consumed creation transition is validated
+
+The transition verifier ran only inside `artifact_correspondence`, so it was reached only when an
+output artifact anchored a `Creation` expectation. The creation guard, however, uses
+`transition.final_state` as an additional admissible destination class; artifact construction picks
+the *last* permission observation for a pathname, so a later metadata observation can become the
+artifact's origin and the creation transition is never re-walked. The review's record — creation at
+sequence 3, metadata `0644 -> 0600` at 4, metadata `0600 -> 0640` at 5, creation transition `[5, 4]`,
+artifact anchored to occurrence 5 — was admitted by matching effect, manifest and guard payloads
+alone.
+
+`admit_permission_manifest` now calls `guard_creation_transitions_are_established` before any artifact
+anchoring. It walks `compile_permission_guards(manifest)` — exactly the guard payloads enforcement
+consumes — and re-establishes every `Creation` transition it finds against the history rebuilt from
+the manifest. The checking logic stays in one place: the payload is compared with the reconstructed
+history, so a record still cannot choose its own evidence. This is a static admission-path repair.
+No executed production false hit is claimed or observed.
+
+### 13.2 R6-B2 — the reconstructed history refuses unsupported transitions
+
+`relevant_metadata_history` now scans every file occurrence after the creation, not only entries at
+the anchored pathname. An entry that carries the anchored lifetime at another pathname is a pathname
+transition; an entry at the pathname that carries another lifetime is a lifetime transition; a
+same-lifetime `Create`, `RenameSource`, `RenameDestination` or `Delete` ends or moves the inode. All of
+them are refused under the restricted model instead of being skipped or silently falling through the
+wildcard match. An occurrence recorded twice in the manifest is refused even when the transition
+payload names it once. A metadata occurrence with no inspected state (`Other`) is refused like a
+failed one. Non-occurrence obligations, such as the output's `FilesystemContext`, name a pathname
+without touching its inode and are ignored.
+
+`establish_creation_transitions` now builds the same reconstruction from the trace's observations and
+calls the same two functions, so construction and admission share one set of semantics. The old
+construction filter — skip a failed or uninspectable observation — is gone: it is a refusal now.
+
+Eight further malformed-record tests, added in `permission_admission_tests`. The first two call
+`admit_permission_manifest` itself, because the defect was whether the helper is reached:
+
+| Case | Test | Outcome |
+| --- | --- | --- |
+| Reversed transition, artifact anchored to a later metadata occurrence | `a_reversed_transition_is_refused_when_the_artifact_anchors_a_later_occurrence` | refused at admission (chronology) |
+| Fabricated transition final state, non-creation artifact origin | `a_fabricated_transition_state_is_refused_without_a_creation_artifact_anchor` | refused at admission (terminal state) |
+| Same-lifetime rename after the creation | `a_same_lifetime_rename_is_refused` | refused (pathname transition) |
+| Deletion inside the asserted lifetime | `a_deletion_inside_the_asserted_lifetime_is_refused` | refused (lifetime change) |
+| Metadata occurrence at another pathname with the anchored lifetime | `a_metadata_occurrence_on_another_pathname_is_refused` | refused (pathname transition) |
+| Duplicate manifest occurrence, not a duplicate payload reference | `a_duplicated_manifest_occurrence_is_refused` | refused |
+| Valid chain returning to the creation mode | `a_chain_that_returns_to_the_creation_mode_is_accepted` | accepted at admission |
+| Empty transition payload on an otherwise valid record | `an_empty_transition_payload_on_a_valid_record_is_refused` | refused |
+
+The module now runs 31 tests; all pass.
+
+### 13.3 R6-B4 — the `AT_EMPTY_PATH` descriptor form
+
+`utimensat` reached the descriptor identity check only through a null pathname. Linux also supports
+`utimensat(fd, "", times, AT_EMPTY_PATH)` since 5.8, and that form was resolved through the stored
+pathname, bypassing the check. `utimensat_uses_descriptor` now decides the target form: a null
+pathname, or an empty pathname with `AT_EMPTY_PATH`, is a descriptor mutation and takes
+`descriptor_metadata_path`; an empty pathname without the flag is refused (it is `ENOENT`); any flag
+outside `AT_SYMLINK_NOFOLLOW | AT_EMPTY_PATH` is refused (fail closed). The accepted identity helper is
+unchanged.
+
+One limitation is now explicit in the code and here: the identity check is point-in-time, not atomic.
+Identity is compared at entry, the pathname is returned, the recorded target state is read at exit,
+and the exit comparison is against that captured pathname target, not the original descriptor
+identity. A rename in that window is not detected by this check. Closing it needs the descriptor
+identity bound to the pending operation and compared at exit, which is the descriptor-state model
+this round does not implement. No false hit from that race is demonstrated or claimed.
+
+`utimensat_descriptor_forms_are_recognised_and_unknown_flags_are_refused` pins the flag matrix; the
+five `phase3d_tests` pass.
+
+### 13.4 CI status and the classification of each failure
+
+At `962d51a` GitHub reported ten runs: five workflows failed (six runs, because Phase AE ran twice)
+and four succeeded. The same five workflows failed at the round-5 anchor `975ba6b`, while `b3bbe9d`
+on `main` is green. The failures are therefore properties of PR #79 as a whole, not effects of rounds 5
+or 6; each is classified below. Job logs are not readable from this environment (the log endpoint
+returns 403), so the classification rests on public check-run annotations and on local reruns of the
+same code at `975ba6b` and at this tree, not on the runner's own log text.
+
+| Workflow | Job | Observed | Cause | Class |
+| --- | --- | --- | --- | --- |
+| Phase 11 matrix | `ubuntu-24.04 / 1.89 / debug` | strict Clippy rejects an `i64 -> i64` cast (`guards/permission.rs:1380`) | `clippy::unnecessary_cast` on the MSRV toolchain | actual defect — fixed (`f_type` is already `i64`) |
+| Phase 11 matrix | `ubuntu-24.04 / stable / release`, `ubuntu-22.04 / stable /*` | test failures | outputs cannot be verified there; the classifier refuses by design | conservative refusal + test assumption — fixed by a capability gate (§13.5) |
+| CI | `validate` / Tests | test failures | same class as above on the runner's filesystem | conservative refusal + test assumption |
+| Clean-checkout workspace reproduction | both `verify` jobs | workspace regression suite | same class | conservative refusal + test assumption |
+| Phase AE environment | `probe` / Enforcement lifecycle | two lifecycle assertions | producer arm expected guarded reuse the contract cannot serve; the same assertion fails identically with the `975ba6b` binary on an ext4 filesystem | test assumption — repaired (§13.5) |
+| Real-world benchmark v2 | `correctness` / Adversarial suite | `preserved_counterexamples_pass: false` | 9/13 preserved-counterexample cases pass; the same four cases fail identically with the `975ba6b` binary | pre-existing PR #79 eligibility regression, not R6 — open |
+
+The benchmark reported zero incorrect hits; its failure is an eligibility expectation, not an
+observed false hit. The mount-ID guard was not weakened and no positive reuse assertion was deleted:
+where a host can verify an output filesystem, positive reuse is still asserted.
+
+### 13.5 Repairs that make the gates agree with the contract
+
+- `linux_integration` gains `output_filesystem_is_verifiable()`. It asks the same library code the
+  classifier uses whether this host can verify an output's filesystem identity. The 39 tests that
+  assert positive output reuse report `RESULT <test> SKIP: this host cannot verify an output
+  filesystem identity` and return when it cannot; on a capable host they run unchanged. Measured on
+  this tree: `TMPDIR` on the ext4 workspace volume — 94 passed, 0 failed; `TMPDIR=/tmp` (overlayfs,
+  unverifiable) — 94 passed, 0 failed, 39 skips. The refusal paths still run on both.
+- `benchmarks/phase_af/enforcement_lifecycle.py` gains a copy producer that creates one output and
+  writes nothing else to it, and asserts positive guarded reuse of it when the host can verify an
+  output filesystem (the documented refusal otherwise). The `gzip -k` arm now records what it
+  actually measures: its output's timestamps are a metadata obligation on that output, the guard for
+  it runs before the artifact is restored, and the record is conservatively refused. The arm asserts
+  correct bytes and that no hit is served. The whole probe passes locally with
+  `--assert-capability`.
+- The `975ba6b` baseline used for classification was built from that commit in a separate worktree
+  (`/tmp/base975`, target `/tmp/base-target`) and used only to compare outcomes; it is not evidence
+  for this tree.
+
+### 13.6 Verification on this tree
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | clean |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo +1.89.0 clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace -- --skip signal_termination_is_numeric_and_never_zero` (`TMPDIR` on ext4) | 408 passed, 0 failed, 1 ignored |
+| `linux_integration`, `TMPDIR` on ext4 | 94 passed, 0 failed |
+| `linux_integration`, `TMPDIR=/tmp` (unverifiable output filesystem) | 94 passed, 0 failed, 39 skips |
+| `minimal_repro.py --expect sound --trials 2` | 14/14 sound, 0 failed |
+| `umask_return_repro.py --expect sound --trials 2` | 6/6 sound, 0 failed |
+| `revision2_repro.py --expect sound` | 20 trials, 0 failed |
+| `revision3_repro.py --expect sound` | 4/4 sound, 0 failed |
+| `revision4_repro.py --expect sound` | 4/4 sound, 0 failed |
+| `revision5_repro.py --expect sound` | 2/2 sound, 0 failed |
+| `enforcement_lifecycle.py --assert-capability` | all assertions pass |
+
+The regression runs used the release build of this tree, sha256
+`f87a4cb1e371a4f98796b827c5a7a166ea55371961cb9e428fd5244cc7ff3434`. Their machine-readable records
+are committed under `research/p0/campaign/raw/revision6-regression/` so the results can be recomputed;
+nothing under the existing campaign raw directories was overwritten. The campaign counts of §11 stay
+those of `143a45a`/binary `d7a137cb`, and the 111 records were not measured against this tree.
+
+`signal_termination_is_numeric_and_never_zero` still hangs in full-suite runs and still passes alone;
+the untouched `975ba6b` hangs the same way. No tracer code was changed for it.
+
+### 13.7 What this round does not claim
+
+- No campaign, corpus or committed differential was re-run; no reported number changed. The
+  committed regression records are the targeted suites of §13.6, not a campaign.
+- The four preserved-counterexample cases stay refused; this is recorded as an open eligibility
+  regression of PR #79, not repaired here because a repair would change the admission contract this
+  round was not authorised to change.
+- The descriptor identity check is not atomic, and no descriptor-state model is implemented.
+- PR #79 stays unmerged and unapproved by its author. No rebase, no force-push, no new PR.
+
+Claim wording that this evidence supports: “PR #79 implements a conservative output-permission reuse
+contract for TraceJIT. The previously accepted 111-record campaign observed zero unsupported false
+hits on the tested revision, subject to the documented reconstruction, observation and timestamp
+limitations. The current revision adds stricter transition-history checks and descriptor-target
+identity refusals. Independent review identified remaining admission and descriptor-coverage gaps,
+and merge approval remains withheld.”
