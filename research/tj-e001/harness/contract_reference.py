@@ -149,6 +149,7 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                 "invoked_contract": actual_contract,
                 "attempt_id": "contract:%s:%s:%s" % (contract, name, side),
                 "check": name, "side": side, "phase": name,
+                "execution": "engine" if side == "run" else "direct",
                 "process_observed": process is not None,
                 "stdout_hex": process.stdout.hex() if process is not None else "",
                 "stderr_hex": process.stderr.hex() if process is not None else "",
@@ -197,6 +198,7 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
+    reuse_reference_result = direct(directory, env)
     second = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                          timeout_s=timeout_s)
     second_report = second.report or adapter.parse_report(second.stdout)
@@ -204,10 +206,10 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("verified_reuse",
            second_report.reused
            and _semantic(oracle.observation_record(second_observation))
-           == _semantic(oracle.observation_record(reference)),
+           == _semantic(oracle.observation_record(reuse_reference_result[0])),
            "second run reuses and equals the direct run",
-           (second_observation, second_report, second), reference_result, prestate,
-           reference_result[1])
+           (second_observation, second_report, second),
+           reuse_reference_result, prestate, reuse_reference_result[1])
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
@@ -263,6 +265,7 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
+    native_reference_result = direct(directory, env)
     native_adapter = ProductionAdapter(adapter.binary, "native")
     native = native_adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                                 timeout_s=timeout_s)
@@ -271,10 +274,11 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("native_separates",
            not native_report.reused
            and _semantic(oracle.observation_record(native_observation))
-           == _semantic(oracle.observation_record(reference)),
+           == _semantic(oracle.observation_record(native_reference_result[0])),
            "native engine run with the same cache does not reuse a controlled entry",
-           (native_observation, native_report, native), reference_result, prestate,
-           reference_result[1], run_contract="native",
+           (native_observation, native_report, native),
+           native_reference_result, prestate, native_reference_result[1],
+           run_contract="native",
            reference_contract="native")
 
     failed = [name for name in CHECKS if not checks.get(name, {}).get("passed")]

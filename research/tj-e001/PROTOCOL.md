@@ -699,6 +699,15 @@ registered arithmetic mean within a trial; break-even is reconstructed from raw 
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
 
+**A-14 (2026-12-10, revision 1.3.10).** Contract integration repair. (a) E001-B8.4: every
+contract attempt records `execution` separately from `invoked_contract`. The native separation
+run is an engine invocation with a mandatory parsed production report. Direct references compare
+process bytes to delivered output. (b) E001-B10.3: contract transitions bind the original run
+report decision to the registered reuse outcome. (c) E001-B7.4: paired timing requires matching
+correctness observations and unique coordinates. (d) The producer regression feeds generated
+attempts through the reconciliation path. No population, threshold, seed, trial or repetition
+changed. No measurement exists. Stage C remains open.
+
 **A-13 (2026-12-10, revision 1.3.9).** Producer-first repair. (a) E001-B8.4: the actual
 contract-reference producer keeps one typed observation/pre-state/process tuple, retains the
 original reference process, emits ten unique attempts keyed by owning study, and separates the

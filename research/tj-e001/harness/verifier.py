@@ -1604,24 +1604,42 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                             name.replace("_hex", "_sha256")):
                         problems.append("contract attempt %s %s does not match its bytes"
                                         % (attempt_id, name))
-                if expected_contract == "native":
+                execution = attempt.get("execution")
+                if execution == "direct":
                     for name in ("stdout_sha256", "stderr_sha256"):
                         if attempt.get(name) != attempt.get(
                                 name.replace("stdout", "delivered_stdout")
                                 .replace("stderr", "delivered_stderr")):
-                            problems.append("contract native attempt %s %s does not match "
+                            problems.append("contract direct attempt %s %s does not match "
                                             "the delivered stream" % (attempt_id, name))
-                if side == "run" and expected_contract != "native" and attempt.get(
-                        "stdout_hex"):
-                    try:
-                        parsed = parse_report(bytes.fromhex(attempt["stdout_hex"]))
-                    except (ValueError, AdapterError) as error:
-                        problems.append("contract attempt %s report is not parseable: %s"
-                                        % (attempt_id, error))
+                elif execution == "engine":
+                    if not attempt.get("stdout_hex"):
+                        problems.append("contract engine attempt %s has no report"
+                                        % attempt_id)
                     else:
-                        if parsed.decision() != attempt.get("report"):
-                            problems.append("contract attempt %s report decision disagrees"
-                                            % attempt_id)
+                        try:
+                            parsed = parse_report(bytes.fromhex(attempt["stdout_hex"]))
+                        except (ValueError, AdapterError) as error:
+                            problems.append("contract attempt %s report is not parseable: %s"
+                                            % (attempt_id, error))
+                        else:
+                            if parsed.decision() != attempt.get("report"):
+                                problems.append("contract attempt %s report decision disagrees"
+                                                % attempt_id)
+                            if hashlib.sha256(parsed.stdout).hexdigest() != attempt.get(
+                                    "delivered_stdout_sha256"):
+                                problems.append("contract attempt %s report stdout disagrees"
+                                                % attempt_id)
+                            if hashlib.sha256(parsed.stderr).hexdigest() != attempt.get(
+                                    "delivered_stderr_sha256"):
+                                problems.append("contract attempt %s report stderr disagrees"
+                                                % attempt_id)
+                            if parsed.exit_code != attempt.get("exit_status"):
+                                problems.append("contract attempt %s report exit disagrees"
+                                                % attempt_id)
+                else:
+                    problems.append("contract attempt %s has no execution mechanism"
+                                    % attempt_id)
     if not attempts:
         problems.append("the run bundle has no original attempt records")
     return problems
@@ -1643,6 +1661,8 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
                       "native_separates": False}
     identities = []
     environments = {}
+    produced = {attempt.get("attempt_id"): attempt
+                for attempt in item.get("attempts", ())}
     for name, reuse in expected_reuse.items():
         check = checks.get(name)
         if not isinstance(check, Mapping):
@@ -1676,6 +1696,12 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
             problems.append("contract reference %s observations disagree" % name)
         if run.get("reused") is not reuse:
             problems.append("contract reference %s reuse flag is wrong" % name)
+        attempt = produced.get("contract:%s:%s:run" % (contract, name))
+        if attempt is None:
+            problems.append("contract reference %s has no original run attempt" % name)
+        elif attempt.get("report") is not None \
+                and bool(attempt["report"].get("kind") == "reused") is not reuse:
+            problems.append("contract reference %s transition decision disagrees" % name)
         if name == "cold_guarded" and run.get("classification") != "Guarded":
             problems.append("contract reference cold run is not Guarded")
         if run.get("environment_sha256") != evidence_block.get("environment_sha256"):

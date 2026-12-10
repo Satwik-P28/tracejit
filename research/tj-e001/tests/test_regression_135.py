@@ -80,7 +80,19 @@ def _contract_item(*, wrong_reuse=False):
         checks[name] = check
     if wrong_reuse:
         checks["verified_reuse"]["evidence"]["run"]["reused"] = False
-    return {"contract": "allocator-entropy-v1", "checks": checks, "failed": []}
+    attempts = [{
+        "attempt_id": "contract:allocator-entropy-v1:%s:run" % name,
+        "check": name, "side": "run",
+        "report": {"kind": "reused" if reuse else "executed",
+                   "cache_decision": "Reused" if reuse else "Executed",
+                   "decision_reason": "synthetic",
+                   "classification": "Guarded", "eligible_for_reuse": True},
+    } for name, reuse in (("cold_guarded", False), ("verified_reuse", True),
+                          ("content_deoptimises", False),
+                          ("environment_misses", False),
+                          ("native_separates", False))]
+    return {"contract": "allocator-entropy-v1", "checks": checks, "failed": [],
+            "attempts": attempts}
 
 
 class TestRegression135(unittest.TestCase):
@@ -101,20 +113,20 @@ class TestRegression135(unittest.TestCase):
                      "coordinate": "c1", "baseline_attempt_id": "b1",
                      "instrumented_attempt_id": "i1",
                      "baseline_observation_sha256": "1" * 64,
-                     "instrumented_observation_sha256": "2" * 64},
+                     "instrumented_observation_sha256": "1" * 64},
                     {"baseline_ns": 1000, "instrumented_ns": 1012,
                      "coordinate": "c2", "baseline_attempt_id": "b2",
                      "instrumented_attempt_id": "i2",
                      "baseline_observation_sha256": "3" * 64,
-                     "instrumented_observation_sha256": "4" * 64}],
+                     "instrumented_observation_sha256": "3" * 64}],
             attempts=[{"attempt_id": "b1", "duration_ns": 1000,
                        "observation_sha256": "1" * 64},
                       {"attempt_id": "i1", "duration_ns": 1010,
-                       "observation_sha256": "2" * 64},
+                       "observation_sha256": "1" * 64},
                       {"attempt_id": "b2", "duration_ns": 1000,
                        "observation_sha256": "3" * 64},
                       {"attempt_id": "i2", "duration_ns": 1012,
-                       "observation_sha256": "4" * 64}],
+                       "observation_sha256": "3" * 64}],
             end_to_end_ns=500)
         self.assertEqual(result["components"]["guard_validation"], 100)
         self.assertEqual(result["components"]["guard_recheck"], 30)
@@ -126,11 +138,11 @@ class TestRegression135(unittest.TestCase):
                                                   "baseline_attempt_id": "b",
                                                   "instrumented_attempt_id": "i",
                                                   "baseline_observation_sha256": "1" * 64,
-                                                  "instrumented_observation_sha256": "2" * 64}],
+                                                  "instrumented_observation_sha256": "1" * 64}],
                                      attempts=[{"attempt_id": "b", "duration_ns": 1,
                                                 "observation_sha256": "1" * 64},
                                                {"attempt_id": "i", "duration_ns": 1,
-                                                "observation_sha256": "2" * 64}],
+                                                "observation_sha256": "1" * 64}],
                                      end_to_end_ns=10)
         self.assertIn("guard_validation", missing["unavailable"])
         with self.assertRaises(InstrumentationMappingError):
@@ -139,11 +151,11 @@ class TestRegression135(unittest.TestCase):
                                         "coordinate": "c", "baseline_attempt_id": "b",
                                         "instrumented_attempt_id": "i",
                                         "baseline_observation_sha256": "1" * 64,
-                                        "instrumented_observation_sha256": "2" * 64}],
+                                        "instrumented_observation_sha256": "1" * 64}],
                                attempts=[{"attempt_id": "b", "duration_ns": 1,
                                           "observation_sha256": "1" * 64},
                                          {"attempt_id": "i", "duration_ns": 1,
-                                          "observation_sha256": "2" * 64}],
+                                          "observation_sha256": "1" * 64}],
                                end_to_end_ns=50)
 
     def test_b8_2_test_mode_grant_cannot_use_the_subprocess_invoker(self):

@@ -14,11 +14,11 @@ PAIR = [{"baseline_ns": 1000, "instrumented_ns": 1012,
          "baseline_attempt_id": "baseline-1",
          "instrumented_attempt_id": "instrumented-1",
          "baseline_observation_sha256": "1" * 64,
-         "instrumented_observation_sha256": "2" * 64}]
+         "instrumented_observation_sha256": "1" * 64}]
 ATTEMPTS = [{"attempt_id": "baseline-1", "duration_ns": 1000,
              "observation_sha256": "1" * 64},
             {"attempt_id": "instrumented-1", "duration_ns": 1012,
-             "observation_sha256": "2" * 64}]
+             "observation_sha256": "1" * 64}]
 
 
 class TestPhaseCounters(unittest.TestCase):

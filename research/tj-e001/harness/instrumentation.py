@@ -1,4 +1,4 @@
-"""Audited phase-counter mapping for TJ-E001 revision 1.3.9 (E001-B7.4).
+"""Audited phase-counter mapping for TJ-E001 revision 1.3.10 (E001-B7.4).
 
 The amendment is registered for review and is not applied. The mapping uses
 the pinned production PhaseTimings field names. It does not assume that guard
@@ -67,6 +67,7 @@ def map_phase_counters(timings: Mapping[str, int], *,
     if attempts is None:
         raise InstrumentationMappingError("retained original attempts are required")
     retained = {item.get("attempt_id"): item for item in attempts}
+    coordinates = set()
     differences = []
     for index, pair in enumerate(paired):
         if not isinstance(pair, Mapping):
@@ -87,6 +88,13 @@ def map_phase_counters(timings: Mapping[str, int], *,
         if pair["baseline_attempt_id"] == pair["instrumented_attempt_id"]:
             raise InstrumentationMappingError(
                 "paired observation %d uses one attempt twice" % index)
+        if pair["baseline_observation_sha256"] != pair["instrumented_observation_sha256"]:
+            raise InstrumentationMappingError(
+                "paired observation %d correctness observations disagree" % index)
+        if pair["coordinate"] in coordinates:
+            raise InstrumentationMappingError(
+                "paired observation %d repeats a coordinate" % index)
+        coordinates.add(pair["coordinate"])
         for side, duration in (("baseline", baseline),
                                ("instrumented", instrumented)):
             attempt = retained.get(pair["%s_attempt_id" % side])

@@ -105,23 +105,27 @@ def _contracts(contracts):
             for index in range(count):
                 side = "run" if index == 0 else "reference"
                 invoked = "native" if check == "native_separates" else contract
+                execution = "engine" if side == "run" else "direct"
                 report = None
-                raw = b"same\n" if invoked == "native" else b""
-                if side == "run" and invoked != "native":
-                    report = {"kind": "executed", "cache_decision": "Executed",
+                raw = b"same\n"
+                if execution == "engine":
+                    reused = check == "verified_reuse"
+                    report = {"kind": "reused" if reused else "executed",
+                              "cache_decision": "Reused" if reused else "Executed",
                               "decision_reason": "synthetic",
                               "classification": "Guarded",
                               "eligible_for_reuse": True}
                     raw = json.dumps({
-                        "kind": "Executed",
-                        "cache_decision": {"decision": "Executed", "reason": "synthetic"},
+                        "kind": "Reused" if report["kind"] == "reused" else "Executed",
+                        "cache_decision": {"decision": report["cache_decision"],
+                                           "reason": "synthetic"},
                         "classification": "Guarded", "eligible_for_reuse": True,
                         "stdout_bytes": list(b"same\n"), "stderr_bytes": [],
                         "exit_code": 0, "execution_id": "synthetic-execution",
                     }, sort_keys=True).encode()
                 attempts.append({
                     "scope": "contract-reference", "reference_study": contract,
-                    "invoked_contract": invoked,
+                    "invoked_contract": invoked, "execution": execution,
                     "attempt_id": "contract:%s:%s:%s" % (contract, check, side),
                     "check": check, "side": side, "phase": check,
                     "process_observed": True, "stdout_hex": raw.hex(), "stderr_hex": "",
