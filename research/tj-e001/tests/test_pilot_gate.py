@@ -6,6 +6,7 @@ the shared helper module while it is being updated.
 """
 
 import hashlib
+import json
 import pathlib
 import sys
 import unittest
@@ -233,7 +234,8 @@ def control_results():
         ],
     }
     prestate = evidence.prestate_digest_from_manifest(prestate_manifest)
-    explanation = {"identity": {"input_dependencies": [{"path": "lines.txt"}]}}
+    explanation = {"execution_id": "synthetic-execution-1",
+                   "identity": {"input_dependencies": [{"path": "lines.txt"}]}}
     rows = []
     for spec in REGISTERED:
         kind = spec.kind
@@ -243,6 +245,22 @@ def control_results():
                                 include_output=output_kind)
         premutation = (observation(stdout=b"original", include_output=output_kind)
                        if miss else None)
+        after_manifest = json.loads(json.dumps(prestate_manifest))
+        if miss:
+            after_manifest["entries"][1]["content_sha256"] = sha("mutated")
+        after_prestate = evidence.prestate_digest_from_manifest(after_manifest)
+        cold_report = {
+            "execution_id": "synthetic-execution-1",
+            "decision": {"kind": "executed", "cache_decision": "Executed",
+                         "decision_reason": "synthetic", "classification": "Guarded",
+                         "eligible_for_reuse": True},
+            "argv": list(spec.tokens), "environment_sha256": "9" * 64,
+        }
+        mutation = ({"path": "lines.txt", "before_sha256": sha("line"),
+                     "after_sha256": sha("mutated"),
+                     "before_manifest": prestate_manifest,
+                     "after_manifest": after_manifest}
+                    if miss else None)
         rows.append({
             "kind": kind, "name": "CTRL-" + kind,
             "command": list(spec.tokens),
@@ -252,6 +270,13 @@ def control_results():
             "dependency_source": "production-record",
             "cold_execution_id": "synthetic-execution-1",
             "cold_cwd": "/tmp/tj-e001-control",
+            "cold_report": cold_report,
+            "cold_report_sha256": evidence.manifest_sha256(cold_report),
+            "cold_reference": {"observation": reference,
+                              "observation_manifest": manifest_of(reference)},
+            "first_prestate_sha256": prestate,
+            "first_prestate_manifest": prestate_manifest,
+            "mutation": mutation,
             "explain_record": explanation,
             "explain_sha256": evidence.manifest_sha256(explanation),
             "first": {"reused": False, "observation": reference,
@@ -264,10 +289,10 @@ def control_results():
                 {"observation": premutation,
                  "observation_manifest": manifest_of(premutation)}
                 if premutation is not None else None),
-            "reuse_prestate_sha256": prestate,
-            "reference_prestate_sha256": prestate,
-            "reuse_prestate_manifest": prestate_manifest,
-            "reference_prestate_manifest": prestate_manifest,
+            "reuse_prestate_sha256": after_prestate,
+            "reference_prestate_sha256": after_prestate,
+            "reuse_prestate_manifest": after_manifest,
+            "reference_prestate_manifest": after_manifest,
             "reuse_prestate_paths": [".", "lines.txt"],
         })
     return rows

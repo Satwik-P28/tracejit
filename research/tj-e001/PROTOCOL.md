@@ -1,10 +1,10 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
 Status: **preregistered, bounded implementation repair incomplete, production integration and
-pinned-host preparation unverified, execution not cleared** (revision 1.3.3, 2026-12-09). This
+pinned-host preparation unverified, execution not cleared** (revision 1.3.4, 2026-12-10). This
 file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed
-before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.3 is
-the bounded repair of the fourteen outstanding findings of the independent review of 1.3.2. It
+before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.4 is
+the bounded repair of the eleven open findings of the independent review of 1.3.3. It
 authorises no execution. A change of any registered parameter is an amendment in §15; a
 measurement taken under an earlier amendment is superseded and never edited.
 
@@ -18,7 +18,7 @@ measurement taken under an earlier amendment is superseded and never edited.
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.3.3 must pass an independent executable implementation review on the new head with
+| Execution | **not authorised.** Revision 1.3.4 must pass an independent executable implementation review on the new head with
 complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
@@ -370,7 +370,7 @@ Other population rules, frozen:
 | Randomisation | fixed seed `20261209`; per-trial arm order and workload order produced by a registered permutation algorithm (seeded Fisher–Yates) |
 | Cache state | one empty cache root per trial and arm, created by the runner, retained across the repetitions of that arm, removed at the end of the trial; no cache is shared between arms or trials |
 | Environment | kernel, machine, CPU model and count, filesystem and `TMPDIR` filesystem, runtime and tool versions, and the tested binary SHA-256 are recorded in an environment pin whose fingerprint is stored in every raw record |
-| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.3 |
+| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.4 |
 | Pre-state | the registered pristine input is restored from the committed manifest before **every** invocation, so repetition 2 of a mutating workload sees the same pre-state as repetition 1, while the arm's cache is retained across repetitions |
 | Host gate | a fixed 1 MiB non-economic probe is measured before the schedule and after every trial; a drift above 10 % stops the run and retains the evidence |
 | Persistence | every completed trial is appended and flushed to disk before the next trial starts; infrastructure faults, controls, host stability and an abort record are written separately |
@@ -540,7 +540,7 @@ correctness contract, and neither outcome authorises production work.
 
 Execution-authorisation sequence, in order:
 
-1. Revision 1.3.3 passes an independent executable implementation review on the new head, with
+1. Revision 1.3.4 passes an independent executable implementation review on the new head, with
    complete artifact hashes. It does **not** clear execution.
 2. New clearance for a 20-workload pilot at `N = 5`.
 3. Independent audit of the pilot evidence.
@@ -698,6 +698,33 @@ failed negative control both have correctness priority. (m) E001-B12.3: conditio
 registered arithmetic mean within a trial; break-even is reconstructed from raw evidence at every
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
+
+**A-8 (2026-12-10, revision 1.3.4).** Bounded repair of the eleven open findings of the 1.3.3
+review. (a) E001-B7.2: `harness/contract_reference.py` implements the five controlled-contract
+checks (cold guarded, verified reuse, content deoptimisation, environment miss, native separation);
+the approved pin must bind each contract to measured executable and runtime files; the verifier
+compares fresh and native direct arms on semantically relevant fields, and the claim is limited to
+audited empirical agreement. (b) E001-B7.4: the diagnostic-narrowing schema amendment is registered
+for review, not applied; `harness/instrumentation.py` implements the exact available phase mapping,
+overlap subtraction and A/B overhead treatment; an unmeasured guard ceiling leaves the decision
+INCOMPLETE. (c) E001-B8.2: the Ed25519 verifier rejects small-order keys and R points and passes
+the RFC 8032 vectors; a test-mode grant is rejected at the production adapter boundary. (d)
+E001-B8.3: the instrumentation identity digests the exact class source and effective configuration;
+the guard-profile subset is frozen exactly. (e) E001-B8.4: every process result is persisted at the
+process boundary with original stdout, stderr and diagnostics bytes before parsing or timing; the
+production verifier reconciles those attempts with accepted trials. (f) E001-B9.4: the retained
+explanation must name the recorded cold execution, command and environment. (g) E001-B10.2:
+original pre-state bytes are stored and verified for trials and controls. (h) E001-B10.3: the run
+bundle verifier loads the committed population, approved pin and reviewed artifacts itself and
+reconciles trial order, attempt records, fault log, final status and binary identity. (i) E001-B10.4:
+the negative output control restores the pristine output-absent state before mutation; cold
+correctness is checked against an independent native reference; exact mutation bytes are retained
+and reconstructed. (j) E001-B12.1: correctness is reconstructed before a structural disposition;
+only observed reuse of a failing result is a correctness failure, and other failed controls are a
+pilot gate or incomplete result. (k) E001-B12.3: per-repetition measurements are separate from the
+N=10 decision, so break-even can use the whole grid; the unbounded eligibility ceiling is explicit.
+No population id, family, contract, count, seed, trial count, repetition count or threshold changed.
+No measurement exists, so nothing is superseded.
 
 **A-3 (2026-12-09, revision 1.3.0).** Implementation-completion revision authorised by the
 implementation review. (a) E001-B3: the scalar native baseline is replaced by raw paired

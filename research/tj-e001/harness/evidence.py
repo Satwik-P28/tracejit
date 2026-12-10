@@ -55,6 +55,15 @@ def _sha(value) -> Optional[str]:
     return value
 
 
+def prestate_manifest_for(observation) -> dict:
+    """Manifest for an observation that has entries but no process streams."""
+    if observation.entries is None:
+        return {}
+    placeholder = type(observation)(stdout=b"", stderr=b"", exit_status=-1,
+                                    entries=observation.entries)
+    return manifest_for(placeholder)
+
+
 def manifest_for(observation) -> dict:
     """Convert one ``oracle.Observation`` into its structured manifest.
 
@@ -277,6 +286,10 @@ class BlobStore:
 
 def store_observation(store: BlobStore, observation) -> str:
     """Write the original bytes and return the manifest content digest."""
+    if observation.stdout is None or observation.stderr is None:
+        # A pre-state manifest uses empty stream placeholders. Keep that blob
+        # so the verifier can check every digest it names.
+        store.put(b"")
     for name in ("stdout", "stderr"):
         value = getattr(observation, name)
         if value is not None:

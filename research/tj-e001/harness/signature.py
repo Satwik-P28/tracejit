@@ -102,6 +102,19 @@ def _hash(data: bytes) -> bytes:
     return hashlib.sha512(data).digest()
 
 
+_IDENTITY_ENCODING = b"\x01" + b"\x00" * 31
+
+
+def _is_small_order(point) -> bool:
+    """True when the point has order dividing eight.
+
+    RFC 8032 verification must reject a public key or R that lies in the
+    small-order subgroup. Multiplying by the cofactor 8 gives the identity
+    exactly for those points, and never for a point of large prime order.
+    """
+    return _encode_point(_scalarmult(point, 8)) == _IDENTITY_ENCODING
+
+
 def _secret_key(secret_hex: str) -> bytes:
     if not isinstance(secret_hex, str) or len(secret_hex) != 64 or any(
             character not in "0123456789abcdef" for character in secret_hex):
@@ -160,6 +173,8 @@ def verify(public_hex: str, message: bytes, signature_hex: str) -> bool:
             return False
         a = _decode_point(public)
         r = _decode_point(encoded_r)
+        if _is_small_order(a) or _is_small_order(r):
+            return False
         challenge = int.from_bytes(
             _hash(encoded_r + public + bytes(message)), "little") % L
         left = _encode_point(_scalarmult(_B, s))

@@ -110,7 +110,8 @@ def prestate_digest(observation: Observation) -> str:
         if entry.target is not None:
             h.update(entry.target.encode())
         for value in (entry.mode, entry.uid, entry.gid, entry.mtime_ns):
-            h.update(b"\0" if value is None else str(value).encode())
+            h.update(b"\0")
+            h.update(str(value).encode())
         h.update(b"\n")
     return h.hexdigest()
 

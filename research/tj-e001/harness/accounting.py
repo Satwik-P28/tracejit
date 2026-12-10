@@ -236,7 +236,10 @@ def estimate(records: Sequence, n: int, *,
     p_values = [item["p_eligible"] for item in per_trial if item["p_eligible"] is not None]
     p_eligible = median(p_values) if p_values else None
     smax_eligible = None
-    if p_eligible is not None and 0.0 <= p_eligible < 1.0:
+    if p_eligible == 1.0:
+        # An unbounded idealised ceiling is a result, not a missing value.
+        smax_eligible = "UNBOUNDED"
+    elif p_eligible is not None and 0.0 <= p_eligible < 1.0:
         smax_eligible = 1.0 if p_eligible == 0.0 else 1.0 / (1.0 - p_eligible)
     return Estimate(
         n=n,

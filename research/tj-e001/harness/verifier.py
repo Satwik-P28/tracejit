@@ -44,6 +44,7 @@ from . import evidence, grant as grants, reporting
 from .controls import CONTROLS as REGISTERED_CONTROLS
 from .decision import (
     CORRECTNESS_FAILURE,
+    DECISION_REPETITIONS,
     ControlObservation,
     Decision,
     DecisionError,
@@ -305,6 +306,9 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
         if digest and rebuilt != digest:
             problems.append("%s: %s does not reconstruct the recorded digest"
                             % (label, name))
+        if blobs is not None:
+            problems.extend("%s: %s: %s" % (label, name, problem)
+                            for problem in evidence.verify_blobs(manifest, blobs))
 
     recomputed = "UNRESOLVED"
     if observation_ok and reference_ok:
@@ -341,6 +345,17 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
             problems.append("%s: baseline arm has an engine decision" % label)
         if invocation.get("components_ns"):
             problems.append("%s: baseline arm has engine components" % label)
+        if arm == "fresh" and native is not None:
+            # B7.2: this path is reachable and compares the two independent
+            # direct arms. Mutable output timestamps are excluded; stdout,
+            # stderr, exit status, tree content, mode and entry count must agree.
+            if _semantic_observation(observation) != _semantic_observation(
+                    native.get("observation")):
+                problems.append(
+                    "%s: fresh and native direct executions disagree" % label)
+            if prestate != native.get("prestate_sha256"):
+                problems.append(
+                    "%s: fresh and native direct pre-states disagree" % label)
         if outcome == "harness_failure":
             flags.add("unusable")
         return
@@ -359,20 +374,6 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
             problems.append(
                 "%s: embedded reference pre-state does not equal the fresh-arm pre-state"
                 % label)
-    if arm == "fresh" and native is not None:
-        # The fresh arm is an independent direct execution. The historical
-        # contract verifier required independent direct runs to agree.
-        if observation != native.get("observation"):
-            problems.append(
-                "%s: fresh and native direct executions disagree" % label)
-        if invocation.get("observation_manifest") != native.get(
-                "observation_manifest"):
-            problems.append(
-                "%s: fresh and native direct observation manifests disagree" % label)
-        if prestate != native.get("prestate_sha256"):
-            problems.append(
-                "%s: fresh and native direct pre-states disagree" % label)
-
     if outcome not in ("verified_reuse", "guard_miss", "conservative_refusal",
                        "ineligible_command", "missing_tool", "harness_failure",
                        "incorrect_hit"):
@@ -445,6 +446,19 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
         problems.append("%s: ineligible command recorded as eligible" % label)
 
 
+def _semantic_observation(value) -> dict:
+    """Fields that must agree between independent direct executions.
+
+    ``mtime_sha256`` is excluded: two correct direct runs may write the same
+    content at different times. It remains part of the stored observation.
+    """
+    if not isinstance(value, Mapping):
+        return {}
+    keys = ("stdout_sha256", "stderr_sha256", "exit_status", "tree_sha256",
+            "mode_sha256", "entry_count")
+    return {key: value.get(key) for key in keys}
+
+
 def _registered_control(kind: str):
     return next((control for control in REGISTERED_CONTROLS
                  if control.kind == kind), None)
@@ -488,6 +502,46 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
                               "control %s cold" % kind, problems, blobs,
                               require_manifest=require_manifest):
         return None
+
+    cold_report = item.get("cold_report")
+    if not isinstance(cold_report, Mapping):
+        problems.append("control %s has no original cold report" % kind)
+        return None
+    cold_id = item.get("cold_execution_id")
+    if cold_report.get("execution_id") != cold_id or not isinstance(cold_id, str) \
+            or not cold_id:
+        problems.append("control %s cold report is not bound to its execution id" % kind)
+    if cold_report.get("argv") != list(spec.tokens):
+        problems.append("control %s cold report names another command" % kind)
+    if item.get("cold_report_sha256") != evidence.manifest_sha256(cold_report):
+        problems.append("control %s cold report digest does not match" % kind)
+    cold_reference = item.get("cold_reference") or {}
+    if not _check_observation(cold_reference.get("observation"),
+                              cold_reference.get("observation_manifest"),
+                              "control %s independent cold reference" % kind,
+                              problems, blobs, require_manifest=require_manifest):
+        return None
+    if _semantic_observation(first.get("observation")) != _semantic_observation(
+            cold_reference.get("observation")):
+        reasons_cold = "the cold controlled run disagrees with an independent native reference"
+    else:
+        reasons_cold = ""
+
+    first_prestate = item.get("first_prestate_sha256")
+    first_manifest = item.get("first_prestate_manifest")
+    if not _is_sha(first_prestate) or not isinstance(first_manifest, Mapping) \
+            or not first_manifest:
+        unresolved.append("control %s: cold pre-state is unavailable" % kind)
+        return None
+    try:
+        if evidence.prestate_digest_from_manifest(first_manifest) != first_prestate:
+            problems.append("control %s cold pre-state does not reconstruct" % kind)
+    except evidence.EvidenceError as error:
+        problems.append("control %s cold pre-state is malformed: %s" % (kind, error))
+        return None
+    if blobs is not None:
+        problems.extend("control %s cold pre-state: %s" % (kind, problem)
+                        for problem in evidence.verify_blobs(first_manifest, blobs))
 
     second = item.get("second") or {}
     reference = item.get("reference") or {}
@@ -551,6 +605,15 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             problems.append("control %s: explanation digest does not match" % kind)
             return None
         identity = explanation.get("identity")
+        explanation_id = (explanation.get("execution_id")
+                          if isinstance(explanation, Mapping) else None)
+        if explanation_id is None and isinstance(identity, Mapping):
+            explanation_id = identity.get("execution_id")
+        if explanation_id != item.get("cold_execution_id"):
+            problems.append(
+                "control %s: explanation is not bound to the recorded cold execution"
+                % kind)
+            return None
         dependencies = identity.get("input_dependencies") if isinstance(identity, Mapping) else None
         if not isinstance(dependencies, list):
             unresolved.append(
@@ -561,6 +624,35 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         observed = sorted({_normalise_control_path(path, cwd)
                            for path in (entry.get("path") for entry in dependencies)
                            if isinstance(path, str)})
+        mutation = item.get("mutation")
+        if not isinstance(mutation, Mapping):
+            unresolved.append("control %s: exact mutation evidence is unavailable" % kind)
+            return None
+        mutated_path = mutation.get("path")
+        before_sha = mutation.get("before_sha256")
+        after_sha = mutation.get("after_sha256")
+        if mutated_path not in spec.mutates or not _is_sha(before_sha) \
+                or not _is_sha(after_sha) or before_sha == after_sha:
+            reasons.append("the registered mutation is not reconstructed")
+        for name, expected in (("before_manifest", before_sha),
+                               ("after_manifest", after_sha)):
+            manifest = mutation.get(name)
+            if not isinstance(manifest, Mapping) or not manifest:
+                unresolved.append("control %s: mutation %s is unavailable" % (kind, name))
+                return None
+            manifest_problems = evidence.validate_manifest(manifest)
+            if manifest_problems:
+                problems.append("control %s mutation %s is malformed: %s"
+                                % (kind, name, "; ".join(manifest_problems)))
+                return None
+            if evidence.entry_content_sha256(manifest, mutated_path) != expected:
+                reasons.append("mutation %s does not match the retained bytes" % name)
+            if blobs is not None:
+                problems.extend("control %s mutation %s: %s" % (kind, name, problem)
+                                for problem in evidence.verify_blobs(manifest, blobs))
+        if evidence.entry_content_sha256(
+                item.get("reference_prestate_manifest") or {}, mutated_path) != after_sha:
+            reasons.append("the delivered pre-state is not the mutated pre-state")
         if not spec.mutates:
             reasons.append("no dependency was mutated")
         elif not set(spec.mutates) <= set(observed):
@@ -588,6 +680,7 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             reasons.append("%s was not created and restored" % output_path)
         if output_path in (item.get("reuse_prestate_paths") or []):
             reasons.append("%s existed in the registered pre-state" % output_path)
+    reasons = ([reasons_cold] if reasons_cold else []) + reasons
     try:
         return ControlObservation(
             kind=kind,
@@ -596,6 +689,7 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             ok=(reused == expected_reuse and oracle_state == "PASS" and not reasons),
             oracle=oracle_state,
             evidence_ok=not reasons,
+            correctness_violation=bool(reused and oracle_state == "FAIL"),
             reason="; ".join(reasons) if reasons else "control evidence reconstructed",
         )
     except DecisionError as error:
@@ -835,6 +929,20 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
                             "established incorrect hit(s): %s" % ", ".join(incorrect))
                    if incorrect else None)
     if problems:
+        # B12.1: available control correctness is established before a
+        # structural failure can hide an incorrect reuse.
+        early_controls, _, _ = _reconstruct_controls(
+            controls, problems, blobs, require_manifest=require_manifests)
+        early_incorrect = [item for item in early_controls
+                           if item.correctness_violation]
+        if early_incorrect and correctness is None:
+            correctness = Decision(
+                CORRECTNESS_FAILURE,
+                "control correctness failure: %s"
+                % "; ".join("%s: %s" % (item.name, item.reason)
+                            for item in early_incorrect))
+            incorrect = sorted(set(incorrect) | {"control:%s" % item.kind
+                                                 for item in early_incorrect})
         return VerificationReport(False, tuple(problems), False, None, correctness,
                                   tuple(excluded), incorrect_hits=tuple(incorrect))
 
@@ -926,10 +1034,12 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         controls, problems, blobs, require_manifest=require_manifests)
     host_stable, host_drift, host_incomplete = _reconstruct_host(
         host_stability, problems, expected_host_samples)
-    # B12.1: a failed negative control is a correctness failure, with the same
-    # priority as an established incorrect hit in the economic sample.
+    # B12.1: only observed reuse of a failing result is a correctness failure.
+    # A failed control with ineffective mutation, invalid construction or
+    # incomplete evidence is a pilot gate or incomplete result, not an
+    # established incorrect hit.
     control_correctness = [item for item in control_observations
-                           if item.kind.startswith("forced_miss") and not item.ok]
+                           if item.correctness_violation]
     control_incorrect = tuple("control:%s" % item.kind for item in control_correctness)
     if control_correctness and correctness is None:
         correctness = Decision(
@@ -996,6 +1106,15 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             reporting=report,
         )
 
+    if n != DECISION_REPETITIONS:
+        # B12.3: a complete per-N measurement is not a full-study decision.
+        # Return its reconstructed totals so break-even can use the whole grid.
+        return VerificationReport(
+            ok=True, problems=(), coverage_complete=coverage_complete,
+            evidence=None, decision=None, excluded=tuple(excluded),
+            totals=totals, incorrect_hits=tuple(incorrect),
+            reporting=report)
+
     net_evidence = _issue_evidence(
         provenance="raw-records",
         trials=expected_trials,
@@ -1027,14 +1146,76 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
     )
 
 
-def verify_run_bundle(output_dir, population: Population, *, grant_path,
+def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
+                        faults: Sequence[dict], status: Mapping,
+                        schedule: Sequence) -> List[str]:
+    """Reconcile original attempts, faults and final status with the schedule."""
+    problems: List[str] = []
+    if status.get("status") != "complete":
+        problems.append("the run did not record a complete final status")
+    if status.get("aborted") not in (False, None):
+        problems.append("the run recorded an abort")
+    if status.get("trials") != len(records):
+        problems.append("the final status trial count does not match the records")
+    if any(isinstance(item, Mapping) and "abort" in item for item in faults):
+        problems.append("the infrastructure fault log contains an abort record")
+    expected = [(entry.workload_id, entry.n, entry.trial) for entry in schedule]
+    actual = [(record.get("workload_id"), record.get("n"), record.get("trial"))
+              for record in records]
+    if actual != expected:
+        problems.append("trial records are not in the exact registered schedule order")
+    seen = set()
+    for attempt in attempts:
+        if not isinstance(attempt, Mapping):
+            problems.append("raw attempt record is not an object")
+            continue
+        key = (attempt.get("workload_id"), attempt.get("n"), attempt.get("trial"),
+               attempt.get("arm"), attempt.get("index"))
+        seen.add(key)
+        if attempt.get("process_observed"):
+            for name in ("stdout_hex", "stderr_hex"):
+                value = attempt.get(name)
+                if not isinstance(value, str):
+                    problems.append("attempt %r does not retain %s" % (key, name))
+                    continue
+                try:
+                    data = bytes.fromhex(value)
+                except ValueError:
+                    problems.append("attempt %r has malformed %s" % (key, name))
+                    continue
+                expected_sha = attempt.get(name.replace("_hex", "_sha256"))
+                if hashlib.sha256(data).hexdigest() != expected_sha:
+                    problems.append("attempt %r %s does not match its bytes"
+                                    % (key, name))
+    for record in records:
+        for arm in ("native", "fresh", "tracejit"):
+            for invocation in record.get(arm, ()):
+                key = (record.get("workload_id"), record.get("n"),
+                       record.get("trial"), arm, invocation.get("index"))
+                if key not in seen:
+                    problems.append("no original attempt is retained for %r" % (key,))
+    if not attempts:
+        problems.append("the run bundle has no original attempt records")
+    return problems
+
+
+def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                       artifacts: Optional[Mapping] = None) -> VerificationReport:
     """Verify one production run from its authenticated bundle.
 
-    The grant, immutable run header, approved environment and exact schedule are
-    loaded together. A test-mode header, a synthetic record or a missing blob
-    store is refused as production evidence.
+    The committed population, approved environment, reviewed artifacts and
+    exact schedule are loaded here. A caller cannot substitute them at the
+    production boundary. A test-mode header, a synthetic record, missing
+    attempts or a missing blob store is refused as production evidence.
     """
+    from .experiment import load_approved_environment, REQUIRED_APPROVED_KEYS
+    from .registry import load_population
+
+    committed = load_population()
+    if population is not None and (population.data != committed.data
+                                   or population.manifest != committed.manifest):
+        raise VerificationError("the supplied population is not the committed population")
+    population = committed
     root = Path(output_dir)
     try:
         header = json.loads((root / "run-header.json").read_text())
@@ -1049,8 +1230,8 @@ def verify_run_bundle(output_dir, population: Population, *, grant_path,
             "a test-mode run header cannot be verified as production evidence")
     for key in ("scope", "schedule_sha256", "environment_fingerprint",
                 "binary_sha256", "expected_trials", "workload_order",
-                "repetitions", "commit", "tree", "environment",
-                "frozen_environment"):
+                "repetitions", "guard_profile_ids", "commit", "tree",
+                "environment", "frozen_environment"):
         if key not in header:
             raise VerificationError("run header is missing %s" % key)
     environment = header["environment"]
@@ -1067,7 +1248,18 @@ def verify_run_bundle(output_dir, population: Population, *, grant_path,
     if frozen_environment.get("PATH") != environment.get("path"):
         raise VerificationError(
             "the effective PATH is not the approved environment PATH")
-    artifacts = dict(artifacts or grants.reviewed_artifacts())
+    approved = load_approved_environment()
+    if approved.get("status") != "APPROVED":
+        raise VerificationError("the approved environment pin is not APPROVED")
+    for key in REQUIRED_APPROVED_KEYS:
+        if approved.get(key) != environment.get(key):
+            raise VerificationError(
+                "the recorded environment does not match the approved pin field %s"
+                % key)
+    recomputed_artifacts = grants.reviewed_artifacts()
+    if artifacts is not None and dict(artifacts) != recomputed_artifacts:
+        raise VerificationError("caller-supplied artifacts are not the reviewed artifacts")
+    artifacts = recomputed_artifacts
     if header["commit"] != artifacts["commit"] or header["tree"] != artifacts["tree"]:
         raise VerificationError("run header does not name the reviewed commit and tree")
     issued = grants.load_grant(
@@ -1079,19 +1271,54 @@ def verify_run_bundle(output_dir, population: Population, *, grant_path,
         raise VerificationError("a test-mode grant cannot authorise production evidence")
     if issued.schedule_sha256 != header["schedule_sha256"]:
         raise VerificationError("run header schedule digest does not match the grant")
+    if issued.binary_sha256 != header["environment"].get("binary_sha256"):
+        raise VerificationError("the authenticated binary digest does not match the run")
+    if issued.environment_fingerprint != header["environment_fingerprint"]:
+        raise VerificationError("the authenticated environment does not match the run")
     if tuple(header["workload_order"]) != issued.workload_order:
         raise VerificationError("run header workload order does not match the grant")
     if tuple(header["repetitions"]) != issued.repetitions:
         raise VerificationError("run header repetition order does not match the grant")
+    if tuple(header["guard_profile_ids"]) != issued.guard_profile_ids:
+        raise VerificationError("run header guard-profile subset does not match the grant")
     schedule = grants.build_schedule(issued)
     if header["expected_trials"] != len(schedule):
         raise VerificationError("run header trial count does not match the frozen schedule")
     try:
         records = load_records(root / "trials.jsonl")
+        attempts = load_records(root / "raw-attempts.jsonl")
+        faults = load_records(root / "faults.jsonl")
+        status = json.loads((root / "run.json").read_text())
         controls = json.loads((root / "controls.json").read_text())
         host_stability = json.loads((root / "host-stability.json").read_text())
     except (OSError, ValueError) as error:
         raise VerificationError("run evidence is not readable: %s" % error) from error
+    bundle_problems = _reconcile_attempts(records, attempts, faults, status, schedule)
+    if bundle_problems:
+        raise VerificationError("; ".join(bundle_problems))
+    controlled = sorted({population.contract_of(item) for item in issued.workload_ids
+                         if population.contract_of(item) != "native"})
+    if controlled:
+        try:
+            references = json.loads((root / "contract-reference.json").read_text())
+        except (OSError, ValueError) as error:
+            raise VerificationError(
+                "controlled-contract reference evidence is not readable: %s" % error) from error
+        for contract in controlled:
+            item = references.get(contract)
+            if not isinstance(item, Mapping):
+                raise VerificationError(
+                    "no contract reference evidence for %s" % contract)
+            if item.get("failed"):
+                raise VerificationError(
+                    "contract reference failed for %s: %s"
+                    % (contract, ", ".join(item["failed"])))
+            for name in ("cold_guarded", "verified_reuse", "content_deoptimises",
+                         "environment_misses", "native_separates"):
+                if not isinstance(item.get("checks", {}).get(name), Mapping) \
+                        or not item["checks"][name].get("passed"):
+                    raise VerificationError(
+                        "contract reference check %s failed for %s" % (name, contract))
     blobs = evidence.BlobStore(root / "blobs")
     n = PILOT_REPETITIONS if issued.kind == "pilot" else FULL_N
     return verify(

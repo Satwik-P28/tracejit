@@ -22,13 +22,13 @@ import validate  # noqa: E402
 from harness import controls, evidence, experiment, grant, reporting, signature  # noqa: E402
 from harness.adapter import (AdapterError, EngineReport, InfrastructureFault,  # noqa: E402
                              ProcessResult)
-from harness.decision import CORRECTNESS_FAILURE, INCOMPLETE  # noqa: E402
+from harness.decision import CORRECTNESS_FAILURE, INCOMPLETE, PILOT_STOP  # noqa: E402
 from harness.grant import ClearanceError  # noqa: E402
 from harness.model import PRODUCTION_COMPONENTS  # noqa: E402
 from harness.runner import Sandbox, TrialPlan, execute_trial  # noqa: E402
 from harness.verifier import (VerificationError, _check_observation,  # noqa: E402
-                              _reconstruct_host, verify, verify_break_even,
-                              verify_run_bundle)
+                              _reconcile_attempts, _reconstruct_host, verify,
+                              verify_break_even, verify_run_bundle)
 from tests import helpers as H  # noqa: E402
 from tests.helpers import POPULATION, controls as control_rows  # noqa: E402
 from tests.helpers import host_stability  # noqa: E402
@@ -93,14 +93,35 @@ class TestRegression133(unittest.TestCase):
         with self.assertRaises(experiment.ExperimentError):
             experiment._require_contract_pins({}, POPULATION, controlled)
 
+    def test_02b_contract_build_identity_is_bound_to_measured_files(self):
+        controlled = next(item for item in POPULATION.ids
+                          if POPULATION.contract_of(item) == "allocator-entropy-v1")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            executable = root / "allocator.so"
+            runtime = root / "libc.so"
+            executable.write_bytes(b"executable")
+            runtime.write_bytes(b"runtime")
+            entry = {"build_id": "audited-build-1",
+                     "executable_path": str(executable),
+                     "executable_sha256": hashlib.sha256(b"executable").hexdigest(),
+                     "runtime_path": str(runtime),
+                     "runtime_sha256": hashlib.sha256(b"runtime").hexdigest()}
+            approved = {"binary_sha256": "a" * 64,
+                        "contract_builds": {"allocator-entropy-v1": entry}}
+            experiment._require_contract_pins(approved, POPULATION, [controlled])
+            runtime.write_bytes(b"tampered")
+            with self.assertRaises(experiment.ExperimentError):
+                experiment._require_contract_pins(approved, POPULATION, [controlled])
+
     def test_03_instrumentation_amendment_is_prepared_but_not_applied(self):
         document = STUDY_ROOT / "INSTRUMENTATION-AMENDMENT.md"
         self.assertTrue(document.is_file())
         text = document.read_text()
-        self.assertIn("PROPOSAL", text)
+        self.assertIn("REGISTERED FOR REVIEW", text)
         protocol = json.loads((STUDY_ROOT / "protocol.json").read_text())
         block = protocol["implementation"]["instrumentation"]
-        self.assertEqual(block["amendment_status"], "PROPOSED")
+        self.assertEqual(block["amendment_status"], "REGISTERED FOR REVIEW")
         self.assertFalse(block["amendment_applied"])
         self.assertEqual(block["approved_procedures"], {})
 
@@ -122,12 +143,22 @@ class TestRegression133(unittest.TestCase):
             procedure_id = "synthetic"
             implementation_sha256 = "0" * 64
 
+            def configuration(self):
+                return {"phase": "guard_validation"}
+
             def components(self, **kwargs):
                 return {}
 
         digest = experiment.instrumentation_identity(Provider())
         self.assertNotEqual(digest, "0" * 64)
-        self.assertEqual(digest, hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest())
+        self.assertNotEqual(digest, hashlib.sha256(
+            pathlib.Path(__file__).read_bytes()).hexdigest())
+
+        class Changed(Provider):
+            def configuration(self):
+                return {"phase": "other"}
+
+        self.assertNotEqual(digest, experiment.instrumentation_identity(Changed()))
         with tempfile.TemporaryDirectory() as tmp:
             env = experiment._frozen_environment(pathlib.Path(tmp), {"path": "/approved/bin"})
             self.assertEqual(env["PATH"], "/approved/bin")
@@ -168,7 +199,9 @@ class TestRegression133(unittest.TestCase):
         output = next(item for item in data if item["kind"] == "forced_miss_output")
         output["reference"] = copy.deepcopy(output["premutation_reference"])
         report = verify_pilot(rows, control_data=data)
-        self.assertEqual(report.decision.state, CORRECTNESS_FAILURE)
+        # An ineffective mutation is a control failure, not established
+        # incorrect reuse. It stops the pilot but is not CORRECTNESS FAILURE.
+        self.assertEqual(report.decision.state, PILOT_STOP)
         self.assertTrue(any("selected output" in item.reason
                             for item in report.pilot_evidence.controls
                             if item.kind == "forced_miss_output"))
@@ -183,6 +216,15 @@ class TestRegression133(unittest.TestCase):
         self.assertEqual(report.decision.state, INCOMPLETE)
         self.assertTrue(any("dependency explanation" in reason
                             for reason in report.pilot_evidence.incomplete))
+        other = control_rows()
+        item = next(entry for entry in other if entry["kind"] == "forced_miss_read")
+        item["explain_record"] = dict(item["explain_record"],
+                                      execution_id="another-execution")
+        item["explain_sha256"] = evidence.manifest_sha256(item["explain_record"])
+        mismatched = verify_pilot(rows, control_data=other)
+        self.assertFalse(mismatched.ok)
+        self.assertTrue(any("not bound to the recorded cold execution" in problem
+                            for problem in mismatched.problems))
 
     def test_09_production_evidence_requires_original_blobs_and_metadata(self):
         document = H.manifest(stdout=b"hello\n")
@@ -221,6 +263,41 @@ class TestRegression133(unittest.TestCase):
             with self.assertRaises(VerificationError):
                 verify_run_bundle(root, POPULATION, grant_path=root / "grant.json")
 
+    def test_10b_test_grant_cannot_reach_a_production_adapter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ClearanceError):
+                execute_trial(
+                    TrialPlan("E001-001", 5, 0, ("native", "fresh", "tracejit")),
+                    grant=H.make_grant(["E001-001"], repetitions=(5,)),
+                    population=POPULATION, input_root=tmp,
+                    environment_pin={"fingerprint": "e" * 64,
+                                     "base_env": {"PATH": "/bin"}},
+                    sandbox=None, invoker=None,
+                    adapter_factory=lambda contract: __import__(
+                        "harness.adapter", fromlist=["ProductionAdapter"]
+                    ).ProductionAdapter("/bin/true", contract),
+                    instrumentation=None, approved_procedures=frozenset())
+
+    def test_10c_bundle_reconciles_original_attempts_and_schedule_order(self):
+        record = {"workload_id": "E001-001", "n": 5, "trial": 0,
+                  "native": [{"index": 0}], "fresh": [{"index": 0}],
+                  "tracejit": [{"index": 0}]}
+        schedule = [TrialPlan("E001-001", 5, 0,
+                              ("fresh", "native", "tracejit"))]
+        empty = hashlib.sha256(b"").hexdigest()
+        attempts = [{"workload_id": "E001-001", "n": 5, "trial": 0,
+                     "arm": arm, "index": 0, "process_observed": True,
+                     "stdout_hex": "", "stderr_hex": "",
+                     "stdout_sha256": empty, "stderr_sha256": empty}
+                    for arm in ("fresh", "native", "tracejit")]
+        status = {"status": "complete", "aborted": False, "trials": 1}
+        self.assertEqual(_reconcile_attempts([record], attempts, [], status, schedule), [])
+        problems = _reconcile_attempts([record], attempts[:-1], [], status, schedule)
+        self.assertTrue(any("no original attempt" in problem for problem in problems))
+        problems = _reconcile_attempts([record], attempts, [],
+                                       {"status": "aborted"}, schedule)
+        self.assertTrue(any("complete final status" in problem for problem in problems))
+
     def test_11_controls_are_reconstructed_against_their_frozen_definition(self):
         rows = pilot_rows()
         data = control_rows()
@@ -250,10 +327,24 @@ class TestRegression133(unittest.TestCase):
         self.assertIn(item["workload_id"], report.incorrect_hits)
 
     def test_13_failed_negative_control_has_correctness_priority(self):
-        report = verify_pilot(pilot_rows(), control_data=control_rows(pass_all=False))
+        data = control_rows()
+        miss = next(item for item in data if item["kind"] == "forced_miss_read")
+        wrong = H.observation(stdout=b"wrong\n")
+        miss["second"] = {"reused": True, "observation": wrong,
+                          "observation_manifest": H.manifest_of(wrong)}
+        report = verify_pilot(pilot_rows(), control_data=data)
         self.assertEqual(report.decision.state, CORRECTNESS_FAILURE)
+        # A control that fails without observed incorrect reuse is not a
+        # correctness failure; it is a pilot gate failure.
+        other = verify_pilot(pilot_rows(), control_data=control_rows(pass_all=False))
+        self.assertEqual(other.decision.state, PILOT_STOP)
 
     def test_14_conditional_speedup_is_the_registered_mean_and_break_even_is_reconstructed(self):
+        unbounded = reporting.aggregate([reporting.trial_row(
+            baseline_total=100, controlled_total=50, eligible_baseline=100,
+            guard_total=0, conditional=[2.0], strata={})], strata_names=())
+        self.assertEqual(unbounded["smax_eligible"], "UNBOUNDED")
+        self.assertEqual(unbounded["smax_eligible_status"], "UNBOUNDED")
         row = reporting.trial_row(
             baseline_total=100, controlled_total=50, eligible_baseline=100,
             guard_total=0, conditional=[1.0, 3.0], strata={})

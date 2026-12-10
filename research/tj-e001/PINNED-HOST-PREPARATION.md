@@ -1,4 +1,4 @@
-# TJ-E001 pinned-host preparation evidence (revision 1.3.3)
+# TJ-E001 pinned-host preparation evidence (revision 1.3.4)
 
 Status: **NOT APPROVED AND NOT MATERIALISED ON THIS HOST.** No economic
 workload was executed. This note records what the approved pin requires and
@@ -20,9 +20,33 @@ The collected pin must freeze every field in
 - the effective `PATH`;
 - the SHA-256 of the tested TraceJIT binary.
 
-The approved pin must also name the audited build identities
-`allocator_entropy_build_id` and `compiler_runtime_build_id`. A controlled
-contract without its audited identity is refused before any trial.
+The approved pin must also contain a `contract_builds` object with one entry
+for each controlled contract:
+
+```json
+{
+  "allocator-entropy-v1": {
+    "build_id": "<audited build identity>",
+    "executable_path": "/absolute/path/to/the/audited/runtime",
+    "executable_sha256": "<64 lowercase hex characters>",
+    "runtime_path": "/absolute/path/to/the/audited/runtime/object",
+    "runtime_sha256": "<64 lowercase hex characters>"
+  },
+  "compiler-runtime-v1": {
+    "build_id": "<audited build identity>",
+    "executable_path": "/absolute/path/to/the/audited/compiler",
+    "executable_sha256": "<64 lowercase hex characters>",
+    "runtime_path": "/absolute/path/to/the/audited/runtime",
+    "runtime_sha256": "<64 lowercase hex characters>"
+  }
+}
+```
+
+The identity is accepted only when both named files exist, their actual
+SHA-256 values equal the registered values, and the tested binary SHA-256 in
+the pin equals the collected binary SHA-256. A nonempty `build_id` string alone
+is not a build binding. A controlled contract without a complete, matching
+`contract_builds` entry is refused before any trial.
 
 A pin missing any field is rejected. A collected pin that differs from the
 approved pin by any field is rejected field by field.
@@ -59,14 +83,19 @@ correct, and it must not be read as a pass.
 2. Run `corpus/prepare.py author` into a clean isolated root outside the study
    tree. The candidate manifest is for comparison only. Do not commit it after
    the freeze and do not regenerate expected hashes to fit the bytes.
-3. Run `corpus/prepare.py build-derived` on the same host and retain
-   `build-log.json`.
+3. Run `corpus/prepare.py build-derived` with an explicit output path outside
+   the committed study tree, for example
+   `--out /tmp/tj-e001-derived-r134/derived-manifest.json`. The output must not
+   replace `corpus/derived-manifest.json` or `corpus/pinned-artifacts.json`.
+   Reproduce those two committed files and compare the candidate with them.
+   Retain `build-log.json`.
 4. Run `corpus/prepare.py preflight --root <root> --derived-build <derived>`.
-   It compares the materialised root with the committed manifests. Stop on any
-   discrepancy.
-5. Build the tested binary, collect the host pin, record the audited contract
-   build identities, and write the approved pin with status `APPROVED`. Record
-   the binary SHA-256.
+   It compares the materialised root with the committed manifests and never
+   rewrites them. Stop on any discrepancy.
+5. Build the tested binary, collect the host pin, record both
+   `contract_builds` entries with their actual executable and runtime SHA-256
+   values, and write the approved pin with status `APPROVED`. Record the tested
+   binary SHA-256.
 6. Pin the reviewer Ed25519 public key in `corpus/reviewer-key.json` with status
    `APPROVED`.
 7. Only then request a clearance grant.

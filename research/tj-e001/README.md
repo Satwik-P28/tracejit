@@ -9,9 +9,12 @@ It measures economic viability only. It does **not** authorise guard optimisatio
 weakening, a contract change or a production change, and it makes no speed claim on selected hits.
 
 **Current state: PREREGISTERED. Bounded implementation repair incomplete. Production integration
-and pinned-host preparation unverified. Execution not authorised.** Revision 1.3.3 repairs the
-fourteen outstanding findings of the independent review of 1.3.2. No pilot, no full run, no
-competitor comparison and no measurement exists. See `STATE.md`.
+and pinned-host preparation unverified. Execution not authorised.** Revision 1.3.4 repairs the
+eleven open findings of the independent review of 1.3.3. It strengthens the controlled-contract
+reference, authenticates the execution and evidence boundaries, makes attempt retention durable,
+binds cold explanations and pre-state bytes, completes the run bundle, corrects control state and
+correctness priority, separates per-N estimates from the N=10 decision, and completes the artifact
+seal. No pilot, no full run, no competitor comparison and no measurement exists. See `STATE.md`.
 
 ## Scope
 
@@ -30,7 +33,7 @@ The population is diverse by construction, not representative by demonstrated sa
 
 | File | Content |
 | --- | --- |
-| `PROTOCOL.md` | frozen protocol, revision 1.3.3: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
+| `PROTOCOL.md` | frozen protocol, revision 1.3.4: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
 | `population.json` | frozen corpus manifest: 200 specifications in 10 families, 20 pilot, each with an executable generator specification, a preparation command and one applicable contract |
 | `protocol.json` | machine-readable freeze: base, counts, cost model, trials, seed, outcome classes, decision states, thresholds, acceptance gate, mixed-contract policy, grant binding, guard-instrumentation status, implementation inventory, competitor policy, prohibitions, artifact SHA-256 |
 | `corpus/generators.py` | frozen input generator implementation, derived-fixture recipes and registered file metadata |
@@ -40,9 +43,9 @@ The population is diverse by construction, not representative by demonstrated sa
 | `corpus/command-map.json` | frozen command-to-fixture mapping for all 200 specifications |
 | `corpus/prepare.py` | `author` (manifest creation) and `preflight` (read-only execution preparation) |
 | `corpus/validate.py` | static command-to-fixture mapping validation (no semantics claim) |
-| `corpus/approved-environment.json` | approved host pin; `UNPINNED` until an independent reviewer records it, including the effective `PATH` and the audited contract build identities |
+| `corpus/approved-environment.json` | approved host pin; `UNPINNED` until an independent reviewer records it, including the effective `PATH` and both complete `contract_builds` entries |
 | `corpus/reviewer-key.json` | pinned reviewer Ed25519 public key; `UNPINNED` until the independent reviewer records it |
-| `INSTRUMENTATION-AMENDMENT.md` | diagnostic-narrowing amendment prepared for review; proposed, not registered and not applied |
+| `INSTRUMENTATION-AMENDMENT.md` | diagnostic-narrowing schema amendment; registered for review, not applied, and no provider is approved |
 | `harness/model.py` | observation-based raw records, derived oracle state and independent setup fields |
 | `harness/adapter.py` | production-compatible invocation, report parsing and guard-instrumentation validation |
 | `harness/grant.py` | independently issued clearance grant bound to the reviewed artifacts |
@@ -57,16 +60,18 @@ The population is diverse by construction, not representative by demonstrated sa
 
 ## How a later run must proceed
 
-1. A separately reviewed research-only guard-instrumentation procedure must be registered in
-   `protocol.json`. Without it no controlled economic record can be produced, because the unchanged
-   CLI does not expose the nine components.
-2. Record the collected host pin and tested binary SHA-256 in `corpus/approved-environment.json`
-   with status `APPROVED`.
+1. A separately reviewed research-only guard-instrumentation procedure must be approved and the
+   registered-for-review schema amendment applied. Without it no controlled economic record can be
+   produced, because the unchanged CLI does not expose the nine components.
+2. Record the collected host pin, tested binary SHA-256 and both complete `contract_builds` entries
+   in `corpus/approved-environment.json` with status `APPROVED`.
 3. Materialise every input into a clean isolated directory outside the study tree with
-   `corpus/prepare.py author`, build the derived fixtures on the same host, then run
-   `corpus/prepare.py preflight --root <dir> --derived-build <dir>`. Do not commit a newly authored
-   candidate manifest after the freeze. Stop if preflight fails. Never regenerate the expected
-   hashes to fit the bytes.
+   `corpus/prepare.py author`, build the derived fixtures on the same host with an explicit `--out`
+   outside the study tree, then run `corpus/prepare.py preflight --root <dir> --derived-build <dir>`.
+   Reproduce and compare the committed `corpus/derived-manifest.json` and
+   `corpus/pinned-artifacts.json`; never rewrite them. Do not commit a newly authored candidate
+   manifest after the freeze. Stop if preflight fails. Never regenerate the expected hashes to fit
+   the bytes.
 4. Run `corpus/validate.py preflight`. This checks static mappings only.
 5. Only after an independently issued grant, run the 20-workload pilot at 5 repetitions with
    `harness/experiment.py:run_experiment` and evaluate the pilot gate in `PROTOCOL.md` §11. Stop and

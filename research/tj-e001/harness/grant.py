@@ -65,7 +65,8 @@ ARTIFACT_FILES = {
 }
 PILOT_REPETITIONS: Tuple[int, ...] = (5,)
 FULL_REPETITIONS: Tuple[int, ...] = REPETITIONS
-GUARD_PROFILE_IDS: Tuple[str, ...] = ()
+FROZEN_GUARD_PROFILE_IDS: Tuple[str, ...] = ()
+GUARD_PROFILE_IDS: Tuple[str, ...] = FROZEN_GUARD_PROFILE_IDS
 GRANT_KEYS = (
     "study",
     "revision",
@@ -114,6 +115,8 @@ class Grant:
     trials: int
     test_mode: bool
     key_id: str
+    binary_sha256: str = ""
+    environment_fingerprint: str = ""
     _token: object = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -314,8 +317,9 @@ def _load(path, *, kind: str, population: Population, artifacts: dict,
     guard_ids = tuple(data["guard_profile_ids"])
     _require(len(set(guard_ids)) == len(guard_ids),
              "guard-profile list has duplicates")
-    _require(set(guard_ids) <= set(workload_ids),
-             "guard-profile workload is outside the cleared set")
+    _require(guard_ids == FROZEN_GUARD_PROFILE_IDS,
+             "clearance guard-profile subset %r is not the frozen subset %r"
+             % (guard_ids, FROZEN_GUARD_PROFILE_IDS))
     _require(data["schedule_sha256"] == schedule_sha256(
         workload_order, repetition_order, guard_ids),
         "clearance schedule digest does not match the exact ordered schedule")
@@ -358,6 +362,8 @@ def _load(path, *, kind: str, population: Population, artifacts: dict,
         trials=data["trials"],
         test_mode=test_mode,
         key_id=key_id,
+        binary_sha256=data["binary_sha256"],
+        environment_fingerprint=data["environment_fingerprint"],
     )
 
 

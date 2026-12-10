@@ -101,7 +101,11 @@ def aggregate(rows: Sequence[Mapping], *, strata_names: Iterable[str]) -> dict:
         "smax_eligible": (1.0 if p_eligible == 0.0
                           else (1.0 / (1.0 - p_eligible)
                                 if p_eligible is not None and p_eligible < 1.0
-                                else None)),
+                                else "UNBOUNDED"
+                                if p_eligible == 1.0 else None)),
+        "smax_eligible_status": ("UNBOUNDED" if p_eligible == 1.0
+                                 else "MEASURED" if p_eligible is not None
+                                 else "UNAVAILABLE"),
         "guard_cost_by_trial": tuple(row["guard_total"] for row in rows),
         "guard_cost": median([row["guard_total"] for row in rows]),
         "strata": strata,

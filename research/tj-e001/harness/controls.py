@@ -37,6 +37,8 @@ that record does not name them, the control says so and does not pass.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -99,17 +101,22 @@ def _snapshot(source: Path, target: Path) -> None:
     shutil.copytree(source, target, symlinks=True)
 
 
-def _mutate_selected_line(root: Path, paths) -> None:
-    """Change the first selected line. Appending past line ten is not a test."""
+def _mutate_selected_line(root: Path, paths) -> list:
+    """Change the first selected line and return the original and new bytes."""
+    changed = []
     for relative in paths:
         target = root / relative
         if not target.is_file():
             raise ControlError("mutated dependency is not in the fixture: %s" % relative)
-        lines = target.read_bytes().splitlines(keepends=True)
+        before = target.read_bytes()
+        lines = before.splitlines(keepends=True)
         if not lines:
             raise ControlError("mutated dependency is empty: %s" % relative)
         lines[0] = b"mutated-selected-line\n"
-        target.write_bytes(b"".join(lines))
+        after = b"".join(lines)
+        target.write_bytes(after)
+        changed.append({"path": relative, "before": before, "after": after})
+    return changed
 
 
 def command_output(result, report):
@@ -174,6 +181,48 @@ def _record(observation: oracle.Observation, blob_store=None) -> dict:
     }
 
 
+ENVIRONMENT_IDENTITY_KEYS = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
+                             "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
+
+
+def _effective_environment_sha256(env: Mapping[str, str]) -> str:
+    """Digest the identity keys that can change a controlled execution."""
+    payload = {name: env.get(name, "") for name in ENVIRONMENT_IDENTITY_KEYS}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def _cold_report(report, tokens, env: Mapping[str, str]) -> dict:
+    """Bind the retained explanation to the cold execution identity."""
+    record = {
+        "execution_id": report.execution_id,
+        "decision": report.decision(),
+        "argv": list(tokens),
+        "environment_sha256": _effective_environment_sha256(env),
+    }
+    return {"report": record,
+            "sha256": evidence.manifest_sha256(record)}
+
+
+def _prestate_record(prestate, blob_store=None) -> dict:
+    if blob_store is not None:
+        evidence.store_observation(blob_store, prestate)
+        # The pre-state manifest uses empty stream placeholders. Keep their
+        # blobs so every digest in the manifest can be checked.
+        blob_store.put(b"")
+    return {
+        "sha256": oracle.prestate_digest(prestate),
+        "manifest": _prestate_manifest(prestate),
+    }
+
+
+def _prestate_manifest(prestate) -> dict:
+    """A pre-state has entries but no process streams; keep the entries."""
+    placeholder = oracle.Observation(stdout=b"", stderr=b"", exit_status=-1,
+                                     entries=prestate.entries)
+    return evidence.manifest_for(placeholder)
+
+
 def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environment,
                       base_env: Mapping[str, str], timeout_s: float,
                       blob_store=None) -> list:
@@ -199,6 +248,8 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
         env["LANG"] = "C"
         env["TZ"] = "UTC"
 
+        first_prestate = oracle.capture_tree(directory)
+        first_prestate_record = _prestate_record(first_prestate, blob_store)
         first = adapter.run(list(control.tokens), cwd=str(directory), env=env,
                             timeout_s=timeout_s)
         first_report = first.report or adapter.parse_report(first.stdout)
@@ -206,18 +257,51 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             raise ControlError("control %s reused on its cold first invocation"
                                % control.kind)
         first_record = _record(_observe(directory, first, first_report), blob_store)
+        cold_report = _cold_report(first_report, control.tokens, env)
+        cold_reference_dir = root / (control.kind + "-cold-reference")
+        _snapshot(pristine, cold_reference_dir)
+        cold_reference = _record(_observe(
+            cold_reference_dir,
+            _run_native(invoker, control.tokens, cwd=cold_reference_dir, env=env,
+                        timeout_s=timeout_s), None), blob_store)
         explanation, observed, source = _dependency_evidence(
             adapter, first_report, cwd=directory, env=env, timeout_s=timeout_s)
 
         premutation = None
+        mutation = None
         if control.mutates:
+            # The cold run created output.txt. Restore the pristine pre-state
+            # before mutating, so the output-producing control starts from the
+            # registered output-absent state. The command is unchanged.
+            _snapshot(pristine, directory)
+            mutation_before = oracle.capture_tree(directory)
+            mutation_before_record = _prestate_record(mutation_before, blob_store)
             reference_dir = root / (control.kind + "-premutation")
             _snapshot(pristine, reference_dir)
             premutation = _record(_observe(
                 reference_dir,
                 _run_native(invoker, control.tokens, cwd=reference_dir, env=env,
                             timeout_s=timeout_s), None), blob_store)
-            _mutate_selected_line(directory, control.mutates)
+            changed = _mutate_selected_line(directory, control.mutates)
+            mutation_after = oracle.capture_tree(directory)
+            mutation_after_record = _prestate_record(mutation_after, blob_store)
+            first_change = changed[0]
+            before_sha = evidence.content_sha256(first_change["before"])
+            after_sha = evidence.content_sha256(first_change["after"])
+            if blob_store is not None:
+                blob_store.put(first_change["before"])
+                blob_store.put(first_change["after"])
+            mutation = {
+                "path": first_change["path"],
+                "before_sha256": before_sha,
+                "after_sha256": after_sha,
+                "before_manifest": mutation_before_record["manifest"],
+                "after_manifest": mutation_after_record["manifest"],
+                "before_manifest_sha256": evidence.manifest_sha256(
+                    mutation_before_record["manifest"]),
+                "after_manifest_sha256": evidence.manifest_sha256(
+                    mutation_after_record["manifest"]),
+            }
             reference_dir = root / (control.kind + "-reference")
             _snapshot(directory, reference_dir)
         else:
@@ -228,11 +312,13 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             _snapshot(directory, reference_dir)
 
         reference_prestate = oracle.capture_tree(reference_dir)
+        reference_prestate_record = _prestate_record(reference_prestate, blob_store)
         reference = _record(_observe(
             reference_dir,
             _run_native(invoker, control.tokens, cwd=reference_dir, env=env,
                         timeout_s=timeout_s), None), blob_store)
         reuse_prestate = oracle.capture_tree(directory)
+        reuse_prestate_record = _prestate_record(reuse_prestate, blob_store)
         delivered = adapter.run(list(control.tokens), cwd=str(directory), env=env,
                                 timeout_s=timeout_s)
         report = delivered.report or adapter.parse_report(delivered.stdout)
@@ -247,6 +333,12 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "dependency_source": source,
             "cold_execution_id": first_report.execution_id,
             "cold_cwd": str(directory.resolve()),
+            "cold_report": cold_report["report"],
+            "cold_report_sha256": cold_report["sha256"],
+            "cold_reference": cold_reference,
+            "first_prestate_sha256": first_prestate_record["sha256"],
+            "first_prestate_manifest": first_prestate_record["manifest"],
+            "mutation": mutation,
             "explain_record": explanation,
             "explain_sha256": (evidence.manifest_sha256(explanation)
                                if explanation is not None else None),
@@ -254,10 +346,10 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "second": {"reused": report.reused, **second},
             "reference": reference,
             "premutation_reference": premutation,
-            "reuse_prestate_sha256": oracle.prestate_digest(reuse_prestate),
-            "reference_prestate_sha256": oracle.prestate_digest(reference_prestate),
-            "reuse_prestate_manifest": evidence.manifest_for(reuse_prestate),
-            "reference_prestate_manifest": evidence.manifest_for(reference_prestate),
+            "reuse_prestate_sha256": reuse_prestate_record["sha256"],
+            "reference_prestate_sha256": reference_prestate_record["sha256"],
+            "reuse_prestate_manifest": reuse_prestate_record["manifest"],
+            "reference_prestate_manifest": reference_prestate_record["manifest"],
             "reuse_prestate_paths": sorted(reuse_prestate.entries or {}),
         })
     return results

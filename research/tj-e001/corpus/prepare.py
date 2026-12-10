@@ -776,13 +776,15 @@ def main(argv=None) -> int:
 
     build = sub.add_parser("build-derived", help="materialise and hash derived fixtures (setup)")
     build.add_argument("--build-dir", default="/tmp/tj-e001-derived")
-    build.add_argument("--out", default=str(DERIVED_MANIFEST))
+    build.add_argument("--out", required=True,
+                       help="new manifest outside the committed study tree")
 
     pinned = sub.add_parser("build-pinned", help="verify and hash the pinned artifact (setup)")
     pinned.add_argument("--artifact-root",
                         default=os.environ.get("TJ_E001_ARTIFACT_ROOT",
                                                ARTIFACT_ROOT_DEFAULT))
-    pinned.add_argument("--out", default=str(PINNED_MANIFEST))
+    pinned.add_argument("--out", required=True,
+                       help="new manifest outside the committed study tree")
 
     write = sub.add_parser("author", help="materialise inputs and write a candidate manifest")
     write.add_argument("--root", required=True)
@@ -793,6 +795,15 @@ def main(argv=None) -> int:
     check.add_argument("--derived-build", required=True)
 
     args = parser.parse_args(argv)
+    if args.command in ("build-derived", "build-pinned"):
+        target = Path(args.out).resolve()
+        try:
+            target.relative_to(STUDY_ROOT.resolve())
+        except ValueError:
+            pass
+        else:
+            parser.error("--out must be outside the committed study tree; "
+                         "reproduce, compare and never rewrite the registered manifest")
     if args.command == "build-derived":
         manifest = build_derived(Path(args.build_dir))
         Path(args.out).write_text(json.dumps(manifest, indent=2) + "\n")

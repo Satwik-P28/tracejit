@@ -87,6 +87,16 @@ class TestSignaturePrimitive(unittest.TestCase):
         self.assertFalse(signature.verify(TEST_PUBLIC, b"x", expected))
         self.assertFalse(signature.verify(TEST_PUBLIC, b"", "0" * 128))
 
+    def test_identity_public_key_and_small_order_r_are_refused(self):
+        identity = "01" + "00" * 31
+        self.assertEqual(len(identity), 64)
+        # R is the identity point and s is zero. The equation alone must not
+        # admit this malformed signature.
+        forged = identity + "00" * 32
+        self.assertEqual(len(forged), 128)
+        self.assertFalse(signature.verify(identity, b"", forged))
+        self.assertFalse(signature.verify(TEST_PUBLIC, b"", forged))
+
 
 class TestGrantAuthentication(GrantCase):
     def test_authenticated_test_mode_grant_loads(self):
@@ -99,6 +109,8 @@ class TestGrantAuthentication(GrantCase):
         self.assertEqual(grant.repetition_order, (5,))
         self.assertEqual(grant.trials, 10)
         self.assertEqual(grant.key_id, KEY_ID)
+        self.assertEqual(grant.binary_sha256, BINARY)
+        self.assertEqual(grant.environment_fingerprint, ENVIRONMENT)
         self.assertEqual(grant.schedule_sha256,
                          schedule_sha256(grant.workload_order, grant.repetition_order))
 
@@ -164,6 +176,15 @@ class TestGrantBinding(GrantCase):
         with self.assertRaises(ClearanceError):
             self.load(self.write(self.signed(
                 workload_ids=list(POPULATION.pilot_ids[:-1]) + ["E001-002"])))
+
+    def test_nonempty_guard_profile_subset_is_refused(self):
+        order = list(workload_order(POPULATION.scope_ids("pilot")))
+        guard = [order[0]]
+        payload = self.signed(
+            guard_profile_ids=guard,
+            schedule_sha256=schedule_sha256(order, (5,), guard))
+        with self.assertRaises(ClearanceError):
+            self.load(self.write(payload))
 
     def test_wrong_repetition_set_is_refused(self):
         with self.assertRaises(ClearanceError):

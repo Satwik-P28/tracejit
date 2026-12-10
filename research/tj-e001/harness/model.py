@@ -31,7 +31,7 @@ from . import evidence
 
 SCHEMA_VERSION = 3
 STUDY = "TJ-E001"
-REVISION = "1.3.3"
+REVISION = "1.3.4"
 
 REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
 TRIALS = 10

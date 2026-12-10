@@ -278,8 +278,14 @@ def _control_observation(*, stdout: bytes = b"", include_output: bool = False) -
     return observation(stdout=stdout, include_output=include_output)
 
 
-def _control_prestate() -> tuple:
-    document = manifest()
+def _control_prestate(lines: bytes = b"line 1\nline 2\n") -> tuple:
+    document = {
+        "stdout_sha256": hashlib.sha256(b"").hexdigest(),
+        "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+        "exit_status": -1,
+        "entries": [_entry(".", "dir", mode=0o755),
+                    _entry("lines.txt", "file", lines)],
+    }
     return evidence.prestate_digest_from_manifest(document), document
 
 
@@ -287,7 +293,8 @@ def controls(*, pass_all: bool = True) -> list:
     from harness.controls import CONTROLS as REGISTERED
 
     prestate, prestate_manifest = _control_prestate()
-    explanation = {"identity": {"input_dependencies": [{"path": "lines.txt"}]}}
+    explanation = {"execution_id": "synthetic-execution-1",
+                   "identity": {"input_dependencies": [{"path": "lines.txt"}]}}
     rows = []
     for spec in REGISTERED:
         kind = spec.kind
@@ -299,6 +306,26 @@ def controls(*, pass_all: bool = True) -> list:
                                             include_output=output_kind)
                        if miss else None)
         reused = not miss if pass_all else miss
+        after = b"mutated-selected-line\nline 2\n" if miss else b"line 1\nline 2\n"
+        after_prestate, after_manifest = _control_prestate(after)
+        mutation = None
+        if miss:
+            before_manifest = prestate_manifest
+            mutation = {
+                "path": "lines.txt",
+                "before_sha256": hashlib.sha256(b"line 1\nline 2\n").hexdigest(),
+                "after_sha256": hashlib.sha256(after).hexdigest(),
+                "before_manifest": before_manifest,
+                "after_manifest": after_manifest,
+            }
+        cold_report = {
+            "execution_id": "synthetic-execution-1",
+            "decision": {"kind": "executed", "cache_decision": "Executed",
+                         "decision_reason": "synthetic", "classification": "PROVEN",
+                         "eligible_for_reuse": True},
+            "argv": list(spec.tokens),
+            "environment_sha256": "9" * 64,
+        }
         rows.append({
             "kind": kind,
             "name": kind,
@@ -309,6 +336,13 @@ def controls(*, pass_all: bool = True) -> list:
             "dependency_source": "production-record",
             "cold_execution_id": "synthetic-execution-1",
             "cold_cwd": "/tmp/tj-e001-control",
+            "cold_report": cold_report,
+            "cold_report_sha256": evidence.manifest_sha256(cold_report),
+            "cold_reference": {"observation": reference,
+                              "observation_manifest": manifest_of(reference)},
+            "first_prestate_sha256": prestate,
+            "first_prestate_manifest": prestate_manifest,
+            "mutation": mutation,
             "explain_record": explanation,
             "explain_sha256": evidence.manifest_sha256(explanation),
             "first": {"reused": False, "observation": reference,
@@ -320,10 +354,10 @@ def controls(*, pass_all: bool = True) -> list:
             "premutation_reference": (
                 {"observation": premutation, "observation_manifest": manifest_of(premutation)}
                 if premutation is not None else None),
-            "reuse_prestate_sha256": prestate,
-            "reference_prestate_sha256": prestate,
-            "reuse_prestate_manifest": prestate_manifest,
-            "reference_prestate_manifest": prestate_manifest,
+            "reuse_prestate_sha256": after_prestate,
+            "reference_prestate_sha256": after_prestate,
+            "reuse_prestate_manifest": after_manifest,
+            "reference_prestate_manifest": after_manifest,
             "reuse_prestate_paths": [".", "lines.txt"],
         })
     return rows

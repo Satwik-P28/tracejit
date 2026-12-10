@@ -103,6 +103,14 @@ class TestFullStudyVerifier(unittest.TestCase):
                       controls=controls(), host_stability=host_stability(),
                       expected_environment=ENVIRONMENT, **kwargs)
 
+    def test_complete_per_n_measurement_is_not_a_full_decision(self):
+        data = as_dicts(population_records(n=5, trials=10, eligible_speed=5.0))
+        report = self.verify(data, n=5)
+        self.assertTrue(report.ok, report.problems)
+        self.assertIsNone(report.evidence)
+        self.assertIsNone(report.decision)
+        self.assertIsNotNone(report.totals.get("s_net"))
+
     def test_complete_evidence_verifies_with_a_decision(self):
         report = self.verify()
         self.assertTrue(report.ok, report.problems)

@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.3.3",
+  "revision": "1.3.4",
   "status": "preregistered-implementation-repair-incomplete-execution-not-cleared",
   "frozen_at": "2026-12-09",
   "branch": "research/tj-e001-eligibility-weighted-economics",
@@ -341,15 +341,15 @@
     "oracle_includes_mtime": true
   },
   "implementation": {
-    "revision": "1.3.3",
+    "revision": "1.3.4",
     "review_items": {
       "E001-B3": "sequence setup measured by an independent span, never from the first invocation; exact arm totals reconstructed from known invocation durations; sustained break-even",
       "E001-B4": "manifest authoring separated from read-only execution preflight; bytes and all registered metadata verified; unexpected configurations rejected; preflight runs before any experimental subprocess",
-      "E001-B7": "quote-aware frozen argv: a shell is registered only for an explicit sh -c or an actual unquoted operator; quoted literals never add a wrapper. Contract-matched fresh references are registered for all three contracts: native direct-subprocess and audited-direct-repeat-v1 for the two controlled contracts, with the audited build identity from the approved pin and independent direct repeats that must agree. Instrumentation remains a reviewed proposal.",
-      "E001-B8": "Ed25519 grant authentication against a pinned reviewer public key; no operator-supplied key. The execution boundary requires an authenticated Grant object. The instrumentation digest is computed from the actual implementation source. The effective PATH comes from the approved pin. The signed schedule is the registered seeded permutation. Every arm and attempted invocation is persisted; malformed reports are experiment defects; host-probe coverage is checked against the frozen schedule.",
+      "E001-B7": "Quote-aware frozen argv. Controlled contracts use an audited empirical reference procedure that runs cold-guarded, verified-reuse, content-deoptimisation, environment-miss and native-separation checks. Its registered build identity is bound to measured executable and runtime files. Agreement on the fixture is evidence, not universal contract equivalence.",
+      "E001-B8": "Ed25519 grant authentication with strict small-order key rejection and standard vectors; test-mode grants cannot reach the production adapter; exact implementation class and configuration digest; exact frozen guard-profile subset; signed schedule; every attempt persisted at the process boundary with original bytes before parsing; original pre-state blobs.",
       "E001-B9": "controls compare the selected output: stdout for the read-only control and the registered destination file content for the output-producing control. The original production explanation record is retained, bound to the cold execution id and reconstructed by the verifier.",
-      "E001-B10": "production evidence verification requires the original blob store and retained pre-state manifests; a production entry point loads the authenticated grant, immutable run header, approved environment and exact schedule together; controls are reconstructed against their frozen ControlSpec definitions.",
-      "E001-B12": "an independently verified reuse with a failing observation is a correctness failure whatever the outcome label; a failed negative control has the same priority; conditional speedup is the registered arithmetic mean within a trial; break-even is reconstructed from raw evidence at every registered N."
+      "E001-B10": "The production verifier loads the committed population, approved pin and reviewed artifacts itself; reconciles trial order, raw attempts, fault log and final status; requires cold-report binding, exact mutation evidence, original pre-state and observation blobs; controls are reconstructed from their frozen definitions.",
+      "E001-B12": "Correctness is reconstructed before structural disposition; only observed reuse of a failing result is a correctness failure; a failed control without incorrect reuse is a pilot gate or incomplete; per-N measurements are separate from the N=10 decision; the unbounded eligibility ceiling is explicit."
     },
     "modules": {
       "harness/model.py": "observation-based raw records, derived oracle state and independent setup fields",
@@ -368,11 +368,13 @@
       "harness/experiment.py": "single frozen execution entry point and incremental evidence writer",
       "harness/controls.py": "four concrete registered correctness controls",
       "harness/signature.py": "pure-stdlib Ed25519 verification of the pinned reviewer key",
-      "harness/evidence.py": "structured observation manifests, blob store and pre-state reconstruction",
-      "harness/reporting.py": "frozen single-level reporting estimand with the registered conditional mean"
+      "harness/evidence.py": "observation manifests, original-byte blobs and pre-state reconstruction",
+      "harness/reporting.py": "single-level reporting and explicit unbounded ceiling",
+      "harness/contract_reference.py": "five registered controlled-contract reference checks on a synthetic fixture",
+      "harness/instrumentation.py": "audited phase-counter mapping, overlap rules and overhead treatment"
     },
     "tests": {
-      "count": 260,
+      "count": 274,
       "framework": "python3 stdlib unittest",
       "executes_economic_workload": false,
       "adversarial_results": [
@@ -396,10 +398,13 @@
         "a missing production explanation leaves the negative control unresolved",
         "production evidence without the original blob store is refused",
         "a test-mode run header cannot be production evidence",
-        "a failed negative control has correctness priority",
-        "conditional speedup is the registered arithmetic mean"
+        "conditional speedup is the registered arithmetic mean",
+        "observed reuse of a failing control has correctness priority; other control failures stop the pilot",
+        "a complete per-repetition measurement is not a full-study decision",
+        "a test-mode grant cannot reach the production adapter",
+        "the production bundle reconciles original attempts, fault log, final status and schedule order"
       ],
-      "mandatory_regression_revision": "1.3.3"
+      "mandatory_regression_revision": "1.3.4"
     },
     "static_verification": {
       "inputs_materialised": true,
@@ -474,21 +479,38 @@
       "native": {
         "procedure": "direct-subprocess",
         "status": "implemented",
-        "note": "Registered argument vector; no controlled environment override."
+        "evidence_class": "direct-reference",
+        "claim": "Independent direct execution under the native contract."
       },
       "allocator-entropy-v1": {
         "procedure": "audited-direct-repeat-v1",
         "status": "implemented",
+        "evidence_class": "audited-empirical-reference",
         "repeats": 2,
-        "precondition": "approved pin allocator_entropy_build_id must name an audited runtime build",
-        "semantics": "Independent direct executions of the frozen argument vector from the registered pre-state under the controlled arm environment: the fresh and native direct arms. Both must agree with each other and with the controlled delivery. The approved pin must name the audited contract build identity. The historical contract_check.py checks are preserved: first controlled run Guarded and equal to direct, later runs Reused and equal, content change deoptimizes, environment change misses, native never reuses a controlled entry."
+        "build_binding": [
+          "build_id",
+          "executable_path",
+          "executable_sha256",
+          "runtime_path",
+          "runtime_sha256"
+        ],
+        "claim": "The fresh and native direct arms agree on semantically relevant observations for the fixture and host. This is audited empirical reference evidence, not universal controlled-runtime equivalence.",
+        "checks": "harness/contract_reference.py: cold_guarded, verified_reuse, content_deoptimises, environment_misses, native_separates"
       },
       "compiler-runtime-v1": {
         "procedure": "audited-direct-repeat-v1",
         "status": "implemented",
+        "evidence_class": "audited-empirical-reference",
         "repeats": 2,
-        "precondition": "approved pin compiler_runtime_build_id must name an audited compiler/runtime build",
-        "semantics": "Independent direct executions of the frozen argument vector from the registered pre-state under the controlled arm environment: the fresh and native direct arms. Both must agree with each other and with the controlled delivery. The approved pin must name the audited contract build identity. The historical contract_check.py checks are preserved: first controlled run Guarded and equal to direct, later runs Reused and equal, content change deoptimizes, environment change misses, native never reuses a controlled entry."
+        "build_binding": [
+          "build_id",
+          "executable_path",
+          "executable_sha256",
+          "runtime_path",
+          "runtime_sha256"
+        ],
+        "claim": "The fresh and native direct arms agree on semantically relevant observations for the fixture and host. This is audited empirical reference evidence, not universal controlled-runtime equivalence.",
+        "checks": "harness/contract_reference.py: cold_guarded, verified_reuse, content_deoptimises, environment_misses, native_separates"
       }
     },
     "reporting": {
@@ -515,9 +537,41 @@
       "synthetic_values": false,
       "zeros_for_unmeasured": false,
       "amendment_applied": false,
-      "amendment_status": "PROPOSED",
+      "amendment_status": "REGISTERED FOR REVIEW",
       "amendment_document": "INSTRUMENTATION-AMENDMENT.md",
-      "amendment_note": "A pre-execution diagnostic-narrowing amendment is prepared for independent review. It keeps end-to-end cost, whole-population speedup and correctness/eligibility mandatory; audited available phase counters are a secondary diagnostic; unavailable cost subdivisions stay explicitly unavailable; total measured validation cost is a bounded diagnostic; safely removable guard cost is not established without evidence. It is not registered or applied."
+      "amendment_note": "A registered-for-review diagnostic-narrowing schema amendment. Mandatory end-to-end cost, population speedup, correctness and eligibility are unchanged. Audited phase counters are secondary diagnostics. Unavailable components are null with a reason, never zero. Overlapping spans are subtracted once. Instrumentation overhead is measured by an A/B control and reported separately. The provider is not approved and the amendment is not applied.",
+      "schema_amendment": {
+        "status": "REGISTERED FOR REVIEW",
+        "applied": false,
+        "mandatory": [
+          "t_k_ns",
+          "S_net",
+          "correctness",
+          "eligibility"
+        ],
+        "secondary": [
+          "guard_validation",
+          "guard_recheck",
+          "cache_creation",
+          "lookup",
+          "restoration",
+          "delivery"
+        ],
+        "unavailable": [
+          "recording",
+          "fallback",
+          "contract_preparation",
+          "persistent_storage"
+        ],
+        "overlap_rules": [
+          "count each measured span once",
+          "subtract a nested inner span from its outer span",
+          "guard_validation and guard_recheck may be added only when the spans are disjoint"
+        ],
+        "overhead": "A/B control measures instrumentation overhead; it is reported separately and never hidden in a component",
+        "unavailable_encoding": "null with a recorded reason; never zero",
+        "guard_ceiling": "only a measured removable bound may support a ceiling; otherwise unavailable and the decision remains INCOMPLETE"
+      }
     },
     "pinned_host": {
       "evidence": "PINNED-HOST-PREPARATION.md",
@@ -534,46 +588,65 @@
       "prestate_manifests": true,
       "reconstructed_by_verifier": true
     },
-    "authenticated_execution_context": "the runner boundary accepts only a Grant issued by the authenticated loader or the explicit test issuer"
+    "authenticated_execution_context": "the runner accepts only an issued Grant; a test-mode grant is rejected at the production adapter boundary",
+    "contract_reference": {
+      "module": "harness/contract_reference.py",
+      "procedure": "audited-contract-reference-v2",
+      "checks": [
+        "cold_guarded",
+        "verified_reuse",
+        "content_deoptimises",
+        "environment_misses",
+        "native_separates"
+      ],
+      "recorded": "contract-reference.json",
+      "evidence_class": "audited-empirical-reference",
+      "claim_boundary": "fixture and host agreement; not universal equivalence",
+      "required_before_schedule": true
+    }
   },
   "authorisation": {
     "execution_authorised": false,
     "revision_1_3_0_clears_execution": false,
     "registered_clearance_grant": false,
     "sequence": [
-      "independent executable implementation review of revision 1.3.3 on the new head with complete artifact hashes",
+      "independent executable implementation review of revision 1.3.4 on the new head with complete artifact hashes",
       "new clearance for the 20-workload pilot at N = 5",
       "independent pilot evidence audit",
       "remaining 180 extension specifications"
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "63c9cc5a7f4235a188f34943a881abb526c2c06a3bcfa7527a26c28b00844bb7",
+    "protocol_md_sha256": "955c52ded5e60c5f0529d327a2dc7d73e35a1110a8f6ee4661f883f123e53d52",
     "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
     "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
-    "prepare_sha256": "24e765a50dec0a0968f84559d2e41fd94ab6c7a8aa22a661df72026e292ccbdc",
+    "prepare_sha256": "cb7f3aa879eead998b2c7dabb60ed05e124dfc2c5e2ade1d68413d60faa3233d",
     "validate_sha256": "07af9d4fa4db46783ba09c5c4decabb91c6f2976525ac8b15bbff03d426cfc87",
     "command_map_sha256": "2d0e55be93fe5f857e2ce4e4d66c775cc78a28ab906c5b30455b8b2cbb7040dc",
     "input_manifest_sha256": "f2ef98b0d16548084408b79e5fe185d50f967bdadac981cd318b579ceef47ba7",
     "derived_manifest_sha256": "92fedf31b2d9c611da4d78a4083803d5c71a9e103fdb2b9067a7f82bd827262e",
     "pinned_artifacts_sha256": "3533b62867da147d2f803b40eeeaa4a61d665d28e87ebdc4530f27c0eee25f71",
     "adapter_sha256": "63b3ea5d65b360556713930d2e2ff232426a6bdf8b71069fd0d116fb0af49bde",
-    "grant_sha256": "e69700e67b2f6a173f4511ace19904054796aa42c1861fc17767e3274396c2d1",
-    "signature_sha256": "e6d72bc0bf98be4b74b0d48b4a8b0457514adba1891e809596404545f78ceb0a",
+    "grant_sha256": "c4f24d54ab58ceda06dbcee7427844c622b4f7bcba973715c878d8a7231ba37e",
+    "signature_sha256": "8c0eef25324c412028fb4ec7fb83c8f86fc62ce8e3d439695397603f7c24629e",
     "reviewer_key_sha256": "680fa4f1c3ca914c9816ea02dc863bc1f4591b671f8b8c00dfcd77a8750fc6d2",
-    "experiment_sha256": "f28bd72c7e011c7ce9147491b38d2d0c98e9efe813c56176d41806dad8cf1ae2",
-    "controls_sha256": "cd2107f532e7e8f92dfe9ce2f2f56c2e6f06807e5d14fc0d86590166ff13d066",
+    "experiment_sha256": "a146047bdc067c303b972a89452fda8a8fa0cf9fba02924b8181f1285c912710",
+    "controls_sha256": "9b4cd518a7f3b54bf6a6facad3565e8c233bd6f398ff0e82f024d35783a37396",
+    "contract_reference_sha256": "41960d7fb65d50dc3552291d52c12e65f9ff03ab8ba05f0f161f8a2ca02829c0",
+    "instrumentation_sha256": "d9a0c9bd9c3ddb9c852e4bb24305bd0932ae528a6507b11111c64e0ff386ca5c",
+    "evidence_sha256": "fb05b3b084d266ad954097240cf9264ceaffd73bc91db45b0b6398f59ad36ba2",
+    "reporting_sha256": "a97e125b8343feb8ede64956f0152548cbd5fb2a447c730c3a627c0df6e9a205",
     "approved_environment_sha256": "e97f7be1d7778faf3a3619081f900c5e7e65a8303345ef1dbd12b545b7a3d409",
-    "model_sha256": "ce49e480ddaa629edd2657eb6b18235094f95b2c7563f22acb271fc380153c6d",
+    "model_sha256": "6b0b248423ee70c47288cd07a08541123e538ca2dbd9506eddf49d76c835b60b",
     "registry_sha256": "92cdfeb923df0c14f1a2c2398df0e13f22961d3ca5042aba3f7608c5192b1731",
     "timing_sha256": "e5042c3c8e1effb5151973068674d73f23bdde3d7ea34571a05f6ad52d036d17",
     "environment_sha256": "2e8710655cbd91b3255fef9a0695b67a38579c60091a9c3ec741437fa20d909f",
-    "runner_sha256": "52535eee3fd60dfacbc2ef04ba3701dd1fe2545c9a7edf6f690bac8e4081b4ab",
-    "accounting_sha256": "a3107f1744d4bf34749d97f5c1d1efbabb4d1f353c36d4078fbc993551ce8580",
-    "oracle_sha256": "a145861bf40e12cf71f24f9d715b37bcca491d0d54bcab8c869477248f4769ae",
-    "decision_sha256": "3a58034cb81875edc0328ab2acb9abc8f27808d48d141bc5ab3e406ec5dae0da",
-    "verifier_sha256": "e8bbbeb6468d00f6a73a8d8ed3a1d421539681136b6f0c736e242ce0a1b5f025",
-    "tests_sha256": "2d33b596117d77c6c298c4aeab1ddf70f07505a589aadbd7d0cb6963a0ba8a1a"
+    "runner_sha256": "6c3860644ca0775bafadb3825d51a9069c416e9c333b05f841c2519454a80d08",
+    "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
+    "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
+    "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
+    "verifier_sha256": "cf6727375d97f17a016a566d83f42bc040d4d954c3a0365f14972fddbe0deaf6",
+    "tests_sha256": "b4c5868ec00cea2242c921da23430bc8b1eea22884df6eaaf2e66d6d956ce923"
   },
   "amendments": [
     {
@@ -667,6 +740,29 @@
         "E001-B12.3"
       ],
       "change": "Bounded repair of the fourteen outstanding findings of the 1.3.2 review. Quote-aware shell selection; registered audited direct-repeat fresh references for both controlled contracts; a diagnostic-narrowing instrumentation amendment prepared for review but not applied; Ed25519 grant authentication against a pinned reviewer key and an authenticated execution boundary; instrumentation digest from actual source; approved-pin PATH; registered seeded schedule order; retry exception removed; every arm and attempt persisted; malformed reports classified as experiment defects; host-probe coverage checked; selected-output control comparison; retained production explanation; mandatory blobs and pre-state manifests for production evidence; authenticated run-bundle verification; frozen ControlSpec reconstruction; correctness priority from verified reuse and failed negative controls; registered conditional arithmetic mean; break-even from reconstructed evidence only.",
+      "supersedes_measurements": false,
+      "population_changed": false,
+      "thresholds_changed": false,
+      "execution_authorised": false
+    },
+    {
+      "id": "A-8",
+      "revision": "1.3.4",
+      "date": "2026-12-10",
+      "review_items": [
+        "E001-B7.2",
+        "E001-B7.4",
+        "E001-B8.2",
+        "E001-B8.3",
+        "E001-B8.4",
+        "E001-B9.4",
+        "E001-B10.2",
+        "E001-B10.3",
+        "E001-B10.4",
+        "E001-B12.1",
+        "E001-B12.3"
+      ],
+      "change": "Bounded repair of the eleven open 1.3.3 findings. Controlled-contract reference checks and measured build binding; registered diagnostic-narrowing amendment; strict key validation and test/production separation; exact class/configuration digest and frozen guard subset; process-boundary attempt persistence with original bytes; explanation binding; pre-state blobs; complete authenticated bundle reconciliation; control state and correctness priority; per-N estimates separate from the N=10 decision; complete seal.",
       "supersedes_measurements": false,
       "population_changed": false,
       "thresholds_changed": false,

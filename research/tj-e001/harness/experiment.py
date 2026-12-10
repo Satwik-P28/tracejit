@@ -86,12 +86,31 @@ def approved_guard_procedures() -> dict:
 
 
 def instrumentation_identity(instrumentation) -> str:
-    """Digest the actual implementation source, never a claimed attribute."""
+    """Digest the exact class source and its effective configuration."""
     source = inspect.getsourcefile(type(instrumentation))
     if not source or not Path(source).is_file():
         raise InstrumentationUnavailable(
             "guard instrumentation has no verifiable implementation source")
-    return hashlib.sha256(Path(source).read_bytes()).hexdigest()
+    configuration = getattr(instrumentation, "configuration", None)
+    if not callable(configuration):
+        raise InstrumentationUnavailable(
+            "guard instrumentation does not expose its effective configuration")
+    effective = configuration()
+    if not isinstance(effective, Mapping):
+        raise InstrumentationUnavailable(
+            "guard instrumentation configuration is not a mapping")
+    try:
+        class_source = inspect.getsource(type(instrumentation))
+    except (OSError, TypeError) as error:
+        raise InstrumentationUnavailable(
+            "guard instrumentation class source is not readable: %s" % error) from error
+    payload = {
+        "module": Path(source).name,
+        "class_source": class_source,
+        "configuration": dict(effective),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
 
 
 def load_approved_environment(path=None) -> dict:
@@ -234,6 +253,10 @@ class EvidenceWriter:
     def host(self, payload: dict) -> None:
         self.host_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
+    def contract_references(self, payload: dict) -> None:
+        path = self.directory / "contract-reference.json"
+        path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+
     def complete(self, **payload) -> None:
         self._write_status("complete", **payload)
 
@@ -319,19 +342,46 @@ def _require_fresh_reference_procedures(population: Population,
             "no implemented fresh-reference procedure for: %s" % ", ".join(missing[:5]))
 
 
+CONTRACT_BUILD_KEYS = ("build_id", "executable_path", "executable_sha256",
+                       "runtime_path", "runtime_sha256")
+
+
+def _digest_file(path) -> str:
+    return host.sha256_file(path)
+
+
 def _require_contract_pins(approved: dict, population: Population,
                            workload_ids) -> None:
-    """A controlled contract needs its audited build identity in the pin."""
+    """Bind each controlled contract to measured executable and runtime files."""
+    builds = approved.get("contract_builds")
+    if not isinstance(builds, Mapping):
+        raise ExperimentError("the approved pin has no contract_builds mapping")
     for workload_id in workload_ids:
         contract = population.contract_of(workload_id)
-        key = CONTRACT_PIN_KEYS.get(contract)
-        if key is None:
+        if contract not in CONTRACT_PIN_KEYS:
             continue
-        value = approved.get(key)
-        if not isinstance(value, str) or not value or value == "UNPINNED":
+        entry = builds.get(contract)
+        if not isinstance(entry, Mapping):
             raise ExperimentError(
-                "the approved pin has no audited build identity for %s (%s)"
-                % (contract, key))
+                "the approved pin has no audited build identity for %s" % contract)
+        for key in CONTRACT_BUILD_KEYS:
+            if not isinstance(entry.get(key), str) or not entry[key] \
+                    or entry[key] == "UNPINNED":
+                raise ExperimentError(
+                    "the approved pin for %s has no %s" % (contract, key))
+        for path_key, digest_key in (("executable_path", "executable_sha256"),
+                                     ("runtime_path", "runtime_sha256")):
+            path = Path(entry[path_key])
+            if not path.is_file():
+                raise ExperimentError(
+                    "the audited %s for %s is missing" % (path_key, contract))
+            if _digest_file(path) != entry[digest_key]:
+                raise ExperimentError(
+                    "the audited %s for %s does not match its recorded digest"
+                    % (path_key, contract))
+        if entry["build_id"] == approved.get("binary_sha256"):
+            raise ExperimentError(
+                "a contract build identity cannot be the tested binary digest")
 
 
 def _require_approved_instrumentation(instrumentation) -> None:
@@ -436,6 +486,7 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
         "workload_order": list(issued.workload_order),
         "repetitions": list(issued.repetitions),
         "repetition_order": list(issued.repetition_order),
+        "guard_profile_ids": list(issued.guard_profile_ids),
         "schedule_sha256": issued.schedule_sha256,
         "expected_trials": len(schedule),
         "trials_per_workload": TRIALS,
@@ -464,6 +515,22 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
             blob_store=writer.blobs,
         )
         writer.controls(controls)
+        from .contract_reference import ContractReferenceError, evaluate as evaluate_reference
+        references = {}
+        for contract in (("allocator-entropy-v1", "compiler-runtime-v1")
+                         if not issued.test_mode else ()):
+            if any(committed.contract_of(item) == contract
+                   for item in issued.workload_ids):
+                result = evaluate_reference(
+                    contract, invoker=invoker, adapter=factory(contract),
+                    work_root=Path(request.output_dir) / ("contract-" + contract),
+                    base_env=base_env, timeout_s=300.0)
+                references[contract] = result
+                if result["failed"]:
+                    raise ContractReferenceError(
+                        "controlled contract %s failed reference checks: %s"
+                        % (contract, ", ".join(result["failed"])))
+        writer.contract_references(references)
         run_schedule(
             schedule, population=committed, input_root=request.input_root,
             environment_pin={"fingerprint": pin.fingerprint,

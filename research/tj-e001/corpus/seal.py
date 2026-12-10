@@ -33,6 +33,10 @@ ARTIFACTS = {
     "reviewer_key_sha256": "corpus/reviewer-key.json",
     "experiment_sha256": "harness/experiment.py",
     "controls_sha256": "harness/controls.py",
+    "contract_reference_sha256": "harness/contract_reference.py",
+    "instrumentation_sha256": "harness/instrumentation.py",
+    "evidence_sha256": "harness/evidence.py",
+    "reporting_sha256": "harness/reporting.py",
     "approved_environment_sha256": "corpus/approved-environment.json",
     "model_sha256": "harness/model.py",
     "registry_sha256": "harness/registry.py",
@@ -43,7 +47,7 @@ ARTIFACTS = {
     "oracle_sha256": "harness/oracle.py",
     "decision_sha256": "harness/decision.py",
     "verifier_sha256": "harness/verifier.py",
-    "tests_sha256": "tests", 
+    "tests_sha256": "tests",
 }
 
 
