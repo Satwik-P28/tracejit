@@ -1,6 +1,6 @@
 # TJ-E001 state
 
-**Decision: PREREGISTERED. Bounded implementation repair complete (Stage C). Production integration and pinned-host preparation unverified. Execution not authorised.**
+**Decision: PREREGISTERED. Bounded implementation repair complete (Stages C and D). Production integration and pinned-host preparation unverified. Execution not authorised.**
 
 The protocol (`PROTOCOL.md`, revision 1.3.11), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
@@ -43,6 +43,56 @@ no measurement. Nothing here is independently reviewed yet.
 - Integration test evidence: the first run
   `python3 -m unittest tests.test_pilot_bundle_integration -v` failed in 163.686 s at the control
   attempt byte binding; the final run on the committed files passed in 182.783 s.
+
+## Stage D: adversarial acceptance of the producer baseline (complete)
+
+- `tests/test_stage_d_adversarial.py` generates the accepted producer bundle once, in
+  `setUpClass`, through the same producer as the integration test, and confirms `PILOT PASS`.
+  Each case copies that baseline and mutates only the named bytes or records. No trial,
+  control or contract record is built by hand. All test-only approval boundaries stay active.
+- Eight categories, with the asserted disposition:
+  1. contract report contradiction — `test_contract_report_contradiction` rewrites an original
+     native-engine report and keeps its embedded copy; rejected with `disagrees with the
+     embedded evidence`.
+  2. transition contradiction — `test_transition_contradiction` makes the engine decision
+     disagree with the registered `verified_reuse` transition, in the raw attempt and in the
+     contract reference; rejected with `transition decision disagrees`.
+  3. direct-output contradiction — `test_direct_output_contradiction` changes a direct
+     contract attempt's retained stdout; rejected with `does not match the delivered stream`.
+  4. attempt completeness — `test_attempt_completeness` removes a `process` attempt
+     (`has no process attempt at its accepted retry`) and duplicates one
+     (`repeats the process attempt at retry 0`).
+  5. diagnostic integrity — `test_diagnostic_integrity` changes retained diagnostic bytes and
+     keeps the old digest; rejected with `diagnostic bytes do not match their digest`.
+  6. control reconstruction — `test_control_reconstruction` changes a retained cold report
+     decision and re-signs the summary; rejected with `cold report decision contradicts its
+     original bytes`.
+  7. invocation identity — `test_invocation_identity` substitutes the runtime identity in a
+     retained explanation and re-signs its three digests; rejected with `cold report
+     runtime_identity contradicts the explanation identity`.
+  8. correctness precedence — `test_correctness_precedence` turns a verified reuse into an
+     established incorrect reuse and, separately, deletes an unrelated control attempt. The
+     returned report keeps `CORRECTNESS FAILURE` with the workload identifier despite the
+     structural defect. An `incorrect_hit` claim with no failing observation is refused with
+     `incorrect hit without a failing observation` and is not a correctness failure.
+- Verifier and instrumentation corrections exposed by the suite (additive; no check removed
+  or relaxed): B8.4 exact phase/retry multiplicities and per-attempt diagnostic byte
+  reconstruction; B10.3 delivered output, exit status, invoked mechanism, cache and working
+  directory bound across raw attempts and evidence blocks, and observed-reuse controls now
+  reconstruct their retained cold report like the miss controls; B7.2 content pre-state
+  equality for the content transition; B7.4 attempt coordinates reconstructed from attempt
+  ids or fields and unique participation; B9.4 retained report name, explanation identity and
+  approved binary digest must agree; B12.1 correctness aggregated locally from trial and
+  control evidence before any structural return.
+- Fixtures follow the corrected contract: `tests/helpers.py` and `tests/test_pilot_gate.py`
+  retain production-shaped cold report bytes, and `tests/test_regression_137.py` emits the
+  durable `process` attempt and diagnostic digest. No implementation requirement was
+  weakened to accommodate them.
+- Seal: `protocol.json` is resealed for `verifier_sha256`, `instrumentation_sha256` and
+  `tests_sha256` only. No population id, family, contract, count, demand weight, pilot
+  membership, seed, trial count, repetition count, threshold or decision rule changed, and
+  the protocol revision number did not change.
+- Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
 ## Workstream A: experiment feasibility
 

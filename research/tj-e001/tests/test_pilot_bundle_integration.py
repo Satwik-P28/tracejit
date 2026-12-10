@@ -31,6 +31,7 @@ No economic workload is executed. No pilot or full run is authorised. No
 measurement is claimed.
 """
 
+import contextlib
 import dataclasses
 import hashlib
 import json
@@ -68,6 +69,8 @@ from harness.runner import workload_order  # noqa: E402
 
 POPULATION = load_population()
 ENGINE_BINARY = "synthetic-tracejit"
+ENGINE_BINARY_SHA256 = hashlib.sha256(ENGINE_BINARY.encode()).hexdigest()
+RUNTIME_IDENTITY = {"kind": "synthetic-process-double"}
 PILOT_N = 5
 GUARD_PROCEDURE = "synthetic-guard-instrumentation"
 ENVIRONMENT_IDENTITY_KEYS = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
@@ -149,6 +152,9 @@ class SyntheticEngine:
             "stderr_bytes": list(stderr),
             "exit_code": status,
             "execution_id": execution_id,
+            # The production CLI names the binary and runtime it actually ran.
+            "binary_sha256": ENGINE_BINARY_SHA256,
+            "runtime_identity": dict(RUNTIME_IDENTITY),
         }
         return json.dumps(payload, sort_keys=True).encode()
 
@@ -159,7 +165,7 @@ class SyntheticEngine:
             "command": list(tokens),
             "environment_sha256": environment_sha,
             "identity": {
-                "executable_hash": hashlib.sha256(ENGINE_BINARY.encode()).hexdigest(),
+                "executable_hash": ENGINE_BINARY_SHA256,
                 "argv": list(tokens),
                 "command": list(tokens),
                 "cwd": str(pathlib.Path(cwd).resolve()),
@@ -167,7 +173,7 @@ class SyntheticEngine:
                                 for name in ENVIRONMENT_IDENTITY_KEYS],
                 "environment_sha256": environment_sha,
                 "input_dependencies": self._dependencies(tokens),
-                "runtime_identity": {"kind": "synthetic-process-double"},
+                "runtime_identity": dict(RUNTIME_IDENTITY),
             },
         }
         self._explanations[execution_id] = record
@@ -335,7 +341,7 @@ def _pin():
         kernel="synthetic-kernel", machine="x86_64", cpu_model="synthetic-cpu",
         cpu_count=8, filesystem="synthetic-fs", tmpdir_filesystem="synthetic-tmpfs",
         python_version="3.12.0", compiler="synthetic-cc",
-        tool_versions={"cc": "1.0"}, binary_sha256="1" * 64,
+        tool_versions={"cc": "1.0"}, binary_sha256=ENGINE_BINARY_SHA256,
         path="/usr/bin:/bin", binary_path=None)
 
 
@@ -359,14 +365,68 @@ def _pilot_grant(fingerprint):
             repetition_order=(PILOT_N,), guard_profile_ids=(),
             schedule_sha256=grants.schedule_sha256(order, (PILOT_N,), ()),
             trials=TRIALS, test_mode=True, key_id="synthetic-test-key"),
-        test_mode=False, binary_sha256="1" * 64, environment_fingerprint=fingerprint)
+        test_mode=False, binary_sha256=ENGINE_BINARY_SHA256,
+        environment_fingerprint=fingerprint)
+
+
+@contextlib.contextmanager
+def approval_boundaries(pin, approved, artifacts, grant, *, production: bool):
+    """Test-only approval boundaries, active for production and verification."""
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(mock.patch.dict(os.environ, {
+            "TJ_E001_BINARY": ENGINE_BINARY,
+            "TJ_E001_DERIVED_BUILD": "synthetic-derived-build"}))
+        stack.enter_context(mock.patch.object(
+            experiment, "load_approved_environment", return_value=approved))
+        stack.enter_context(mock.patch.object(
+            grants, "reviewed_artifacts", return_value=artifacts))
+        stack.enter_context(mock.patch.object(grants, "load_grant", return_value=grant))
+        if production:
+            stack.enter_context(mock.patch.object(
+                experiment.host, "collect", return_value=pin))
+            stack.enter_context(mock.patch.object(
+                experiment, "approved_guard_procedures",
+                return_value={GUARD_PROCEDURE: "0" * 64}))
+            stack.enter_context(mock.patch.object(
+                experiment, "_require_approved_instrumentation", return_value=None))
+            stack.enter_context(mock.patch.object(
+                experiment, "_require_fresh_reference_procedures", return_value=None))
+            stack.enter_context(mock.patch.object(
+                experiment, "_require_contract_pins", return_value=None))
+            stack.enter_context(mock.patch.object(
+                experiment, "ProductionAdapter", SyntheticProductionAdapter))
+            stack.enter_context(mock.patch.object(
+                experiment, "SubprocessInvoker", SyntheticSubprocessInvoker))
+            stack.enter_context(mock.patch.object(
+                experiment, "HostStability", DeterministicStability))
+            stack.enter_context(mock.patch.object(
+                contract_reference, "ProductionAdapter", SyntheticProductionAdapter))
+            stack.enter_context(mock.patch.object(prepare, "preflight", return_value=[]))
+        yield
+
+
+def produce_baseline(root, *, grant):
+    """One valid producer-generated pilot bundle. Stage C and Stage D share it."""
+    global _ENGINE
+    _ENGINE = SyntheticEngine()
+    root = pathlib.Path(root)
+    input_root = root / "inputs"
+    input_root.mkdir(parents=True)
+    standins = _materialise_inputs(input_root)
+    output = root / "run"
+    output.mkdir()
+    grant_path = root / "grant.json"
+    grant_path.write_text(json.dumps({"synthetic": "test grant"}))
+    result = experiment.run_experiment(experiment.ExperimentRequest(
+        scope_kind="pilot", grant_path=grant_path,
+        input_root=input_root, output_dir=output,
+        population=POPULATION,
+        instrumentation=SyntheticInstrumentation()))
+    return result, output, grant_path, standins
 
 
 class TestPilotBundleIntegration(unittest.TestCase):
     def test_producer_generated_pilot_bundle_reaches_pilot_pass(self):
-        global _ENGINE
-        engine = SyntheticEngine()
-        _ENGINE = engine
         pin = _pin()
         approved = _approved(pin)
         artifacts = _artifacts()
@@ -376,43 +436,10 @@ class TestPilotBundleIntegration(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            input_root = root / "inputs"
-            input_root.mkdir()
-            standins = _materialise_inputs(input_root)
-            output = root / "run"
-            output.mkdir()
-            grant_path = root / "grant.json"
-            grant_path.write_text(json.dumps({"synthetic": "test grant"}))
-
-            with mock.patch.dict(os.environ, {"TJ_E001_BINARY": ENGINE_BINARY,
-                                              "TJ_E001_DERIVED_BUILD": str(root / "derived")}), \
-                    mock.patch.object(experiment.host, "collect", return_value=pin), \
-                    mock.patch.object(experiment, "load_approved_environment",
-                                      return_value=approved), \
-                    mock.patch.object(experiment, "approved_guard_procedures",
-                                      return_value={GUARD_PROCEDURE: "0" * 64}), \
-                    mock.patch.object(experiment, "_require_approved_instrumentation",
-                                      return_value=None), \
-                    mock.patch.object(experiment, "_require_fresh_reference_procedures",
-                                      return_value=None), \
-                    mock.patch.object(experiment, "_require_contract_pins",
-                                      return_value=None), \
-                    mock.patch.object(experiment, "ProductionAdapter",
-                                      SyntheticProductionAdapter), \
-                    mock.patch.object(experiment, "SubprocessInvoker",
-                                      SyntheticSubprocessInvoker), \
-                    mock.patch.object(experiment, "HostStability", DeterministicStability), \
-                    mock.patch.object(contract_reference, "ProductionAdapter",
-                                      SyntheticProductionAdapter), \
-                    mock.patch.object(grants, "reviewed_artifacts",
-                                      return_value=artifacts), \
-                    mock.patch.object(grants, "load_grant", return_value=grant), \
-                    mock.patch.object(prepare, "preflight", return_value=[]):
-                result = experiment.run_experiment(experiment.ExperimentRequest(
-                    scope_kind="pilot", grant_path=grant_path,
-                    input_root=input_root, output_dir=output,
-                    population=POPULATION,
-                    instrumentation=SyntheticInstrumentation()))
+            with approval_boundaries(pin, approved, artifacts, grant,
+                                     production=True):
+                result, output, grant_path, _standins = produce_baseline(
+                    root, grant=grant)
                 report = verifier.verify_run_bundle(
                     output, grant_path=grant_path)
 

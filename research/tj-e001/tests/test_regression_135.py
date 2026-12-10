@@ -110,23 +110,25 @@ class TestRegression135(unittest.TestCase):
             {"guard_validation_ns": 100, "guard_recheck_ns": 30,
              "lookup_key_ns": 10, "record_decode_ns": 5},
             paired=[{"baseline_ns": 1000, "instrumented_ns": 1010,
-                     "coordinate": "c1", "baseline_attempt_id": "b1",
-                     "instrumented_attempt_id": "i1",
+                     "coordinate": "E001-001/n=5/t=0/i=0",
+                     "baseline_attempt_id": "E001-001:5:0:native:0:0:observation",
+                     "instrumented_attempt_id": "E001-001:5:0:tracejit:0:0:observation",
                      "baseline_observation_sha256": "1" * 64,
                      "instrumented_observation_sha256": "1" * 64},
                     {"baseline_ns": 1000, "instrumented_ns": 1012,
-                     "coordinate": "c2", "baseline_attempt_id": "b2",
-                     "instrumented_attempt_id": "i2",
+                     "coordinate": "E001-001/n=5/t=0/i=1",
+                     "baseline_attempt_id": "E001-001:5:0:native:1:0:observation",
+                     "instrumented_attempt_id": "E001-001:5:0:tracejit:1:0:observation",
                      "baseline_observation_sha256": "3" * 64,
                      "instrumented_observation_sha256": "3" * 64}],
-            attempts=[{"attempt_id": "b1", "duration_ns": 1000,
-                       "observation_sha256": "1" * 64},
-                      {"attempt_id": "i1", "duration_ns": 1010,
-                       "observation_sha256": "1" * 64},
-                      {"attempt_id": "b2", "duration_ns": 1000,
-                       "observation_sha256": "3" * 64},
-                      {"attempt_id": "i2", "duration_ns": 1012,
-                       "observation_sha256": "3" * 64}],
+            attempts=[{"attempt_id": "E001-001:5:0:native:0:0:observation",
+                       "duration_ns": 1000, "observation_sha256": "1" * 64},
+                      {"attempt_id": "E001-001:5:0:tracejit:0:0:observation",
+                       "duration_ns": 1010, "observation_sha256": "1" * 64},
+                      {"attempt_id": "E001-001:5:0:native:1:0:observation",
+                       "duration_ns": 1000, "observation_sha256": "3" * 64},
+                      {"attempt_id": "E001-001:5:0:tracejit:1:0:observation",
+                       "duration_ns": 1012, "observation_sha256": "3" * 64}],
             end_to_end_ns=500)
         self.assertEqual(result["components"]["guard_validation"], 100)
         self.assertEqual(result["components"]["guard_recheck"], 30)
@@ -134,27 +136,40 @@ class TestRegression135(unittest.TestCase):
         self.assertEqual(result["overhead_ns"], 11)
         missing = map_phase_counters({}, paired=[{"baseline_ns": 1,
                                                   "instrumented_ns": 1,
-                                                  "coordinate": "c",
-                                                  "baseline_attempt_id": "b",
-                                                  "instrumented_attempt_id": "i",
+                                                  "coordinate": "E001-001/n=5/t=0/i=0",
+                                                  "baseline_attempt_id":
+                                                      "E001-001:5:0:native:0:0:observation",
+                                                  "instrumented_attempt_id":
+                                                      "E001-001:5:0:tracejit:0:0:observation",
                                                   "baseline_observation_sha256": "1" * 64,
                                                   "instrumented_observation_sha256": "1" * 64}],
-                                     attempts=[{"attempt_id": "b", "duration_ns": 1,
+                                     attempts=[{"attempt_id":
+                                                    "E001-001:5:0:native:0:0:observation",
+                                                "duration_ns": 1,
                                                 "observation_sha256": "1" * 64},
-                                               {"attempt_id": "i", "duration_ns": 1,
+                                               {"attempt_id":
+                                                    "E001-001:5:0:tracejit:0:0:observation",
+                                                "duration_ns": 1,
                                                 "observation_sha256": "1" * 64}],
                                      end_to_end_ns=10)
         self.assertIn("guard_validation", missing["unavailable"])
         with self.assertRaises(InstrumentationMappingError):
             map_phase_counters({"guard_validation_ns": 100},
                                paired=[{"baseline_ns": 1, "instrumented_ns": 1,
-                                        "coordinate": "c", "baseline_attempt_id": "b",
-                                        "instrumented_attempt_id": "i",
+                                        "coordinate": "E001-001/n=5/t=0/i=0",
+                                        "baseline_attempt_id":
+                                            "E001-001:5:0:native:0:0:observation",
+                                        "instrumented_attempt_id":
+                                            "E001-001:5:0:tracejit:0:0:observation",
                                         "baseline_observation_sha256": "1" * 64,
                                         "instrumented_observation_sha256": "1" * 64}],
-                               attempts=[{"attempt_id": "b", "duration_ns": 1,
+                               attempts=[{"attempt_id":
+                                              "E001-001:5:0:native:0:0:observation",
+                                          "duration_ns": 1,
                                           "observation_sha256": "1" * 64},
-                                         {"attempt_id": "i", "duration_ns": 1,
+                                         {"attempt_id":
+                                              "E001-001:5:0:tracejit:0:0:observation",
+                                          "duration_ns": 1,
                                           "observation_sha256": "1" * 64}],
                                end_to_end_ns=50)
 

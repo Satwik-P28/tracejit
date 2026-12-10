@@ -11,13 +11,13 @@ from harness.instrumentation import (InstrumentationMappingError, PROCEDURE_ID,
 
 PAIR = [{"baseline_ns": 1000, "instrumented_ns": 1012,
          "coordinate": "E001-001/n=5/t=0/i=0",
-         "baseline_attempt_id": "baseline-1",
-         "instrumented_attempt_id": "instrumented-1",
+         "baseline_attempt_id": "E001-001:5:0:native:0:0:observation",
+         "instrumented_attempt_id": "E001-001:5:0:tracejit:0:0:observation",
          "baseline_observation_sha256": "1" * 64,
          "instrumented_observation_sha256": "1" * 64}]
-ATTEMPTS = [{"attempt_id": "baseline-1", "duration_ns": 1000,
+ATTEMPTS = [{"attempt_id": "E001-001:5:0:native:0:0:observation", "duration_ns": 1000,
              "observation_sha256": "1" * 64},
-            {"attempt_id": "instrumented-1", "duration_ns": 1012,
+            {"attempt_id": "E001-001:5:0:tracejit:0:0:observation", "duration_ns": 1012,
              "observation_sha256": "1" * 64}]
 
 
@@ -41,6 +41,36 @@ class TestPhaseCounters(unittest.TestCase):
             end_to_end_ns=100)
         self.assertIn("guard_validation", result["unavailable"])
         self.assertEqual(result["components"]["lookup"], 0)
+
+    def test_one_attempt_cannot_participate_in_two_pairs(self):
+        shared = dict(PAIR[0])
+        second = {"baseline_ns": 1000, "instrumented_ns": 1010,
+                  "coordinate": "E001-001/n=5/t=0/i=1",
+                  "baseline_attempt_id": "E001-001:5:0:native:0:0:observation",
+                  "instrumented_attempt_id": "E001-001:5:0:tracejit:1:0:observation",
+                  "baseline_observation_sha256": "1" * 64,
+                  "instrumented_observation_sha256": "1" * 64}
+        attempts = ATTEMPTS + [{"attempt_id": "E001-001:5:0:tracejit:1:0:observation",
+                                "duration_ns": 1010,
+                                "observation_sha256": "1" * 64}]
+        with self.assertRaisesRegex(InstrumentationMappingError, "participates"):
+            map_phase_counters({"guard_validation_ns": 1}, paired=[shared, second],
+                               attempts=attempts, end_to_end_ns=100)
+
+    def test_coordinate_must_reconstruct_from_its_attempts(self):
+        wrong = dict(PAIR[0])
+        wrong["coordinate"] = "E001-001/n=5/t=0/i=9"
+        with self.assertRaisesRegex(InstrumentationMappingError, "reconstruct"):
+            map_phase_counters({"guard_validation_ns": 1}, paired=[wrong],
+                               attempts=ATTEMPTS, end_to_end_ns=100)
+        unseen = dict(PAIR[0])
+        unseen["instrumented_attempt_id"] = "synthetic-attempt"
+        with self.assertRaisesRegex(InstrumentationMappingError, "reconstructable"):
+            map_phase_counters({"guard_validation_ns": 1}, paired=[unseen],
+                               attempts=ATTEMPTS + [{"attempt_id": "synthetic-attempt",
+                                                     "duration_ns": 1012,
+                                                     "observation_sha256": "1" * 64}],
+                               end_to_end_ns=100)
 
     def test_attribution_over_end_to_end_is_refused(self):
         with self.assertRaises(InstrumentationMappingError):

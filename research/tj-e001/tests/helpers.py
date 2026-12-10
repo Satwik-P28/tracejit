@@ -324,6 +324,7 @@ def controls(*, pass_all: bool = True) -> list:
                        "LANG": "C", "TZ": "UTC"}
         control_env_sha = hashlib.sha256(json.dumps(
             control_env, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        # The cold summary must be producible from the original report bytes.
         cold_report = {
             "execution_id": "synthetic-execution-1",
             "decision": {"kind": "executed", "cache_decision": "Executed",
@@ -331,6 +332,15 @@ def controls(*, pass_all: bool = True) -> list:
                          "eligible_for_reuse": True},
             "argv": list(spec.tokens),
             "environment_sha256": control_env_sha,
+        }
+        cold_raw = {
+            "kind": "Executed",
+            "cache_decision": {"decision": "Executed", "reason": "synthetic"},
+            "classification": "PROVEN", "eligible_for_reuse": True,
+            "stdout_bytes": list(b"rebuilt\n"), "stderr_bytes": [], "exit_code": 0,
+            "execution_id": "synthetic-execution-1",
+            "binary_sha256": "1" * 64,
+            "runtime_identity": {"kind": "synthetic"},
         }
         explanation = {"execution_id": "synthetic-execution-1",
                        "command": list(spec.tokens),
@@ -368,7 +378,7 @@ def controls(*, pass_all: bool = True) -> list:
             "cold_cwd": "/tmp/tj-e001-control",
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
-            "cold_report_raw_hex": json.dumps(cold_report).encode().hex(),
+            "cold_report_raw_hex": json.dumps(cold_raw).encode().hex(),
             "cold_reference": {"observation": reference,
                               "observation_manifest": manifest_of(reference)},
             "first_prestate_sha256": prestate,

@@ -316,23 +316,27 @@ class TestRegression133(unittest.TestCase):
         attempts = []
         for arm in ("fresh", "native", "tracejit"):
             raw = report if arm == "tracejit" else b""
-            attempts.append({"workload_id": "E001-001", "n": 5, "trial": 0,
-                             "arm": arm, "index": 0, "process_observed": True,
-                             "attempt_id": "%s:0:observation" % arm,
-                             "phase": "observation", "retry": 0, "duration_ns": 0,
-                             "failed": False, "diagnostics_sha256": empty,
-                             "delivered_stdout_sha256": empty,
-                             "delivered_stderr_sha256": empty,
-                             "stdout_hex": raw.hex(), "stderr_hex": "",
-                             "exit_status": 0,
-                             "stdout_sha256": hashlib.sha256(raw).hexdigest(),
-                             "stderr_sha256": empty,
+            shared = {"workload_id": "E001-001", "n": 5, "trial": 0,
+                      "arm": arm, "index": 0, "process_observed": True,
+                      "retry": 0, "duration_ns": 0, "failed": False,
+                      "diagnostics_sha256": empty, "diagnostics_hex": "",
+                      "delivered_stdout_sha256": empty,
+                      "delivered_stderr_sha256": empty,
+                      "stdout_hex": raw.hex(), "stderr_hex": "",
+                      "exit_status": 0,
+                      "stdout_sha256": hashlib.sha256(raw).hexdigest(),
+                      "stderr_sha256": empty}
+            attempts.append({"attempt_id": "%s:0:process" % arm,
+                             "phase": "process", "report": None, **shared})
+            attempts.append({"attempt_id": "%s:0:observation" % arm,
+                             "phase": "observation",
                              "report": ({"kind": "executed",
                                          "cache_decision": "Deoptimized",
                                          "decision_reason": "synthetic",
                                          "classification": "UNKNOWN",
                                          "eligible_for_reuse": False}
-                                        if arm == "tracejit" else None)})
+                                        if arm == "tracejit" else None),
+                             **shared})
         status = {"status": "complete", "aborted": False, "trials": 1}
         self.assertEqual(_reconcile_attempts([record], attempts, [], status, schedule), [])
         problems = _reconcile_attempts([record], attempts[:-1], [], status, schedule)

@@ -633,7 +633,7 @@
     "experiment_sha256": "1053da623daca93e1ec41fef78bad1c23d5d74e591f3cabe96d6e41555ab7e4a",
     "controls_sha256": "be4aaa849c54e8f090e48a8456a516008bb4a962abacc549e75a51fc3b84e4ba",
     "contract_reference_sha256": "91b60167c3d46737f01e43e73e05936dc98ba52903b6922509cf0fda93d96ae4",
-    "instrumentation_sha256": "978a6912b5a5c91e6f248360774feaedcfdf3bd33280499e61d9a2d7d195a0d1",
+    "instrumentation_sha256": "fbf47e7fcc4bc26b7ddbee3e77f7e777c750fe799758e89034565b2ed5e4923d",
     "instrumentation_dependencies_sha256": "26354e04a939db12a0eb5fd1402c5e7dedf0417ab73075c52624ab1c1dc5b8b1",
     "evidence_sha256": "fb05b3b084d266ad954097240cf9264ceaffd73bc91db45b0b6398f59ad36ba2",
     "reporting_sha256": "2f46901c79a667a0a4e438790aa309790075a23e66b0e97f8c9e00b6d72d97d2",
@@ -646,8 +646,8 @@
     "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
-    "verifier_sha256": "220c4a483c744cc2b98dc072d4b8ebe5863d41511ba8bc1eefda34b2904ffc0e",
-    "tests_sha256": "769dd3f67f2c150e4610788e0ebe8d9f8b90bc68987812e987f07a9c778b0766"
+    "verifier_sha256": "015e70f66d09fe164f5bbaa83fe6faa72b19ec3ae370173f3e8853c77e98374d",
+    "tests_sha256": "3df8788d61abcda455d2fc6aa9365b81ebbdd0de015fe2ac6204bccd72edd715"
   },
   "amendments": [
     {

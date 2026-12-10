@@ -47,6 +47,30 @@ class InstrumentationMappingError(ValueError):
     """A phase mapping is ambiguous, missing or inconsistent."""
 
 
+COORDINATE_FIELDS = ("workload_id", "n", "trial", "index")
+
+
+def attempt_coordinate(attempt: Mapping):
+    """Rebuild a registered coordinate from the retained attempt itself.
+
+    The attempt is the evidence. A supplied coordinate that its own attempts do
+    not produce is refused, so a caller cannot pair two unrelated attempts and
+    name any coordinate it likes.
+    """
+    values = [attempt.get(name) for name in COORDINATE_FIELDS]
+    if all(value is not None for value in values):
+        workload, n, trial, index = values
+        return "%s/n=%s/t=%s/i=%s" % (workload, n, trial, index)
+    parts = str(attempt.get("attempt_id") or "").split(":")
+    if len(parts) >= 5:
+        try:
+            return "%s/n=%d/t=%d/i=%d" % (parts[0], int(parts[1]), int(parts[2]),
+                                          int(parts[4]))
+        except ValueError:
+            return None
+    return None
+
+
 def _phase(timings: Mapping[str, int], name: str):
     field = ACTUAL_FIELDS[name]
     if field not in timings:
@@ -69,6 +93,7 @@ def map_phase_counters(timings: Mapping[str, int], *,
     retained = {item.get("attempt_id"): item for item in attempts}
     coordinates = set()
     pairs = set()
+    participants = {}
     differences = []
     for index, pair in enumerate(paired):
         if not isinstance(pair, Mapping):
@@ -101,9 +126,11 @@ def map_phase_counters(timings: Mapping[str, int], *,
             raise InstrumentationMappingError(
                 "paired observation %d repeats an attempt pair" % index)
         pairs.add(identity)
+        pair_coordinates = set()
         for side, duration in (("baseline", baseline),
                                ("instrumented", instrumented)):
-            attempt = retained.get(pair["%s_attempt_id" % side])
+            attempt_id = pair["%s_attempt_id" % side]
+            attempt = retained.get(attempt_id)
             if attempt is None:
                 raise InstrumentationMappingError(
                     "paired observation %d %s attempt is not retained" % (index, side))
@@ -115,6 +142,24 @@ def map_phase_counters(timings: Mapping[str, int], *,
                     "%s_observation_sha256" % side]:
                 raise InstrumentationMappingError(
                     "paired observation %d %s observation disagrees" % (index, side))
+            # B7.4: one retained attempt participates in one pair, and the
+            # supplied coordinate must reconstruct from the attempts themselves.
+            owner = participants.get(attempt_id)
+            if owner is not None:
+                raise InstrumentationMappingError(
+                    "attempt %r participates in paired observations %d and %d"
+                    % (attempt_id, owner, index))
+            participants[attempt_id] = index
+            coordinate = attempt_coordinate(attempt)
+            if coordinate is None:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s attempt has no reconstructable "
+                    "coordinate" % (index, side))
+            pair_coordinates.add(coordinate)
+        if len(pair_coordinates) != 1 or pair["coordinate"] not in pair_coordinates:
+            raise InstrumentationMappingError(
+                "paired observation %d coordinate does not reconstruct from its "
+                "attempts" % index)
         # Signed differences are retained. Ordinary measurement variability can
         # make an instrumented run shorter; rejecting it would bias overhead up.
         differences.append(instrumented - baseline)

@@ -262,6 +262,16 @@ def control_results():
                          "eligible_for_reuse": True},
             "argv": list(spec.tokens), "environment_sha256": control_env_sha,
         }
+        # The original report bytes the summary must be reconstructed from.
+        cold_raw = {
+            "kind": "Executed",
+            "cache_decision": {"decision": "Executed", "reason": "synthetic"},
+            "classification": "Guarded", "eligible_for_reuse": True,
+            "stdout_bytes": [], "stderr_bytes": [], "exit_code": 0,
+            "execution_id": "synthetic-execution-1",
+            "binary_sha256": "1" * 64,
+            "runtime_identity": {"kind": "synthetic"},
+        }
         mutation = ({"path": "lines.txt", "before_sha256": sha("line"),
                      "after_sha256": sha("mutated"),
                      "before_manifest": prestate_manifest,
@@ -296,7 +306,7 @@ def control_results():
             "cold_cwd": "/tmp/tj-e001-control",
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
-            "cold_report_raw_hex": json.dumps(cold_report).encode().hex(),
+            "cold_report_raw_hex": json.dumps(cold_raw).encode().hex(),
             "cold_reference": {"observation": reference,
                               "observation_manifest": manifest_of(reference)},
             "first_prestate_sha256": prestate,

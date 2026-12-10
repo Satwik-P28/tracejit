@@ -56,18 +56,21 @@ def _report_bytes(invocation):
 
 
 def _attempts(records):
+    """Both durable attempts the producer writes: process, then observation."""
     rows = []
     for record in records:
         for arm in ("native", "fresh", "tracejit"):
             for invocation in record[arm]:
                 observation = invocation.get("observation") or {}
                 report_bytes = _report_bytes(invocation) if arm == "tracejit" else b""
-                rows.append({
+                attempt_id = invocation.get("attempt_id", "")
+                prefix = (attempt_id[:-len(":observation")]
+                          if attempt_id.endswith(":observation") else attempt_id)
+                base = {
                     "scope": "trial", "workload_id": record["workload_id"],
                     "n": record["n"], "trial": record["trial"], "arm": arm,
                     "index": invocation["index"],
-                    "attempt_id": invocation.get("attempt_id"),
-                    "phase": "observation", "retry": invocation.get("retry", 0),
+                    "retry": invocation.get("retry", 0),
                     "duration_ns": invocation["t_ns"], "failed": False,
                     "process_observed": True,
                     "stdout_hex": report_bytes.hex(), "stderr_hex": "",
@@ -75,9 +78,17 @@ def _attempts(records):
                     "stderr_sha256": hashlib.sha256(b"").hexdigest(),
                     "delivered_stdout_sha256": observation.get("stdout_sha256"),
                     "delivered_stderr_sha256": observation.get("stderr_sha256"),
-                    "diagnostics_sha256": invocation.get("diagnostics_sha256"),
+                    "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),
+                    "diagnostics_hex": "",
+                }
+                rows.append({"attempt_id": prefix + ":process", "phase": "process",
+                             "report": None, **base})
+                rows.append({
+                    "attempt_id": invocation.get("attempt_id"),
+                    "phase": "observation",
                     "report": (invocation.get("engine_decision") or None
                                if arm == "tracejit" else None),
+                    **base,
                 })
     return rows
 
@@ -123,11 +134,13 @@ def _contracts(contracts):
                         "stdout_bytes": list(b"same\n"), "stderr_bytes": [],
                         "exit_code": 0, "execution_id": "synthetic-execution",
                     }, sort_keys=True).encode()
+                block = item["checks"][check]["evidence"]
                 attempts.append({
                     "scope": "contract-reference", "reference_study": contract,
                     "invoked_contract": invoked, "execution": execution,
                     "attempt_id": "contract:%s:%s:%s" % (contract, check, side),
                     "check": check, "side": side, "phase": check,
+                    "cwd": block["cwd"], "cache_root": block["cache_root"],
                     "process_observed": True, "stdout_hex": raw.hex(), "stderr_hex": "",
                     "stdout_sha256": hashlib.sha256(raw).hexdigest(),
                     "stderr_sha256": hashlib.sha256(b"").hexdigest(),
@@ -177,8 +190,9 @@ class TestRegression137(unittest.TestCase):
                     invocation["reference_prestate_sha256"] = prestate_digest
                     invocation["prestate_manifest"] = prestate_manifest
                     invocation["reference_prestate_manifest"] = prestate_manifest
-                    invocation["attempt_id"] = "trial:%s:%s:%s:%s:%s" % (
+                    invocation["attempt_id"] = "trial:%s:%s:%s:%s:%s:observation" % (
                         workload_id, n, trial, arm, invocation["index"])
+                    invocation["diagnostics_sha256"] = hashlib.sha256(b"").hexdigest()
             records.append(record)
         controls = H.controls()
         artifacts = {"commit": "a" * 40, "tree": "b" * 40, "artifacts": {}}
