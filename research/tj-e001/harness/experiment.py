@@ -101,11 +101,15 @@ def instrumentation_identity(instrumentation) -> str:
             "guard instrumentation configuration is not a mapping")
     try:
         class_source = inspect.getsource(type(instrumentation))
+        module_source = inspect.getsource(inspect.getmodule(type(instrumentation)))
     except (OSError, TypeError) as error:
         raise InstrumentationUnavailable(
-            "guard instrumentation class source is not readable: %s" % error) from error
+            "guard instrumentation source is not readable: %s" % error) from error
     payload = {
+        "entry_point": "%s.%s" % (type(instrumentation).__module__,
+                                  type(instrumentation).__qualname__),
         "module": Path(source).name,
+        "module_source": module_source,
         "class_source": class_source,
         "configuration": dict(effective),
     }
@@ -468,6 +472,18 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
             raise ExperimentError(
                 "a test-mode grant needs an injected invoker and adapter; it can never "
                 "activate the production subprocess adapter")
+        if isinstance(request.invoker, SubprocessInvoker):
+            raise ExperimentError(
+                "a test-mode grant cannot use the production subprocess invoker")
+        try:
+            probe = request.adapter_factory("native")
+        except Exception as error:  # noqa: BLE001 - activation is a refusal
+            raise ExperimentError(
+                "a test-mode grant cannot activate the production adapter: %s"
+                % error) from error
+        if isinstance(probe, ProductionAdapter):
+            raise ExperimentError(
+                "a test-mode grant cannot use the production adapter")
         invoker = request.invoker
         factory = request.adapter_factory
     else:
@@ -505,6 +521,9 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
     try:
         from .controls import evaluate_controls
 
+        if issued.test_mode and isinstance(invoker, SubprocessInvoker):
+            raise ExperimentError(
+                "test-mode isolation must be checked before any control invocation")
         controls = evaluate_controls(
             invoker=invoker,
             adapter=factory("native"),
@@ -524,7 +543,8 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
                 result = evaluate_reference(
                     contract, invoker=invoker, adapter=factory(contract),
                     work_root=Path(request.output_dir) / ("contract-" + contract),
-                    base_env=base_env, timeout_s=300.0)
+                    base_env=base_env, timeout_s=300.0,
+                    blob_store=writer.blobs)
                 references[contract] = result
                 if result["failed"]:
                     raise ContractReferenceError(

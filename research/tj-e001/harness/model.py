@@ -251,6 +251,8 @@ class InvocationRecord:
     fixture_sha256: str = ""
     environment_sha256: str = ""
     retry: int = 0
+    attempt_id: str = ""
+    diagnostics_sha256: str = ""
 
     def __post_init__(self) -> None:
         if not WORKLOAD_ID.match(self.workload_id):
@@ -447,6 +449,8 @@ class InvocationRecord:
             "fixture_sha256": self.fixture_sha256,
             "environment_sha256": self.environment_sha256,
             "retry": self.retry,
+            "attempt_id": self.attempt_id,
+            "diagnostics_sha256": self.diagnostics_sha256,
         }
 
     @classmethod
@@ -483,6 +487,8 @@ class InvocationRecord:
                 fixture_sha256=data.get("fixture_sha256", ""),
                 environment_sha256=data.get("environment_sha256", ""),
                 retry=data.get("retry", 0),
+                attempt_id=data.get("attempt_id", ""),
+                diagnostics_sha256=data.get("diagnostics_sha256", ""),
             )
         except KeyError as error:
             raise RecordError("missing raw field: %s" % error) from error

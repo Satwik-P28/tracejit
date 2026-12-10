@@ -279,21 +279,41 @@ class TestRegression133(unittest.TestCase):
                     instrumentation=None, approved_procedures=frozenset())
 
     def test_10c_bundle_reconciles_original_attempts_and_schedule_order(self):
+        empty = hashlib.sha256(b"").hexdigest()
         record = {"workload_id": "E001-001", "n": 5, "trial": 0,
-                  "native": [{"index": 0}], "fresh": [{"index": 0}],
-                  "tracejit": [{"index": 0}]}
+                  "native": [{"index": 0, "attempt_id": "native:0:observation",
+                               "t_ns": 0, "retry": 0, "outcome": "native",
+                               "diagnostics_sha256": empty,
+                               "observation": {"stdout_sha256": empty,
+                                               "stderr_sha256": empty,
+                                               "exit_status": 0}}],
+                  "fresh": [{"index": 0, "attempt_id": "fresh:0:observation",
+                             "t_ns": 0, "retry": 0, "outcome": "fresh",
+                             "diagnostics_sha256": empty,
+                             "observation": {"stdout_sha256": empty,
+                                             "stderr_sha256": empty,
+                                             "exit_status": 0}}],
+                  "tracejit": [{"index": 0, "attempt_id": "tracejit:0:observation",
+                                "t_ns": 0, "retry": 0, "outcome": "guard_miss",
+                                "diagnostics_sha256": empty,
+                                "observation": {"stdout_sha256": empty,
+                                                "stderr_sha256": empty,
+                                                "exit_status": 0}}]}
         schedule = [TrialPlan("E001-001", 5, 0,
                               ("fresh", "native", "tracejit"))]
-        empty = hashlib.sha256(b"").hexdigest()
         attempts = [{"workload_id": "E001-001", "n": 5, "trial": 0,
                      "arm": arm, "index": 0, "process_observed": True,
-                     "stdout_hex": "", "stderr_hex": "",
+                     "attempt_id": "%s:0:observation" % arm,
+                     "phase": "observation", "retry": 0, "duration_ns": 0,
+                     "failed": False, "diagnostics_sha256": empty,
+                     "stdout_hex": "", "stderr_hex": "", "exit_status": 0,
                      "stdout_sha256": empty, "stderr_sha256": empty}
                     for arm in ("fresh", "native", "tracejit")]
         status = {"status": "complete", "aborted": False, "trials": 1}
         self.assertEqual(_reconcile_attempts([record], attempts, [], status, schedule), [])
         problems = _reconcile_attempts([record], attempts[:-1], [], status, schedule)
-        self.assertTrue(any("no original attempt" in problem for problem in problems))
+        self.assertTrue(any("needs exactly one observation attempt" in problem
+                            for problem in problems))
         problems = _reconcile_attempts([record], attempts, [],
                                        {"status": "aborted"}, schedule)
         self.assertTrue(any("complete final status" in problem for problem in problems))

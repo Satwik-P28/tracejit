@@ -1,19 +1,18 @@
-"""Controlled-contract reference procedure for TJ-E001 revision 1.3.4.
+"""Controlled-contract reference procedure for TJ-E001 revision 1.3.5.
 
-Review item E001-B7.2. The old contract verifier checked more than two direct
-runs. This module registers and runs the five checks for each controlled
-contract on the same synthetic fixture:
+Review item E001-B7.2. Each transition uses one working directory and one cache
+root. Only the registered cause changes:
 
-1. the first controlled invocation is guarded and agrees with a direct run;
-2. a second invocation from the same pre-state reuses and still agrees;
-3. a content mutation deoptimises and agrees with a direct run on the mutation;
-4. an environment-identity mutation misses the cached entry and agrees;
-5. a native direct invocation with access to the same cache root does not
-   produce a controlled reuse.
+1. cold: guarded classification and agreement with a direct run;
+2. reuse: same pre-state and cache, verified reuse;
+3. content: same directory and cache, only the selected input content changes;
+4. environment: same directory and cache, only the environment identity changes;
+5. native: same directory and cache, a native engine run does not reuse the
+   controlled entry.
 
-It is an audited *empirical* reference procedure. Agreement of these runs is
-evidence for this fixture and host; it is not a proof of universal
-controlled-runtime equivalence.
+The result is an audited empirical reference. It is not a proof of universal
+controlled-runtime equivalence. Original observations and pre-state manifests
+are retained so the bundle verifier can reconstruct each check.
 """
 
 from __future__ import annotations
@@ -24,8 +23,8 @@ import shutil
 from pathlib import Path
 from typing import Mapping
 
-from . import oracle
-from .adapter import ProductionAdapter, native_argv
+from . import evidence, oracle
+from .adapter import ProductionAdapter
 from .controls import (READ_TOKENS, _build_fixture, _mutate_selected_line,
                        _observe, _run_native, _snapshot)
 
@@ -44,12 +43,6 @@ def _semantic(value: dict) -> dict:
     return {key: value.get(key) for key in keys}
 
 
-def _observation(root: Path, result, report) -> dict:
-    observation = _observe(root, result, report)
-    return {"observation": oracle.observation_record(observation),
-            "manifest": None}
-
-
 def _digest_env(env: Mapping[str, str]) -> str:
     keys = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
             "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
@@ -58,9 +51,23 @@ def _digest_env(env: Mapping[str, str]) -> str:
                                      separators=(",", ":")).encode()).hexdigest()
 
 
+def _evidence(observation, prestate, report, blob_store=None) -> dict:
+    if blob_store is not None:
+        evidence.store_observation(blob_store, observation)
+        evidence.store_observation(blob_store, prestate)
+    return {
+        "observation": oracle.observation_record(observation),
+        "observation_manifest": evidence.manifest_for(observation),
+        "prestate_sha256": oracle.prestate_digest(prestate),
+        "prestate_manifest": evidence.prestate_manifest_for(prestate),
+        "reused": bool(report.reused) if report is not None else False,
+        "classification": report.classification if report is not None else "direct",
+    }
+
+
 def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[str, str],
-             timeout_s: float) -> dict:
-    """Run every registered check and return evidence, not just a boolean."""
+             timeout_s: float, blob_store=None) -> dict:
+    """Run every registered check and retain original evidence."""
     if contract not in ("allocator-entropy-v1", "compiler-runtime-v1"):
         raise ContractReferenceError("not a controlled contract: %r" % (contract,))
     root = Path(work_root)
@@ -79,81 +86,104 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     env["LC_ALL"] = "C"
     env["LANG"] = "C"
     env["TZ"] = "UTC"
+    directory = root / "work"
 
     checks = {}
 
-    def record(name, passed, detail, evidence_value):
-        checks[name] = {"passed": bool(passed), "detail": detail,
-                        "evidence": evidence_value}
+    def record(name, passed, detail, run, reference, prestate, mutation=None):
+        checks[name] = {
+            "passed": bool(passed), "detail": detail,
+            "evidence": {
+                "run": _evidence(run[0], prestate, run[1], blob_store),
+                "reference": _evidence(reference[0], prestate, None, blob_store),
+                "environment_sha256": _digest_env(env),
+                "mutation": mutation,
+            },
+        }
 
-    def direct(directory):
-        return _run_native(invoker, READ_TOKENS, cwd=directory, env=env,
-                           timeout_s=timeout_s)
+    def direct(directory_path, environment):
+        return _observe(directory_path, _run_native(
+            invoker, READ_TOKENS, cwd=directory_path, env=environment,
+            timeout_s=timeout_s), None)
 
-    directory = root / "cold"
     _snapshot(pristine, directory)
-    reference = _observe(directory, direct(directory), None)
+    prestate = oracle.capture_tree(directory)
+    reference = direct(directory, env)
     first = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                         timeout_s=timeout_s)
     first_report = first.report or adapter.parse_report(first.stdout)
     first_observation = _observe(directory, first, first_report)
     record("cold_guarded",
-           not first_report.reused and _semantic(oracle.observation_record(first_observation))
+           first_report.classification == "Guarded"
+           and not first_report.reused
+           and _semantic(oracle.observation_record(first_observation))
            == _semantic(oracle.observation_record(reference)),
-           "first controlled run is guarded and equals the direct run",
-           {"execution_id": first_report.execution_id, "environment": _digest_env(env)})
+           "cold run is Guarded and equals the direct run",
+           (first_observation, first_report), reference, prestate)
 
     _snapshot(pristine, directory)
+    prestate = oracle.capture_tree(directory)
     second = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                          timeout_s=timeout_s)
     second_report = second.report or adapter.parse_report(second.stdout)
     second_observation = _observe(directory, second, second_report)
     record("verified_reuse",
-           second_report.reused and _semantic(
-               oracle.observation_record(second_observation))
+           second_report.reused
+           and _semantic(oracle.observation_record(second_observation))
            == _semantic(oracle.observation_record(reference)),
-           "second controlled run reuses and equals the direct run",
-           {"execution_id": second_report.execution_id})
+           "second run reuses and equals the direct run",
+           (second_observation, second_report), reference, prestate)
 
-    directory = root / "content"
     _snapshot(pristine, directory)
+    prestate = oracle.capture_tree(directory)
+    changed = _mutate_selected_line(directory, ("lines.txt",))[0]
+    content_prestate = oracle.capture_tree(directory)
     mutated_reference_dir = root / "content-reference"
     _snapshot(pristine, mutated_reference_dir)
     _mutate_selected_line(mutated_reference_dir, ("lines.txt",))
-    mutated_reference = _observe(mutated_reference_dir, direct(mutated_reference_dir), None)
-    _mutate_selected_line(directory, ("lines.txt",))
-    changed = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
-                          timeout_s=timeout_s)
-    changed_report = changed.report or adapter.parse_report(changed.stdout)
-    changed_observation = _observe(directory, changed, changed_report)
+    mutated_reference = direct(mutated_reference_dir, env)
+    content_run = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
+                              timeout_s=timeout_s)
+    content_report = content_run.report or adapter.parse_report(content_run.stdout)
+    content_observation = _observe(directory, content_run, content_report)
+    if blob_store is not None:
+        blob_store.put(changed["before"])
+        blob_store.put(changed["after"])
+    mutation = {
+        "path": changed["path"],
+        "before_sha256": evidence.content_sha256(changed["before"]),
+        "after_sha256": evidence.content_sha256(changed["after"]),
+        "before_manifest": evidence.prestate_manifest_for(prestate),
+        "after_manifest": evidence.prestate_manifest_for(
+            oracle.capture_tree(directory)),
+    }
     record("content_deoptimises",
-           not changed_report.reused and _semantic(
-               oracle.observation_record(changed_observation))
+           not content_report.reused
+           and _semantic(oracle.observation_record(content_observation))
            == _semantic(oracle.observation_record(mutated_reference)),
-           "a content change deoptimises and equals the mutated direct run",
-           {"execution_id": changed_report.execution_id})
+           "content change alone deoptimises and equals the mutated direct run",
+           (content_observation, content_report), mutated_reference, content_prestate,
+           mutation)
 
-    directory = root / "environment"
     _snapshot(pristine, directory)
+    prestate = oracle.capture_tree(directory)
     env_mutated = dict(env)
     env_mutated["TMPDIR"] = str(root / "other-tmp")
     Path(env_mutated["TMPDIR"]).mkdir(exist_ok=True)
-    env_reference = _observe(directory, _run_native(
-        invoker, READ_TOKENS, cwd=directory, env=env_mutated,
-        timeout_s=timeout_s), None)
+    env_reference = direct(directory, env_mutated)
     env_run = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env_mutated,
                           timeout_s=timeout_s)
     env_report = env_run.report or adapter.parse_report(env_run.stdout)
     env_observation = _observe(directory, env_run, env_report)
     record("environment_misses",
-           not env_report.reused and _semantic(
-               oracle.observation_record(env_observation))
+           not env_report.reused
+           and _semantic(oracle.observation_record(env_observation))
            == _semantic(oracle.observation_record(env_reference)),
-           "an environment-identity change misses and equals the direct run",
-           {"environment": _digest_env(env_mutated)})
+           "environment change alone misses and equals the direct run",
+           (env_observation, env_report), env_reference, prestate)
 
-    directory = root / "native"
     _snapshot(pristine, directory)
+    prestate = oracle.capture_tree(directory)
     native_adapter = ProductionAdapter(adapter.binary, "native")
     native = native_adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                                 timeout_s=timeout_s)
@@ -163,11 +193,11 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
            not native_report.reused
            and _semantic(oracle.observation_record(native_observation))
            == _semantic(oracle.observation_record(reference)),
-           "a native engine run with the same cache root does not reuse a controlled entry",
-           {"execution_id": native_report.execution_id})
+           "native engine run with the same cache does not reuse a controlled entry",
+           (native_observation, native_report), reference, prestate)
 
     failed = [name for name in CHECKS if not checks.get(name, {}).get("passed")]
     return {"contract": contract, "checks": checks, "failed": failed,
-            "procedure": "audited-contract-reference-v2",
+            "procedure": "audited-contract-reference-v3",
             "evidence_class": "audited-empirical-reference",
             "claim": "fixture and host agreement; not universal equivalence"}

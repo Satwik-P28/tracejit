@@ -12,6 +12,7 @@ intended behaviour.
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence
@@ -293,8 +294,6 @@ def controls(*, pass_all: bool = True) -> list:
     from harness.controls import CONTROLS as REGISTERED
 
     prestate, prestate_manifest = _control_prestate()
-    explanation = {"execution_id": "synthetic-execution-1",
-                   "identity": {"input_dependencies": [{"path": "lines.txt"}]}}
     rows = []
     for spec in REGISTERED:
         kind = spec.kind
@@ -326,6 +325,12 @@ def controls(*, pass_all: bool = True) -> list:
             "argv": list(spec.tokens),
             "environment_sha256": "9" * 64,
         }
+        explanation = {"execution_id": "synthetic-execution-1",
+                       "command": list(spec.tokens),
+                       "environment_sha256": "9" * 64,
+                       "identity": {"input_dependencies": [{"path": "lines.txt"}],
+                                    "command": list(spec.tokens),
+                                    "environment_sha256": "9" * 64}}
         rows.append({
             "kind": kind,
             "name": kind,
@@ -338,6 +343,7 @@ def controls(*, pass_all: bool = True) -> list:
             "cold_cwd": "/tmp/tj-e001-control",
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
+            "cold_report_raw_hex": json.dumps(cold_report).encode().hex(),
             "cold_reference": {"observation": reference,
                               "observation_manifest": manifest_of(reference)},
             "first_prestate_sha256": prestate,
@@ -345,6 +351,8 @@ def controls(*, pass_all: bool = True) -> list:
             "mutation": mutation,
             "explain_record": explanation,
             "explain_sha256": evidence.manifest_sha256(explanation),
+            "explain_bytes_hex": json.dumps(explanation, sort_keys=True,
+                                            separators=(",", ":")).encode().hex(),
             "first": {"reused": False, "observation": reference,
                       "observation_manifest": manifest_of(reference)},
             "second": {"reused": reused, "observation": reference,

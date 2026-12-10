@@ -2,12 +2,12 @@
 
 **Decision: PREREGISTERED. Bounded implementation repair incomplete. Production integration and pinned-host preparation unverified. Execution not authorised.**
 
-The protocol (`PROTOCOL.md`, revision 1.3.4), the population (`population.json`, 200
+The protocol (`PROTOCOL.md`, revision 1.3.5), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
-`6b727a6e`, before any experimental execution. Revision 1.3.4 is the bounded repair of the eleven
-open findings of the independent review of revision 1.3.3 at head `a94a34f`. It changes no population
-id, family, contract, count, demand weight, pilot membership, seed, trial count, repetition count or
-threshold. It grants no clearance.
+`6b727a6e`, before any experimental execution. Revision 1.3.5 is the bounded correction of the
+eleven partly resolved or open findings of the independent review of revision 1.3.4 at head
+`6517007`. It changes no population id, family, contract, count, demand weight, pilot membership,
+seed, trial count, repetition count or threshold. It grants no clearance.
 
 The 1.3.3 review resolved three findings: B7.1 (quote-aware argv), B9.2 (selected-output controls)
 and B12.2 (unresolved control evidence reaches the pilot gate). Eleven remain open and are the
@@ -104,13 +104,13 @@ subject of this revision. Nothing here is independently reviewed yet.
 - No reviewer public key is pinned; `corpus/reviewer-key.json` is `UNPINNED`.
 - No guard-instrumentation procedure is approved, so a controlled economic record cannot yet be
   produced.
-- No clearance grant exists. No independent implementation review of revision 1.3.4 has happened.
+- No clearance grant exists. No independent implementation review of revision 1.3.5 has happened.
 - The generated and derived inputs are not committed. They must be materialised and preflighted on
   the pinned execution host before the pilot.
 
 ## Open items before a run
 
-1. Independent executable implementation review of revision 1.3.4 on the new head, with complete
+1. Independent executable implementation review of revision 1.3.5 on the new head, with complete
    artifact hashes.
 2. Independent review of `INSTRUMENTATION-AMENDMENT.md`, then application if approved.
 3. Host pinning: record the collected pin, both complete `contract_builds` entries and the tested

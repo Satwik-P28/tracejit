@@ -55,16 +55,23 @@ def _ratio(baseline: int, controlled: int) -> Optional[float]:
 def trial_row(*, baseline_total: int, controlled_total: int,
               eligible_baseline: int, guard_total: int,
               conditional: Sequence[float],
-              strata: Mapping[str, Tuple[int, int]]) -> dict:
+              strata: Mapping[str, Tuple[int, int]],
+              guard_measured: bool = True) -> dict:
     """One independent trial, all quantities computed inside it."""
+    if not guard_measured:
+        smax_guard = None
+    elif guard_total == 0:
+        smax_guard = 1.0
+    else:
+        smax_guard = (controlled_total / (controlled_total - guard_total)
+                      if 0 < guard_total < controlled_total else None)
     return {
         "s_net": _ratio(baseline_total, controlled_total),
         "p_eligible": (eligible_baseline / baseline_total
                        if baseline_total > 0 else None),
         "s_cond": (sum(conditional) / len(conditional) if conditional else None),
-        "smax_guard": (1.0 if guard_total == 0
-                       else (controlled_total / (controlled_total - guard_total)
-                             if 0 < guard_total < controlled_total else None)),
+        "smax_guard": smax_guard,
+        "guard_measured": bool(guard_measured),
         "guard_total": guard_total,
         "baseline_total": baseline_total,
         "controlled_total": controlled_total,

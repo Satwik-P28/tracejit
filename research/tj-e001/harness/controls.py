@@ -335,6 +335,7 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "cold_cwd": str(directory.resolve()),
             "cold_report": cold_report["report"],
             "cold_report_sha256": cold_report["sha256"],
+            "cold_report_raw_hex": first.stdout.hex(),
             "cold_reference": cold_reference,
             "first_prestate_sha256": first_prestate_record["sha256"],
             "first_prestate_manifest": first_prestate_record["manifest"],
@@ -342,6 +343,9 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "explain_record": explanation,
             "explain_sha256": (evidence.manifest_sha256(explanation)
                                if explanation is not None else None),
+            "explain_bytes_hex": (json.dumps(explanation, sort_keys=True,
+                                             separators=(",", ":")).encode().hex()
+                                   if explanation is not None else None),
             "first": {"reused": first_report.reused, **first_record},
             "second": {"reused": report.reused, **second},
             "reference": reference,

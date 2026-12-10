@@ -30,8 +30,8 @@ from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 from . import evidence, oracle
 from .adapter import (AdapterError, EngineReport, InfrastructureFault, ProcessResult,
-                      ProductionAdapter, identity_inputs, native_argv,
-                      validate_components)
+                      ProductionAdapter, SubprocessInvoker, identity_inputs,
+                      native_argv, validate_components)
 from .grant import ClearanceError, Grant
 from .model import (CONTRACTS, PER_INVOCATION_TIMEOUT_NS, PER_TRIAL_TIMEOUT_NS,
                     PRODUCTION_COMPONENTS, REPETITIONS, TRIALS, UNRESOLVED_SHA,
@@ -197,6 +197,8 @@ class RawInvocation:
     components: Optional[Mapping[str, int]] = None
     guard_cost_ns: int = 0
     experiment_cost_ns: int = 0
+    attempt_id: str = ""
+    diagnostics_sha256: str = ""
 
 
 def _missing_observation() -> oracle.Observation:
@@ -216,7 +218,8 @@ def _run_one(invoker, argv, *, cwd: str, env: Mapping[str, str]) -> ProcessResul
 
 def _attempt_record(result, *, retry: int, failed: bool, failure: str,
                     timed_out: bool, prestate, observation=None,
-                    report=None, process_observed: bool = True) -> dict:
+                    report=None, process_observed: bool = True,
+                    attempt_id: str = "") -> dict:
     """One attempted invocation, with its original process observation.
 
     The original bytes are retained as hex, not only as digests. The record is
@@ -224,6 +227,7 @@ def _attempt_record(result, *, retry: int, failed: bool, failure: str,
     cannot erase what the process produced.
     """
     record = {
+        "attempt_id": attempt_id,
         "retry": retry,
         "failed": failed,
         "timed_out": timed_out,
@@ -252,7 +256,7 @@ def _attempt_record(result, *, retry: int, failed: bool, failure: str,
 def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
              env: Mapping[str, str], index: int, instrumentation,
              approved_procedures, fault_sink, restore, retry_budget,
-             attempt_sink=None) -> RawInvocation:
+             attempt_sink=None, attempt_prefix: str = "") -> RawInvocation:
     prestate = oracle.capture_tree(cwd)
     retry = 0
 
@@ -262,7 +266,8 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
             payload = _attempt_record(
                 result, retry=retry, failed=failed, failure=failure,
                 timed_out=timed_out, prestate=prestate, observation=observation,
-                report=report, process_observed=process_observed)
+                report=report, process_observed=process_observed,
+                attempt_id="%s:%d:%s" % (attempt_prefix, retry, phase))
             payload["phase"] = phase
             attempt_sink(payload)
 
@@ -382,7 +387,10 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
         return RawInvocation(index=index, result=result, prestate=prestate,
                              observation=observation, report=report, retry=retry,
                              components=components, guard_cost_ns=guard_cost,
-                             experiment_cost_ns=experiment_cost)
+                             experiment_cost_ns=experiment_cost,
+                             attempt_id="%s:%d:observation" % (attempt_prefix, retry),
+                             diagnostics_sha256=oracle.content_digest(
+                                 getattr(result, "diagnostics", b"")))
 
 
 def _deferred(index: int, prestate: oracle.Observation, reason: str) -> RawInvocation:
@@ -469,8 +477,10 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
             components_ns=components, guard_cost_ns=guard_cost,
             reused=reused, eligible=eligible, oracle=state,
             oracle_mismatches=mismatches, engine_decision=engine_decision,
-            experiment_cost_ns=raw.experiment_cost_ns, fixture_sha256=fixture,
-            environment_sha256=environment, retry=raw.retry))
+                            experiment_cost_ns=raw.experiment_cost_ns, fixture_sha256=fixture,
+                environment_sha256=environment, retry=raw.retry,
+                attempt_id=raw.attempt_id,
+                diagnostics_sha256=raw.diagnostics_sha256))
     return tuple(records)
 
 
@@ -503,9 +513,10 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
     adapter = adapter_factory(spec.contract)
     # B8.2: a test-mode grant must never reach the production subprocess
     # adapter, even when every workload and repetition coordinate is valid.
-    if grant.test_mode and isinstance(adapter, ProductionAdapter):
+    if grant.test_mode and (isinstance(adapter, ProductionAdapter)
+                            or isinstance(invoker, SubprocessInvoker)):
         raise ClearanceError(
-            "a test-mode grant cannot reach the production execution adapter")
+            "a test-mode grant cannot reach production execution objects")
     tokens = population.command_argv(entry.workload_id)
     fixture = population.fixture_digest(entry.workload_id)
     environment_digest = environment_pin.get("fingerprint")
@@ -554,7 +565,9 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
                 approved_procedures=approved_procedures, fault_sink=fault_sink,
                 restore=lambda: sandbox.restore(
                     pristine, entry.workload_id, entry.trial, arm, pristine_tree),
-                retry_budget=retry_budget, attempt_sink=attempt_sink)
+                retry_budget=retry_budget, attempt_sink=attempt_sink,
+                attempt_prefix="%s:%d:%d:%s:%d" % (
+                    entry.workload_id, entry.n, entry.trial, arm, index))
             produced.append(raw)
         return produced
 

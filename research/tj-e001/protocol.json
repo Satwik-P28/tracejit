@@ -1,9 +1,9 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.3.4",
+  "revision": "1.3.5",
   "status": "preregistered-implementation-repair-incomplete-execution-not-cleared",
-  "frozen_at": "2026-12-09",
+  "frozen_at": "2026-12-10",
   "branch": "research/tj-e001-eligibility-weighted-economics",
   "issue": "Satwik-P28/tracejit#76",
   "base": {
@@ -374,7 +374,7 @@
       "harness/instrumentation.py": "audited phase-counter mapping, overlap rules and overhead treatment"
     },
     "tests": {
-      "count": 274,
+      "count": 285,
       "framework": "python3 stdlib unittest",
       "executes_economic_workload": false,
       "adversarial_results": [
@@ -617,7 +617,7 @@
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "955c52ded5e60c5f0529d327a2dc7d73e35a1110a8f6ee4661f883f123e53d52",
+    "protocol_md_sha256": "ce30e21969dd01e80374d7f6059cd7140bc839f8b57b43031490fa564a301131",
     "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
     "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
     "prepare_sha256": "cb7f3aa879eead998b2c7dabb60ed05e124dfc2c5e2ade1d68413d60faa3233d",
@@ -630,23 +630,23 @@
     "grant_sha256": "c4f24d54ab58ceda06dbcee7427844c622b4f7bcba973715c878d8a7231ba37e",
     "signature_sha256": "8c0eef25324c412028fb4ec7fb83c8f86fc62ce8e3d439695397603f7c24629e",
     "reviewer_key_sha256": "680fa4f1c3ca914c9816ea02dc863bc1f4591b671f8b8c00dfcd77a8750fc6d2",
-    "experiment_sha256": "a146047bdc067c303b972a89452fda8a8fa0cf9fba02924b8181f1285c912710",
-    "controls_sha256": "9b4cd518a7f3b54bf6a6facad3565e8c233bd6f398ff0e82f024d35783a37396",
-    "contract_reference_sha256": "41960d7fb65d50dc3552291d52c12e65f9ff03ab8ba05f0f161f8a2ca02829c0",
-    "instrumentation_sha256": "d9a0c9bd9c3ddb9c852e4bb24305bd0932ae528a6507b11111c64e0ff386ca5c",
+    "experiment_sha256": "9c98ba97f5af96a2f46d2309d3aeb14c1f625e93d8f318d11728bd833ac4d65c",
+    "controls_sha256": "b2a50132a0af1156bbcfc682ec9f863f5db810d1bebbac8352d414dbb1f445aa",
+    "contract_reference_sha256": "a730d32c268af8d33f8e0eaed879a09026efd7bbdc9d8bb024e4c9c3acfbfc81",
+    "instrumentation_sha256": "f1fb6aeed51fcc33fb9c169a69a458bd99facb92d68d3682688367d854123317",
     "evidence_sha256": "fb05b3b084d266ad954097240cf9264ceaffd73bc91db45b0b6398f59ad36ba2",
-    "reporting_sha256": "a97e125b8343feb8ede64956f0152548cbd5fb2a447c730c3a627c0df6e9a205",
+    "reporting_sha256": "401ac00b2701807d993b05ae15b4273025518ae842c95d5b2c32b5161afaaa88",
     "approved_environment_sha256": "e97f7be1d7778faf3a3619081f900c5e7e65a8303345ef1dbd12b545b7a3d409",
-    "model_sha256": "6b0b248423ee70c47288cd07a08541123e538ca2dbd9506eddf49d76c835b60b",
+    "model_sha256": "ff2e10eea2d02b7e298c5cf89dc927d73d65821c6610273b94036ddb6ab9475b",
     "registry_sha256": "92cdfeb923df0c14f1a2c2398df0e13f22961d3ca5042aba3f7608c5192b1731",
     "timing_sha256": "e5042c3c8e1effb5151973068674d73f23bdde3d7ea34571a05f6ad52d036d17",
     "environment_sha256": "2e8710655cbd91b3255fef9a0695b67a38579c60091a9c3ec741437fa20d909f",
-    "runner_sha256": "6c3860644ca0775bafadb3825d51a9069c416e9c333b05f841c2519454a80d08",
+    "runner_sha256": "617bc92c789eaaba9143fb85a9f1efeeb85dbe2f52a8ce4509ac7b003791a7a6",
     "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
-    "verifier_sha256": "cf6727375d97f17a016a566d83f42bc040d4d954c3a0365f14972fddbe0deaf6",
-    "tests_sha256": "b4c5868ec00cea2242c921da23430bc8b1eea22884df6eaaf2e66d6d956ce923"
+    "verifier_sha256": "d62ce5e56c44e56957f0357f119e04ae12775e7e3ddddd20ab518ddbe54da662",
+    "tests_sha256": "934c4ba03c85f7f7b8b7feee5e145b00d8fd11b143e04d47dad221058542c90f"
   },
   "amendments": [
     {
@@ -763,6 +763,29 @@
         "E001-B12.3"
       ],
       "change": "Bounded repair of the eleven open 1.3.3 findings. Controlled-contract reference checks and measured build binding; registered diagnostic-narrowing amendment; strict key validation and test/production separation; exact class/configuration digest and frozen guard subset; process-boundary attempt persistence with original bytes; explanation binding; pre-state blobs; complete authenticated bundle reconciliation; control state and correctness priority; per-N estimates separate from the N=10 decision; complete seal.",
+      "supersedes_measurements": false,
+      "population_changed": false,
+      "thresholds_changed": false,
+      "execution_authorised": false
+    },
+    {
+      "id": "A-9",
+      "revision": "1.3.5",
+      "date": "2026-12-10",
+      "review_items": [
+        "E001-B7.2",
+        "E001-B7.4",
+        "E001-B8.2",
+        "E001-B8.3",
+        "E001-B8.4",
+        "E001-B9.4",
+        "E001-B10.2",
+        "E001-B10.3",
+        "E001-B10.4",
+        "E001-B12.1",
+        "E001-B12.3"
+      ],
+      "change": "Bounded correction of the eleven partly resolved or open 1.3.4 findings. Contract-specific reference transitions use one cache identity and retain original evidence; phase mapping preserves nested work once, distinguishes missing from measured zero and reconstructs overhead; test-mode isolation covers the subprocess invoker and control path; provider identity binds the entry point and module source; attempt identity and exact attempt-to-invocation reconciliation; complete control pre-state blob verification; original cold-report and explanation bytes with command and environment identity; exact mutation reconstruction and unrelated-entry rejection; correctness precedence across harness and bundle failure paths; admissibility-aware per-N break-even.",
       "supersedes_measurements": false,
       "population_changed": false,
       "thresholds_changed": false,

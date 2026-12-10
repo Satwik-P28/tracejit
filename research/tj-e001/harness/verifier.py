@@ -379,6 +379,11 @@ def _check_invocation(invocation, *, workload_id: str, contract: str, n: int, tr
                        "incorrect_hit"):
         problems.append("%s: unknown engine outcome %r" % (label, outcome))
     if outcome in ("harness_failure", "missing_tool"):
+        # B12.1: an established incorrect reuse is not hidden by a harness
+        # failure or a missing tool.
+        if reused and recomputed == "FAIL":
+            flags.add("incorrect_hit")
+            incorrect.add(workload_id)
         flags.add("unusable")
         components = invocation.get("components_ns")
         if not isinstance(components, dict) or set(components) != set(PRODUCTION_COMPONENTS):
@@ -574,6 +579,9 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             problems.append("control %s: %s does not reconstruct its digest"
                             % (kind, name))
             return None
+        if blobs is not None:
+            problems.extend("control %s %s: %s" % (kind, name, problem)
+                            for problem in evidence.verify_blobs(manifest, blobs))
 
     oracle_state = _recompute_oracle(second["observation"], reference["observation"],
                                      prestate, reference_prestate)
@@ -614,6 +622,48 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
                 "control %s: explanation is not bound to the recorded cold execution"
                 % kind)
             return None
+        raw_hex = item.get("cold_report_raw_hex")
+        if not isinstance(raw_hex, str):
+            unresolved.append("control %s: original cold report bytes are unavailable" % kind)
+            return None
+        try:
+            raw_report = json.loads(bytes.fromhex(raw_hex))
+        except (ValueError, json.JSONDecodeError) as error:
+            problems.append("control %s: original cold report is malformed: %s"
+                            % (kind, error))
+            return None
+        cold_summary = item.get("cold_report") or {}
+        if raw_report.get("execution_id") != cold_summary.get("execution_id"):
+            problems.append("control %s: cold report bytes disagree with the summary" % kind)
+            return None
+        explain_hex = item.get("explain_bytes_hex")
+        if not isinstance(explain_hex, str):
+            unresolved.append("control %s: original explanation bytes are unavailable" % kind)
+            return None
+        try:
+            explain_bytes = bytes.fromhex(explain_hex)
+            retained_explanation = json.loads(explain_bytes)
+        except (ValueError, json.JSONDecodeError) as error:
+            problems.append("control %s: explanation bytes are malformed: %s" % (kind, error))
+            return None
+        if hashlib.sha256(explain_bytes).hexdigest() != item.get("explain_sha256"):
+            problems.append("control %s: explanation bytes do not match the digest" % kind)
+            return None
+        if retained_explanation != explanation:
+            problems.append("control %s: explanation bytes disagree with the record" % kind)
+            return None
+        explanation_command = (explanation.get("command")
+                               or (identity.get("command")
+                                   if isinstance(identity, Mapping) else None))
+        if explanation_command != cold_summary.get("argv"):
+            unresolved.append("control %s: explanation command identity is unavailable" % kind)
+            return None
+        explanation_env = (explanation.get("environment_sha256")
+                           or (identity.get("environment_sha256")
+                               if isinstance(identity, Mapping) else None))
+        if explanation_env != cold_summary.get("environment_sha256"):
+            unresolved.append("control %s: explanation environment identity is unavailable" % kind)
+            return None
         dependencies = identity.get("input_dependencies") if isinstance(identity, Mapping) else None
         if not isinstance(dependencies, list):
             unresolved.append(
@@ -650,6 +700,30 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             if blobs is not None:
                 problems.extend("control %s mutation %s: %s" % (kind, name, problem)
                                 for problem in evidence.verify_blobs(manifest, blobs))
+        before_manifest = mutation.get("before_manifest") or {}
+        after_manifest = mutation.get("after_manifest") or {}
+        if before_manifest != first_manifest:
+            reasons.append("mutation before-manifest is not the complete pristine pre-state")
+        before_entries = {entry.get("path"): entry for entry in
+                          before_manifest.get("entries", ())}
+        after_entries = {entry.get("path"): entry for entry in
+                         after_manifest.get("entries", ())}
+        if set(before_entries) != set(after_entries):
+            reasons.append("mutation changed the set of filesystem entries")
+        for path, entry in before_entries.items():
+            if path != mutated_path and after_entries.get(path) != entry:
+                reasons.append("mutation changed unrelated entry %s" % path)
+        if blobs is not None:
+            try:
+                before_bytes = blobs.get(before_sha)
+                after_bytes = blobs.get(after_sha)
+            except evidence.EvidenceError as error:
+                reasons.append("mutation bytes are unavailable: %s" % error)
+            else:
+                lines = before_bytes.splitlines(keepends=True)
+                expected_after = b"mutated-selected-line\n" + b"".join(lines[1:])
+                if after_bytes != expected_after:
+                    reasons.append("mutation is not the exact registered transformation")
         if evidence.entry_content_sha256(
                 item.get("reference_prestate_manifest") or {}, mutated_path) != after_sha:
             reasons.append("the delivered pre-state is not the mutated pre-state")
@@ -678,8 +752,9 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         reference_paths = evidence.manifest_paths(reference["observation_manifest"])
         if output_path not in delivered_paths or output_path not in reference_paths:
             reasons.append("%s was not created and restored" % output_path)
-        if output_path in (item.get("reuse_prestate_paths") or []):
-            reasons.append("%s existed in the registered pre-state" % output_path)
+        if evidence.entry_content_sha256(
+                item.get("reuse_prestate_manifest") or {}, output_path) is not None:
+            reasons.append("%s existed in the verified pre-state" % output_path)
     reasons = ([reasons_cold] if reasons_cold else []) + reasons
     try:
         return ControlObservation(
@@ -1066,6 +1141,9 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         "guard_cost_ns": float(guard_total),
         "controlled_total_ns": float(controlled_total),
         "trials": float(len(s_net_values)),
+        "admissible": not (incomplete or missing_controls or unresolved_controls
+                           or host_incomplete or incorrect or control_incorrect
+                           or problems),
     }
 
     if scope == "pilot":
@@ -1164,14 +1242,32 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
               for record in records]
     if actual != expected:
         problems.append("trial records are not in the exact registered schedule order")
-    seen = set()
+    expected_keys = set()
+    for record in records:
+        for arm in ("native", "fresh", "tracejit"):
+            for invocation in record.get(arm, ()):
+                expected_keys.add((record.get("workload_id"), record.get("n"),
+                                   record.get("trial"), arm,
+                                   invocation.get("index")))
+    grouped: Dict[tuple, List[Mapping]] = {}
+    attempt_ids = set()
     for attempt in attempts:
         if not isinstance(attempt, Mapping):
             problems.append("raw attempt record is not an object")
             continue
         key = (attempt.get("workload_id"), attempt.get("n"), attempt.get("trial"),
                attempt.get("arm"), attempt.get("index"))
-        seen.add(key)
+        if key not in expected_keys:
+            problems.append("attempt %r is outside the registered schedule" % (key,))
+            continue
+        attempt_id = attempt.get("attempt_id")
+        if not isinstance(attempt_id, str) or not attempt_id:
+            problems.append("attempt %r has no unique attempt id" % (key,))
+        elif attempt_id in attempt_ids:
+            problems.append("duplicate attempt id %r" % (attempt_id,))
+        else:
+            attempt_ids.add(attempt_id)
+        grouped.setdefault(key, []).append(attempt)
         if attempt.get("process_observed"):
             for name in ("stdout_hex", "stderr_hex"):
                 value = attempt.get(name)
@@ -1192,11 +1288,130 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
             for invocation in record.get(arm, ()):
                 key = (record.get("workload_id"), record.get("n"),
                        record.get("trial"), arm, invocation.get("index"))
-                if key not in seen:
-                    problems.append("no original attempt is retained for %r" % (key,))
+                candidates = grouped.get(key, [])
+                observations = [item for item in candidates
+                                if item.get("phase") == "observation"]
+                if len(observations) != 1:
+                    problems.append(
+                        "%r needs exactly one observation attempt, found %d"
+                        % (key, len(observations)))
+                    continue
+                attempt = observations[0]
+                if attempt.get("attempt_id") != invocation.get("attempt_id"):
+                    problems.append("%r attempt id does not match the invocation" % (key,))
+                if attempt.get("retry") != invocation.get("retry"):
+                    problems.append("%r attempt retry does not match" % (key,))
+                if attempt.get("duration_ns") != invocation.get("t_ns"):
+                    problems.append("%r attempt duration does not match t_ns" % (key,))
+                observation = invocation.get("observation") or {}
+                for name in ("stdout_sha256", "stderr_sha256", "exit_status"):
+                    if attempt.get(name) != observation.get(name):
+                        problems.append("%r attempt %s does not match the observation"
+                                        % (key, name))
+                if attempt.get("diagnostics_sha256") != invocation.get(
+                        "diagnostics_sha256"):
+                    problems.append("%r attempt diagnostics do not match" % (key,))
+                if not attempt.get("process_observed"):
+                    problems.append("%r accepted invocation has no process observation"
+                                    % (key,))
+                failed = invocation.get("outcome") in ("harness_failure", "missing_tool")
+                if bool(attempt.get("failed")) != failed:
+                    problems.append("%r attempt failure flag does not match the outcome"
+                                    % (key,))
+    for fault in faults:
+        if not isinstance(fault, Mapping) or "abort" in fault:
+            continue
+        key = (fault.get("workload_id"), fault.get("n"), fault.get("trial"),
+               fault.get("arm"), fault.get("index"))
+        if key not in grouped:
+            problems.append("fault record %r has no matching attempt" % (key,))
     if not attempts:
         problems.append("the run bundle has no original attempt records")
     return problems
+
+
+def _verify_contract_reference(item, contract: str, problems: List[str], blobs) -> None:
+    """Reconstruct every controlled-contract check from original evidence."""
+    if not isinstance(item, Mapping):
+        problems.append("contract reference for %s is not an object" % contract)
+        return
+    if item.get("contract") != contract:
+        problems.append("contract reference names another contract")
+    checks = item.get("checks")
+    if not isinstance(checks, Mapping):
+        problems.append("contract reference for %s has no checks" % contract)
+        return
+    expected_reuse = {"cold_guarded": False, "verified_reuse": True,
+                      "content_deoptimises": False, "environment_misses": False,
+                      "native_separates": False}
+    for name, reuse in expected_reuse.items():
+        check = checks.get(name)
+        if not isinstance(check, Mapping):
+            problems.append("contract reference is missing %s" % name)
+            continue
+        evidence_block = check.get("evidence")
+        if not isinstance(evidence_block, Mapping):
+            problems.append("contract reference %s has no original evidence" % name)
+            continue
+        run = evidence_block.get("run") or {}
+        reference = evidence_block.get("reference") or {}
+        if not _check_observation(run.get("observation"),
+                                  run.get("observation_manifest"),
+                                  "contract %s %s run" % (contract, name),
+                                  problems, blobs, require_manifest=True):
+            continue
+        if not _check_observation(reference.get("observation"),
+                                  reference.get("observation_manifest"),
+                                  "contract %s %s reference" % (contract, name),
+                                  problems, blobs, require_manifest=True):
+            continue
+        if _semantic_observation(run.get("observation")) != _semantic_observation(
+                reference.get("observation")):
+            problems.append("contract reference %s observations disagree" % name)
+        if run.get("reused") is not reuse:
+            problems.append("contract reference %s reuse flag is wrong" % name)
+        if name == "cold_guarded" and run.get("classification") != "Guarded":
+            problems.append("contract reference cold run is not Guarded")
+        for label, block in (("run", run), ("reference", reference)):
+            manifest = block.get("prestate_manifest")
+            digest = block.get("prestate_sha256")
+            if not isinstance(manifest, Mapping) or not manifest or not _is_sha(digest):
+                problems.append("contract reference %s %s pre-state is missing"
+                                % (name, label))
+                continue
+            try:
+                if evidence.prestate_digest_from_manifest(manifest) != digest:
+                    problems.append("contract reference %s %s pre-state does not reconstruct"
+                                    % (name, label))
+            except evidence.EvidenceError as error:
+                problems.append("contract reference %s %s pre-state is malformed: %s"
+                                % (name, label, error))
+            if blobs is not None:
+                problems.extend("contract reference %s %s pre-state: %s"
+                                % (name, label, problem)
+                                for problem in evidence.verify_blobs(manifest, blobs))
+        if name == "content_deoptimises":
+            mutation = evidence_block.get("mutation")
+            if not isinstance(mutation, Mapping):
+                problems.append("contract reference content mutation is missing")
+                continue
+            before_sha = mutation.get("before_sha256")
+            after_sha = mutation.get("after_sha256")
+            if not _is_sha(before_sha) or not _is_sha(after_sha):
+                problems.append("contract reference mutation digests are missing")
+                continue
+            if blobs is not None:
+                try:
+                    before = blobs.get(before_sha)
+                    after = blobs.get(after_sha)
+                except evidence.EvidenceError as error:
+                    problems.append("contract reference mutation bytes are missing: %s"
+                                    % error)
+                    continue
+                lines = before.splitlines(keepends=True)
+                expected = b"mutated-selected-line\n" + b"".join(lines[1:])
+                if after != expected:
+                    problems.append("contract reference mutation is not the registered change")
 
 
 def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
@@ -1293,8 +1508,26 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         host_stability = json.loads((root / "host-stability.json").read_text())
     except (OSError, ValueError) as error:
         raise VerificationError("run evidence is not readable: %s" % error) from error
+    blobs = evidence.BlobStore(root / "blobs")
     bundle_problems = _reconcile_attempts(records, attempts, faults, status, schedule)
     if bundle_problems:
+        # B12.1: reconstruct correctness before a bundle defect can hide it.
+        try:
+            early = verify(
+                records, population, scope=issued.kind,
+                n=PILOT_REPETITIONS if issued.kind == "pilot" else FULL_N,
+                expected_trials=TRIALS, controls=controls,
+                host_stability=host_stability,
+                expected_environment=header["environment_fingerprint"],
+                blobs=blobs, require_blobs=True, require_manifests=True,
+                expected_host_samples=len(schedule) + 1, production=True)
+        except Exception:  # noqa: BLE001 - the bundle defect is reported below
+            early = None
+        if early is not None and early.incorrect_hits:
+            return VerificationReport(
+                False, tuple(bundle_problems) + early.problems,
+                early.coverage_complete, None, early.decision, early.excluded,
+                incorrect_hits=early.incorrect_hits)
         raise VerificationError("; ".join(bundle_problems))
     controlled = sorted({population.contract_of(item) for item in issued.workload_ids
                          if population.contract_of(item) != "native"})
@@ -1313,13 +1546,10 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 raise VerificationError(
                     "contract reference failed for %s: %s"
                     % (contract, ", ".join(item["failed"])))
-            for name in ("cold_guarded", "verified_reuse", "content_deoptimises",
-                         "environment_misses", "native_separates"):
-                if not isinstance(item.get("checks", {}).get(name), Mapping) \
-                        or not item["checks"][name].get("passed"):
-                    raise VerificationError(
-                        "contract reference check %s failed for %s" % (name, contract))
-    blobs = evidence.BlobStore(root / "blobs")
+            reference_problems: List[str] = []
+            _verify_contract_reference(item, contract, reference_problems, blobs)
+            if reference_problems:
+                raise VerificationError("; ".join(reference_problems))
     n = PILOT_REPETITIONS if issued.kind == "pilot" else FULL_N
     return verify(
         records, population, scope=issued.kind, n=n,
@@ -1346,7 +1576,10 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             expected_environment=expected_environment, blobs=blobs,
             require_blobs=True, require_manifests=True, production=True)
         estimates[n] = {
-            "complete": bool(report.ok and report.coverage_complete),
+            "complete": bool(report.ok and report.coverage_complete
+                             and report.totals.get("admissible")
+                             and report.totals.get("s_net") is not None
+                             and not report.incorrect_hits),
             "s_net": report.totals.get("s_net"),
         }
     return reporting.break_even(estimates)
