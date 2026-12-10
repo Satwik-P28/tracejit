@@ -1,4 +1,4 @@
-"""Audited phase-counter mapping for TJ-E001 revision 1.3.6 (E001-B7.4).
+"""Audited phase-counter mapping for TJ-E001 revision 1.3.7 (E001-B7.4).
 
 The amendment is registered for review and is not applied. The mapping uses
 the pinned production PhaseTimings field names. It does not assume that guard
@@ -74,9 +74,8 @@ def map_phase_counters(timings: Mapping[str, int], *,
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise InstrumentationMappingError(
                     "paired observation %d %s is not a non-negative count" % (index, name))
-        if instrumented < baseline:
-            raise InstrumentationMappingError(
-                "paired observation %d instrumented run is shorter" % index)
+        # Signed differences are retained. Ordinary measurement variability can
+        # make an instrumented run shorter; rejecting it would bias overhead up.
         differences.append(instrumented - baseline)
     if isinstance(end_to_end_ns, bool) or not isinstance(end_to_end_ns, int) \
             or end_to_end_ns < 0:
@@ -93,15 +92,21 @@ def map_phase_counters(timings: Mapping[str, int], *,
     unavailable = dict(UNAVAILABLE_COMPONENTS)
     components = {}
     source_fields = {}
+    partial_components = {}
     for component, names in PROTOCOL_COMPONENTS.items():
         values = []
+        missing = []
         for name in names:
             value = _phase(timings, name)
             if value is not None:
                 values.append(value)
                 source_fields.setdefault(component, []).append(ACTUAL_FIELDS[name])
+            else:
+                missing.append(ACTUAL_FIELDS[name])
         if values:
             components[component] = sum(values)
+            if missing:
+                partial_components[component] = missing
         else:
             unavailable[component] = "production phase counters are missing"
     guard = _phase(timings, "guard_validation")
@@ -129,6 +134,9 @@ def map_phase_counters(timings: Mapping[str, int], *,
         "actual_fields": dict(ACTUAL_FIELDS),
         "source_fields": source_fields,
         "components": components,
+        "partial_components": partial_components,
+        "complete_components": [name for name in components
+                                if name not in partial_components],
         "unavailable": unavailable,
         "overhead_ns": overhead,
         "overhead_pairs": len(differences),

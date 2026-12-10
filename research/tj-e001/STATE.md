@@ -2,18 +2,19 @@
 
 **Decision: PREREGISTERED. Bounded implementation repair incomplete. Production integration and pinned-host preparation unverified. Execution not authorised.**
 
-The protocol (`PROTOCOL.md`, revision 1.3.6), the population (`population.json`, 200
+The protocol (`PROTOCOL.md`, revision 1.3.7), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
-`6b727a6e`, before any experimental execution. Revision 1.3.6 is the integrated evidence-path repair
-authorised by the independent review of revision 1.3.5 at head `7976f5e`. It changes no population
+`6b727a6e`, before any experimental execution. Revision 1.3.7 is the bounded evidence-path repair
+authorised by the independent review of revision 1.3.6 at head `bf90173`. It changes no population
 id, family, contract, count, demand weight, pilot membership, seed, trial count, repetition count or
 threshold. It grants no clearance.
 
 The 1.3.5 review resolved two findings (B8.2 and B10.2), partly resolved eight and left B7.4
-open. Revision 1.3.6 repairs the evidence path that connects those components: attempt identity,
-separate process and delivered streams, actual phase-field mapping, paired overhead, production
-explanation schema, cross-transition contract evidence, exact mutation and admissibility. Nothing
-here is independently reviewed yet.
+open. Revision 1.3.7 repairs the remaining evidence-path gaps: separate attempt namespaces,
+native contract identity, pre-state and environment equivalence, production environment
+reconstruction, a frozen dependency inventory, signed paired differences, explicit guard
+measurement and correctness precedence. One complete synthetic production-shaped bundle now
+passes the real `verify_run_bundle` path. Nothing here is independently reviewed yet.
 
 ## Workstream A: experiment feasibility
 

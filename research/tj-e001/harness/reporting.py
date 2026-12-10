@@ -86,7 +86,9 @@ def aggregate(rows: Sequence[Mapping], *, strata_names: Iterable[str]) -> dict:
     s_net = [row["s_net"] for row in rows if row["s_net"] is not None]
     p_values = [row["p_eligible"] for row in rows if row["p_eligible"] is not None]
     s_cond = [row["s_cond"] for row in rows if row["s_cond"] is not None]
-    smax = [row["smax_guard"] for row in rows if row["smax_guard"] is not None]
+    guard_complete = all(row.get("guard_measured") is True for row in rows)
+    smax = ([row["smax_guard"] for row in rows if row["smax_guard"] is not None]
+            if guard_complete else [])
     p_eligible = median(p_values)
     strata = {}
     for name in names:
@@ -104,7 +106,8 @@ def aggregate(rows: Sequence[Mapping], *, strata_names: Iterable[str]) -> dict:
         "s_cond_by_trial": tuple(s_cond),
         "s_cond": median(s_cond),
         "smax_guard_by_trial": tuple(smax),
-        "smax_guard": median(smax),
+        "smax_guard": median(smax) if smax else None,
+        "guard_complete": guard_complete,
         "smax_eligible": (1.0 if p_eligible == 0.0
                           else (1.0 / (1.0 - p_eligible)
                                 if p_eligible is not None and p_eligible < 1.0

@@ -43,12 +43,21 @@ def _contract_item(*, wrong_reuse=False):
     manifest = H.manifest_of(observation)
     prestate, prestate_manifest = H._control_prestate()
     environment = "9" * 64
+    env_map = {"PATH": "/bin", "HOME": "/tmp/home", "TMPDIR": "/tmp/a",
+               "TRACEJIT_CACHE_DIR": "/tmp/cache", "TRACEJIT_ADMISSION": "always",
+               "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
     checks = {}
     for name, reuse in (("cold_guarded", False), ("verified_reuse", True),
                         ("content_deoptimises", False),
                         ("environment_misses", False), ("native_separates", False)):
+        contract_name = "native" if name == "native_separates" else "allocator-entropy-v1"
+        check_env = dict(env_map)
+        if name == "environment_misses":
+            check_env["TMPDIR"] = "/tmp/b"
         identity = {"cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
-                    "contract": "allocator-entropy-v1",
+                    "contract": contract_name,
+                    "reference_contract": contract_name,
+                    "environment": check_env,
                     "environment_sha256": ("8" * 64 if name == "environment_misses"
                                            else environment)}
         block = {

@@ -97,27 +97,32 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
 
     def record(name, passed, detail, run, reference, run_prestate,
                reference_prestate=None, environment=None, mutation=None,
-               reference_cwd=None):
+               reference_cwd=None, run_contract=None, reference_contract=None):
         reference_prestate = (run_prestate if reference_prestate is None
                               else reference_prestate)
         environment = env if environment is None else environment
         environment_sha = _digest_env(environment)
+        run_contract = contract if run_contract is None else run_contract
+        reference_contract = (run_contract if reference_contract is None
+                              else reference_contract)
         checks[name] = {
             "passed": bool(passed), "detail": detail,
             "evidence": {
                 "run": _evidence(run[0], run_prestate, run[1], blob_store,
                                  cwd=directory, cache_root=cache,
-                                 contract=contract,
+                                 contract=run_contract,
                                  environment_sha256=environment_sha),
                 "reference": _evidence(reference[0], reference_prestate, None,
                                        blob_store, cwd=reference_cwd or directory,
                                        cache_root=cache,
-                                       contract=contract,
+                                       contract=reference_contract,
                                        environment_sha256=environment_sha),
                 "environment_sha256": environment_sha,
                 "cwd": str(directory.resolve()),
                 "cache_root": str(cache.resolve()),
-                "contract": contract,
+                "contract": run_contract,
+                "reference_contract": reference_contract,
+                "environment": dict(environment),
                 "mutation": mutation,
             },
         }
@@ -220,7 +225,8 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
            == _semantic(oracle.observation_record(reference)),
            "native engine run with the same cache does not reuse a controlled entry",
            (native_observation, native_report), reference, prestate,
-           cold_reference_prestate)
+           cold_reference_prestate, run_contract="native",
+           reference_contract="native")
 
     failed = [name for name in CHECKS if not checks.get(name, {}).get("passed")]
     return {"contract": contract, "checks": checks, "failed": failed,

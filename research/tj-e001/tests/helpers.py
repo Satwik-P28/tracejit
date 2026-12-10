@@ -197,7 +197,8 @@ def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int
         observation_manifest=delivered_manifest,
         reference_observation_manifest=reference_manifest,
         prestate_sha256=prestate, reference_prestate_sha256=reference_prestate,
-        fixture_sha256=_DIGESTS[spec_id], environment_sha256=environment)
+        fixture_sha256=_DIGESTS[spec_id], environment_sha256=environment,
+        guard_measured=outcome not in ("harness_failure", "missing_tool"))
 
 
 def make_trial(spec_id: str, trial: int = 0, n: int = 10, *, baseline_ns: int = 1_000_000,
@@ -331,10 +332,14 @@ def controls(*, pass_all: bool = True) -> list:
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
                                     "environment_sha256": "9" * 64}}
+        reference_stdout = b"mutated\n" if miss else b"rebuilt\n"
         attempts = [
             {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
-             "delivered_stdout_sha256": reference.get("stdout_sha256"),
-             "delivered_stderr_sha256": reference.get("stderr_sha256")}
+             "delivered_stdout_sha256": hashlib.sha256(reference_stdout).hexdigest(),
+             "delivered_stderr_sha256": hashlib.sha256(b"").hexdigest(),
+             "stdout_hex": reference_stdout.hex(), "stderr_hex": "",
+             "stdout_sha256": hashlib.sha256(reference_stdout).hexdigest(),
+             "stderr_sha256": hashlib.sha256(b"").hexdigest()}
             for phase in ("cold", "cold-reference", "reference", "delivered")
         ]
         rows.append({

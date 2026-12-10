@@ -27,6 +27,7 @@ probe and control result is appended and flushed before the next step.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import inspect
 import json
 import os
@@ -119,6 +120,23 @@ def instrumentation_identity(instrumentation) -> str:
     except (OSError, TypeError) as error:
         raise InstrumentationUnavailable(
             "guard instrumentation source is not readable: %s" % error) from error
+    inventory_path = STUDY_ROOT / "corpus" / "instrumentation-dependencies.json"
+    try:
+        inventory = json.loads(inventory_path.read_text())
+        inventory_modules = inventory["modules"]
+        if not isinstance(inventory_modules, list) or not all(
+                isinstance(name, str) and name for name in inventory_modules):
+            raise ValueError("module list is malformed")
+    except (OSError, ValueError, KeyError) as error:
+        raise InstrumentationUnavailable(
+            "instrumentation dependency inventory is not readable: %s" % error) from error
+    for name in inventory_modules:
+        try:
+            module = importlib.import_module(name)
+            dependencies[name] = inspect.getsource(module)
+        except (ImportError, OSError, TypeError) as error:
+            raise InstrumentationUnavailable(
+                "instrumentation dependency %s is not readable: %s" % (name, error)) from error
     payload = {
         "entry_point": "%s.%s" % (type(instrumentation).__module__,
                                   type(instrumentation).__qualname__),
@@ -126,6 +144,7 @@ def instrumentation_identity(instrumentation) -> str:
         "module_source": module_source,
         "class_source": class_source,
         "dependency_modules": dependencies,
+        "dependency_inventory": inventory_modules,
         "configuration": dict(effective),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True,
@@ -562,6 +581,8 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
                     base_env=base_env, timeout_s=300.0,
                     blob_store=writer.blobs)
                 references[contract] = result
+                for attempt in result.get("attempts", ()):
+                    writer.raw(attempt)
                 if result["failed"]:
                     raise ContractReferenceError(
                         "controlled contract %s failed reference checks: %s"

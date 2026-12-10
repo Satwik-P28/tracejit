@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.3.6",
+  "revision": "1.3.7",
   "status": "preregistered-implementation-repair-incomplete-execution-not-cleared",
   "frozen_at": "2026-12-10",
   "branch": "research/tj-e001-eligibility-weighted-economics",
@@ -374,7 +374,7 @@
       "harness/instrumentation.py": "audited phase-counter mapping, overlap rules and overhead treatment"
     },
     "tests": {
-      "count": 287,
+      "count": 288,
       "framework": "python3 stdlib unittest",
       "executes_economic_workload": false,
       "adversarial_results": [
@@ -617,7 +617,7 @@
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "e0fab5398b7fc10c51b21a6e9398b1542c1af25fd209a6fa91ff5d4a64b9e7da",
+    "protocol_md_sha256": "8a08f23cd6e58ae5553b7b823d2b809c26499e2dbca74dc1d5dde4c98006dc3a",
     "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
     "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
     "prepare_sha256": "cb7f3aa879eead998b2c7dabb60ed05e124dfc2c5e2ade1d68413d60faa3233d",
@@ -630,14 +630,14 @@
     "grant_sha256": "c4f24d54ab58ceda06dbcee7427844c622b4f7bcba973715c878d8a7231ba37e",
     "signature_sha256": "8c0eef25324c412028fb4ec7fb83c8f86fc62ce8e3d439695397603f7c24629e",
     "reviewer_key_sha256": "680fa4f1c3ca914c9816ea02dc863bc1f4591b671f8b8c00dfcd77a8750fc6d2",
-    "experiment_sha256": "becdec5e8e54f40dd147cad08a2ca8e27f3bbed00edcaf75c4f28421da4fd918",
-    "controls_sha256": "eb114d5b317fcccf5975b41850f8ef26d28c5a4cd425afe291002bd6c40e9647",
-    "contract_reference_sha256": "9ebbcfaabe8398f31e28fe544baa168829fb24e2ba18cf78dcb37fc3d9669221",
-    "instrumentation_sha256": "ee704f9707694cbbb019c7c52f3309ec8191853e95c0f799551aaa3b209c549e",
+    "experiment_sha256": "ddc9d2860f5c318b3c95d70bd6460922e69da868a012d21c6df8b8cc31a26319",
+    "controls_sha256": "3a41c3b4da2b426e559e491144b1c460edd64063eda3da7eedf773e3e51a1b5d",
+    "contract_reference_sha256": "0cf89cd9adc028ca749564f08428b23ab779ace71bc267b65339ff67c57b391a",
+    "instrumentation_sha256": "ff91e2fb1701c454ad69fe348178278ec136934ccc7fd938ee1882e1eac88540",
     "evidence_sha256": "fb05b3b084d266ad954097240cf9264ceaffd73bc91db45b0b6398f59ad36ba2",
-    "reporting_sha256": "401ac00b2701807d993b05ae15b4273025518ae842c95d5b2c32b5161afaaa88",
+    "reporting_sha256": "2f46901c79a667a0a4e438790aa309790075a23e66b0e97f8c9e00b6d72d97d2",
     "approved_environment_sha256": "e97f7be1d7778faf3a3619081f900c5e7e65a8303345ef1dbd12b545b7a3d409",
-    "model_sha256": "02937812b86db186e113319ee7debc4fcd125d0af8300b591549a1843fa31037",
+    "model_sha256": "2dc9f3950d2a09236c62bd090afe24600b2dfa71e7c4f97457bf2a3ab625c42d",
     "registry_sha256": "92cdfeb923df0c14f1a2c2398df0e13f22961d3ca5042aba3f7608c5192b1731",
     "timing_sha256": "e5042c3c8e1effb5151973068674d73f23bdde3d7ea34571a05f6ad52d036d17",
     "environment_sha256": "2e8710655cbd91b3255fef9a0695b67a38579c60091a9c3ec741437fa20d909f",
@@ -645,8 +645,8 @@
     "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
-    "verifier_sha256": "3c3bae2f0c82264c66677e617606268335441fdba139d2c2fc5be5f8bd0302f8",
-    "tests_sha256": "87c055be69f6ced82d6da6f59ff3964dbaff6acab95fd804659044a3327e1b26"
+    "verifier_sha256": "ab6ea7bc4ea766b0e13e8db38e9c0e017cf484e6cbb68956020e08762bb651cf",
+    "tests_sha256": "f9024e9f4940c316ffdd7130829b501e2494366abf13f8c5125571ab6c957dbe"
   },
   "amendments": [
     {
@@ -786,6 +786,26 @@
         "E001-B12.3"
       ],
       "change": "Bounded correction of the eleven partly resolved or open 1.3.4 findings. Contract-specific reference transitions use one cache identity and retain original evidence; phase mapping preserves nested work once, distinguishes missing from measured zero and reconstructs overhead; test-mode isolation covers the subprocess invoker and control path; provider identity binds the entry point and module source; attempt identity and exact attempt-to-invocation reconciliation; complete control pre-state blob verification; original cold-report and explanation bytes with command and environment identity; exact mutation reconstruction and unrelated-entry rejection; correctness precedence across harness and bundle failure paths; admissibility-aware per-N break-even.",
+      "supersedes_measurements": false,
+      "population_changed": false,
+      "thresholds_changed": false,
+      "execution_authorised": false
+    },
+    {
+      "id": "A-11",
+      "revision": "1.3.7",
+      "date": "2026-12-10",
+      "review_items": [
+        "E001-B7.2",
+        "E001-B7.4",
+        "E001-B8.3",
+        "E001-B8.4",
+        "E001-B9.4",
+        "E001-B10.3",
+        "E001-B12.1",
+        "E001-B12.3"
+      ],
+      "change": "Bounded evidence-path repair. Trial, control and contract-reference attempt namespaces reconcile separately; native contract evidence names the native contract; run and reference pre-states and environment maps are compared; the environment digest is reconstructed from the production map; the instrumentation dependency inventory is frozen and bound; signed paired differences and partial components are explicit; control correctness precedes missing explanation evidence; guard measurement is explicit and aggregate guard ceilings require every trial; one complete synthetic production-shaped bundle is accepted through verify_run_bundle and targeted contradictions are rejected.",
       "supersedes_measurements": false,
       "population_changed": false,
       "thresholds_changed": false,

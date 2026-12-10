@@ -207,6 +207,7 @@ def _cold_report(report, tokens, env: Mapping[str, str]) -> dict:
         "decision": report.decision(),
         "argv": list(tokens),
         "environment_sha256": _effective_environment_sha256(env),
+        "environment": {name: env.get(name, "") for name in ENVIRONMENT_IDENTITY_KEYS},
     }
     return {"report": record,
             "sha256": evidence.manifest_sha256(record)}
@@ -242,6 +243,8 @@ def _control_attempt(result, observation, *, attempt_id: str, phase: str) -> dic
                                     if observation.stderr is not None else None),
         "exit_status": result.exit_status,
         "diagnostics_sha256": oracle.content_digest(getattr(result, "diagnostics", b"")),
+        "stdout_hex": result.stdout.hex(), "stderr_hex": result.stderr.hex(),
+        "diagnostics_hex": getattr(result, "diagnostics", b"").hex(),
     }
 
 
@@ -279,9 +282,17 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             raise ControlError("control %s reused on its cold first invocation"
                                % control.kind)
         attempts = []
+
+        def emit(attempt):
+            attempts.append(attempt)
+            if attempt_sink is not None:
+                attempt_sink({"scope": "control", "control": control.kind,
+                              "workload_id": None, "n": None, "trial": None,
+                              "arm": None, "index": None, **attempt})
+
         first_observation = _observe(directory, first, first_report)
         first_record = _record(first_observation, blob_store)
-        attempts.append(_control_attempt(
+        emit(_control_attempt(
             first, first_observation,
             attempt_id="control:%s:cold" % control.kind, phase="cold"))
         cold_report = _cold_report(first_report, control.tokens, env)
@@ -291,7 +302,7 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
                                   env=env, timeout_s=timeout_s)
         cold_observation = _observe(cold_reference_dir, cold_result, None)
         cold_reference = _record(cold_observation, blob_store)
-        attempts.append(_control_attempt(
+        emit(_control_attempt(
             cold_result, cold_observation,
             attempt_id="control:%s:cold-reference" % control.kind,
             phase="cold-reference"))
@@ -313,7 +324,7 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
                                              env=env, timeout_s=timeout_s)
             premutation_observation = _observe(reference_dir, premutation_result, None)
             premutation = _record(premutation_observation, blob_store)
-            attempts.append(_control_attempt(
+            emit(_control_attempt(
                 premutation_result, premutation_observation,
                 attempt_id="control:%s:premutation" % control.kind,
                 phase="premutation"))
@@ -352,7 +363,7 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
                                        env=env, timeout_s=timeout_s)
         reference_observation = _observe(reference_dir, reference_result, None)
         reference = _record(reference_observation, blob_store)
-        attempts.append(_control_attempt(
+        emit(_control_attempt(
             reference_result, reference_observation,
             attempt_id="control:%s:reference" % control.kind, phase="reference"))
         reuse_prestate = oracle.capture_tree(directory)
@@ -362,14 +373,9 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
         report = delivered.report or adapter.parse_report(delivered.stdout)
         second_observation = _observe(directory, delivered, report)
         second = _record(second_observation, blob_store)
-        attempts.append(_control_attempt(
+        emit(_control_attempt(
             delivered, second_observation,
             attempt_id="control:%s:delivered" % control.kind, phase="delivered"))
-        if attempt_sink is not None:
-            for attempt in attempts:
-                attempt_sink({"scope": "control", "control": control.kind,
-                              "workload_id": None, "n": None, "trial": None,
-                              "arm": None, "index": None, **attempt})
         results.append({
             "kind": control.kind,
             "name": control.name,

@@ -699,6 +699,20 @@ registered arithmetic mean within a trial; break-even is reconstructed from raw 
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
 
+**A-11 (2026-12-10, revision 1.3.7).** Bounded evidence-path repair. (a) E001-B8.4: trial,
+control and contract-reference attempts reconcile in separate namespaces, each against its own
+schedule and exact phases. (b) E001-B7.2: native separation records the native contract; run and
+reference pre-states and environment maps are compared; only `TMPDIR` may change. (c) E001-B9.4:
+the environment digest is reconstructed from the production key-value map and argv and cwd are
+compared. (d) E001-B8.3: a frozen dependency inventory binds every instrumentation module. (e)
+E001-B7.4: signed paired differences are retained and partial components are named. (f)
+E001-B12.1: an observed incorrect reuse is established before missing explanation evidence. (g)
+E001-B12.3: guard measurement is explicit and an aggregate guard ceiling is unavailable unless
+every trial measured it. (h) One complete synthetic production-shaped bundle is accepted through
+`verify_run_bundle` with a test-only pin and grant; duplicate attempts, control byte
+contradictions and contract-reference contradictions are rejected. No population, threshold,
+seed, trial or repetition changed. No measurement exists.
+
 **A-10 (2026-12-10, revision 1.3.6).** Integrated evidence-path repair. (a) E001-B7.2: contract
 reference checks retain actual working directory, cache identity, environment, contract and
 independent pre-state evidence, and the verifier reconstructs the cross-transition relationships.
