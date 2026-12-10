@@ -699,6 +699,17 @@ registered arithmetic mean within a trial; break-even is reconstructed from raw 
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
 
+**A-13 (2026-12-10, revision 1.3.9).** Producer-first repair. (a) E001-B8.4: the actual
+contract-reference producer keeps one typed observation/pre-state/process tuple, retains the
+original reference process, emits ten unique attempts keyed by owning study, and separates the
+owned study from the invoked contract. The verifier derives the expected attempt set from the
+five registered checks. (b) E001-B10.3: native and fresh process streams must equal delivered
+streams; contract native attempts are checked the same way. (c) E001-B9.4: the raw explanation
+digest is mandatory, the retained environment is reconstructed first and contradictory digests
+are rejected. (d) E001-B7.4: paired timing resolves both attempt identities, durations and
+observations from retained evidence. (e) E001-B8.3: `harness.timing` is in the sealed inventory.
+No population, threshold, seed, trial or repetition changed. No measurement exists.
+
 **A-12 (2026-12-10, revision 1.3.8).** Bounded producer-verifier repair. (a) E001-B8.4:
 contract-reference evaluation emits original process attempts and persists them before later
 processing; trial, control and contract namespaces reconcile exact coordinates, phase

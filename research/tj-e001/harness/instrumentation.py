@@ -1,4 +1,4 @@
-"""Audited phase-counter mapping for TJ-E001 revision 1.3.8 (E001-B7.4).
+"""Audited phase-counter mapping for TJ-E001 revision 1.3.9 (E001-B7.4).
 
 The amendment is registered for review and is not applied. The mapping uses
 the pinned production PhaseTimings field names. It does not assume that guard
@@ -59,10 +59,14 @@ def _phase(timings: Mapping[str, int], name: str):
 
 def map_phase_counters(timings: Mapping[str, int], *,
                        paired: Sequence[Mapping[str, int]],
-                       end_to_end_ns: int) -> dict:
+                       end_to_end_ns: int,
+                       attempts: Sequence[Mapping] = None) -> dict:
     """Map actual PhaseTimings fields and reconstruct paired overhead."""
     if not isinstance(paired, Sequence) or not paired:
         raise InstrumentationMappingError("no retained paired observations")
+    if attempts is None:
+        raise InstrumentationMappingError("retained original attempts are required")
+    retained = {item.get("attempt_id"): item for item in attempts}
     differences = []
     for index, pair in enumerate(paired):
         if not isinstance(pair, Mapping):
@@ -80,6 +84,23 @@ def map_phase_counters(timings: Mapping[str, int], *,
             if not isinstance(value, str) or not value:
                 raise InstrumentationMappingError(
                     "paired observation %d lacks %s" % (index, name))
+        if pair["baseline_attempt_id"] == pair["instrumented_attempt_id"]:
+            raise InstrumentationMappingError(
+                "paired observation %d uses one attempt twice" % index)
+        for side, duration in (("baseline", baseline),
+                               ("instrumented", instrumented)):
+            attempt = retained.get(pair["%s_attempt_id" % side])
+            if attempt is None:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s attempt is not retained" % (index, side))
+            if attempt.get("duration_ns") != duration:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s duration does not reconstruct"
+                    % (index, side))
+            if attempt.get("observation_sha256") != pair[
+                    "%s_observation_sha256" % side]:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s observation disagrees" % (index, side))
         # Signed differences are retained. Ordinary measurement variability can
         # make an instrumented run shorter; rejecting it would bias overhead up.
         differences.append(instrumented - baseline)

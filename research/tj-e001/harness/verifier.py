@@ -690,7 +690,10 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             problems.append("control %s: canonical explanation digest does not match" % kind)
             return None
         raw_sha = hashlib.sha256(explain_bytes).hexdigest()
-        if item.get("explain_raw_sha256") not in (None, raw_sha):
+        if not item.get("explain_raw_sha256"):
+            problems.append("control %s: raw explanation digest is missing" % kind)
+            return None
+        if item.get("explain_raw_sha256") != raw_sha:
             problems.append("control %s: raw explanation bytes do not match" % kind)
             return None
         if retained_explanation != explanation:
@@ -716,12 +719,17 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
                                if isinstance(identity, Mapping) else None))
         identity_env = (_environment_identity_map(identity.get("environment"))
                         if isinstance(identity, Mapping) else None)
-        if explanation_env is None and identity_env is not None:
+        if identity_env is not None:
             keys = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
                     "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
             payload = {key: identity_env.get(key, "") for key in keys}
-            explanation_env = hashlib.sha256(json.dumps(
+            reconstructed = hashlib.sha256(json.dumps(
                 payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            if explanation_env is not None and explanation_env != reconstructed:
+                problems.append("control %s: explanation environment digest contradicts "
+                                "the retained environment" % kind)
+                return None
+            explanation_env = reconstructed
         if isinstance(identity, Mapping):
             for required in ("executable_hash", "argv", "cwd", "environment",
                              "runtime_identity"):
@@ -1359,7 +1367,8 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
             control_grouped.setdefault(attempt.get("control"), []).append(attempt)
             continue
         if scope == "contract-reference":
-            contract_grouped.setdefault(attempt.get("contract"), []).append(attempt)
+            study = attempt.get("reference_study") or attempt.get("contract")
+            contract_grouped.setdefault(study, []).append(attempt)
             continue
         key = (attempt.get("workload_id"), attempt.get("n"), attempt.get("trial"),
                attempt.get("arm"), attempt.get("index"))
@@ -1423,6 +1432,11 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                         if attempt.get(name) != observation.get(name.replace("delivered_", "")):
                             problems.append("%r attempt %s does not match the delivered observation"
                                             % (key, name))
+                    if arm in ("native", "fresh"):
+                        for name in ("stdout_sha256", "stderr_sha256"):
+                            if attempt.get(name) != observation.get(name):
+                                problems.append("%r process %s does not match the delivered stream"
+                                                % (key, name))
                 if attempt.get("diagnostics_sha256") != invocation.get(
                         "diagnostics_sha256"):
                     problems.append("%r attempt diagnostics do not match" % (key,))
@@ -1504,6 +1518,14 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                         if attempt.get(name) != recorded.get(name):
                             problems.append("control %s raw attempt %s disagrees"
                                             % (kind, name))
+                    for name in ("process_stdout_sha256", "process_stderr_sha256"):
+                        if recorded.get(name) != attempt.get(name):
+                            problems.append("control %s raw attempt %s disagrees"
+                                            % (kind, name))
+                    for name in ("delivered_stdout_sha256", "delivered_stderr_sha256"):
+                        if recorded.get(name) != attempt.get(name):
+                            problems.append("control %s raw attempt %s disagrees"
+                                            % (kind, name))
                     for name in ("stdout_hex", "stderr_hex"):
                         value = recorded.get(name)
                         if not isinstance(value, str):
@@ -1550,23 +1572,56 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
             if not group:
                 problems.append("contract reference %s has no attempts" % contract)
                 continue
-            expected = {attempt.get("attempt_id"): attempt
-                        for attempt in item.get("attempts", ())}
+            expected_ids = {"contract:%s:%s:%s" % (contract, check, side)
+                            for check in ("cold_guarded", "verified_reuse",
+                                          "content_deoptimises", "environment_misses",
+                                          "native_separates")
+                            for side in ("run", "reference")}
             actual = {attempt.get("attempt_id"): attempt for attempt in group}
-            if set(actual) != set(expected):
+            if set(actual) != expected_ids or len(group) != len(expected_ids):
                 problems.append("contract reference %s attempts are not exact" % contract)
             for attempt_id, attempt in actual.items():
-                if attempt.get("contract") != contract:
-                    problems.append("contract reference attempt names another contract")
-                recorded = expected.get(attempt_id)
-                if recorded is None:
-                    continue
-                for name in ("phase", "check", "side", "stdout_sha256",
-                             "stderr_sha256", "delivered_stdout_sha256",
-                             "delivered_stderr_sha256", "exit_status", "report"):
-                    if attempt.get(name) != recorded.get(name):
-                        problems.append("contract reference attempt %s %s disagrees"
+                check = attempt.get("check")
+                side = attempt.get("side")
+                expected_contract = ("native" if check == "native_separates"
+                                     else contract)
+                if attempt.get("reference_study") != contract:
+                    problems.append("contract reference attempt names another study")
+                if attempt.get("invoked_contract") != expected_contract:
+                    problems.append("contract reference attempt names another invoked contract")
+                for name in ("stdout_hex", "stderr_hex"):
+                    value = attempt.get(name)
+                    if not isinstance(value, str):
+                        problems.append("contract attempt %s has no %s" % (attempt_id, name))
+                        continue
+                    try:
+                        data = bytes.fromhex(value)
+                    except ValueError:
+                        problems.append("contract attempt %s has malformed %s"
                                         % (attempt_id, name))
+                        continue
+                    if hashlib.sha256(data).hexdigest() != attempt.get(
+                            name.replace("_hex", "_sha256")):
+                        problems.append("contract attempt %s %s does not match its bytes"
+                                        % (attempt_id, name))
+                if expected_contract == "native":
+                    for name in ("stdout_sha256", "stderr_sha256"):
+                        if attempt.get(name) != attempt.get(
+                                name.replace("stdout", "delivered_stdout")
+                                .replace("stderr", "delivered_stderr")):
+                            problems.append("contract native attempt %s %s does not match "
+                                            "the delivered stream" % (attempt_id, name))
+                if side == "run" and expected_contract != "native" and attempt.get(
+                        "stdout_hex"):
+                    try:
+                        parsed = parse_report(bytes.fromhex(attempt["stdout_hex"]))
+                    except (ValueError, AdapterError) as error:
+                        problems.append("contract attempt %s report is not parseable: %s"
+                                        % (attempt_id, error))
+                    else:
+                        if parsed.decision() != attempt.get("report"):
+                            problems.append("contract attempt %s report decision disagrees"
+                                            % attempt_id)
     if not attempts:
         problems.append("the run bundle has no original attempt records")
     return problems

@@ -12,7 +12,8 @@
     "harness.contract_reference",
     "harness.verifier",
     "harness.reporting",
-    "harness.grant"
+    "harness.grant",
+    "harness.timing"
   ],
-  "completeness": "Every harness module that produces, transports or verifies instrumentation identity, phase counters, paired observations or retained original evidence is listed. The list is closed and sealed; a missing module is a source change, not a silent omission."
+  "completeness": "Every harness module that produces, transports or verifies instrumentation identity, phase counters, paired observations or retained original evidence is listed, including harness.timing for timing validation. The list is closed and sealed; a missing module is a source change, not a silent omission. The reviewed environment and artifact inventory bind the host and production identity; this list binds only the research measurement path."
 }

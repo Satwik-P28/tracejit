@@ -304,6 +304,8 @@ def control_results():
             "mutation": mutation,
             "explain_record": explanation,
             "explain_sha256": evidence.manifest_sha256(explanation),
+            "explain_raw_sha256": hashlib.sha256(json.dumps(
+                explanation, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
             "explain_bytes_hex": json.dumps(explanation, sort_keys=True,
                                             separators=(",", ":")).encode().hex(),
             "first": {"reused": False, "observation": reference,

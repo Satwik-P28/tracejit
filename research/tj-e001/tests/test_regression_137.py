@@ -104,16 +104,32 @@ def _contracts(contracts):
                               "environment_misses", "native_separates")):
             for index in range(count):
                 side = "run" if index == 0 else "reference"
+                invoked = "native" if check == "native_separates" else contract
+                report = None
+                raw = b"same\n" if invoked == "native" else b""
+                if side == "run" and invoked != "native":
+                    report = {"kind": "executed", "cache_decision": "Executed",
+                              "decision_reason": "synthetic",
+                              "classification": "Guarded",
+                              "eligible_for_reuse": True}
+                    raw = json.dumps({
+                        "kind": "Executed",
+                        "cache_decision": {"decision": "Executed", "reason": "synthetic"},
+                        "classification": "Guarded", "eligible_for_reuse": True,
+                        "stdout_bytes": list(b"same\n"), "stderr_bytes": [],
+                        "exit_code": 0, "execution_id": "synthetic-execution",
+                    }, sort_keys=True).encode()
                 attempts.append({
-                    "scope": "contract-reference", "contract": contract,
+                    "scope": "contract-reference", "reference_study": contract,
+                    "invoked_contract": invoked,
                     "attempt_id": "contract:%s:%s:%s" % (contract, check, side),
                     "check": check, "side": side, "phase": check,
-                    "process_observed": True, "stdout_hex": "", "stderr_hex": "",
-                    "stdout_sha256": hashlib.sha256(b"").hexdigest(),
+                    "process_observed": True, "stdout_hex": raw.hex(), "stderr_hex": "",
+                    "stdout_sha256": hashlib.sha256(raw).hexdigest(),
                     "stderr_sha256": hashlib.sha256(b"").hexdigest(),
                     "delivered_stdout_sha256": hashlib.sha256(b"same\n").hexdigest(),
                     "delivered_stderr_sha256": hashlib.sha256(b"").hexdigest(),
-                    "exit_status": 0, "report": None,
+                    "exit_status": 0, "report": report,
                 })
         item["attempts"] = attempts
         items[contract] = item

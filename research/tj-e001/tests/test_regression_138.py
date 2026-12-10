@@ -1,0 +1,82 @@
+"""Revision 1.3.9: exercise the actual contract-reference producer."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from harness import contract_reference, evidence
+from harness.adapter import EngineReport, ProcessResult
+from harness.verifier import _verify_contract_reference
+
+
+class FakeInvoker:
+    def run(self, argv, *, cwd, env, timeout_s):
+        return ProcessResult(stdout=b"same\n", stderr=b"", exit_status=0,
+                             duration_ns=1, diagnostics=b"")
+
+
+class FakeNativeAdapter:
+    def __init__(self, binary, contract):
+        self.binary = binary
+        self.contract = contract
+
+    def run(self, tokens, *, cwd, env, timeout_s):
+        report = EngineReport(kind="Executed", cache_decision="Executed",
+                              decision_reason="synthetic", classification="Guarded",
+                              eligible_for_reuse=True, stdout=b"same\n",
+                              stderr=b"", exit_code=0, runtime_ns=1,
+                              baseline_runtime_ns=1, contract=self.contract)
+        return ProcessResult(stdout=b"{\"synthetic\":true}", stderr=b"",
+                             exit_status=0, duration_ns=1, report=report)
+
+
+class FakeControlledAdapter(FakeNativeAdapter):
+    def __init__(self):
+        self.binary = "synthetic-tracejit"
+        self.calls = 0
+
+    def run(self, tokens, *, cwd, env, timeout_s):
+        self.calls += 1
+        reused = self.calls == 2
+        report = EngineReport(
+            kind="Reused" if reused else "Executed",
+            cache_decision="Reused" if reused else "Executed",
+            decision_reason="synthetic",
+            classification="Guarded", eligible_for_reuse=True,
+            stdout=b"same\n", stderr=b"", exit_code=0, runtime_ns=1,
+            baseline_runtime_ns=1, contract="allocator-entropy-v1")
+        return ProcessResult(stdout=b"{\"synthetic\":true}", stderr=b"",
+                             exit_status=0, duration_ns=1, report=report)
+
+
+class TestContractReferenceProducer(unittest.TestCase):
+    def test_actual_producer_completes_all_five_checks(self):
+        attempts = []
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            blobs = evidence.BlobStore(root / "blobs")
+            with mock.patch.object(contract_reference, "ProductionAdapter",
+                                   FakeNativeAdapter):
+                result = contract_reference.evaluate(
+                    "allocator-entropy-v1", invoker=FakeInvoker(),
+                    adapter=FakeControlledAdapter(), work_root=root / "work",
+                    base_env={"PATH": "/bin"}, timeout_s=1,
+                    blob_store=blobs, attempt_sink=attempts.append)
+            self.assertEqual(result["failed"], [])
+            self.assertEqual(len(attempts), 10)
+            self.assertEqual(len({item["attempt_id"] for item in attempts}), 10)
+            self.assertEqual({item["reference_study"] for item in attempts},
+                             {"allocator-entropy-v1"})
+            native = [item for item in attempts
+                      if item["check"] == "native_separates"]
+            self.assertEqual({item["invoked_contract"] for item in native},
+                             {"native"})
+            problems = []
+            _verify_contract_reference(result, "allocator-entropy-v1",
+                                       problems, blobs)
+            self.assertEqual(problems, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
