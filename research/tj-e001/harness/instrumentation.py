@@ -47,6 +47,16 @@ class InstrumentationMappingError(ValueError):
     """A phase mapping is ambiguous, missing or inconsistent."""
 
 
+# The registered A/B control (INSTRUMENTATION-AMENDMENT.md, "Instrumentation
+# overhead"): A is the controlled arm without phase instrumentation, B is the
+# same controlled arm with the approved instrumentation settings. A pair is a
+# measurement of one arm, so the two attempts must name that arm and their own
+# instrumentation condition.
+CONDITIONS = ("phase_instrumentation_off", "phase_instrumentation_on")
+ROLE_CONDITIONS = {"baseline": "phase_instrumentation_off",
+                   "instrumented": "phase_instrumentation_on"}
+
+
 COORDINATE_FIELDS = ("workload_id", "n", "trial", "index")
 
 
@@ -90,7 +100,21 @@ def map_phase_counters(timings: Mapping[str, int], *,
         raise InstrumentationMappingError("no retained paired observations")
     if attempts is None:
         raise InstrumentationMappingError("retained original attempts are required")
-    retained = {item.get("attempt_id"): item for item in attempts}
+    # B7.4: an ambiguous retained attempt identity cannot serve as measurement
+    # evidence. A missing or repeated id is refused, not silently overwritten.
+    retained = {}
+    for position, item in enumerate(attempts):
+        if not isinstance(item, Mapping):
+            raise InstrumentationMappingError(
+                "retained attempt %d is not a mapping" % position)
+        attempt_id = item.get("attempt_id")
+        if not isinstance(attempt_id, str) or not attempt_id:
+            raise InstrumentationMappingError(
+                "retained attempt %d has no attempt id" % position)
+        if attempt_id in retained:
+            raise InstrumentationMappingError(
+                "retained attempt id %r is ambiguous" % attempt_id)
+        retained[attempt_id] = item
     coordinates = set()
     pairs = set()
     participants = {}
@@ -105,12 +129,26 @@ def map_phase_counters(timings: Mapping[str, int], *,
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise InstrumentationMappingError(
                     "paired observation %d %s is not a non-negative count" % (index, name))
-        for name in ("coordinate", "baseline_attempt_id", "instrumented_attempt_id",
+        for name in ("coordinate", "arm", "baseline_attempt_id",
+                     "instrumented_attempt_id",
                      "baseline_observation_sha256", "instrumented_observation_sha256"):
             value = pair.get(name)
             if not isinstance(value, str) or not value:
                 raise InstrumentationMappingError(
                     "paired observation %d lacks %s" % (index, name))
+        # B7.4: each role names its registered instrumentation condition. An
+        # arm identifier alone does not establish instrumentation on versus off.
+        for side in ("baseline", "instrumented"):
+            name = "%s_condition" % side
+            value = pair.get(name)
+            if value not in CONDITIONS:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s is not a registered condition"
+                    % (index, name))
+            if value != ROLE_CONDITIONS[side]:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s role names %r, not the registered %r"
+                    % (index, side, value, ROLE_CONDITIONS[side]))
         if pair["baseline_attempt_id"] == pair["instrumented_attempt_id"]:
             raise InstrumentationMappingError(
                 "paired observation %d uses one attempt twice" % index)
@@ -127,6 +165,7 @@ def map_phase_counters(timings: Mapping[str, int], *,
                 "paired observation %d repeats an attempt pair" % index)
         pairs.add(identity)
         pair_coordinates = set()
+        pair_arms = set()
         for side, duration in (("baseline", baseline),
                                ("instrumented", instrumented)):
             attempt_id = pair["%s_attempt_id" % side]
@@ -134,6 +173,23 @@ def map_phase_counters(timings: Mapping[str, int], *,
             if attempt is None:
                 raise InstrumentationMappingError(
                     "paired observation %d %s attempt is not retained" % (index, side))
+            # B7.4: the attempt itself must name the registered condition of the
+            # role it is used in, and the pair must measure one controlled arm.
+            condition = attempt.get("instrumentation_condition")
+            if condition != ROLE_CONDITIONS[side]:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s attempt condition %r is not the "
+                    "registered %r" % (index, side, condition, ROLE_CONDITIONS[side]))
+            arm = attempt.get("arm")
+            if not isinstance(arm, str) or not arm:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s attempt names no controlled arm"
+                    % (index, side))
+            if arm != pair["arm"]:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s attempt measures another arm"
+                    % (index, side))
+            pair_arms.add(arm)
             if attempt.get("duration_ns") != duration:
                 raise InstrumentationMappingError(
                     "paired observation %d %s duration does not reconstruct"
@@ -160,6 +216,9 @@ def map_phase_counters(timings: Mapping[str, int], *,
             raise InstrumentationMappingError(
                 "paired observation %d coordinate does not reconstruct from its "
                 "attempts" % index)
+        if len(pair_arms) != 1:
+            raise InstrumentationMappingError(
+                "paired observation %d does not measure one controlled arm" % index)
         # Signed differences are retained. Ordinary measurement variability can
         # make an instrumented run shorter; rejecting it would bias overhead up.
         differences.append(instrumented - baseline)

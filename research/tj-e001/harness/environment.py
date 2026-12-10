@@ -122,7 +122,25 @@ class EnvironmentPin:
             "binary_sha256": self.binary_sha256,
             "path": self.path,
             "binary_path": self.binary_path,
+            "runtime_identity_sha256": self.runtime_identity_sha256(),
         }
+
+    def runtime_identity(self) -> dict:
+        """The host facts a retained production explanation names as its runtime."""
+        return {
+            "kernel": self.kernel,
+            "machine": self.machine,
+            "cpu_model": self.cpu_model,
+            "cpu_count": self.cpu_count,
+            "python_version": self.python_version,
+            "filesystem": self.filesystem,
+            "tmpdir_filesystem": self.tmpdir_filesystem,
+        }
+
+    def runtime_identity_sha256(self) -> str:
+        payload = json.dumps(self.runtime_identity(), sort_keys=True,
+                             separators=(",", ":"))
+        return hashlib.sha256(payload.encode()).hexdigest()
 
     @property
     def fingerprint(self) -> str:

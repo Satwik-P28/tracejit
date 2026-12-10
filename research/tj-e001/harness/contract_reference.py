@@ -26,7 +26,7 @@ from typing import Mapping
 from . import evidence, oracle
 from .adapter import ProductionAdapter
 from .controls import (READ_TOKENS, _build_fixture, _mutate_selected_line,
-                       _observe, _run_native, _snapshot)
+                       _observe, _run_native, _snapshot, target_executable_sha256)
 
 
 class ContractReferenceError(RuntimeError):
@@ -52,7 +52,7 @@ def _digest_env(env: Mapping[str, str]) -> str:
 
 
 def _evidence(observation, prestate, report, blob_store=None, *, cwd, cache_root,
-             contract, environment_sha256, process=None) -> dict:
+             contract, environment_sha256, process=None, identity=None) -> dict:
     if blob_store is not None:
         evidence.store_observation(blob_store, observation)
         evidence.store_observation(blob_store, prestate)
@@ -75,11 +75,13 @@ def _evidence(observation, prestate, report, blob_store=None, *, cwd, cache_root
         "cache_root": str(Path(cache_root).resolve()),
         "contract": contract,
         "environment_sha256": environment_sha256,
+        **(identity or {}),
     }
 
 
 def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[str, str],
-             timeout_s: float, blob_store=None, attempt_sink=None) -> dict:
+             timeout_s: float, blob_store=None, attempt_sink=None,
+             environment=None) -> dict:
     """Run every registered check and retain original evidence."""
     if contract not in ("allocator-entropy-v1", "compiler-runtime-v1"):
         raise ContractReferenceError("not a controlled contract: %r" % (contract,))
@@ -103,6 +105,11 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
 
     checks = {}
     attempts = []
+    contracted_identity = {
+        "engine_binary_sha256": (environment or {}).get("binary_sha256"),
+        "runtime_identity_sha256": (environment or {}).get("runtime_identity_sha256"),
+        "target_executable_sha256": target_executable_sha256(READ_TOKENS, base_env),
+    }
 
     def record(name, passed, detail, run, reference, run_prestate,
                reference_prestate=None, environment=None, mutation=None,
@@ -121,13 +128,15 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                                  cwd=directory, cache_root=cache,
                                  contract=run_contract,
                                  environment_sha256=environment_sha,
-                                 process=run[2] if len(run) > 2 else None),
+                                 process=run[2] if len(run) > 2 else None,
+                                 identity=contracted_identity),
                 "reference": _evidence(reference[0], reference_prestate, None,
                                        blob_store, cwd=reference_cwd or directory,
                                        cache_root=cache,
                                        contract=reference_contract,
                                        environment_sha256=environment_sha,
-                                       process=reference[2] if len(reference) > 2 else None),
+                                       process=reference[2] if len(reference) > 2 else None,
+                                       identity=contracted_identity),
                 "environment_sha256": environment_sha,
                 "cwd": str(directory.resolve()),
                 "cache_root": str(cache.resolve()),
@@ -137,6 +146,7 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                                 ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
                                  "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")},
                 "mutation": mutation,
+                **contracted_identity,
             },
         }
         for side, triple, actual_contract in (("run", run, run_contract),
@@ -168,6 +178,9 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                 "cwd": str(Path(reference_cwd if side == "reference" and reference_cwd
                                else directory).resolve()),
                 "cache_root": str(Path(cache).resolve()),
+                "diagnostics_hex": (process.diagnostics.hex()
+                                    if process is not None else ""),
+                **contracted_identity,
             }
             attempts.append(attempt)
             if attempt_sink is not None:

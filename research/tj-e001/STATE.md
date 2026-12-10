@@ -54,9 +54,10 @@ no measurement. Nothing here is independently reviewed yet.
   1. contract report contradiction — `test_contract_report_contradiction` rewrites an original
      native-engine report and keeps its embedded copy; rejected with `disagrees with the
      embedded evidence`.
-  2. transition contradiction — `test_transition_contradiction` makes the engine decision
-     disagree with the registered `verified_reuse` transition, in the raw attempt and in the
-     contract reference; rejected with `transition decision disagrees`.
+  2. transition contradiction — `test_transition_contradiction` rewrites the original report
+     bytes, their digests and their embedded copy so the decision says `Executed`, and the only
+     remaining contradiction is the registered `verified_reuse` transition; rejected with
+     `transition decision disagrees`.
   3. direct-output contradiction — `test_direct_output_contradiction` changes a direct
      contract attempt's retained stdout; rejected with `does not match the delivered stream`.
   4. attempt completeness — `test_attempt_completeness` removes a `process` attempt
@@ -67,14 +68,17 @@ no measurement. Nothing here is independently reviewed yet.
   6. control reconstruction — `test_control_reconstruction` changes a retained cold report
      decision and re-signs the summary; rejected with `cold report decision contradicts its
      original bytes`.
-  7. invocation identity — `test_invocation_identity` substitutes the runtime identity in a
-     retained explanation and re-signs its three digests; rejected with `cold report
-     runtime_identity contradicts the explanation identity`.
-  8. correctness precedence — `test_correctness_precedence` turns a verified reuse into an
-     established incorrect reuse and, separately, deletes an unrelated control attempt. The
+  7. invocation identity — `test_invocation_identity` substitutes the target command executable
+     hash in a retained explanation and re-signs its three digests; rejected with `target
+     executable identity contradicts the retained explanation`. The engine digest and the
+     runtime identity are approved material and are not substituted.
+  8. correctness precedence — `test_correctness_precedence` rewrites the delivered stream,
+     its digest, the retained CLI report and the trial observation together, so the original
+     process evidence supports the claim, and deletes an unrelated control attempt. The
      returned report keeps `CORRECTNESS FAILURE` with the workload identifier despite the
-     structural defect. An `incorrect_hit` claim with no failing observation is refused with
-     `incorrect hit without a failing observation` and is not a correctness failure.
+     structural defect. A summary that contradicts the original process report is refused and
+     is not a correctness failure; an `incorrect_hit` label with no failing observation is
+     refused with `incorrect hit without a failing observation`.
 - Verifier and instrumentation corrections exposed by the suite (additive; no check removed
   or relaxed): B8.4 exact phase/retry multiplicities and per-attempt diagnostic byte
   reconstruction; B10.3 delivered output, exit status, invoked mechanism, cache and working
@@ -93,6 +97,46 @@ no measurement. Nothing here is independently reviewed yet.
   membership, seed, trial count, repetition count, threshold or decision rule changed, and
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
+
+## Revision 1.3.14: Stage D correction and Stage E closure
+
+- **B9.4, production identity.** The production CLI report does not emit `binary_sha256` or
+  `runtime_identity`; those synthetic-only fields are removed from the engine, the control
+  records and the verifier requirement. Three identities are now distinct and separately
+  bound. The engine digest is the approved pin, authenticated by the grant and the run header.
+  The target command executable is the retained explanation's `executable_hash`, and it must
+  equal the digest the producer computed for the command it ran. The runtime identity is the
+  approved host pin's own runtime identity, retained as `runtime_identity_sha256`. The same
+  three are retained per controlled-contract transition.
+- **B12.1, correctness priority.** `verify_run_bundle` reconstructs correctness only from
+  trial summaries whose raw attempts reproduce the delivered streams, the exit status and the
+  engine decision. A summary that contradicts the original process record is excluded, so it
+  cannot establish an incorrect reuse. Valid trial and control identifiers are aggregated into
+  one disposition; economic admissibility stays separate.
+- **B8.4, attempt lifecycle.** A retry at 1 requires a failed attempt at retry 0 and the fault
+  record that names it. Diagnostic bytes are reconstructed in the trial, control and
+  contract-reference namespaces. The process and observation records must describe the same
+  invocation: identical retained streams, exit status, diagnostics and pre-state.
+- **B10.3, mechanism and control reconstruction.** The execution mechanism is derived from the
+  registered comparison side (`run` is engine, `reference` is direct), not from the claimed
+  label. The cold and delivered control report bytes must reproduce their observations.
+- **B7.2, contract identity.** Each controlled transition retains and binds the engine, target
+  and runtime identities in its evidence block and in every attempt.
+- **B7.4, instrumentation roles.** Each pair names its registered conditions
+  (`phase_instrumentation_off` as baseline, `phase_instrumentation_on` as instrumented), each
+  retained attempt carries its own condition and arm, and a duplicate or missing attempt
+  identity is refused. No amendment is applied.
+- Fixtures follow the corrected contract: the production-shaped CLI report, the three retained
+  identities and the registered instrumentation roles are recorded in `tests/helpers.py`,
+  `tests/test_pilot_gate.py`, `tests/test_regression_133.py`, `tests/test_regression_135.py`
+  and `tests/test_regression_137.py`. No verifier check was weakened.
+- Seal: seven registered artifacts changed, each because its file changed:
+  `experiment_sha256`, `controls_sha256`, `contract_reference_sha256`,
+  `instrumentation_sha256`, `environment_sha256`, `verifier_sha256` and `tests_sha256`. The
+  other 24 artifact declarations and the non-hash protocol content are unchanged. No
+  population id, family, contract, count, demand weight, pilot membership, seed, trial count,
+  repetition count, threshold or decision rule changed, and the protocol revision number did
+  not change.
 
 ## Workstream A: experiment feasibility
 

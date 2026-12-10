@@ -58,6 +58,9 @@ def _contract_item(*, wrong_reuse=False):
                     "contract": contract_name,
                     "reference_contract": contract_name,
                     "environment": check_env,
+                    "engine_binary_sha256": H.FIXTURE_ENGINE_SHA,
+                    "target_executable_sha256": H.FIXTURE_TARGET_SHA,
+                    "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
                     "environment_sha256": ("8" * 64 if name == "environment_misses"
                                            else environment)}
         block = {
@@ -83,6 +86,11 @@ def _contract_item(*, wrong_reuse=False):
     attempts = [{
         "attempt_id": "contract:allocator-entropy-v1:%s:run" % name,
         "check": name, "side": "run",
+        "cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
+        "engine_binary_sha256": H.FIXTURE_ENGINE_SHA,
+        "target_executable_sha256": H.FIXTURE_TARGET_SHA,
+        "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
+        "diagnostics_hex": "", "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),
         "report": {"kind": "reused" if reuse else "executed",
                    "cache_decision": "Reused" if reuse else "Executed",
                    "decision_reason": "synthetic",
@@ -106,72 +114,52 @@ class TestRegression135(unittest.TestCase):
         self.assertTrue(any("reuse flag" in problem for problem in problems))
 
     def test_b7_4_actual_fields_are_mapped_and_overhead_is_paired(self):
+        arm = "tracejit-controlled"
+
+        def pair(index, baseline_ns, instrumented_ns, digest):
+            return {
+                "arm": arm,
+                "baseline_condition": "phase_instrumentation_off",
+                "instrumented_condition": "phase_instrumentation_on",
+                "baseline_ns": baseline_ns, "instrumented_ns": instrumented_ns,
+                "coordinate": "E001-001/n=5/t=0/i=%d" % index,
+                "baseline_attempt_id": "E001-001:5:0:%s:%d:0:observation-off"
+                                        % (arm, index),
+                "instrumented_attempt_id": "E001-001:5:0:%s:%d:0:observation-on"
+                                            % (arm, index),
+                "baseline_observation_sha256": digest,
+                "instrumented_observation_sha256": digest,
+            }
+
+        def retained(pairs):
+            rows = []
+            for item in pairs:
+                for side, condition in (("baseline", "phase_instrumentation_off"),
+                                        ("instrumented", "phase_instrumentation_on")):
+                    rows.append({
+                        "attempt_id": item[side + "_attempt_id"],
+                        "duration_ns": item[side + "_ns"],
+                        "observation_sha256": item[side + "_observation_sha256"],
+                        "arm": item["arm"],
+                        "instrumentation_condition": condition})
+            return rows
+
+        pairs = [pair(0, 1000, 1010, "1" * 64), pair(1, 1000, 1012, "3" * 64)]
         result = map_phase_counters(
             {"guard_validation_ns": 100, "guard_recheck_ns": 30,
              "lookup_key_ns": 10, "record_decode_ns": 5},
-            paired=[{"baseline_ns": 1000, "instrumented_ns": 1010,
-                     "coordinate": "E001-001/n=5/t=0/i=0",
-                     "baseline_attempt_id": "E001-001:5:0:native:0:0:observation",
-                     "instrumented_attempt_id": "E001-001:5:0:tracejit:0:0:observation",
-                     "baseline_observation_sha256": "1" * 64,
-                     "instrumented_observation_sha256": "1" * 64},
-                    {"baseline_ns": 1000, "instrumented_ns": 1012,
-                     "coordinate": "E001-001/n=5/t=0/i=1",
-                     "baseline_attempt_id": "E001-001:5:0:native:1:0:observation",
-                     "instrumented_attempt_id": "E001-001:5:0:tracejit:1:0:observation",
-                     "baseline_observation_sha256": "3" * 64,
-                     "instrumented_observation_sha256": "3" * 64}],
-            attempts=[{"attempt_id": "E001-001:5:0:native:0:0:observation",
-                       "duration_ns": 1000, "observation_sha256": "1" * 64},
-                      {"attempt_id": "E001-001:5:0:tracejit:0:0:observation",
-                       "duration_ns": 1010, "observation_sha256": "1" * 64},
-                      {"attempt_id": "E001-001:5:0:native:1:0:observation",
-                       "duration_ns": 1000, "observation_sha256": "3" * 64},
-                      {"attempt_id": "E001-001:5:0:tracejit:1:0:observation",
-                       "duration_ns": 1012, "observation_sha256": "3" * 64}],
-            end_to_end_ns=500)
+            paired=pairs, attempts=retained(pairs), end_to_end_ns=500)
         self.assertEqual(result["components"]["guard_validation"], 100)
         self.assertEqual(result["components"]["guard_recheck"], 30)
         self.assertEqual(result["components"]["lookup"], 15)
         self.assertEqual(result["overhead_ns"], 11)
-        missing = map_phase_counters({}, paired=[{"baseline_ns": 1,
-                                                  "instrumented_ns": 1,
-                                                  "coordinate": "E001-001/n=5/t=0/i=0",
-                                                  "baseline_attempt_id":
-                                                      "E001-001:5:0:native:0:0:observation",
-                                                  "instrumented_attempt_id":
-                                                      "E001-001:5:0:tracejit:0:0:observation",
-                                                  "baseline_observation_sha256": "1" * 64,
-                                                  "instrumented_observation_sha256": "1" * 64}],
-                                     attempts=[{"attempt_id":
-                                                    "E001-001:5:0:native:0:0:observation",
-                                                "duration_ns": 1,
-                                                "observation_sha256": "1" * 64},
-                                               {"attempt_id":
-                                                    "E001-001:5:0:tracejit:0:0:observation",
-                                                "duration_ns": 1,
-                                                "observation_sha256": "1" * 64}],
+        small = [pair(0, 1, 1, "1" * 64)]
+        missing = map_phase_counters({}, paired=small, attempts=retained(small),
                                      end_to_end_ns=10)
         self.assertIn("guard_validation", missing["unavailable"])
         with self.assertRaises(InstrumentationMappingError):
-            map_phase_counters({"guard_validation_ns": 100},
-                               paired=[{"baseline_ns": 1, "instrumented_ns": 1,
-                                        "coordinate": "E001-001/n=5/t=0/i=0",
-                                        "baseline_attempt_id":
-                                            "E001-001:5:0:native:0:0:observation",
-                                        "instrumented_attempt_id":
-                                            "E001-001:5:0:tracejit:0:0:observation",
-                                        "baseline_observation_sha256": "1" * 64,
-                                        "instrumented_observation_sha256": "1" * 64}],
-                               attempts=[{"attempt_id":
-                                              "E001-001:5:0:native:0:0:observation",
-                                          "duration_ns": 1,
-                                          "observation_sha256": "1" * 64},
-                                         {"attempt_id":
-                                              "E001-001:5:0:tracejit:0:0:observation",
-                                          "duration_ns": 1,
-                                          "observation_sha256": "1" * 64}],
-                               end_to_end_ns=50)
+            map_phase_counters({"guard_validation_ns": 100}, paired=small,
+                               attempts=retained(small), end_to_end_ns=50)
 
     def test_b8_2_test_mode_grant_cannot_use_the_subprocess_invoker(self):
         entry = TrialPlan("E001-001", 5, 0, ("fresh", "native", "tracejit"))

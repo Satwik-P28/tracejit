@@ -47,6 +47,40 @@ UID = 1000
 GID = 1000
 OUTPUT_PATH = "output.txt"
 
+FIXTURE_ENGINE_SHA = "1" * 64
+FIXTURE_TARGET_SHA = "2" * 64
+FIXTURE_RUNTIME_IDENTITY = {"kind": "synthetic"}
+
+
+def fixture_runtime_identity_sha256(identity=None) -> str:
+    value = dict(FIXTURE_RUNTIME_IDENTITY if identity is None else identity)
+    return hashlib.sha256(json.dumps(value, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def fixture_identity() -> dict:
+    """The three retained identities a production control record must carry."""
+    return {"engine_binary_sha256": FIXTURE_ENGINE_SHA,
+            "target_executable_sha256": FIXTURE_TARGET_SHA,
+            "runtime_identity_sha256": fixture_runtime_identity_sha256()}
+
+
+def fixture_report_bytes(stdout: bytes, *, execution_id="synthetic-execution-1") -> bytes:
+    """A retained CLI report in the production schema.
+
+    The production command line report names the execution, the decision, the
+    delivered streams and the exit code. It does not name the engine binary or
+    the runtime, so neither appears here.
+    """
+    return json.dumps({"execution_id": execution_id,
+                       "kind": "Executed",
+                       "cache_decision": {"decision": "Executed",
+                                           "reason": "synthetic"},
+                       "classification": "PROVEN", "eligible_for_reuse": True,
+                       "stdout_bytes": list(stdout), "stderr_bytes": [],
+                       "exit_code": 0}, sort_keys=True).encode()
+
+
 _MANIFESTS: dict = {}
 
 
@@ -333,35 +367,30 @@ def controls(*, pass_all: bool = True) -> list:
             "argv": list(spec.tokens),
             "environment_sha256": control_env_sha,
         }
-        cold_raw = {
-            "kind": "Executed",
-            "cache_decision": {"decision": "Executed", "reason": "synthetic"},
-            "classification": "PROVEN", "eligible_for_reuse": True,
-            "stdout_bytes": list(b"rebuilt\n"), "stderr_bytes": [], "exit_code": 0,
-            "execution_id": "synthetic-execution-1",
-            "binary_sha256": "1" * 64,
-            "runtime_identity": {"kind": "synthetic"},
-        }
+        cold_raw = json.loads(fixture_report_bytes(b"rebuilt\n"))
         explanation = {"execution_id": "synthetic-execution-1",
                        "command": list(spec.tokens),
                        "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
                                     "argv": list(spec.tokens),
-                                    "executable_hash": "1" * 64,
+                                    "executable_hash": FIXTURE_TARGET_SHA,
                                     "cwd": "/tmp/tj-e001-control",
                                     "environment": [[k, v] for k, v in
                                                     control_env.items()],
                                     "runtime_identity": {"kind": "synthetic"},
                                     "environment_sha256": control_env_sha}}
         reference_stdout = b"mutated\n" if miss else b"rebuilt\n"
+        retained_report = fixture_report_bytes(reference_stdout)
         attempts = [
             {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
              "delivered_stdout_sha256": hashlib.sha256(reference_stdout).hexdigest(),
              "delivered_stderr_sha256": hashlib.sha256(b"").hexdigest(),
-             "stdout_hex": reference_stdout.hex(), "stderr_hex": "",
-             "stdout_sha256": hashlib.sha256(reference_stdout).hexdigest(),
-             "stderr_sha256": hashlib.sha256(b"").hexdigest()}
+             "stdout_hex": retained_report.hex(), "stderr_hex": "",
+             "stdout_sha256": hashlib.sha256(retained_report).hexdigest(),
+             "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+             "exit_status": 0, "diagnostics_hex": "",
+             "diagnostics_sha256": hashlib.sha256(b"").hexdigest()}
             for phase in (("cold", "cold-reference", "premutation", "reference",
                            "delivered") if miss else
                           ("cold", "cold-reference", "reference", "delivered"))
@@ -376,6 +405,7 @@ def controls(*, pass_all: bool = True) -> list:
             "dependency_source": "production-record",
             "cold_execution_id": "synthetic-execution-1",
             "cold_cwd": "/tmp/tj-e001-control",
+            **fixture_identity(),
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
             "cold_report_raw_hex": json.dumps(cold_raw).encode().hex(),

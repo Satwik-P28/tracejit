@@ -146,24 +146,40 @@ class TestStageDAdversarial(unittest.TestCase):
 
     # 2
     def test_transition_contradiction(self):
-        """The engine decision contradicts its registered transition."""
+        """The engine decision contradicts its registered transition.
+
+        The original report bytes are rewritten and re-digested together with
+        their embedded copy, so the only remaining contradiction is between the
+        reconstructed decision and the registered transition.
+        """
         target = self.copy()
         path = target / "raw-attempts.jsonl"
         rows = _load_jsonl(path)
         attempt_id = "contract:%s:verified_reuse:run" % CONTRACT
+        attempt = _attempt(rows, attempt_id)
+        payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+        self.assertEqual(payload["kind"], "Reused")
+        payload["kind"] = "Executed"
+        payload["cache_decision"] = {"decision": "Executed", "reason": "synthetic"}
+        raw = _report_bytes(payload)
         substituted = {"kind": "executed", "cache_decision": "Executed",
                        "decision_reason": "synthetic",
                        "classification": "Guarded", "eligible_for_reuse": True}
-        _attempt(rows, attempt_id)["report"] = dict(substituted)
+        attempt["report"] = dict(substituted)
+        attempt["stdout_hex"] = raw.hex()
+        attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
         _write_jsonl(path, rows)
         reference_path = target / "contract-reference.json"
         references = _load_json(reference_path)
         for item in references[CONTRACT]["attempts"]:
             if item.get("attempt_id") == attempt_id:
                 item["report"] = dict(substituted)
+                item["stdout_hex"] = raw.hex()
+                item["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
         _write_json(reference_path, references)
         message = self.rejection(target)
         self.assertIn("transition decision disagrees", message)
+        self.assertNotIn("disagrees with the embedded evidence", message)
 
     # 3
     def test_direct_output_contradiction(self):
@@ -244,67 +260,134 @@ class TestStageDAdversarial(unittest.TestCase):
 
     # 7
     def test_invocation_identity(self):
-        """A substituted runtime identity contradicts the retained report."""
+        """A substituted target executable contradicts the retained evidence.
+
+        The engine digest is the approved pin and the runtime identity is the
+        approved host identity. The target command executable is the identity a
+        retained explanation can name, so that is the substituted boundary.
+        """
         target = self.copy()
         path = target / "controls.json"
         controls = _load_json(path)
         control = controls[0]
         explanation = control["explain_record"]
-        explanation["identity"]["runtime_identity"] = {"kind": "substituted-runtime"}
+        retained = control["target_executable_sha256"]
+        self.assertEqual(explanation["identity"]["executable_hash"], retained)
+        explanation["identity"]["executable_hash"] = "9" * 64
         raw = json.dumps(explanation, sort_keys=True, separators=(",", ":")).encode()
         control["explain_sha256"] = evidence.manifest_sha256(explanation)
         control["explain_bytes_hex"] = raw.hex()
         control["explain_raw_sha256"] = hashlib.sha256(raw).hexdigest()
         _write_json(path, controls)
         message = self.rejection(target)
-        self.assertIn("cold report runtime_identity contradicts the explanation identity",
+        self.assertIn("target executable identity contradicts the retained explanation",
                       message)
 
-    # 8
-    def test_correctness_precedence(self):
-        """Established incorrect reuse survives an unrelated bundle defect."""
-        target = self.copy()
-        trials_path = target / "trials.jsonl"
-        records = _load_jsonl(trials_path)
+    def disposition(self, target):
+        """("raised", message) or ("report", report). Both are refusals."""
+        with baseline.approval_boundaries(self.pin, self.approved, self.artifacts,
+                                          self.grant, production=False):
+            try:
+                report = verifier.verify_run_bundle(target,
+                                                    grant_path=self.grant_path)
+            except verifier.VerificationError as error:
+                return "raised", str(error)
+        return "report", report
+
+    @staticmethod
+    def _reused_invocation(records):
         record = next(item for item in records
                       if any(invocation.get("outcome") == "verified_reuse"
                              for invocation in item["tracejit"]))
         invocation = next(item for item in record["tracejit"]
                           if item.get("outcome") == "verified_reuse")
-        contradicted = b"contradicted-delivery\n"
+        return record, invocation
+
+    @staticmethod
+    def _rewrite_invocation(target, record, invocation, delivered):
+        """Make the summary and the original process report say the same thing.
+
+        The delivered stream, its digest, the retained CLI report and the trial
+        observation are rewritten together, so the evidence stays internally
+        consistent. Only the delivery itself is incorrect.
+        """
         manifest = dict(invocation["observation_manifest"])
-        manifest["stdout_sha256"] = hashlib.sha256(contradicted).hexdigest()
-        rebuilt = evidence.observation_from_manifest(manifest)
-        invocation["observation"] = rebuilt
+        manifest["stdout_sha256"] = hashlib.sha256(delivered).hexdigest()
+        invocation["observation"] = evidence.observation_from_manifest(manifest)
         invocation["observation_manifest"] = manifest
         invocation["outcome"] = "incorrect_hit"
         invocation["oracle"] = "FAIL"
         invocation["oracle_mismatches"] = ["stdout_sha256 differs"]
-        _write_jsonl(trials_path, records)
-        evidence.BlobStore(target / "blobs").put(contradicted)
+        evidence.BlobStore(target / "blobs").put(delivered)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        path = target / "raw-attempts.jsonl"
+        attempts = _load_jsonl(path)
+        for attempt in attempts:
+            if (attempt.get("workload_id"), attempt.get("n"), attempt.get("trial"),
+                    attempt.get("arm"), attempt.get("index")) != coordinate:
+                continue
+            payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+            payload["stdout_bytes"] = list(delivered)
+            raw = _report_bytes(payload)
+            attempt["stdout_hex"] = raw.hex()
+            attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+            if attempt.get("phase") == "observation":
+                attempt["delivered_stdout_sha256"] = hashlib.sha256(
+                    delivered).hexdigest()
+        _write_jsonl(path, attempts)
+        return attempts
 
+    # 8
+    def test_correctness_precedence(self):
+        """Only internally consistent incorrect reuse is a correctness finding."""
+        contradicted = b"contradicted-delivery\n"
+
+        # (a) A genuine incorrect reuse survives an unrelated bundle defect.
+        target = self.copy()
+        trials_path = target / "trials.jsonl"
+        records = _load_jsonl(trials_path)
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, contradicted)
+        _write_jsonl(trials_path, records)
         path = target / "raw-attempts.jsonl"
         rows = _load_jsonl(path)
         control_id = next(row["attempt_id"] for row in rows
                           if row.get("scope") == "control")
-        rows = [row for row in rows if row.get("attempt_id") != control_id]
-        _write_jsonl(path, rows)
-
+        _write_jsonl(path, [row for row in rows
+                            if row.get("attempt_id") != control_id])
         report = self.verify(target)
         self.assertFalse(report.ok)
         self.assertEqual(report.decision.state, "CORRECTNESS FAILURE",
                          report.decision.reason)
         self.assertIn(record["workload_id"], report.incorrect_hits)
 
-        # An unsupported correctness claim is refused as a structural defect.
+        # (b) A summary that contradicts the original process report is not an
+        # established correctness failure.
         target = self.copy()
         trials_path = target / "trials.jsonl"
         records = _load_jsonl(trials_path)
-        record = next(item for item in records
-                      if any(invocation.get("outcome") == "verified_reuse"
-                             for invocation in item["tracejit"]))
-        invocation = next(item for item in record["tracejit"]
-                          if item.get("outcome") == "verified_reuse")
+        record, invocation = self._reused_invocation(records)
+        manifest = dict(invocation["observation_manifest"])
+        manifest["stdout_sha256"] = hashlib.sha256(contradicted).hexdigest()
+        invocation["observation"] = evidence.observation_from_manifest(manifest)
+        invocation["observation_manifest"] = manifest
+        invocation["outcome"] = "incorrect_hit"
+        invocation["oracle"] = "FAIL"
+        invocation["oracle_mismatches"] = ["stdout_sha256 differs"]
+        evidence.BlobStore(target / "blobs").put(contradicted)
+        _write_jsonl(trials_path, records)
+        kind, payload = self.disposition(target)
+        if kind == "report":
+            self.assertNotEqual(payload.decision.state, "CORRECTNESS FAILURE")
+        else:
+            self.assertNotIn("established incorrect hit", payload)
+
+        # (c) An unsupported incorrect_hit label is refused.
+        target = self.copy()
+        trials_path = target / "trials.jsonl"
+        records = _load_jsonl(trials_path)
+        record, invocation = self._reused_invocation(records)
         invocation["outcome"] = "incorrect_hit"
         _write_jsonl(trials_path, records)
         report = self.verify(target)

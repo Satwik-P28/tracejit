@@ -70,11 +70,14 @@ class TestContractReferenceProducer(unittest.TestCase):
             blobs = evidence.BlobStore(root / "blobs")
             with mock.patch.object(contract_reference, "ProductionAdapter",
                                    FakeNativeAdapter):
+                pin = {"binary_sha256": "0" * 64,
+                       "runtime_identity_sha256": "1" * 64}
                 result = contract_reference.evaluate(
                     "allocator-entropy-v1", invoker=FakeInvoker(),
                     adapter=FakeControlledAdapter(), work_root=root / "work",
                     base_env={"PATH": "/bin"}, timeout_s=1,
-                    blob_store=blobs, attempt_sink=attempts.append)
+                    blob_store=blobs, attempt_sink=attempts.append,
+                    environment=pin)
             self.assertEqual(result["failed"], [])
             self.assertEqual(len(attempts), 10)
             self.assertEqual(len({item["attempt_id"] for item in attempts}), 10)
@@ -85,8 +88,10 @@ class TestContractReferenceProducer(unittest.TestCase):
             self.assertEqual({item["invoked_contract"] for item in native},
                              {"native"})
             problems = []
-            _verify_contract_reference(result, "allocator-entropy-v1",
-                                       problems, blobs)
+            _verify_contract_reference(
+                result, "allocator-entropy-v1", problems, blobs,
+                expected_binary_sha256=pin["binary_sha256"],
+                expected_runtime_identity_sha256=pin["runtime_identity_sha256"])
             self.assertEqual(problems, [])
             problems = _reconcile_attempts(
                 [], attempts, [], {"status": "complete", "aborted": False,

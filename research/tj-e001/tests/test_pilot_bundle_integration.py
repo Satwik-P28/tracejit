@@ -61,7 +61,11 @@ from harness.adapter import (  # noqa: E402
     build_argv,
     parse_report,
 )
-from harness.controls import READ_TOKENS, WRITE_TOKENS  # noqa: E402
+from harness.controls import (  # noqa: E402
+    READ_TOKENS,
+    WRITE_TOKENS,
+    target_executable_sha256,
+)
 from harness.environment import EnvironmentPin  # noqa: E402
 from harness.model import CONTRACTS, PRODUCTION_COMPONENTS, TRIALS  # noqa: E402
 from harness.registry import load_population  # noqa: E402
@@ -70,7 +74,16 @@ from harness.runner import workload_order  # noqa: E402
 POPULATION = load_population()
 ENGINE_BINARY = "synthetic-tracejit"
 ENGINE_BINARY_SHA256 = hashlib.sha256(ENGINE_BINARY.encode()).hexdigest()
-RUNTIME_IDENTITY = {"kind": "synthetic-process-double"}
+# The runtime identity is the approved host pin's own runtime identity.
+RUNTIME_IDENTITY = {
+    "kernel": "synthetic-kernel",
+    "machine": "x86_64",
+    "cpu_model": "synthetic-cpu",
+    "cpu_count": 8,
+    "python_version": "3.12.0",
+    "filesystem": "synthetic-fs",
+    "tmpdir_filesystem": "synthetic-tmpfs",
+}
 PILOT_N = 5
 GUARD_PROCEDURE = "synthetic-guard-instrumentation"
 ENVIRONMENT_IDENTITY_KEYS = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
@@ -152,9 +165,6 @@ class SyntheticEngine:
             "stderr_bytes": list(stderr),
             "exit_code": status,
             "execution_id": execution_id,
-            # The production CLI names the binary and runtime it actually ran.
-            "binary_sha256": ENGINE_BINARY_SHA256,
-            "runtime_identity": dict(RUNTIME_IDENTITY),
         }
         return json.dumps(payload, sort_keys=True).encode()
 
@@ -165,7 +175,8 @@ class SyntheticEngine:
             "command": list(tokens),
             "environment_sha256": environment_sha,
             "identity": {
-                "executable_hash": ENGINE_BINARY_SHA256,
+                # The target command executable, not the TraceJIT engine.
+                "executable_hash": target_executable_sha256(tokens, env),
                 "argv": list(tokens),
                 "command": list(tokens),
                 "cwd": str(pathlib.Path(cwd).resolve()),

@@ -232,6 +232,23 @@ def _prestate_manifest(prestate) -> dict:
     return evidence.manifest_for(placeholder)
 
 
+def target_executable_sha256(tokens, env) -> str:
+    """Digest of the target command executable, resolved from its own PATH.
+
+    This is the executable the engine or the native arm actually launches. It is
+    not the TraceJIT engine binary, which is bound by the approved pin.
+    """
+    name = str(tokens[0])
+    path = shutil.which(name, path=env.get("PATH"))
+    if path is None:
+        raise ControlError("the target command executable is not resolvable: %s" % name)
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _control_attempt(result, observation, *, attempt_id: str, phase: str) -> dict:
     # The retained bytes are the process stream. Both the process-prefixed name
     # and the plain stream name are recorded so the independent verifier can
@@ -385,6 +402,11 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "kind": control.kind,
             "name": control.name,
             "command": list(control.tokens),
+            # B9.4: three distinct identities, each retained as evidence.
+            "engine_binary_sha256": environment.get("binary_sha256"),
+            "runtime_identity_sha256": environment.get("runtime_identity_sha256"),
+            "target_executable_sha256": target_executable_sha256(control.tokens,
+                                                                 base_env),
             "mutated": list(control.mutates),
             "output_path": control.output,
             "observed_dependencies": observed,

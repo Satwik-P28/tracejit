@@ -491,6 +491,55 @@ def _registered_control(kind: str):
                  if control.kind == kind), None)
 
 
+def _runtime_identity_sha256(value) -> Optional[str]:
+    """A digest of a retained runtime identity, in the canonical form used here."""
+    if not isinstance(value, Mapping) or not value:
+        return None
+    return hashlib.sha256(json.dumps(dict(value), sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def _check_invocation_identities(item, label: str, identity, problems: List[str],
+                                 expected_binary_sha256: Optional[str],
+                                 expected_runtime_identity_sha256: Optional[str]) -> bool:
+    """B9.4: three distinct identities, each bound to retained evidence.
+
+    The production CLI report names neither the engine binary nor the runtime,
+    so neither is read from the report. The approved engine digest is bound by
+    the authenticated grant and the run header. The target command executable
+    is the retained explanation's executable hash, and it must equal the digest
+    the producer computed for the command it actually ran. The runtime identity
+    is the approved host identity, not a copy of itself.
+    """
+    if expected_binary_sha256 is not None and not _is_sha(expected_binary_sha256):
+        problems.append("%s: the approved engine digest is not a SHA-256" % label)
+        return False
+    if not isinstance(identity, Mapping):
+        problems.append("%s: the retained explanation has no identity" % label)
+        return False
+    target = item.get("target_executable_sha256")
+    if not _is_sha(target):
+        problems.append("%s: the target executable digest is not retained" % label)
+        return False
+    if identity.get("executable_hash") != target:
+        problems.append("%s: target executable identity contradicts the retained "
+                        "explanation" % label)
+        return False
+    digest = _runtime_identity_sha256(identity.get("runtime_identity"))
+    if digest is None:
+        problems.append("%s: the retained explanation has no runtime identity" % label)
+        return False
+    retained = item.get("runtime_identity_sha256")
+    if retained is not None and retained != digest:
+        problems.append("%s: runtime identity does not reconstruct its digest" % label)
+        return False
+    if expected_runtime_identity_sha256 is not None \
+            and digest != expected_runtime_identity_sha256:
+        problems.append("%s: runtime identity contradicts the approved host" % label)
+        return False
+    return True
+
+
 def _normalise_control_path(path: str, cwd) -> str:
     try:
         return Path(path).resolve().relative_to(Path(cwd).resolve()).as_posix()
@@ -515,7 +564,9 @@ def _environment_identity_map(value):
 
 def _check_observed_reuse_cold_report(item, kind, problems: List[str],
                                       unresolved: List[str], *,
-                                      expected_binary_sha256: Optional[str] = None):
+                                      expected_binary_sha256: Optional[str] = None,
+                                      expected_runtime_identity_sha256:
+                                      Optional[str] = None):
     """B10.3/B9.4 for observed-reuse controls.
 
     The miss controls reconstruct their cold report on the full failure path.
@@ -560,29 +611,16 @@ def _check_observed_reuse_cold_report(item, kind, problems: List[str],
             or item.get("explain_sha256") != evidence.manifest_sha256(explanation):
         problems.append("control %s: explanation digest does not match" % kind)
         return
-    identity = explanation.get("identity")
-    for retained_name, identity_name in (("binary_sha256", "executable_hash"),
-                                         ("runtime_identity", "runtime_identity")):
-        retained_value = raw_report.get(retained_name)
-        if retained_value in (None, "", {}, []):
-            problems.append("control %s: cold report does not retain %s"
-                            % (kind, retained_name))
-            return
-        if not isinstance(identity, Mapping) \
-                or retained_value != identity.get(identity_name):
-            problems.append("control %s: cold report %s contradicts the "
-                            "explanation identity" % (kind, retained_name))
-            return
-    if expected_binary_sha256 is not None and (
-            not isinstance(identity, Mapping)
-            or identity.get("executable_hash") != expected_binary_sha256):
-        problems.append("control %s: executable identity is not the approved "
-                        "binary" % kind)
+    _check_invocation_identities(item, "control %s" % kind,
+                                 explanation.get("identity"), problems,
+                                 expected_binary_sha256,
+                                 expected_runtime_identity_sha256)
 
 
 def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
                          *, require_manifest: bool = False,
-                         expected_binary_sha256: Optional[str] = None):
+                         expected_binary_sha256: Optional[str] = None,
+                         expected_runtime_identity_sha256: Optional[str] = None):
     """Rebuild one control result from its frozen definition and raw evidence."""
     if unresolved is None:
         unresolved = []
@@ -603,6 +641,12 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         problems.append("control %s mutation is not the registered mutation" % kind)
     if item.get("output_path") != spec.output:
         problems.append("control %s output path is not the registered path" % kind)
+    # B9.4: the engine digest is the approved pin, retained beside the control.
+    engine = item.get("engine_binary_sha256")
+    if not _is_sha(engine):
+        problems.append("control %s: the engine binary digest is not retained" % kind)
+    elif expected_binary_sha256 is not None and engine != expected_binary_sha256:
+        problems.append("control %s: engine identity is not the approved binary" % kind)
 
     first = item.get("first") or {}
     if first.get("reused") is not False:
@@ -669,6 +713,29 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
     if delivered_attempt.get("delivered_stdout_sha256") != (
             second.get("observation") or {}).get("stdout_sha256"):
         problems.append("control %s attempt delivered stream is not the observation" % kind)
+    # B10.3: the original report bytes must reproduce the cold and the delivered
+    # observation. Agreement between two summaries is not a reconstruction.
+    for phase, recorded in (("cold", first.get("observation")),
+                            ("delivered", second.get("observation"))):
+        retained = next((attempt for attempt in attempts
+                         if attempt.get("phase") == phase), None)
+        if recorded is None or retained is None:
+            continue
+        try:
+            parsed = parse_report(bytes.fromhex(retained.get("stdout_hex") or ""))
+        except (ValueError, AdapterError):
+            problems.append("control %s %s attempt report is not parseable"
+                            % (kind, phase))
+            continue
+        if hashlib.sha256(parsed.stdout).hexdigest() != recorded.get("stdout_sha256"):
+            problems.append("control %s %s report stdout contradicts the observation"
+                            % (kind, phase))
+        if hashlib.sha256(parsed.stderr).hexdigest() != recorded.get("stderr_sha256"):
+            problems.append("control %s %s report stderr contradicts the observation"
+                            % (kind, phase))
+        if parsed.exit_code != recorded.get("exit_status"):
+            problems.append("control %s %s report exit contradicts the observation"
+                            % (kind, phase))
     prestate = item.get("reuse_prestate_sha256")
     reference_prestate = item.get("reference_prestate_sha256")
     if not (_check_observation(second.get("observation"),
@@ -720,7 +787,8 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         # cold decision and its executable/runtime identity from retained bytes.
         _check_observed_reuse_cold_report(
             item, kind, problems, unresolved,
-            expected_binary_sha256=expected_binary_sha256)
+            expected_binary_sha256=expected_binary_sha256,
+            expected_runtime_identity_sha256=expected_runtime_identity_sha256)
 
     if kind.startswith("forced_miss"):
         # B12.1: an independently observed incorrect reuse is established
@@ -792,26 +860,11 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             problems.append("control %s: cold report decision contradicts its original "
                             "bytes" % kind)
             return None
-        # B9.4: the executable and runtime identity are bound to the original
-        # report bytes, to the retained explanation and to the approved binary
-        # digest. Naming a value is not the same as establishing it.
-        for retained_name, identity_name in (("binary_sha256", "executable_hash"),
-                                             ("runtime_identity", "runtime_identity")):
-            retained_value = raw_report.get(retained_name)
-            if retained_value in (None, "", {}, []):
-                problems.append("control %s: cold report does not retain %s"
-                                % (kind, retained_name))
-                return None
-            if not isinstance(identity, Mapping) \
-                    or retained_value != identity.get(identity_name):
-                problems.append("control %s: cold report %s contradicts the "
-                                "explanation identity" % (kind, retained_name))
-                return None
-        if expected_binary_sha256 is not None and (
-                not isinstance(identity, Mapping)
-                or identity.get("executable_hash") != expected_binary_sha256):
-            problems.append("control %s: executable identity is not the approved "
-                            "binary" % kind)
+        # B9.4: three distinct identities, bound to retained evidence rather
+        # than to fields the production CLI report does not emit.
+        if not _check_invocation_identities(item, "control %s" % kind, identity,
+                                            problems, expected_binary_sha256,
+                                            expected_runtime_identity_sha256):
             return None
         explain_hex = item.get("explain_bytes_hex")
         if not isinstance(explain_hex, str):
@@ -997,7 +1050,8 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
 
 def _reconstruct_controls(controls, problems: List[str], blobs=None,
                           *, require_manifest: bool = False,
-                          expected_binary_sha256: Optional[str] = None):
+                          expected_binary_sha256: Optional[str] = None,
+                          expected_runtime_identity_sha256: Optional[str] = None):
     observations: List[ControlObservation] = []
     unresolved: List[str] = []
     if controls is None:
@@ -1006,7 +1060,9 @@ def _reconstruct_controls(controls, problems: List[str], blobs=None,
     for item in controls:
         observation = _control_observation(item, problems, blobs, unresolved,
                                            require_manifest=require_manifest,
-                                           expected_binary_sha256=expected_binary_sha256)
+                                           expected_binary_sha256=expected_binary_sha256,
+                                           expected_runtime_identity_sha256=(
+                                               expected_runtime_identity_sha256))
         if observation is None:
             continue
         if observation.kind in seen:
@@ -1049,7 +1105,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
            require_manifests: bool = False,
            expected_host_samples: Optional[int] = None,
            production: bool = False,
-           expected_binary_sha256: Optional[str] = None) -> VerificationReport:
+           expected_binary_sha256: Optional[str] = None,
+           expected_runtime_identity_sha256: Optional[str] = None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if n is None:
@@ -1234,7 +1291,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         # structural failure can hide an incorrect reuse.
         early_controls, _, _ = _reconstruct_controls(
             controls, problems, blobs, require_manifest=require_manifests,
-            expected_binary_sha256=expected_binary_sha256)
+            expected_binary_sha256=expected_binary_sha256,
+            expected_runtime_identity_sha256=expected_runtime_identity_sha256)
         early_incorrect = [item for item in early_controls
                            if item.correctness_violation]
         if early_incorrect:
@@ -1348,7 +1406,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
 
     control_observations, missing_controls, unresolved_controls = _reconstruct_controls(
         controls, problems, blobs, require_manifest=require_manifests,
-        expected_binary_sha256=expected_binary_sha256)
+        expected_binary_sha256=expected_binary_sha256,
+        expected_runtime_identity_sha256=expected_runtime_identity_sha256)
     host_stable, host_drift, host_incomplete = _reconstruct_host(
         host_stability, problems, expected_host_samples)
     # B12.1: only observed reuse of a failing result is a correctness failure.
@@ -1477,6 +1536,8 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                         contract_references=None) -> List[str]:
     """Reconcile original attempts, faults and final status with the schedule."""
     problems: List[str] = []
+    fault_attempts = {fault.get("attempt_id") for fault in faults
+                      if isinstance(fault, Mapping) and "abort" not in fault}
     if status.get("status") != "complete":
         problems.append("the run did not record a complete final status")
     if status.get("aborted") not in (False, None):
@@ -1579,6 +1640,19 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 if (accepted_retry, "process") not in phases:
                     problems.append(
                         "%r has no process attempt at its accepted retry" % (key,))
+                # B8.4: a retry is only supported by a registered failed attempt
+                # and the fault record that names it.
+                if accepted_retry == 1:
+                    supporting = [item for item in candidates
+                                  if item.get("retry") == 0 and item.get("failed")]
+                    if not supporting:
+                        problems.append(
+                            "%r retry 1 has no failed attempt at retry 0" % (key,))
+                    elif not any(item.get("attempt_id") in fault_attempts
+                                 for item in supporting):
+                        problems.append(
+                            "%r failed attempt at retry 0 has no fault record"
+                            % (key,))
                 if len([slot for slot in phases if slot[1] == "defect"]) > 1:
                     problems.append("%r retains more than one defect record" % (key,))
                 observations = [item for item in candidates
@@ -1617,6 +1691,16 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 if attempt.get("diagnostics_sha256") != invocation.get(
                         "diagnostics_sha256"):
                     problems.append("%r attempt diagnostics do not match" % (key,))
+                # B8.4: the process and observation records must describe the
+                # same invocation, not two independently valid records.
+                process_attempt = phases.get((accepted_retry, "process"))
+                if process_attempt is not None and process_attempt is not attempt:
+                    for name in ("stdout_sha256", "stderr_sha256", "stdout_hex",
+                                 "stderr_hex", "exit_status", "diagnostics_sha256",
+                                 "prestate_sha256"):
+                        if process_attempt.get(name) != attempt.get(name):
+                            problems.append("%r process and observation attempts "
+                                            "disagree on %s" % (key, name))
                 expected_report = (invocation.get("engine_decision") or None
                                    if arm == "tracejit" else None)
                 if attempt.get("report") != expected_report:
@@ -1678,6 +1762,10 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
         for item in controls:
             kind = item.get("kind")
             group = control_grouped.get(kind, [])
+            for attempt in group:
+                # B8.4: diagnostic bytes are validated in every namespace.
+                _check_retained_diagnostics(attempt, "control %s attempt" % kind,
+                                            problems)
             expected_phases = ["cold", "cold-reference", "reference", "delivered"]
             if item.get("mutated"):
                 expected_phases.append("premutation")
@@ -1773,7 +1861,8 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                     for field in ("execution", "stdout_hex", "stderr_hex", "report",
                                   "delivered_stdout_sha256", "delivered_stderr_sha256",
                                   "exit_status", "invoked_contract", "check", "side",
-                                  "process_observed"):
+                                  "process_observed", "target_executable_sha256",
+                                  "runtime_identity_sha256"):
                         if attempt.get(field) != other.get(field):
                             problems.append("contract attempt %s %s disagrees with the "
                                             "embedded evidence" % (attempt_id, field))
@@ -1809,7 +1898,31 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                             name.replace("_hex", "_sha256")):
                         problems.append("contract attempt %s %s does not match its bytes"
                                         % (attempt_id, name))
-                execution = attempt.get("execution")
+                _check_retained_diagnostics(attempt,
+                                            "contract attempt %s" % attempt_id,
+                                            problems)
+                # B9.4/B7.2: three distinct identities per controlled attempt.
+                # Their approval binding is enforced against the evidence block
+                # in _verify_contract_reference.
+                for name in ("engine_binary_sha256", "target_executable_sha256",
+                             "runtime_identity_sha256"):
+                    if not _is_sha(attempt.get(name)):
+                        problems.append("contract attempt %s does not retain %s"
+                                        % (attempt_id, name))
+                # B10.3: the mechanism follows the registered comparison side.
+                # An agreement between two copies of the same claim is not an
+                # independent reconstruction of what the side must be.
+                side = attempt.get("side")
+                execution = {"run": "engine", "reference": "direct"}.get(side)
+                if execution is None:
+                    problems.append("contract attempt %s names an unregistered side %r"
+                                    % (attempt_id, side))
+                    continue
+                if attempt.get("execution") != execution:
+                    problems.append("contract attempt %s claims the %r mechanism but the "
+                                    "registered %s side is %r"
+                                    % (attempt_id, attempt.get("execution"), side,
+                                       execution))
                 if execution == "direct":
                     for name in ("stdout_sha256", "stderr_sha256"):
                         if attempt.get(name) != attempt.get(
@@ -1842,15 +1955,15 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                             if parsed.exit_code != attempt.get("exit_status"):
                                 problems.append("contract attempt %s report exit disagrees"
                                                 % attempt_id)
-                else:
-                    problems.append("contract attempt %s has no execution mechanism"
-                                    % attempt_id)
     if not attempts:
         problems.append("the run bundle has no original attempt records")
     return problems
 
 
-def _verify_contract_reference(item, contract: str, problems: List[str], blobs) -> None:
+def _verify_contract_reference(item, contract: str, problems: List[str], blobs, *,
+                               expected_binary_sha256: Optional[str] = None,
+                               expected_runtime_identity_sha256: Optional[str] = None
+                               ) -> None:
     """Reconstruct every controlled-contract check from original evidence."""
     if not isinstance(item, Mapping):
         problems.append("contract reference for %s is not an object" % contract)
@@ -1864,6 +1977,27 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
     expected_reuse = {"cold_guarded": False, "verified_reuse": True,
                       "content_deoptimises": False, "environment_misses": False,
                       "native_separates": False}
+    # B9.4/B7.2: three distinct identities per controlled transition, retained
+    # in the evidence block and bound to the approved engine and host.
+    for name, check in checks.items():
+        block = ((check or {}).get("evidence") or {})
+        for side in ("run", "reference"):
+            part = block.get(side) or {}
+            for field in ("engine_binary_sha256", "target_executable_sha256",
+                          "runtime_identity_sha256"):
+                if not _is_sha(part.get(field)):
+                    problems.append("contract %s %s %s evidence does not retain %s"
+                                    % (contract, name, side, field))
+                elif expected_binary_sha256 is not None \
+                        and field == "engine_binary_sha256" \
+                        and part.get(field) != expected_binary_sha256:
+                    problems.append("contract %s %s engine identity is not the approved "
+                                    "binary" % (contract, name))
+                elif expected_runtime_identity_sha256 is not None \
+                        and field == "runtime_identity_sha256" \
+                        and part.get(field) != expected_runtime_identity_sha256:
+                    problems.append("contract %s %s runtime identity contradicts the "
+                                    "approved host" % (contract, name))
     identities = []
     environments = {}
     produced = {attempt.get("attempt_id"): attempt
@@ -2000,6 +2134,56 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
             problems.append("contract reference transitions do not bind the controlled and native contracts")
 
 
+def _locally_supported_records(records, attempts) -> List[dict]:
+    """B12.1: trial summaries are evidence only when the attempts support them.
+
+    A summary that contradicts the original process record cannot establish an
+    incorrect reuse. Such a record is excluded from the local correctness
+    reconstruction instead of being aggregated as a finding.
+    """
+    grouped: Dict[tuple, List[Mapping]] = {}
+    for attempt in attempts:
+        if not isinstance(attempt, Mapping):
+            continue
+        if attempt.get("scope", "trial") != "trial":
+            continue
+        key = (attempt.get("workload_id"), attempt.get("n"), attempt.get("trial"),
+               attempt.get("arm"), attempt.get("index"))
+        grouped.setdefault(key, []).append(attempt)
+    supported: List[dict] = []
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        keep = True
+        for arm in ("native", "fresh", "tracejit"):
+            for invocation in record.get(arm, ()):
+                key = (record.get("workload_id"), record.get("n"),
+                       record.get("trial"), arm, invocation.get("index"))
+                observations = [item for item in grouped.get(key, [])
+                                if item.get("phase") == "observation"]
+                if len(observations) != 1:
+                    keep = False
+                    break
+                attempt = observations[0]
+                observation = invocation.get("observation") or {}
+                if (attempt.get("delivered_stdout_sha256")
+                        != observation.get("stdout_sha256")
+                        or attempt.get("delivered_stderr_sha256")
+                        != observation.get("stderr_sha256")
+                        or attempt.get("exit_status") != observation.get("exit_status")):
+                    keep = False
+                    break
+                if arm == "tracejit" \
+                        and attempt.get("report") != invocation.get("engine_decision"):
+                    keep = False
+                    break
+            if not keep:
+                break
+        if keep:
+            supported.append(record)
+    return supported
+
+
 def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                       artifacts: Optional[Mapping] = None) -> VerificationReport:
     """Verify one production run from its authenticated bundle.
@@ -2085,6 +2269,13 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
     schedule = grants.build_schedule(issued)
     if header["expected_trials"] != len(schedule):
         raise VerificationError("run header trial count does not match the frozen schedule")
+    # B9.4: the approved host pin retains the runtime identity digest. It is
+    # approved material, not a field of a production report.
+    expected_runtime_identity_sha256 = header["environment"].get(
+        "runtime_identity_sha256")
+    if not _is_sha(expected_runtime_identity_sha256):
+        raise VerificationError(
+            "the approved host pin does not retain a runtime identity digest")
     try:
         records = load_records(root / "trials.jsonl")
         attempts = load_records(root / "raw-attempts.jsonl")
@@ -2115,7 +2306,10 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 reference_problems.append(
                     "contract reference failed for %s: %s"
                     % (contract, ", ".join(item["failed"])))
-            _verify_contract_reference(item, contract, reference_problems, blobs)
+            _verify_contract_reference(
+                item, contract, reference_problems, blobs,
+                expected_binary_sha256=header["binary_sha256"],
+                expected_runtime_identity_sha256=expected_runtime_identity_sha256)
     bundle_problems = _reconcile_attempts(
         records, attempts, faults, status, schedule, controls=controls,
         contract_references=references if controlled else None)
@@ -2126,19 +2320,22 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         # into one disposition; economic admissibility stays a separate total.
         try:
             early = verify(
-                records, population, scope=issued.kind,
+                _locally_supported_records(records, attempts), population,
+                scope=issued.kind,
                 n=PILOT_REPETITIONS if issued.kind == "pilot" else FULL_N,
                 expected_trials=TRIALS, controls=controls,
                 host_stability=host_stability,
                 expected_environment=header["environment_fingerprint"],
                 blobs=blobs, require_blobs=True, require_manifests=True,
                 expected_host_samples=len(schedule) + 1, production=True,
-                expected_binary_sha256=header["binary_sha256"])
+                expected_binary_sha256=header["binary_sha256"],
+                expected_runtime_identity_sha256=expected_runtime_identity_sha256)
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
         control_observations, _, _ = _reconstruct_controls(
             controls, [], blobs, require_manifest=True,
-            expected_binary_sha256=header["binary_sha256"])
+            expected_binary_sha256=header["binary_sha256"],
+            expected_runtime_identity_sha256=expected_runtime_identity_sha256)
         control_incorrect = tuple(
             "control:%s" % item.kind for item in control_observations
             if item.correctness_violation)
@@ -2168,7 +2365,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         expected_environment=header["environment_fingerprint"],
         blobs=blobs, require_blobs=True, require_manifests=True,
         expected_host_samples=len(schedule) + 1, production=True,
-        expected_binary_sha256=header["binary_sha256"])
+        expected_binary_sha256=header["binary_sha256"],
+        expected_runtime_identity_sha256=expected_runtime_identity_sha256)
 
 
 def verify_break_even(records_by_n, population: Population, *, controls,

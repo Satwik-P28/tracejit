@@ -579,7 +579,8 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
                     contract, invoker=invoker, adapter=factory(contract),
                     work_root=Path(request.output_dir) / ("contract-" + contract),
                     base_env=base_env, timeout_s=300.0,
-                    blob_store=writer.blobs, attempt_sink=writer.raw)
+                    blob_store=writer.blobs, attempt_sink=writer.raw,
+                    environment=pin.to_dict())
                 references[contract] = result
                 if result["failed"]:
                     raise ContractReferenceError(

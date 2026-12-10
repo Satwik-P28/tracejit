@@ -263,14 +263,15 @@ def control_results():
             "argv": list(spec.tokens), "environment_sha256": control_env_sha,
         }
         # The original report bytes the summary must be reconstructed from.
+        # The production CLI report names neither the engine binary nor the
+        # runtime, so the fixture does not invent those fields.
         cold_raw = {
             "kind": "Executed",
             "cache_decision": {"decision": "Executed", "reason": "synthetic"},
             "classification": "Guarded", "eligible_for_reuse": True,
-            "stdout_bytes": [], "stderr_bytes": [], "exit_code": 0,
+            "stdout_bytes": list(b"mutated" if miss else b"rebuilt"),
+            "stderr_bytes": [], "exit_code": 0,
             "execution_id": "synthetic-execution-1",
-            "binary_sha256": "1" * 64,
-            "runtime_identity": {"kind": "synthetic"},
         }
         mutation = ({"path": "lines.txt", "before_sha256": sha("line"),
                      "after_sha256": sha("mutated"),
@@ -283,16 +284,22 @@ def control_results():
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
                                     "argv": list(spec.tokens),
-                                    "executable_hash": "1" * 64,
+                                    "executable_hash": "2" * 64,
                                     "cwd": "/tmp/tj-e001-control",
                                     "environment": [[k, v] for k, v in
                                                     control_env.items()],
                                     "runtime_identity": {"kind": "synthetic"},
                                     "environment_sha256": control_env_sha}}
+        retained_report = json.dumps(cold_raw, sort_keys=True).encode()
         attempts = [
             {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
              "delivered_stdout_sha256": reference.get("stdout_sha256"),
-             "delivered_stderr_sha256": reference.get("stderr_sha256")}
+             "delivered_stderr_sha256": reference.get("stderr_sha256"),
+             "stdout_hex": retained_report.hex(), "stderr_hex": "",
+             "stdout_sha256": hashlib.sha256(retained_report).hexdigest(),
+             "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+             "exit_status": 0, "diagnostics_hex": "",
+             "diagnostics_sha256": hashlib.sha256(b"").hexdigest()}
             for phase in ("cold", "cold-reference", "reference", "delivered")
         ]
         rows.append({
@@ -304,6 +311,11 @@ def control_results():
             "dependency_source": "production-record",
             "cold_execution_id": "synthetic-execution-1",
             "cold_cwd": "/tmp/tj-e001-control",
+            "engine_binary_sha256": "1" * 64,
+            "target_executable_sha256": "2" * 64,
+            "runtime_identity_sha256": hashlib.sha256(json.dumps(
+                {"kind": "synthetic"}, sort_keys=True,
+                separators=(",", ":")).encode()).hexdigest(),
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
             "cold_report_raw_hex": json.dumps(cold_raw).encode().hex(),
