@@ -631,7 +631,7 @@
     "signature_sha256": "8c0eef25324c412028fb4ec7fb83c8f86fc62ce8e3d439695397603f7c24629e",
     "reviewer_key_sha256": "680fa4f1c3ca914c9816ea02dc863bc1f4591b671f8b8c00dfcd77a8750fc6d2",
     "experiment_sha256": "1053da623daca93e1ec41fef78bad1c23d5d74e591f3cabe96d6e41555ab7e4a",
-    "controls_sha256": "d915092cafcfe5ccf12612fd465ea443f3322af7eb96ec26ecc75795444fadf8",
+    "controls_sha256": "be4aaa849c54e8f090e48a8456a516008bb4a962abacc549e75a51fc3b84e4ba",
     "contract_reference_sha256": "91b60167c3d46737f01e43e73e05936dc98ba52903b6922509cf0fda93d96ae4",
     "instrumentation_sha256": "978a6912b5a5c91e6f248360774feaedcfdf3bd33280499e61d9a2d7d195a0d1",
     "instrumentation_dependencies_sha256": "26354e04a939db12a0eb5fd1402c5e7dedf0417ab73075c52624ab1c1dc5b8b1",
@@ -647,7 +647,7 @@
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
     "verifier_sha256": "220c4a483c744cc2b98dc072d4b8ebe5863d41511ba8bc1eefda34b2904ffc0e",
-    "tests_sha256": "2429f571af50cff686fc9bd63a746bb2a8f73030ecdf8d0d76c09773cbae72bc"
+    "tests_sha256": "769dd3f67f2c150e4610788e0ebe8d9f8b90bc68987812e987f07a9c778b0766"
   },
   "amendments": [
     {

@@ -1,6 +1,6 @@
 # TJ-E001 state
 
-**Decision: PREREGISTERED. Bounded implementation repair incomplete. Production integration and pinned-host preparation unverified. Execution not authorised.**
+**Decision: PREREGISTERED. Bounded implementation repair complete (Stage C). Production integration and pinned-host preparation unverified. Execution not authorised.**
 
 The protocol (`PROTOCOL.md`, revision 1.3.11), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
@@ -11,9 +11,38 @@ threshold. It grants no clearance.
 
 The 1.3.5 review resolved two findings (B8.2 and B10.2), partly resolved eight and left B7.4
 open. Revision 1.3.11 binds each original contract attempt to its embedded contract-reference
-record and rejects repeated instrumentation attempt pairs. The complete pilot bundle is still
-built by a fixture, not by the full runner and control producers. Stage C is incomplete.
-Nothing here is independently reviewed yet.
+record and rejects repeated instrumentation attempt pairs. The complete pilot bundle is now
+built by the full runner, control producer and contract-reference producer, written by the
+evidence writer and accepted by `verify_run_bundle` with disposition `PILOT PASS`. Stage C is
+complete. The bundle is synthetic: it is not a pilot run, it executes no workload and it makes
+no measurement. Nothing here is independently reviewed yet.
+
+## Stage C: producer-generated synthetic pilot bundle (complete)
+
+- `tests/test_pilot_bundle_integration.py` drives `experiment.run_experiment` with a
+  non-test-mode grant. The schedule, the trials, the controls, the contract references, the
+  evidence writer and the blob store are the production implementations. Only external process
+  execution (a process double for the CLI and for direct commands) and test-only approval
+  boundaries (approved host pin, grant loading, reviewed artifact digests, input preflight,
+  unapproved guard-instrumentation procedure, audited `contract_builds`) are substituted. No
+  trial record, control result or contract attempt is built by hand.
+- Accepted evidence: 200 trial records (10 trials at the 20 registered pilot workloads), 3,000
+  arm invocations (N=5, 3 arms, 200 trials), complete coverage, four controls reconstructed from
+  their frozen definitions and passing, no incorrect hit, decision `PILOT PASS`.
+- Boundary repaired: `harness/controls.py` retained `stdout_hex`/`stderr_hex` but named the
+  stream digests only `process_*_sha256`, so the verifier's byte binding failed for every control
+  attempt. The producer now also records `stdout_sha256` and `stderr_sha256`. The verifier is
+  unchanged and no check was weakened.
+- Seal: `protocol.json` was resealed. Only `controls_sha256` and `tests_sha256` changed. No
+  population id, family, contract, count, demand weight, pilot membership, seed, trial count,
+  repetition count, threshold or decision rule changed, and the revision number did not change.
+- The bundle is synthetic and no economic workload was executed. Two `derived` pilot inputs
+  (E001-121, E001-131) use a deterministic stand-in tree because the pinned toolchain and the
+  pinned zlib artifact are absent on this host. The records and pre-state manifests are still
+  produced by the runner from that stand-in; this is fixture setup, not evidence construction.
+- Integration test evidence: the first run
+  `python3 -m unittest tests.test_pilot_bundle_integration -v` failed in 163.686 s at the control
+  attempt byte binding; the final run on the committed files passed in 182.783 s.
 
 ## Workstream A: experiment feasibility
 
@@ -99,7 +128,8 @@ Nothing here is independently reviewed yet.
 
 ## Not done
 
-- No economic workload was executed. No pilot run exists and no full run exists.
+- No economic workload was executed. No pilot run exists and no full run exists. The accepted
+  synthetic bundle is not a pilot run and cannot substitute for one.
 - No timing was measured. No eligibility, reuse, overhead, break-even or ceiling number exists.
 - No competitor was installed, run or compared. Firebuild availability is untested.
 - No approved environment pin is registered; `corpus/approved-environment.json` is `UNPINNED`.

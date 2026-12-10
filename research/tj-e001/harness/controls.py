@@ -233,8 +233,13 @@ def _prestate_manifest(prestate) -> dict:
 
 
 def _control_attempt(result, observation, *, attempt_id: str, phase: str) -> dict:
+    # The retained bytes are the process stream. Both the process-prefixed name
+    # and the plain stream name are recorded so the independent verifier can
+    # bind each ``*_hex`` field to its digest without inferring the naming.
     return {
         "attempt_id": attempt_id, "phase": phase,
+        "stdout_sha256": oracle.content_digest(result.stdout),
+        "stderr_sha256": oracle.content_digest(result.stderr),
         "process_stdout_sha256": oracle.content_digest(result.stdout),
         "process_stderr_sha256": oracle.content_digest(result.stderr),
         "delivered_stdout_sha256": (oracle.content_digest(observation.stdout)
