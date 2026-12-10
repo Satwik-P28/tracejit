@@ -42,18 +42,24 @@ def _contract_item(*, wrong_reuse=False):
     observation = H.observation(stdout=b"same\n")
     manifest = H.manifest_of(observation)
     prestate, prestate_manifest = H._control_prestate()
+    environment = "9" * 64
     checks = {}
     for name, reuse in (("cold_guarded", False), ("verified_reuse", True),
                         ("content_deoptimises", False),
                         ("environment_misses", False), ("native_separates", False)):
+        identity = {"cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
+                    "contract": "allocator-entropy-v1",
+                    "environment_sha256": ("8" * 64 if name == "environment_misses"
+                                           else environment)}
         block = {
             "observation": observation, "observation_manifest": manifest,
             "prestate_sha256": prestate, "prestate_manifest": prestate_manifest,
             "reused": reuse, "classification": "Guarded" if name == "cold_guarded" else "Executed",
+            **identity,
         }
         check = {"passed": True, "detail": "synthetic",
                  "evidence": {"run": dict(block), "reference": dict(block),
-                              "environment_sha256": "9" * 64}}
+                              **identity}}
         if name == "content_deoptimises":
             check["evidence"]["mutation"] = {
                 "path": "lines.txt",
@@ -78,18 +84,25 @@ class TestRegression135(unittest.TestCase):
                                    "allocator-entropy-v1", problems, None)
         self.assertTrue(any("reuse flag" in problem for problem in problems))
 
-    def test_b7_4_nested_guard_work_is_not_subtracted_and_missing_is_unavailable(self):
+    def test_b7_4_actual_fields_are_mapped_and_overhead_is_paired(self):
         result = map_phase_counters(
-            {"guard_validation": 100, "guard_recheck": 30},
-            baseline_ns=1000, instrumented_ns=1010, end_to_end_ns=500)
+            {"guard_validation_ns": 100, "guard_recheck_ns": 30,
+             "lookup_key_ns": 10, "record_decode_ns": 5},
+            paired=[{"baseline_ns": 1000, "instrumented_ns": 1010},
+                    {"baseline_ns": 1000, "instrumented_ns": 1012}],
+            end_to_end_ns=500)
         self.assertEqual(result["components"]["guard_validation"], 100)
-        self.assertEqual(result["subdivisions"]["guard_recheck"], 30)
-        missing = map_phase_counters({}, baseline_ns=1, instrumented_ns=1,
+        self.assertEqual(result["components"]["guard_recheck"], 30)
+        self.assertEqual(result["components"]["lookup"], 15)
+        self.assertEqual(result["overhead_ns"], 11)
+        missing = map_phase_counters({}, paired=[{"baseline_ns": 1,
+                                                  "instrumented_ns": 1}],
                                      end_to_end_ns=10)
         self.assertIn("guard_validation", missing["unavailable"])
         with self.assertRaises(InstrumentationMappingError):
-            map_phase_counters({"guard_validation": 100}, baseline_ns=1,
-                               instrumented_ns=1, end_to_end_ns=50)
+            map_phase_counters({"guard_validation_ns": 100},
+                               paired=[{"baseline_ns": 1, "instrumented_ns": 1}],
+                               end_to_end_ns=50)
 
     def test_b8_2_test_mode_grant_cannot_use_the_subprocess_invoker(self):
         entry = TrialPlan("E001-001", 5, 0, ("fresh", "native", "tracejit"))

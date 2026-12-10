@@ -9,13 +9,13 @@ It measures economic viability only. It does **not** authorise guard optimisatio
 weakening, a contract change or a production change, and it makes no speed claim on selected hits.
 
 **Current state: PREREGISTERED. Bounded implementation repair incomplete. Production integration
-and pinned-host preparation unverified. Execution not authorised.** Revision 1.3.5 corrects the
-eleven partly resolved or open findings of the independent review of 1.3.4. It isolates the
-controlled-contract transitions, corrects the phase mapping, completes test-mode isolation, binds
-the provider entry point and module source, reconciles attempts exactly, verifies every pre-state
-blob, retains original cold-report and explanation bytes, reconstructs the exact mutation, gives
-correctness precedence across failure paths, and makes per-N break-even admissibility-aware. No
-pilot, no full run, no competitor comparison and no measurement exists. See `STATE.md`.
+and pinned-host preparation unverified. Execution not authorised.** Revision 1.3.6 is the integrated
+evidence-path repair authorised by the independent review of 1.3.5. It maps actual PhaseTimings
+fields, reconstructs paired overhead, gives every arm an attempt identity, separates process and
+delivered streams, uses the production explanation schema and original response bytes, completes
+control attempts, reconstructs contract transitions, makes the mutation after-manifest exact and
+propagates guard and control/host admissibility. No pilot, no full run, no competitor comparison
+and no measurement exists. See `STATE.md`.
 
 ## Scope
 
@@ -34,7 +34,7 @@ The population is diverse by construction, not representative by demonstrated sa
 
 | File | Content |
 | --- | --- |
-| `PROTOCOL.md` | frozen protocol, revision 1.3.5: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
+| `PROTOCOL.md` | frozen protocol, revision 1.3.6: contracts and mixed-contract policy, raw records, cumulative measured cost, whole-population net aggregate, sustained break-even, eligibility ceiling and guard ceiling, outcome classes, population and provenance, input preflight, frozen runner, executable oracle and controls, pilot gate, frozen competitor criteria, decision states, authorisation sequence |
 | `population.json` | frozen corpus manifest: 200 specifications in 10 families, 20 pilot, each with an executable generator specification, a preparation command and one applicable contract |
 | `protocol.json` | machine-readable freeze: base, counts, cost model, trials, seed, outcome classes, decision states, thresholds, acceptance gate, mixed-contract policy, grant binding, guard-instrumentation status, implementation inventory, competitor policy, prohibitions, artifact SHA-256 |
 | `corpus/generators.py` | frozen input generator implementation, derived-fixture recipes and registered file metadata |

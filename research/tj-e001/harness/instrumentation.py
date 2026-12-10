@@ -1,42 +1,45 @@
-"""Audited phase-counter mapping for TJ-E001 revision 1.3.5 (E001-B7.4).
+"""Audited phase-counter mapping for TJ-E001 revision 1.3.6 (E001-B7.4).
 
-The amendment is registered for review and is not applied. This module is the
-concrete mapping the amendment would use. It never invents a protocol
-component. A missing counter is unavailable with a reason. A measured zero is
-an explicit zero. Nested work is reported once in the total and once in an
-explicit subdivision; it is never subtracted from the total.
+The amendment is registered for review and is not applied. The mapping uses
+the pinned production PhaseTimings field names. It does not assume that guard
+recheck is nested inside guard validation: the production documentation
+describes recheck as a separate additional validation pass, so both are
+reported side by side. No value is subtracted from another.
 
-Overhead is reconstructed from retained paired observations, not supplied as a
-caller-chosen number. A total attribution larger than the measured end-to-end
-cost is refused.
+Overhead is reconstructed from retained paired observations. A caller cannot
+supply a precomputed overhead. A total attribution larger than the measured
+end-to-end cost is refused. A missing counter is unavailable with a reason. A
+measured zero is an explicit zero. No unavailable measurement is manufactured.
 """
 
 from __future__ import annotations
 
-from typing import Mapping
+from typing import Mapping, Sequence
 
-PROCEDURE_ID = "phase-counter-v1"
-SECONDARY_COMPONENTS = (
-    "guard_validation",
-    "cache_creation",
-    "lookup",
-    "restoration",
-    "delivery",
-)
+PROCEDURE_ID = "phase-counter-v2"
+ACTUAL_FIELDS = {
+    "guard_validation": "guard_validation_ns",
+    "guard_recheck": "guard_recheck_ns",
+    "cache_creation": "cache_prepare_ns",
+    "sqlite": "sqlite_query_ns",
+    "lookup": "lookup_key_ns",
+    "record_decode": "record_decode_ns",
+    "restoration": "cas_restore_ns",
+    "delivery": "stdio_replay_ns",
+    "present": "present_ns",
+}
+PROTOCOL_COMPONENTS = {
+    "guard_validation": ("guard_validation",),
+    "cache_creation": ("cache_creation",),
+    "lookup": ("lookup", "record_decode"),
+    "restoration": ("restoration",),
+    "delivery": ("delivery", "present"),
+}
 UNAVAILABLE_COMPONENTS = {
     "recording": "production does not expose recording as a separate span",
     "fallback": "production does not expose fallback as a separate span",
     "contract_preparation": "production does not expose contract preparation",
-    "persistent_storage": "production does not expose persistent storage",
-}
-PHASE_COUNTERS = {
-    "guard_validation": "guard_validation",
-    "guard_recheck": "guard_validation",
-    "cache_creation": "cache_creation",
-    "lookup": "lookup",
-    "sqlite": "sqlite",
-    "restoration": "restoration",
-    "delivery": "delivery",
+    "persistent_storage": "production does not expose persistent storage separately",
 }
 
 
@@ -44,68 +47,93 @@ class InstrumentationMappingError(ValueError):
     """A phase mapping is ambiguous, missing or inconsistent."""
 
 
-def _phase(phases: Mapping[str, int], name: str):
-    if name not in phases:
+def _phase(timings: Mapping[str, int], name: str):
+    field = ACTUAL_FIELDS[name]
+    if field not in timings:
         return None
-    value = phases[name]
+    value = timings[field]
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise InstrumentationMappingError("phase %s is not a non-negative count" % name)
+        raise InstrumentationMappingError("%s is not a non-negative count" % field)
     return value
 
 
-def map_phase_counters(phases: Mapping[str, int], *, baseline_ns: int,
-                       instrumented_ns: int, end_to_end_ns: int) -> dict:
-    """Return available components, subdivisions, unavailable reasons and overhead."""
-    for name, value in (("baseline_ns", baseline_ns),
-                        ("instrumented_ns", instrumented_ns),
-                        ("end_to_end_ns", end_to_end_ns)):
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-            raise InstrumentationMappingError("%s is not a non-negative count" % name)
-    if instrumented_ns < baseline_ns:
-        raise InstrumentationMappingError("instrumented run is shorter than its baseline")
-    unknown = sorted(set(phases) - set(PHASE_COUNTERS))
+def map_phase_counters(timings: Mapping[str, int], *,
+                       paired: Sequence[Mapping[str, int]],
+                       end_to_end_ns: int) -> dict:
+    """Map actual PhaseTimings fields and reconstruct paired overhead."""
+    if not isinstance(paired, Sequence) or not paired:
+        raise InstrumentationMappingError("no retained paired observations")
+    differences = []
+    for index, pair in enumerate(paired):
+        if not isinstance(pair, Mapping):
+            raise InstrumentationMappingError("paired observation %d is not a mapping" % index)
+        baseline = pair.get("baseline_ns")
+        instrumented = pair.get("instrumented_ns")
+        for name, value in (("baseline_ns", baseline),
+                            ("instrumented_ns", instrumented)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise InstrumentationMappingError(
+                    "paired observation %d %s is not a non-negative count" % (index, name))
+        if instrumented < baseline:
+            raise InstrumentationMappingError(
+                "paired observation %d instrumented run is shorter" % index)
+        differences.append(instrumented - baseline)
+    if isinstance(end_to_end_ns, bool) or not isinstance(end_to_end_ns, int) \
+            or end_to_end_ns < 0:
+        raise InstrumentationMappingError("end_to_end_ns is not a non-negative count")
+    allowed = set(ACTUAL_FIELDS.values()) | {
+        "process_startup_ns", "cli_parse_ns", "decision_persist_ns",
+        "sqlite_open_ns", "sqlite_schema_ns",
+    }
+    unknown = sorted(set(timings) - allowed)
     if unknown:
         raise InstrumentationMappingError(
-            "unregistered phase counter(s): %s" % ", ".join(unknown))
+            "unregistered PhaseTimings field(s): %s" % ", ".join(unknown))
 
     unavailable = dict(UNAVAILABLE_COMPONENTS)
     components = {}
-    subdivisions = {}
-    guard_total = _phase(phases, "guard_validation")
-    recheck = _phase(phases, "guard_recheck")
-    if guard_total is None:
-        unavailable["guard_validation"] = "guard validation counter is missing"
-    else:
-        components["guard_validation"] = guard_total
-        if recheck is None:
-            unavailable["guard_recheck"] = "guard recheck counter is missing"
+    source_fields = {}
+    for component, names in PROTOCOL_COMPONENTS.items():
+        values = []
+        for name in names:
+            value = _phase(timings, name)
+            if value is not None:
+                values.append(value)
+                source_fields.setdefault(component, []).append(ACTUAL_FIELDS[name])
+        if values:
+            components[component] = sum(values)
         else:
-            if recheck > guard_total:
-                raise InstrumentationMappingError(
-                    "guard recheck exceeds total guard validation")
-            subdivisions["guard_validation_exclusive"] = guard_total - recheck
-            subdivisions["guard_recheck"] = recheck
-    for name in ("cache_creation", "lookup", "restoration", "delivery"):
-        value = _phase(phases, name)
-        if value is not None:
-            components[name] = value
-    sqlite = _phase(phases, "sqlite")
+            unavailable[component] = "production phase counters are missing"
+    guard = _phase(timings, "guard_validation")
+    recheck = _phase(timings, "guard_recheck")
+    if guard is None:
+        unavailable["guard_validation"] = "guard_validation_ns is missing"
+    else:
+        components["guard_validation"] = guard
+    if recheck is not None:
+        # Side by side, never subtracted from guard validation.
+        components["guard_recheck"] = recheck
+    else:
+        unavailable["guard_recheck"] = "guard_recheck_ns is missing"
+    sqlite = _phase(timings, "sqlite")
     if sqlite is not None:
-        subdivisions["sqlite"] = sqlite
+        components["sqlite_query"] = sqlite
 
     attributed = sum(components.values())
     if attributed > end_to_end_ns:
         raise InstrumentationMappingError(
             "attributed components exceed the measured end-to-end cost")
+    overhead = sum(differences) / len(differences)
     return {
         "procedure": PROCEDURE_ID,
+        "actual_fields": dict(ACTUAL_FIELDS),
+        "source_fields": source_fields,
         "components": components,
-        "subdivisions": subdivisions,
         "unavailable": unavailable,
-        "overhead_ns": instrumented_ns - baseline_ns,
-        "overhead_baseline_ns": baseline_ns,
-        "overhead_instrumented_ns": instrumented_ns,
+        "overhead_ns": overhead,
+        "overhead_pairs": len(differences),
+        "overhead_differences_ns": differences,
         "end_to_end_ns": end_to_end_ns,
-        "overlap_rule": "nested guard recheck is a subdivision of total guard validation",
+        "overlap_rule": "guard recheck is a separate pass, not subtracted from guard validation",
         "applied": False,
     }

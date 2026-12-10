@@ -1,4 +1,4 @@
-# TJ-E001 pinned-host preparation evidence (revision 1.3.5)
+# TJ-E001 pinned-host preparation evidence (revision 1.3.6)
 
 Status: **NOT APPROVED AND NOT MATERIALISED ON THIS HOST.** No economic
 workload was executed. This note records what the approved pin requires and

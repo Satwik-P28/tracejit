@@ -99,9 +99,23 @@ def instrumentation_identity(instrumentation) -> str:
     if not isinstance(effective, Mapping):
         raise InstrumentationUnavailable(
             "guard instrumentation configuration is not a mapping")
+    provider_module = inspect.getmodule(type(instrumentation))
     try:
         class_source = inspect.getsource(type(instrumentation))
-        module_source = inspect.getsource(inspect.getmodule(type(instrumentation)))
+        module_source = inspect.getsource(provider_module)
+        dependencies = {}
+        for name, value in vars(provider_module).items():
+            target = inspect.getmodule(value) if callable(value) or inspect.isclass(value) else None
+            if target is None or target is provider_module:
+                continue
+            target_file = inspect.getsourcefile(target)
+            if not target_file:
+                continue
+            try:
+                Path(target_file).resolve().relative_to(STUDY_ROOT.resolve())
+            except (ValueError, OSError):
+                continue
+            dependencies[target.__name__] = inspect.getsource(target)
     except (OSError, TypeError) as error:
         raise InstrumentationUnavailable(
             "guard instrumentation source is not readable: %s" % error) from error
@@ -111,6 +125,7 @@ def instrumentation_identity(instrumentation) -> str:
         "module": Path(source).name,
         "module_source": module_source,
         "class_source": class_source,
+        "dependency_modules": dependencies,
         "configuration": dict(effective),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True,
@@ -532,6 +547,7 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
             base_env=base_env,
             timeout_s=300.0,
             blob_store=writer.blobs,
+            attempt_sink=writer.raw,
         )
         writer.controls(controls)
         from .contract_reference import ContractReferenceError, evaluate as evaluate_reference

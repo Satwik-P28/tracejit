@@ -234,6 +234,32 @@ class ProductionAdapter:
     def parse_report(payload: bytes) -> EngineReport:
         return parse_report(payload)
 
+    def explain_response(self, execution_id: str, *, cwd: str,
+                         env: Mapping[str, str],
+                         timeout_s: float = 60.0) -> tuple:
+        """Return the parsed record and the original subprocess bytes."""
+        if not execution_id:
+            return None, b""
+        try:
+            completed = subprocess.run(
+                [self.binary, "explain", execution_id, "--json"],
+                cwd=cwd, env=dict(env), capture_output=True, timeout=timeout_s,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise InfrastructureFault("cannot read the production record: %s" % error)
+        if completed.returncode != 0:
+            raise InfrastructureFault(
+                "production record cannot be explained: %s"
+                % completed.stderr.decode(errors="replace").strip())
+        try:
+            record = json.loads(completed.stdout.decode())
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise AdapterError("explained record is not JSON: %s" % error)
+        if not isinstance(record, dict):
+            raise AdapterError("explained record is not an object")
+        return record, completed.stdout
+
     def explain_record(self, execution_id: str, *, cwd: str,
                        env: Mapping[str, str],
                        timeout_s: float = 60.0) -> Optional[dict]:

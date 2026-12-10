@@ -242,6 +242,14 @@ def _attempt_record(result, *, retry: int, failed: bool, failure: str,
         "stderr_hex": result.stderr.hex() if result is not None else None,
         "diagnostics_hex": (getattr(result, "diagnostics", b"").hex()
                             if result is not None else None),
+        "diagnostics_sha256": (oracle.content_digest(
+            getattr(result, "diagnostics", b"")) if result is not None else None),
+        "delivered_stdout_sha256": (oracle.content_digest(observation.stdout)
+                                    if observation is not None and observation.stdout is not None
+                                    else None),
+        "delivered_stderr_sha256": (oracle.content_digest(observation.stderr)
+                                    if observation is not None and observation.stderr is not None
+                                    else None),
         "prestate_sha256": oracle.prestate_digest(prestate),
         "prestate_manifest": evidence.manifest_for(prestate),
         "process_observed": process_observed,
@@ -285,26 +293,31 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
             if retry >= 1:
                 if fault_sink is not None:
                     fault_sink({"index": index, "arm": arm, "retry": retry,
+                                "attempt_id": "%s:%d:process" % (attempt_prefix, retry),
                                 "reason": str(error)})
                 return RawInvocation(index=index, result=ProcessResult(
                     stdout=b"", stderr=b"", exit_status=-1,
                     duration_ns=time.monotonic_ns() - start),
                     prestate=prestate, observation=_missing_observation(),
-                    timed_out=False, failed=True, retry=retry, failure=str(error))
+                    timed_out=False, failed=True, retry=retry, failure=str(error),
+                    attempt_id="%s:%d:process" % (attempt_prefix, retry))
             if retry_budget["used"] >= 1:
                 if fault_sink is not None:
                     fault_sink({"index": index, "arm": arm, "retry": retry,
+                                "attempt_id": "%s:%d:process" % (attempt_prefix, retry),
                                 "reason": str(error), "reattempted": False,
                                 "retry_limit_reached": True})
                 return RawInvocation(index=index, result=ProcessResult(
                     stdout=b"", stderr=b"", exit_status=-1,
                     duration_ns=time.monotonic_ns() - start),
                     prestate=prestate, observation=_missing_observation(),
-                    failed=True, retry=retry, failure=str(error))
+                    failed=True, retry=retry, failure=str(error),
+                    attempt_id="%s:%d:process" % (attempt_prefix, retry))
             retry_budget["used"] = 1
             retry = 1
             if fault_sink is not None:
                 fault_sink({"index": index, "arm": arm, "retry": 0,
+                            "attempt_id": "%s:0:process" % attempt_prefix,
                             "reason": str(error), "reattempted": True})
             restore()
             prestate = oracle.capture_tree(cwd)
@@ -316,7 +329,8 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
                 stdout=b"", stderr=str(error).encode(), exit_status=127,
                 duration_ns=0), prestate=prestate,
                 observation=_missing_observation(), failed=True,
-                retry=retry, failure="missing tool: %s" % error)
+                retry=retry, failure="missing tool: %s" % error,
+                attempt_id="%s:%d:process" % (attempt_prefix, retry))
 
         # Durable at the process boundary: persist before parsing or timing.
         persist(result, failed=result.timed_out, failure="",
@@ -337,8 +351,9 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
                     return RawInvocation(
                         index=index, result=result, prestate=prestate,
                         observation=_attach(oracle.capture_tree(cwd), result),
-                        report=None, retry=retry, failed=True,
-                        failure=str(error))
+                                                         report=None, retry=retry, failed=True,
+                        failure=str(error),
+                        attempt_id="%s:%d:defect" % (attempt_prefix, retry))
         else:
             report = None
 
@@ -358,14 +373,20 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
         if arm != "tracejit":
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=observation, retry=retry,
-                                 experiment_cost_ns=experiment_cost)
+                                 experiment_cost_ns=experiment_cost,
+                                 attempt_id="%s:%d:observation" % (attempt_prefix, retry),
+                                 diagnostics_sha256=oracle.content_digest(
+                                     getattr(result, "diagnostics", b"")))
 
         if result.timed_out or report is None:
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=observation, report=report,
                                  timed_out=result.timed_out, retry=retry,
                                  failure="controlled invocation timed out"
-                                 if result.timed_out else "no production report")
+                                 if result.timed_out else "no production report",
+                                 attempt_id="%s:%d:observation" % (attempt_prefix, retry),
+                                 diagnostics_sha256=oracle.content_digest(
+                                     getattr(result, "diagnostics", b"")))
         try:
             components = validate_components(
                 instrumentation.components(report=report, cwd=cwd),
@@ -374,16 +395,25 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
         except AdapterError as error:
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=observation, report=report, retry=retry,
-                                 failed=True, failure=str(error))
+                                 failed=True, failure=str(error),
+                                 attempt_id="%s:%d:observation" % (attempt_prefix, retry),
+                                 diagnostics_sha256=oracle.content_digest(
+                                     getattr(result, "diagnostics", b"")))
         if not isinstance(guard_cost, int) or isinstance(guard_cost, bool) or guard_cost < 0:
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=observation, report=report, retry=retry,
-                                 failed=True, failure="guard cost is not measured")
+                                 failed=True, failure="guard cost is not measured",
+                                 attempt_id="%s:%d:observation" % (attempt_prefix, retry),
+                                 diagnostics_sha256=oracle.content_digest(
+                                     getattr(result, "diagnostics", b"")))
         if sum(components.values()) > result.duration_ns:
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=observation, report=report, retry=retry,
                                  failed=True,
-                                 failure="measured components exceed the invocation")
+                                 failure="measured components exceed the invocation",
+                                 attempt_id="%s:%d:observation" % (attempt_prefix, retry),
+                                 diagnostics_sha256=oracle.content_digest(
+                                     getattr(result, "diagnostics", b"")))
         return RawInvocation(index=index, result=result, prestate=prestate,
                              observation=observation, report=report, retry=retry,
                              components=components, guard_cost_ns=guard_cost,
@@ -424,9 +454,12 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
             evidence.store_observation(blob_store, raw.prestate)
             if ref is not None:
                 evidence.store_observation(blob_store, ref.prestate)
-        prestate = UNRESOLVED_SHA if raw.failed or raw.timed_out else oracle.prestate_digest(raw.prestate)
-        prestate_manifest = ({} if raw.failed or raw.timed_out
-                             else evidence.prestate_manifest_for(raw.prestate))
+        # B12.1: a later measurement failure must not discard a pre-state that
+        # was independently captured before the invocation.
+        prestate = (oracle.prestate_digest(raw.prestate)
+                    if raw.prestate is not None else UNRESOLVED_SHA)
+        prestate_manifest = (evidence.prestate_manifest_for(raw.prestate)
+                             if raw.prestate is not None else {})
         reference_prestate_manifest = ({} if ref is None or ref.failed
                                        else evidence.prestate_manifest_for(ref.prestate))
         state = derived_oracle_state(observation, reference_record, prestate, ref_prestate)
@@ -446,7 +479,10 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
                 reference_prestate_manifest=reference_prestate_manifest,
                 oracle=state, oracle_mismatches=mismatches,
                 experiment_cost_ns=0, fixture_sha256=fixture,
-                environment_sha256=environment, retry=raw.retry))
+                environment_sha256=environment, retry=raw.retry,
+                attempt_id=raw.attempt_id,
+                diagnostics_sha256=raw.diagnostics_sha256,
+                guard_measured=False))
             continue
 
         report = raw.report
@@ -480,7 +516,8 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
                             experiment_cost_ns=raw.experiment_cost_ns, fixture_sha256=fixture,
                 environment_sha256=environment, retry=raw.retry,
                 attempt_id=raw.attempt_id,
-                diagnostics_sha256=raw.diagnostics_sha256))
+                diagnostics_sha256=raw.diagnostics_sha256,
+                guard_measured=raw.components is not None))
     return tuple(records)
 
 
@@ -559,10 +596,15 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
                         "identity": identity_inputs(str(cwd), env),
                         **attempt,
                     })
+            def fault_record(payload):
+                if fault_sink is not None:
+                    fault_sink({"workload_id": entry.workload_id, "n": entry.n,
+                                "trial": entry.trial, "arm": arm, "index": index,
+                                **payload})
             raw = _raw_for(
                 invoker, adapter, tokens, arm=arm, cwd=str(cwd), env=env,
                 index=index, instrumentation=instrumentation,
-                approved_procedures=approved_procedures, fault_sink=fault_sink,
+                approved_procedures=approved_procedures, fault_sink=fault_record,
                 restore=lambda: sandbox.restore(
                     pristine, entry.workload_id, entry.trial, arm, pristine_tree),
                 retry_budget=retry_budget, attempt_sink=attempt_sink,

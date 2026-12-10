@@ -306,6 +306,8 @@ class TestRegression133(unittest.TestCase):
                      "attempt_id": "%s:0:observation" % arm,
                      "phase": "observation", "retry": 0, "duration_ns": 0,
                      "failed": False, "diagnostics_sha256": empty,
+                     "delivered_stdout_sha256": empty,
+                     "delivered_stderr_sha256": empty,
                      "stdout_hex": "", "stderr_hex": "", "exit_status": 0,
                      "stdout_sha256": empty, "stderr_sha256": empty}
                     for arm in ("fresh", "native", "tracejit")]

@@ -267,6 +267,12 @@ def control_results():
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
                                     "environment_sha256": "9" * 64}}
+        attempts = [
+            {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
+             "delivered_stdout_sha256": reference.get("stdout_sha256"),
+             "delivered_stderr_sha256": reference.get("stderr_sha256")}
+            for phase in ("cold", "cold-reference", "reference", "delivered")
+        ]
         rows.append({
             "kind": kind, "name": "CTRL-" + kind,
             "command": list(spec.tokens),
@@ -303,6 +309,7 @@ def control_results():
             "reuse_prestate_manifest": after_manifest,
             "reference_prestate_manifest": after_manifest,
             "reuse_prestate_paths": [".", "lines.txt"],
+            "attempts": attempts,
         })
     return rows
 

@@ -253,6 +253,7 @@ class InvocationRecord:
     retry: int = 0
     attempt_id: str = ""
     diagnostics_sha256: str = ""
+    guard_measured: bool = True
 
     def __post_init__(self) -> None:
         if not WORKLOAD_ID.match(self.workload_id):
@@ -451,6 +452,7 @@ class InvocationRecord:
             "retry": self.retry,
             "attempt_id": self.attempt_id,
             "diagnostics_sha256": self.diagnostics_sha256,
+            "guard_measured": self.guard_measured,
         }
 
     @classmethod
@@ -489,6 +491,7 @@ class InvocationRecord:
                 retry=data.get("retry", 0),
                 attempt_id=data.get("attempt_id", ""),
                 diagnostics_sha256=data.get("diagnostics_sha256", ""),
+                guard_measured=bool(data.get("guard_measured", True)),
             )
         except KeyError as error:
             raise RecordError("missing raw field: %s" % error) from error

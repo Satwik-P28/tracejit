@@ -1,9 +1,9 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
 Status: **preregistered, bounded implementation repair incomplete, production integration and
-pinned-host preparation unverified, execution not cleared** (revision 1.3.5, 2026-12-10). This
+pinned-host preparation unverified, execution not cleared** (revision 1.3.6, 2026-12-10). This
 file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed
-before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.5 is
+before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.6 is
 the bounded correction of the eleven partly resolved or open findings of the independent review
 of 1.3.4. It authorises no execution. A change of any registered parameter is an amendment in §15; a
 measurement taken under an earlier amendment is superseded and never edited.
@@ -18,7 +18,7 @@ measurement taken under an earlier amendment is superseded and never edited.
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.3.5 must pass an independent executable implementation review on the new head with
+| Execution | **not authorised.** Revision 1.3.6 must pass an independent executable implementation review on the new head with
 complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
@@ -370,7 +370,7 @@ Other population rules, frozen:
 | Randomisation | fixed seed `20261209`; per-trial arm order and workload order produced by a registered permutation algorithm (seeded Fisher–Yates) |
 | Cache state | one empty cache root per trial and arm, created by the runner, retained across the repetitions of that arm, removed at the end of the trial; no cache is shared between arms or trials |
 | Environment | kernel, machine, CPU model and count, filesystem and `TMPDIR` filesystem, runtime and tool versions, and the tested binary SHA-256 are recorded in an environment pin whose fingerprint is stored in every raw record |
-| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.5 |
+| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.6 |
 | Pre-state | the registered pristine input is restored from the committed manifest before **every** invocation, so repetition 2 of a mutating workload sees the same pre-state as repetition 1, while the arm's cache is retained across repetitions |
 | Host gate | a fixed 1 MiB non-economic probe is measured before the schedule and after every trial; a drift above 10 % stops the run and retains the evidence |
 | Persistence | every completed trial is appended and flushed to disk before the next trial starts; infrastructure faults, controls, host stability and an abort record are written separately |
@@ -540,7 +540,7 @@ correctness contract, and neither outcome authorises production work.
 
 Execution-authorisation sequence, in order:
 
-1. Revision 1.3.5 passes an independent executable implementation review on the new head, with
+1. Revision 1.3.6 passes an independent executable implementation review on the new head, with
    complete artifact hashes. It does **not** clear execution.
 2. New clearance for a 20-workload pilot at `N = 5`.
 3. Independent audit of the pilot evidence.
@@ -698,6 +698,23 @@ failed negative control both have correctness priority. (m) E001-B12.3: conditio
 registered arithmetic mean within a trial; break-even is reconstructed from raw evidence at every
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
+
+**A-10 (2026-12-10, revision 1.3.6).** Integrated evidence-path repair. (a) E001-B7.2: contract
+reference checks retain actual working directory, cache identity, environment, contract and
+independent pre-state evidence, and the verifier reconstructs the cross-transition relationships.
+(b) E001-B7.4: the mapping uses actual PhaseTimings fields, reports guard recheck beside guard
+validation without a nesting assumption, and reconstructs overhead from retained paired
+observations. (c) E001-B8.3: provider identity binds the entry point, module source and imported
+research dependency modules. (d) E001-B8.4: every arm carries an attempt identity; process and
+delivered streams are separate; faults name the exact failed attempt; mandatory controls retain
+attempts. (e) E001-B9.4: original explanation response bytes are retained and the production
+StoredExecution `id`, `command` and identity are used. (f) E001-B10.3: the bundle reconstructs
+engine decisions from the original production report and rejects contradictory attempts. (g)
+E001-B10.4: the complete after-manifest must equal the actual pre-state and the output path must
+be absent regardless of entry kind. (h) E001-B12.1: captured observations survive later
+measurement failure and every control correctness identifier is preserved. (i) E001-B12.3:
+guard-measurement availability and mandatory control or host failure reach admissibility.
+No population, threshold, seed, trial or repetition changed. No measurement exists.
 
 **A-9 (2026-12-10, revision 1.3.5).** Bounded correction of the eleven partly resolved or open
 findings of the 1.3.4 review. (a) E001-B7.2: every controlled-contract transition uses one cache

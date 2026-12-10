@@ -150,18 +150,25 @@ def _normalised(path: str, cwd: Path) -> str:
 def _dependency_evidence(adapter, report, *, cwd: Path, env: Mapping[str, str],
                          timeout_s: float) -> tuple:
     """Retain the original production explanation, not extracted paths."""
-    reader = getattr(adapter, "explain_record", None)
     if report is None or not report.execution_id:
-        return None, [], "unavailable: the production report has no execution id"
-    if not callable(reader):
-        return None, [], "unavailable: this adapter cannot read the production record"
+        return None, [], "unavailable: the production report has no execution id", b""
+    response = getattr(adapter, "explain_response", None)
+    reader = getattr(adapter, "explain_record", None)
+    if not callable(response) and not callable(reader):
+        return None, [], "unavailable: this adapter cannot read the production record", b""
     try:
-        record = reader(report.execution_id, cwd=str(cwd), env=env,
-                        timeout_s=timeout_s)
+        if callable(response):
+            record, raw = response(report.execution_id, cwd=str(cwd), env=env,
+                                   timeout_s=timeout_s)
+        else:
+            record = reader(report.execution_id, cwd=str(cwd), env=env,
+                            timeout_s=timeout_s)
+            raw = (json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
+                   if record is not None else b"")
     except Exception as error:  # noqa: BLE001 - recorded, never hidden
-        return None, [], "unavailable: %s" % error
+        return None, [], "unavailable: %s" % error, b""
     if record is None:
-        return None, [], "unavailable: the production record does not name dependencies"
+        return None, [], "unavailable: the production record does not name dependencies", raw
     identity = record.get("identity") if isinstance(record, dict) else None
     dependencies = identity.get("input_dependencies") if isinstance(identity, dict) else None
     paths = []
@@ -169,7 +176,8 @@ def _dependency_evidence(adapter, report, *, cwd: Path, env: Mapping[str, str],
         path = item.get("path") if isinstance(item, dict) else None
         if isinstance(path, str) and path not in paths:
             paths.append(path)
-    return record, sorted({_normalised(path, cwd) for path in paths}), "production-record"
+    return (record, sorted({_normalised(path, cwd) for path in paths}),
+            "production-record", raw)
 
 
 def _record(observation: oracle.Observation, blob_store=None) -> dict:
@@ -223,9 +231,23 @@ def _prestate_manifest(prestate) -> dict:
     return evidence.manifest_for(placeholder)
 
 
+def _control_attempt(result, observation, *, attempt_id: str, phase: str) -> dict:
+    return {
+        "attempt_id": attempt_id, "phase": phase,
+        "process_stdout_sha256": oracle.content_digest(result.stdout),
+        "process_stderr_sha256": oracle.content_digest(result.stderr),
+        "delivered_stdout_sha256": (oracle.content_digest(observation.stdout)
+                                    if observation.stdout is not None else None),
+        "delivered_stderr_sha256": (oracle.content_digest(observation.stderr)
+                                    if observation.stderr is not None else None),
+        "exit_status": result.exit_status,
+        "diagnostics_sha256": oracle.content_digest(getattr(result, "diagnostics", b"")),
+    }
+
+
 def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environment,
                       base_env: Mapping[str, str], timeout_s: float,
-                      blob_store=None) -> list:
+                      blob_store=None, attempt_sink=None) -> list:
     """Run every registered control. Returns recorded evidence, not a verdict."""
     root = Path(work_root)
     if root.exists():
@@ -256,15 +278,24 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
         if first_report.reused:
             raise ControlError("control %s reused on its cold first invocation"
                                % control.kind)
-        first_record = _record(_observe(directory, first, first_report), blob_store)
+        attempts = []
+        first_observation = _observe(directory, first, first_report)
+        first_record = _record(first_observation, blob_store)
+        attempts.append(_control_attempt(
+            first, first_observation,
+            attempt_id="control:%s:cold" % control.kind, phase="cold"))
         cold_report = _cold_report(first_report, control.tokens, env)
         cold_reference_dir = root / (control.kind + "-cold-reference")
         _snapshot(pristine, cold_reference_dir)
-        cold_reference = _record(_observe(
-            cold_reference_dir,
-            _run_native(invoker, control.tokens, cwd=cold_reference_dir, env=env,
-                        timeout_s=timeout_s), None), blob_store)
-        explanation, observed, source = _dependency_evidence(
+        cold_result = _run_native(invoker, control.tokens, cwd=cold_reference_dir,
+                                  env=env, timeout_s=timeout_s)
+        cold_observation = _observe(cold_reference_dir, cold_result, None)
+        cold_reference = _record(cold_observation, blob_store)
+        attempts.append(_control_attempt(
+            cold_result, cold_observation,
+            attempt_id="control:%s:cold-reference" % control.kind,
+            phase="cold-reference"))
+        explanation, observed, source, explain_raw = _dependency_evidence(
             adapter, first_report, cwd=directory, env=env, timeout_s=timeout_s)
 
         premutation = None
@@ -278,10 +309,14 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             mutation_before_record = _prestate_record(mutation_before, blob_store)
             reference_dir = root / (control.kind + "-premutation")
             _snapshot(pristine, reference_dir)
-            premutation = _record(_observe(
-                reference_dir,
-                _run_native(invoker, control.tokens, cwd=reference_dir, env=env,
-                            timeout_s=timeout_s), None), blob_store)
+            premutation_result = _run_native(invoker, control.tokens, cwd=reference_dir,
+                                             env=env, timeout_s=timeout_s)
+            premutation_observation = _observe(reference_dir, premutation_result, None)
+            premutation = _record(premutation_observation, blob_store)
+            attempts.append(_control_attempt(
+                premutation_result, premutation_observation,
+                attempt_id="control:%s:premutation" % control.kind,
+                phase="premutation"))
             changed = _mutate_selected_line(directory, control.mutates)
             mutation_after = oracle.capture_tree(directory)
             mutation_after_record = _prestate_record(mutation_after, blob_store)
@@ -313,16 +348,28 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
 
         reference_prestate = oracle.capture_tree(reference_dir)
         reference_prestate_record = _prestate_record(reference_prestate, blob_store)
-        reference = _record(_observe(
-            reference_dir,
-            _run_native(invoker, control.tokens, cwd=reference_dir, env=env,
-                        timeout_s=timeout_s), None), blob_store)
+        reference_result = _run_native(invoker, control.tokens, cwd=reference_dir,
+                                       env=env, timeout_s=timeout_s)
+        reference_observation = _observe(reference_dir, reference_result, None)
+        reference = _record(reference_observation, blob_store)
+        attempts.append(_control_attempt(
+            reference_result, reference_observation,
+            attempt_id="control:%s:reference" % control.kind, phase="reference"))
         reuse_prestate = oracle.capture_tree(directory)
         reuse_prestate_record = _prestate_record(reuse_prestate, blob_store)
         delivered = adapter.run(list(control.tokens), cwd=str(directory), env=env,
                                 timeout_s=timeout_s)
         report = delivered.report or adapter.parse_report(delivered.stdout)
-        second = _record(_observe(directory, delivered, report), blob_store)
+        second_observation = _observe(directory, delivered, report)
+        second = _record(second_observation, blob_store)
+        attempts.append(_control_attempt(
+            delivered, second_observation,
+            attempt_id="control:%s:delivered" % control.kind, phase="delivered"))
+        if attempt_sink is not None:
+            for attempt in attempts:
+                attempt_sink({"scope": "control", "control": control.kind,
+                              "workload_id": None, "n": None, "trial": None,
+                              "arm": None, "index": None, **attempt})
         results.append({
             "kind": control.kind,
             "name": control.name,
@@ -341,10 +388,11 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "first_prestate_manifest": first_prestate_record["manifest"],
             "mutation": mutation,
             "explain_record": explanation,
-            "explain_sha256": (evidence.manifest_sha256(explanation)
-                               if explanation is not None else None),
-            "explain_bytes_hex": (json.dumps(explanation, sort_keys=True,
-                                             separators=(",", ":")).encode().hex()
+            "explain_sha256": (hashlib.sha256(explain_raw).hexdigest()
+                               if explanation is not None and explain_raw
+                               else (evidence.manifest_sha256(explanation)
+                                     if explanation is not None else None)),
+            "explain_bytes_hex": (explain_raw.hex()
                                    if explanation is not None else None),
             "first": {"reused": first_report.reused, **first_record},
             "second": {"reused": report.reused, **second},
@@ -355,5 +403,6 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "reuse_prestate_manifest": reuse_prestate_record["manifest"],
             "reference_prestate_manifest": reference_prestate_record["manifest"],
             "reuse_prestate_paths": sorted(reuse_prestate.entries or {}),
+            "attempts": attempts,
         })
     return results

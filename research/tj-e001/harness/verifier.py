@@ -41,6 +41,7 @@ from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from . import evidence, grant as grants, reporting
+from .adapter import AdapterError, parse_report
 from .controls import CONTROLS as REGISTERED_CONTROLS
 from .decision import (
     CORRECTNESS_FAILURE,
@@ -548,8 +549,22 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         problems.extend("control %s cold pre-state: %s" % (kind, problem)
                         for problem in evidence.verify_blobs(first_manifest, blobs))
 
+    attempts = item.get("attempts")
+    if not isinstance(attempts, list):
+        problems.append("control %s has no retained attempts" % kind)
+        return None
+    phases = {attempt.get("phase") for attempt in attempts if isinstance(attempt, Mapping)}
+    required_phases = {"cold", "cold-reference", "reference", "delivered"}
+    if not required_phases <= phases:
+        problems.append("control %s has incomplete original attempts" % kind)
+        return None
+    delivered_attempt = next((attempt for attempt in attempts
+                              if attempt.get("phase") == "delivered"), None)
     second = item.get("second") or {}
     reference = item.get("reference") or {}
+    if delivered_attempt.get("delivered_stdout_sha256") != (
+            second.get("observation") or {}).get("stdout_sha256"):
+        problems.append("control %s attempt delivered stream is not the observation" % kind)
     prestate = item.get("reuse_prestate_sha256")
     reference_prestate = item.get("reference_prestate_sha256")
     if not (_check_observation(second.get("observation"),
@@ -613,10 +628,11 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             problems.append("control %s: explanation digest does not match" % kind)
             return None
         identity = explanation.get("identity")
-        explanation_id = (explanation.get("execution_id")
+        explanation_id = (explanation.get("id") or explanation.get("execution_id")
                           if isinstance(explanation, Mapping) else None)
         if explanation_id is None and isinstance(identity, Mapping):
-            explanation_id = identity.get("execution_id")
+            explanation_id = (identity.get("id")
+                              or identity.get("execution_id"))
         if explanation_id != item.get("cold_execution_id"):
             problems.append(
                 "control %s: explanation is not bound to the recorded cold execution"
@@ -661,8 +677,13 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         explanation_env = (explanation.get("environment_sha256")
                            or (identity.get("environment_sha256")
                                if isinstance(identity, Mapping) else None))
+        if explanation_env is None:
+            unresolved.append("control %s: production does not expose an environment identity"
+                              % kind)
+            return None
         if explanation_env != cold_summary.get("environment_sha256"):
-            unresolved.append("control %s: explanation environment identity is unavailable" % kind)
+            problems.append("control %s: explanation environment disagrees with the cold report"
+                            % kind)
             return None
         dependencies = identity.get("input_dependencies") if isinstance(identity, Mapping) else None
         if not isinstance(dependencies, list):
@@ -727,6 +748,10 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         if evidence.entry_content_sha256(
                 item.get("reference_prestate_manifest") or {}, mutated_path) != after_sha:
             reasons.append("the delivered pre-state is not the mutated pre-state")
+        if after_manifest != (item.get("reuse_prestate_manifest") or {}):
+            reasons.append("mutation after-manifest is not the actual reuse pre-state")
+        if after_manifest != (item.get("reference_prestate_manifest") or {}):
+            reasons.append("mutation after-manifest is not the actual reference pre-state")
         if not spec.mutates:
             reasons.append("no dependency was mutated")
         elif not set(spec.mutates) <= set(observed):
@@ -752,8 +777,8 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         reference_paths = evidence.manifest_paths(reference["observation_manifest"])
         if output_path not in delivered_paths or output_path not in reference_paths:
             reasons.append("%s was not created and restored" % output_path)
-        if evidence.entry_content_sha256(
-                item.get("reuse_prestate_manifest") or {}, output_path) is not None:
+        if any(entry.get("path") == output_path for entry in
+               (item.get("reuse_prestate_manifest") or {}).get("entries", ())):
             reasons.append("%s existed in the verified pre-state" % output_path)
     reasons = ([reasons_cold] if reasons_cold else []) + reasons
     try:
@@ -1081,7 +1106,10 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             baseline_total=baseline, controlled_total=controlled,
             eligible_baseline=eligible_baseline, guard_total=trial_guard,
             conditional=conditional,
-            strata={name: (value[0], value[1]) for name, value in strata.items()}))
+            strata={name: (value[0], value[1]) for name, value in strata.items()},
+            guard_measured=all(item.get("guard_measured", True)
+                               for workload in expected_ids
+                               for item in per_trial[(workload, trial)]["tracejit"])))
         guard_total += trial_guard
 
     report = reporting.aggregate(rows, strata_names=strata_names)
@@ -1116,6 +1144,10 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
     control_correctness = [item for item in control_observations
                            if item.correctness_violation]
     control_incorrect = tuple("control:%s" % item.kind for item in control_correctness)
+    if control_incorrect:
+        # B12.1: a control-derived correctness failure survives every later
+        # structural return with its identifier.
+        incorrect.extend(control_incorrect)
     if control_correctness and correctness is None:
         correctness = Decision(
             CORRECTNESS_FAILURE,
@@ -1143,7 +1175,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         "trials": float(len(s_net_values)),
         "admissible": not (incomplete or missing_controls or unresolved_controls
                            or host_incomplete or incorrect or control_incorrect
-                           or problems),
+                           or control_failures or not host_stable or problems),
     }
 
     if scope == "pilot":
@@ -1291,12 +1323,18 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 candidates = grouped.get(key, [])
                 observations = [item for item in candidates
                                 if item.get("phase") == "observation"]
+                failed_outcome = invocation.get("outcome") in (
+                    "harness_failure", "missing_tool")
                 if len(observations) != 1:
-                    problems.append(
-                        "%r needs exactly one observation attempt, found %d"
-                        % (key, len(observations)))
-                    continue
-                attempt = observations[0]
+                    if failed_outcome and len(candidates) == 1:
+                        attempt = candidates[0]
+                    else:
+                        problems.append(
+                            "%r needs exactly one observation attempt, found %d"
+                            % (key, len(observations)))
+                        continue
+                else:
+                    attempt = observations[0]
                 if attempt.get("attempt_id") != invocation.get("attempt_id"):
                     problems.append("%r attempt id does not match the invocation" % (key,))
                 if attempt.get("retry") != invocation.get("retry"):
@@ -1304,13 +1342,32 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 if attempt.get("duration_ns") != invocation.get("t_ns"):
                     problems.append("%r attempt duration does not match t_ns" % (key,))
                 observation = invocation.get("observation") or {}
-                for name in ("stdout_sha256", "stderr_sha256", "exit_status"):
-                    if attempt.get(name) != observation.get(name):
-                        problems.append("%r attempt %s does not match the observation"
-                                        % (key, name))
+                # B8.4B: the process stream is the TraceJIT JSON report; the
+                # delivered stream is the command output inside that report.
+                if not failed_outcome:
+                    for name in ("delivered_stdout_sha256", "delivered_stderr_sha256"):
+                        if attempt.get(name) != observation.get(name.replace("delivered_", "")):
+                            problems.append("%r attempt %s does not match the delivered observation"
+                                            % (key, name))
                 if attempt.get("diagnostics_sha256") != invocation.get(
                         "diagnostics_sha256"):
                     problems.append("%r attempt diagnostics do not match" % (key,))
+                expected_report = (invocation.get("engine_decision") or None
+                                   if arm == "tracejit" else None)
+                if attempt.get("report") != expected_report:
+                    problems.append("%r attempt report does not reconstruct the engine decision"
+                                    % (key,))
+                if (arm == "tracejit" and isinstance(attempt.get("stdout_hex"), str)
+                        and attempt["stdout_hex"]):
+                    try:
+                        parsed = parse_report(bytes.fromhex(attempt["stdout_hex"]))
+                    except (ValueError, AdapterError) as error:
+                        problems.append("%r original report is not parseable: %s"
+                                        % (key, error))
+                    else:
+                        if parsed.decision() != expected_report:
+                            problems.append("%r stored decision contradicts the original report"
+                                            % (key,))
                 if not attempt.get("process_observed"):
                     problems.append("%r accepted invocation has no process observation"
                                     % (key,))
@@ -1318,13 +1375,19 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 if bool(attempt.get("failed")) != failed:
                     problems.append("%r attempt failure flag does not match the outcome"
                                     % (key,))
+    by_id = {item.get("attempt_id"): item for values in grouped.values()
+             for item in values}
     for fault in faults:
         if not isinstance(fault, Mapping) or "abort" in fault:
             continue
         key = (fault.get("workload_id"), fault.get("n"), fault.get("trial"),
                fault.get("arm"), fault.get("index"))
-        if key not in grouped:
-            problems.append("fault record %r has no matching attempt" % (key,))
+        attempt = by_id.get(fault.get("attempt_id"))
+        if key not in grouped or attempt is None:
+            problems.append("fault record %r has no exact matching attempt" % (key,))
+            continue
+        if not attempt.get("failed") or attempt.get("retry") != fault.get("retry"):
+            problems.append("fault record %r does not name its failed attempt" % (key,))
     if not attempts:
         problems.append("the run bundle has no original attempt records")
     return problems
@@ -1344,6 +1407,8 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
     expected_reuse = {"cold_guarded": False, "verified_reuse": True,
                       "content_deoptimises": False, "environment_misses": False,
                       "native_separates": False}
+    identities = []
+    environments = {}
     for name, reuse in expected_reuse.items():
         check = checks.get(name)
         if not isinstance(check, Mapping):
@@ -1355,6 +1420,9 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
             continue
         run = evidence_block.get("run") or {}
         reference = evidence_block.get("reference") or {}
+        identities.append((run.get("cwd"), run.get("cache_root"),
+                           run.get("contract"), name))
+        environments[name] = evidence_block.get("environment_sha256")
         if not _check_observation(run.get("observation"),
                                   run.get("observation_manifest"),
                                   "contract %s %s run" % (contract, name),
@@ -1372,6 +1440,16 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
             problems.append("contract reference %s reuse flag is wrong" % name)
         if name == "cold_guarded" and run.get("classification") != "Guarded":
             problems.append("contract reference cold run is not Guarded")
+        if run.get("environment_sha256") != evidence_block.get("environment_sha256"):
+            problems.append("contract reference %s run environment is not the recorded one"
+                            % name)
+        if name == "environment_misses":
+            if run.get("environment_sha256") == environments.get("cold_guarded"):
+                problems.append("contract reference environment check did not change identity")
+            if run.get("environment_sha256") != reference.get("environment_sha256"):
+                problems.append("contract reference environment run and reference differ")
+        elif run.get("environment_sha256") != environments.get("cold_guarded"):
+            problems.append("contract reference %s changed the environment" % name)
         for label, block in (("run", run), ("reference", reference)):
             manifest = block.get("prestate_manifest")
             digest = block.get("prestate_sha256")
@@ -1412,6 +1490,18 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
                 expected = b"mutated-selected-line\n" + b"".join(lines[1:])
                 if after != expected:
                     problems.append("contract reference mutation is not the registered change")
+            if mutation.get("after_manifest") != run.get("prestate_manifest"):
+                problems.append("contract reference mutation after-manifest is not the content pre-state")
+    if identities:
+        cwds = {item[0] for item in identities}
+        caches = {item[1] for item in identities}
+        contracts = {item[2] for item in identities}
+        if len(cwds) != 1:
+            problems.append("contract reference transitions do not share one working directory")
+        if len(caches) != 1:
+            problems.append("contract reference transitions do not share one cache identity")
+        if contracts != {contract}:
+            problems.append("contract reference transitions do not bind one contract")
 
 
 def verify_run_bundle(output_dir, population: Population = None, *, grant_path,

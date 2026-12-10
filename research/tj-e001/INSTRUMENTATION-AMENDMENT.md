@@ -1,4 +1,4 @@
-# TJ-E001 instrumentation schema amendment (revision 1.3.5)
+# TJ-E001 instrumentation schema amendment (revision 1.3.6)
 
 Status: **REGISTERED FOR REVIEW. NOT APPLIED. PROVIDER NOT APPROVED.** No
 instrumentation was enabled and no economic workload was executed. This
@@ -44,12 +44,13 @@ from a difference, copied from an aggregate or relabelled.
 
 | Reported counter | Measured span | Rule |
 | --- | --- | --- |
-| `cache_creation` | `cache_prepare_ns` | Include `sqlite_open_ns` and `sqlite_schema_ns` only when they are disjoint from `cache_prepare_ns`; otherwise subtract the nested spans. |
-| `lookup` | `lookup_key_ns` | Add `sqlite_query_ns` and `record_decode_ns` only when disjoint; decode belongs to lookup. |
-| `guard_validation` | `guard_validation_ns` | Add `guard_recheck_ns` only when the recheck span is disjoint; if it is nested, subtract it. |
+| `cache_creation` | `cache_prepare_ns` | Report the measured span. Do not add SQLite spans without an implementation proof of disjointness. |
+| `lookup` | `lookup_key_ns` + `record_decode_ns` | Decode belongs to lookup. Add `sqlite_query_ns` only when an implementation proof shows it is disjoint. |
+| `guard_validation` | `guard_validation_ns` | Report the measured span. |
+| `guard_recheck` | `guard_recheck_ns` | Report the measured additional pass separately. Do not subtract it from `guard_validation_ns` without implementation proof that it is nested. |
 | `restoration` | `cas_restore_ns` | Report only restored-path work; delivery is excluded. |
-| `delivery` | `stdio_replay_ns` | Add `present_ns` only when disjoint; `--json` presentation may be zero and must be measured, not assumed. |
-| `cache_creation` sub-span | `process_startup_ns`, `cli_parse_ns` | Never charged to a component; they stay inside end-to-end cost only. |
+| `delivery` | `stdio_replay_ns` + `present_ns` | Both are measured delivery spans. |
+| `process_startup` | `process_startup_ns`, `cli_parse_ns` | Never charged to a component; they stay inside end-to-end cost only. |
 
 Unavailable components are represented as `null` with a nonempty `reason`
 string. They are never represented as zero.
@@ -57,17 +58,19 @@ string. They are never represented as zero.
 ## Overlap rules
 
 1. No measured duration may be counted in two phases.
-2. A nested span is subtracted from its containing span before reporting.
-3. `guard_validation = guard_validation_ns + guard_recheck_ns` is valid only
-   when the two spans are disjoint. Otherwise the nested part is subtracted and
-   the subtraction is recorded.
-4. `cache_prepare_ns` may contain the SQLite spans. The overlap audit must
-   establish containment before any sum is reported.
-5. `decision_persist_ns` covers decision persistence only. It is not a source
+2. `guard_recheck_ns` is a separate additional validation pass. It is reported
+   beside `guard_validation_ns`, not subtracted from it. The pinned production
+   documentation does not establish nesting.
+3. `cache_prepare_ns`, `sqlite_query_ns`, `lookup_key_ns` and
+   `record_decode_ns` are reported by their actual field names. A sum is used
+   only where the mapping table names it.
+4. `decision_persist_ns` covers decision persistence only. It is not a source
    for miss recording, trace recording or a separate persistent-storage
    component.
-6. The sum of reported phases must not exceed the measured end-to-end
+5. The sum of reported phases must not exceed the measured end-to-end
    `t_k`. A sum above `t_k` is an experiment defect.
+6. Instrumentation overhead is the mean of retained paired A/B differences,
+   not a caller-supplied integer.
 
 ## Instrumentation overhead
 
