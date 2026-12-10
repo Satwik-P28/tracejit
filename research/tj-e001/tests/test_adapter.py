@@ -57,7 +57,8 @@ class TestFrozenArguments(unittest.TestCase):
         command = next(item["command"] for item in POPULATION.data["specs"]
                        if item["id"] == spec_id)
         if command.startswith("sh -c"):
-            self.assertIn(command, tokens[2])
+            import shlex
+            self.assertEqual(tokens[2], shlex.split(command, posix=True)[2])
         else:
             self.assertEqual(tokens[2], command)
         self.assertIn(">", tokens[2]) if ">" in command else None

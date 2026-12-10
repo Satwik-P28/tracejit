@@ -20,7 +20,7 @@ sys.path.insert(0, str(STUDY_ROOT))
 sys.path.insert(0, str(STUDY_ROOT / "corpus"))
 
 import prepare  # noqa: E402
-from harness import controls, evidence, experiment, grant, oracle  # noqa: E402
+from harness import controls, evidence, experiment, grant, oracle, signature  # noqa: E402
 from harness.adapter import EngineReport, ProcessResult, SubprocessInvoker  # noqa: E402
 from harness.decision import CORRECTNESS_FAILURE  # noqa: E402
 from harness.model import RecordError  # noqa: E402
@@ -76,7 +76,7 @@ class TestRegression132(unittest.TestCase):
             invoker = FakeInvoker(("native", "fresh", "tracejit"), n=5)
             record = execute_trial(
                 TrialPlan("E001-001", 5, 0, ("native", "fresh", "tracejit")),
-                grant=types.SimpleNamespace(covers=lambda workload, n: None),
+                grant=H.make_grant(["E001-001"], repetitions=(5,)),
                 population=POPULATION, input_root=input_root,
                 environment_pin={"fingerprint": "e" * 64,
                                  "base_env": {"PATH": os.environ.get("PATH", "")}},
@@ -176,26 +176,27 @@ class TestRegression132(unittest.TestCase):
 
     def test_10_altered_schedule_order_is_rejected_by_grant(self):
         artifacts = grant.reviewed_artifacts()
-        key = "k" * 32
-        with mock.patch.dict(os.environ, {grant.KEY_ENV: key,
-                                                   grant.KEY_ID_ENV: "regression"}):
-            payload = grant.signed_grant(grant.grant_payload(
-                token="1" * 64, kind="pilot", population=POPULATION,
-                artifacts=artifacts, environment_fingerprint="f" * 64,
-                binary_sha256="a" * 64, key_id="regression", test_mode=True,
-                workload_order=POPULATION.pilot_ids))
-            payload["workload_order"] = list(reversed(payload["workload_order"]))
-            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
-                json.dump(payload, handle)
-                path = handle.name
-            try:
-                with self.assertRaises(grant.ClearanceError):
-                    grant.load_grant(path, kind="pilot", population=POPULATION,
-                                     artifacts=artifacts,
-                                     environment_fingerprint="f" * 64,
-                                     binary_sha256="a" * 64)
-            finally:
-                pathlib.Path(path).unlink()
+        secret = "11" * 32
+        public = signature.public_key(secret)
+        payload = grant.grant_payload(
+            token="1" * 64, kind="pilot", population=POPULATION,
+            artifacts=artifacts, environment_fingerprint="f" * 64,
+            binary_sha256="a" * 64, key_id="regression", test_mode=True)
+        payload["workload_order"] = list(reversed(payload["workload_order"]))
+        payload["schedule_sha256"] = grant.schedule_sha256(
+            payload["workload_order"], payload["repetition_order"])
+        payload = grant.signed_grant(payload, secret)
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+            json.dump(payload, handle)
+            path = handle.name
+        try:
+            with self.assertRaises(grant.ClearanceError):
+                grant.load_grant_for_test(
+                    path, kind="pilot", population=POPULATION,
+                    artifacts=artifacts, environment_fingerprint="f" * 64,
+                    binary_sha256="a" * 64, public_key_hex=public)
+        finally:
+            pathlib.Path(path).unlink()
 
     def test_11_pilot_with_n_100_rejects_the_whole_submission(self):
         rows = pilot_rows()

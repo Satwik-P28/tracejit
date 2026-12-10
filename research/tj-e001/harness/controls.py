@@ -1,4 +1,4 @@
-"""Registered executable correctness controls for TJ-E001 revision 1.3.2.
+"""Registered executable correctness controls for TJ-E001 revision 1.3.3.
 
 Review item E001-B9. The controls are separate from the economic pilot. They
 use a synthetic fixture, frozen argument vectors and their own cache roots. A
@@ -142,19 +142,27 @@ def _normalised(path: str, cwd: Path) -> str:
 
 def _dependency_evidence(adapter, report, *, cwd: Path, env: Mapping[str, str],
                          timeout_s: float) -> tuple:
-    reader = getattr(adapter, "observed_dependencies", None)
+    """Retain the original production explanation, not extracted paths."""
+    reader = getattr(adapter, "explain_record", None)
     if report is None or not report.execution_id:
-        return [], "unavailable: the production report has no execution id"
+        return None, [], "unavailable: the production report has no execution id"
     if not callable(reader):
-        return [], "unavailable: this adapter cannot read the production record"
+        return None, [], "unavailable: this adapter cannot read the production record"
     try:
-        paths = reader(report.execution_id, cwd=str(cwd), env=env,
-                       timeout_s=timeout_s)
+        record = reader(report.execution_id, cwd=str(cwd), env=env,
+                        timeout_s=timeout_s)
     except Exception as error:  # noqa: BLE001 - recorded, never hidden
-        return [], "unavailable: %s" % error
-    if paths is None:
-        return [], "unavailable: the production record does not name dependencies"
-    return sorted({_normalised(path, cwd) for path in paths}), "production-record"
+        return None, [], "unavailable: %s" % error
+    if record is None:
+        return None, [], "unavailable: the production record does not name dependencies"
+    identity = record.get("identity") if isinstance(record, dict) else None
+    dependencies = identity.get("input_dependencies") if isinstance(identity, dict) else None
+    paths = []
+    for item in dependencies or ():
+        path = item.get("path") if isinstance(item, dict) else None
+        if isinstance(path, str) and path not in paths:
+            paths.append(path)
+    return record, sorted({_normalised(path, cwd) for path in paths}), "production-record"
 
 
 def _record(observation: oracle.Observation, blob_store=None) -> dict:
@@ -198,7 +206,7 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             raise ControlError("control %s reused on its cold first invocation"
                                % control.kind)
         first_record = _record(_observe(directory, first, first_report), blob_store)
-        observed, source = _dependency_evidence(
+        explanation, observed, source = _dependency_evidence(
             adapter, first_report, cwd=directory, env=env, timeout_s=timeout_s)
 
         premutation = None
@@ -237,12 +245,19 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "output_path": control.output,
             "observed_dependencies": observed,
             "dependency_source": source,
+            "cold_execution_id": first_report.execution_id,
+            "cold_cwd": str(directory.resolve()),
+            "explain_record": explanation,
+            "explain_sha256": (evidence.manifest_sha256(explanation)
+                               if explanation is not None else None),
             "first": {"reused": first_report.reused, **first_record},
             "second": {"reused": report.reused, **second},
             "reference": reference,
             "premutation_reference": premutation,
             "reuse_prestate_sha256": oracle.prestate_digest(reuse_prestate),
             "reference_prestate_sha256": oracle.prestate_digest(reference_prestate),
+            "reuse_prestate_manifest": evidence.manifest_for(reuse_prestate),
+            "reference_prestate_manifest": evidence.manifest_for(reference_prestate),
             "reuse_prestate_paths": sorted(reuse_prestate.entries or {}),
         })
     return results

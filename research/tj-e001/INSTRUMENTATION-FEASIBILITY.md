@@ -1,8 +1,10 @@
-# TJ-E001 instrumentation feasibility matrix (revision 1.3.2)
+# TJ-E001 instrumentation feasibility matrix (revision 1.3.3)
 
 Status: **PROPOSAL ONLY**. No instrumentation was enabled and no economic
 workload was executed. This matrix answers review item B7.4 and the
-instrumentation impasse.
+instrumentation impasse. The diagnostic-narrowing amendment prepared for
+independent review is `INSTRUMENTATION-AMENDMENT.md`; it is not registered and
+not applied.
 
 The unchanged production CLI exposes aggregate phase timings only when
 `TRACEJIT_PHASE_TIMING=1` is set; the file path comes from
@@ -56,7 +58,8 @@ No component value may be synthesised, copied from the aggregate, or set to
 zero. No production code may be changed to satisfy this schema. A pre-execution
 amendment that narrows the diagnostic component set while keeping the primary
 end-to-end `S_net` estimand is the only route this proposal recommends. That
-amendment is **not approved** and is not applied in this revision.
+amendment is drafted in `INSTRUMENTATION-AMENDMENT.md`, is **not approved** and
+is not applied in this revision.
 
 Until it is approved, `harness/adapter.py` refuses every controlled economic
 record, and `_require_approved_instrumentation` refuses every run.

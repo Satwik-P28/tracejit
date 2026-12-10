@@ -29,6 +29,7 @@ REQUIRED_FIELDS = (
     "compiler",
     "tool_versions",
     "binary_sha256",
+    "path",
 )
 
 
@@ -94,6 +95,7 @@ class EnvironmentPin:
     compiler: str
     tool_versions: Dict[str, str]
     binary_sha256: str
+    path: str
     binary_path: Optional[str] = None
 
     def __post_init__(self) -> None:
@@ -118,6 +120,7 @@ class EnvironmentPin:
             "compiler": self.compiler,
             "tool_versions": dict(self.tool_versions),
             "binary_sha256": self.binary_sha256,
+            "path": self.path,
             "binary_path": self.binary_path,
         }
 
@@ -144,5 +147,6 @@ def collect(binary_path) -> EnvironmentPin:
         tool_versions={name: _tool_version(name) for name in
                        ("gcc", "ar", "ld", "make", "python3", "tar", "gzip", "xz", "jq", "node")},
         binary_sha256=sha256_file(binary),
+        path=os.environ.get("PATH", ""),
         binary_path=str(binary.resolve()),
     )

@@ -1,4 +1,4 @@
-"""Single frozen execution entry point for TJ-E001 revision 1.3.2.
+"""Single frozen execution entry point for TJ-E001 revision 1.3.3.
 
 Review items E001-B8.2, E001-B8.3 and E001-B8.4. ``run_experiment`` is the only
 path that can execute a registered workload. It refuses unless every
@@ -53,8 +53,17 @@ PROBE_BYTES = 1 << 20
 REQUIRED_APPROVED_KEYS = (
     "kernel", "machine", "cpu_model", "cpu_count", "filesystem",
     "tmpdir_filesystem", "python_version", "compiler", "tool_versions",
-    "binary_sha256",
+    "binary_sha256", "path",
 )
+CONTRACT_PIN_KEYS = {
+    "allocator-entropy-v1": "allocator_entropy_build_id",
+    "compiler-runtime-v1": "compiler_runtime_build_id",
+}
+FRESH_PROCEDURES = {
+    "native": "direct-subprocess",
+    "allocator-entropy-v1": "audited-direct-repeat-v1",
+    "compiler-runtime-v1": "audited-direct-repeat-v1",
+}
 
 
 class ExperimentError(RuntimeError):
@@ -77,17 +86,12 @@ def approved_guard_procedures() -> dict:
 
 
 def instrumentation_identity(instrumentation) -> str:
-    """The provider's own source digest, required to match the approved map."""
-    digest = getattr(instrumentation, "implementation_sha256", None)
-    if isinstance(digest, str) and len(digest) == 64 and all(
-            character in "0123456789abcdef" for character in digest):
-        return digest
+    """Digest the actual implementation source, never a claimed attribute."""
     source = inspect.getsourcefile(type(instrumentation))
     if not source or not Path(source).is_file():
         raise InstrumentationUnavailable(
-            "guard instrumentation has no verifiable implementation digest")
-    data = hashlib.sha256(Path(source).read_bytes()).hexdigest()
-    return data
+            "guard instrumentation has no verifiable implementation source")
+    return hashlib.sha256(Path(source).read_bytes()).hexdigest()
 
 
 def load_approved_environment(path=None) -> dict:
@@ -295,22 +299,39 @@ def _fresh_reference_procedures() -> dict:
 
 def _require_fresh_reference_procedures(population: Population,
                                         workload_ids) -> None:
-    """Refuse execution when a controlled contract has no fresh reference.
+    """Refuse execution when a contract has no implemented fresh reference.
 
-    A different environment hash is not a contract-matched fresh execution.
-    Until an exact reference procedure is registered for a contract, workloads
-    under that contract cannot be measured.
+    The controlled contracts use the audited direct-repeat procedure: the same
+    frozen argument vector, no engine, the registered pre-state and the
+    contract's approved build identity, with independent direct repeats that
+    must agree. A different environment hash is not a contract match.
     """
     registered = _fresh_reference_procedures()
     missing = []
     for workload_id in workload_ids:
         contract = population.contract_of(workload_id)
         entry = registered.get(contract)
-        if not isinstance(entry, dict) or entry.get("status") != "implemented":
+        if (not isinstance(entry, dict) or entry.get("status") != "implemented"
+                or entry.get("procedure") != FRESH_PROCEDURES.get(contract)):
             missing.append("%s (%s)" % (workload_id, contract))
     if missing:
         raise ExperimentError(
             "no implemented fresh-reference procedure for: %s" % ", ".join(missing[:5]))
+
+
+def _require_contract_pins(approved: dict, population: Population,
+                           workload_ids) -> None:
+    """A controlled contract needs its audited build identity in the pin."""
+    for workload_id in workload_ids:
+        contract = population.contract_of(workload_id)
+        key = CONTRACT_PIN_KEYS.get(contract)
+        if key is None:
+            continue
+        value = approved.get(key)
+        if not isinstance(value, str) or not value or value == "UNPINNED":
+            raise ExperimentError(
+                "the approved pin has no audited build identity for %s (%s)"
+                % (contract, key))
 
 
 def _require_approved_instrumentation(instrumentation) -> None:
@@ -326,17 +347,20 @@ def _require_approved_instrumentation(instrumentation) -> None:
         raise InstrumentationUnavailable("approved instrumentation has no component source")
 
 
-def _frozen_environment(output_dir: Path) -> dict:
+def _frozen_environment(output_dir: Path, approved: dict) -> dict:
+    """The effective execution environment, taken from the approved pin."""
+    path = approved.get("path")
+    if not isinstance(path, str) or not path:
+        raise ExperimentError("the approved pin has no frozen PATH")
     home = Path(output_dir) / "home"
     home.mkdir(parents=True, exist_ok=True)
-    env = {
-        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+    return {
+        "PATH": path,
         "HOME": str(home),
         "LC_ALL": "C",
         "LANG": "C",
         "TZ": "UTC",
     }
-    return env
 
 
 def run_experiment(request: ExperimentRequest) -> ExperimentResult:
@@ -361,7 +385,8 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
 
     binary = _binary()
     pin = host.collect(binary)
-    verify_environment(pin, load_approved_environment())
+    approved = load_approved_environment()
+    verify_environment(pin, approved)
 
     artifacts = grants.reviewed_artifacts()
     issued = grants.load_grant(
@@ -376,6 +401,7 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
 
     if not issued.test_mode:
         _require_fresh_reference_procedures(committed, issued.workload_ids)
+        _require_contract_pins(approved, committed, issued.workload_ids)
 
     derived_build = os.environ.get("TJ_E001_DERIVED_BUILD")
     if not derived_build:
@@ -401,7 +427,7 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
     schedule = grants.build_schedule(issued)
     stability = request.stability or HostStability(Path(request.output_dir) / "stability")
     stability.start()
-    base_env = _frozen_environment(Path(request.output_dir))
+    base_env = _frozen_environment(Path(request.output_dir), approved)
 
     writer = EvidenceWriter(request.output_dir, header={
         "study": "TJ-E001",
@@ -421,6 +447,7 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
         "environment": pin.to_dict(),
         "environment_fingerprint": pin.fingerprint,
         "binary_sha256": pin.binary_sha256,
+        "frozen_environment": dict(base_env),
         "frozen_environment_keys": sorted(base_env),
     })
     status = "aborted"

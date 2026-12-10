@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.2",
-  "note": "Frozen command-to-fixture map. Every path-like token in every registered command is a declared read, write or literal argument; every read is provided by the specification's frozen input. Each entry also freezes the explicit argument vector and whether an explicit shell interprets the registered command.",
+  "revision": "1.3.3",
+  "note": "Frozen command-to-fixture map. Every path-like token in every registered command is a declared read, write or literal argument; every read is provided by the specification's frozen input. Each entry also freezes the explicit argument vector and whether an explicit shell interprets the registered command. Shell interpretation is decided by a quote-aware scanner: only an actual operator outside quotes, an active expansion or glob, or an explicit `sh -c` requests a shell. Quoted literal arguments such as sed scripts, awk programs and jq filters stay direct argv.",
   "commands": {
     "E001-001": {
       "id": "E001-001",
@@ -39,11 +39,12 @@
     "E001-003": {
       "id": "E001-003",
       "program": "sed",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "sed -E 's/([0-9]+)/[\\1]/g' lines.txt"
+        "sed",
+        "-E",
+        "s/([0-9]+)/[\\1]/g",
+        "lines.txt"
       ],
       "reads": [
         "lines.txt"
@@ -55,11 +56,11 @@
     "E001-004": {
       "id": "E001-004",
       "program": "awk",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "awk '{s+=$1} END {print s}' numbers.txt"
+        "awk",
+        "{s+=$1} END {print s}",
+        "numbers.txt"
       ],
       "reads": [
         "numbers.txt"
@@ -71,11 +72,12 @@
     "E001-005": {
       "id": "E001-005",
       "program": "awk",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "awk -F, '{c[$1]++} END {for (k in c) print k, c[k]}' sales.csv"
+        "awk",
+        "-F,",
+        "{c[$1]++} END {for (k in c) print k, c[k]}",
+        "sales.csv"
       ],
       "reads": [
         "sales.csv"
@@ -359,11 +361,14 @@
     "E001-022": {
       "id": "E001-022",
       "program": "find",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "find src-tree -name '*.c' -newer stamp.txt"
+        "find",
+        "src-tree",
+        "-name",
+        "*.c",
+        "-newer",
+        "stamp.txt"
       ],
       "reads": [
         "src-tree",
@@ -653,11 +658,17 @@
     "E001-039": {
       "id": "E001-039",
       "program": "find",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "find src-tree -type f -exec chmod 0644 {} +"
+        "find",
+        "src-tree",
+        "-type",
+        "f",
+        "-exec",
+        "chmod",
+        "0644",
+        "{}",
+        "+"
       ],
       "reads": [
         "src-tree"
@@ -1332,11 +1343,13 @@
     "E001-076": {
       "id": "E001-076",
       "program": "tar",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "tar --exclude='*.o' -czf noobj.tar.gz src-tree"
+        "tar",
+        "--exclude=*.o",
+        "-czf",
+        "noobj.tar.gz",
+        "src-tree"
       ],
       "reads": [
         "src-tree"
@@ -1428,11 +1441,11 @@
     "E001-081": {
       "id": "E001-081",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq '[.[].amount] | add' rows.json"
+        "jq",
+        "[.[].amount] | add",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1444,11 +1457,11 @@
     "E001-082": {
       "id": "E001-082",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'map(select(.active)) | length' rows.json"
+        "jq",
+        "map(select(.active)) | length",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1460,11 +1473,12 @@
     "E001-083": {
       "id": "E001-083",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq -r '.[] | .id' rows.json"
+        "jq",
+        "-r",
+        ".[] | .id",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1476,11 +1490,11 @@
     "E001-084": {
       "id": "E001-084",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'group_by(.region) | map({region: .[0].region, n: length})' rows.json"
+        "jq",
+        "group_by(.region) | map({region: .[0].region, n: length})",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1492,11 +1506,12 @@
     "E001-085": {
       "id": "E001-085",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq -s 'add | length' rows.json"
+        "jq",
+        "-s",
+        "add | length",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1508,11 +1523,11 @@
     "E001-086": {
       "id": "E001-086",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'sort_by(.amount) | reverse' rows.json"
+        "jq",
+        "sort_by(.amount) | reverse",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1540,11 +1555,11 @@
     "E001-088": {
       "id": "E001-088",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'to_entries | map({key: .key, size: (.value|length)})' rows.json"
+        "jq",
+        "to_entries | map({key: .key, size: (.value|length)})",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1556,11 +1571,11 @@
     "E001-089": {
       "id": "E001-089",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'unique_by(.id)' rows.json"
+        "jq",
+        "unique_by(.id)",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1572,11 +1587,11 @@
     "E001-090": {
       "id": "E001-090",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'reduce .[] as $r (0; . + $r.amount)' rows.json"
+        "jq",
+        "reduce .[] as $r (0; . + $r.amount)",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1588,11 +1603,12 @@
     "E001-091": {
       "id": "E001-091",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq -r '.[] | [.id, .name, .amount] | @csv' rows.json"
+        "jq",
+        "-r",
+        ".[] | [.id, .name, .amount] | @csv",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1604,11 +1620,14 @@
     "E001-092": {
       "id": "E001-092",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq --arg r eu 'map(select(.region == $r))' rows.json"
+        "jq",
+        "--arg",
+        "r",
+        "eu",
+        "map(select(.region == $r))",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1636,11 +1655,11 @@
     "E001-094": {
       "id": "E001-094",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'add | .amount' rows.json"
+        "jq",
+        "add | .amount",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1652,11 +1671,11 @@
     "E001-095": {
       "id": "E001-095",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq '.items | map(.price * .qty) | add' orders.json"
+        "jq",
+        ".items | map(.price * .qty) | add",
+        "orders.json"
       ],
       "reads": [
         "orders.json"
@@ -1722,11 +1741,12 @@
     "E001-099": {
       "id": "E001-099",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
+        "jq",
         "-c",
-        "jq -c '.[] | {id, amount}' rows.json"
+        ".[] | {id, amount}",
+        "rows.json"
       ],
       "reads": [
         "rows.json"
@@ -1738,11 +1758,11 @@
     "E001-100": {
       "id": "E001-100",
       "program": "jq",
-      "shell": true,
+      "shell": false,
       "argv": [
-        "sh",
-        "-c",
-        "jq 'map(.amount) | max' rows.json"
+        "jq",
+        "map(.amount) | max",
+        "rows.json"
       ],
       "reads": [
         "rows.json"

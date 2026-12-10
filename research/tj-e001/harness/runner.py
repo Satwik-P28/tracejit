@@ -31,7 +31,7 @@ from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 from . import evidence, oracle
 from .adapter import (AdapterError, EngineReport, InfrastructureFault, ProcessResult,
                       identity_inputs, native_argv, validate_components)
-from .grant import ClearanceError
+from .grant import ClearanceError, Grant
 from .model import (CONTRACTS, PER_INVOCATION_TIMEOUT_NS, PER_TRIAL_TIMEOUT_NS,
                     PRODUCTION_COMPONENTS, REPETITIONS, TRIALS, UNRESOLVED_SHA,
                     InvocationRecord, TrialRecord, derived_oracle_state,
@@ -213,9 +213,34 @@ def _run_one(invoker, argv, *, cwd: str, env: Mapping[str, str]) -> ProcessResul
     return invoker.run(argv, cwd=cwd, env=env, timeout_s=PER_INVOCATION_TIMEOUT_S)
 
 
+def _attempt_record(result, *, retry: int, failed: bool, failure: str,
+                    timed_out: bool, prestate, observation=None,
+                    report=None) -> dict:
+    """One attempted invocation, with its original process observation."""
+    record = {
+        "retry": retry,
+        "failed": failed,
+        "timed_out": timed_out,
+        "failure": failure,
+        "duration_ns": result.duration_ns,
+        "exit_status": result.exit_status,
+        "stdout_sha256": oracle.content_digest(result.stdout),
+        "stderr_sha256": oracle.content_digest(result.stderr),
+        "prestate_sha256": oracle.prestate_digest(prestate),
+        "prestate_manifest": evidence.manifest_for(prestate),
+        "process_observed": observation is not None,
+        "report": None if report is None else report.decision(),
+    }
+    if observation is not None:
+        record["observation"] = oracle.observation_record(observation)
+        record["observation_manifest"] = evidence.manifest_for(observation)
+    return record
+
+
 def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
              env: Mapping[str, str], index: int, instrumentation,
-             approved_procedures, fault_sink, restore, retry_budget) -> RawInvocation:
+             approved_procedures, fault_sink, restore, retry_budget,
+             attempts=None) -> RawInvocation:
     prestate = oracle.capture_tree(cwd)
     retry = 0
     while True:
@@ -236,6 +261,10 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
             result = ProcessResult(stdout=b"", stderr=b"", exit_status=-1,
                                    duration_ns=time.monotonic_ns() - start)
             report = None
+            if attempts is not None:
+                attempts.append(_attempt_record(
+                    result, retry=retry, failed=True, failure=str(error),
+                    timed_out=False, prestate=prestate))
             if retry >= 1:
                 if fault_sink is not None:
                     fault_sink({"index": index, "arm": arm, "retry": retry,
@@ -266,6 +295,11 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
             result = ProcessResult(stdout=b"", stderr=str(error).encode(), exit_status=127,
                                    duration_ns=0)
             report = None
+            if attempts is not None:
+                attempts.append(_attempt_record(
+                    result, retry=retry, failed=True,
+                    failure="missing tool: %s" % error, timed_out=False,
+                    prestate=prestate))
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=_missing_observation(), failed=True,
                                  retry=retry, failure="missing tool: %s" % error)
@@ -277,6 +311,11 @@ def _raw_for(invoker, adapter, tokens, *, arm: str, cwd: str,
             observation.stderr = report.stderr
             observation.exit_status = report.exit_code
         experiment_cost = time.monotonic_ns() - experiment_start
+        if attempts is not None:
+            attempts.append(_attempt_record(
+                result, retry=retry, failed=result.timed_out, failure="",
+                timed_out=result.timed_out, prestate=prestate,
+                observation=observation, report=report))
         if arm != "tracejit":
             return RawInvocation(index=index, result=result, prestate=prestate,
                                  observation=observation, retry=retry,
@@ -341,6 +380,10 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
             evidence.store_observation(blob_store, raw.observation)
             evidence.store_observation(blob_store, ref_observation)
         prestate = UNRESOLVED_SHA if raw.failed or raw.timed_out else oracle.prestate_digest(raw.prestate)
+        prestate_manifest = ({} if raw.failed or raw.timed_out
+                             else evidence.manifest_for(raw.prestate))
+        reference_prestate_manifest = ({} if ref is None or ref.failed
+                                       else evidence.manifest_for(ref.prestate))
         state = derived_oracle_state(observation, reference_record, prestate, ref_prestate)
         mismatches = observation_mismatches(observation, reference_record) \
             if state == "FAIL" else ()
@@ -354,6 +397,8 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
                 observation_manifest=observation_manifest,
                 reference_observation_manifest=reference_manifest,
                 prestate_sha256=prestate, reference_prestate_sha256=ref_prestate,
+                prestate_manifest=prestate_manifest,
+                reference_prestate_manifest=reference_prestate_manifest,
                 oracle=state, oracle_mismatches=mismatches,
                 experiment_cost_ns=0, fixture_sha256=fixture,
                 environment_sha256=environment, retry=raw.retry))
@@ -382,6 +427,8 @@ def _records(*, workload_id: str, contract: str, arm: str, n: int, trial: int,
             observation_manifest=observation_manifest,
             reference_observation_manifest=reference_manifest,
             prestate_sha256=prestate, reference_prestate_sha256=ref_prestate,
+            prestate_manifest=prestate_manifest,
+            reference_prestate_manifest=reference_prestate_manifest,
             components_ns=components, guard_cost_ns=guard_cost,
             reused=reused, eligible=eligible, oracle=state,
             oracle_mismatches=mismatches, engine_decision=engine_decision,
@@ -411,6 +458,9 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
                   instrumentation, approved_procedures,
                   fault_sink=None, raw_sink=None, blob_store=None) -> TrialRecord:
     """Run one paired trial. Clearance is checked at this boundary."""
+    if not isinstance(grant, Grant):
+        raise ClearanceError(
+            "the execution boundary requires an authenticated Grant object")
     grant.covers(entry.workload_id, entry.n)
     spec = population.spec(entry.workload_id)
     adapter = adapter_factory(spec.contract)
@@ -431,16 +481,6 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
     tmp = sandbox.trial_root(entry.workload_id, entry.trial) / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
 
-    native_env = _arm_environment(base, contract="native", contract_env=None,
-                                  tmpdir=tmp, cache_root=None)
-    controlled_env = _arm_environment(base, contract=spec.contract,
-                                      contract_env=None, tmpdir=tmp,
-                                      cache_root=None)
-    native_digest = _digest_env(native_env)
-    controlled_digest = _digest_env(controlled_env)
-    if spec.contract != "native" and native_digest == controlled_digest:
-        raise RunnerError("the controlled arm would run with the native environment")
-
     deadline = time.monotonic_ns() + PER_TRIAL_TIMEOUT_NS
     raws = {}
     setups = {}
@@ -448,6 +488,8 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
 
     def run_arm(arm: str, env: Mapping[str, str], cache_root: Optional[Path]) -> List[RawInvocation]:
         produced: List[RawInvocation] = []
+        attempt_argv = (adapter.argv(tokens) if arm == "tracejit"
+                        else native_argv(tokens))
         for index in range(entry.n):
             if time.monotonic_ns() > deadline:
                 produced.append(_deferred(index, oracle.capture_tree(pristine),
@@ -455,44 +497,41 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
                 continue
             cwd = sandbox.restore(pristine, entry.workload_id, entry.trial, arm,
                                   pristine_tree)
+            attempts: List[dict] = []
             raw = _raw_for(
                 invoker, adapter, tokens, arm=arm, cwd=str(cwd), env=env,
                 index=index, instrumentation=instrumentation,
                 approved_procedures=approved_procedures, fault_sink=fault_sink,
                 restore=lambda: sandbox.restore(
                     pristine, entry.workload_id, entry.trial, arm, pristine_tree),
-                retry_budget=retry_budget)
-            if raw_sink is not None and arm == "tracejit":
-                raw_sink({
-                    "workload_id": entry.workload_id, "n": entry.n,
-                    "trial": entry.trial, "arm": arm, "index": index,
-                    "argv": adapter.argv(tokens), "cwd": str(cwd),
-                    "identity": identity_inputs(str(cwd), env),
-                    "duration_ns": raw.result.duration_ns,
-                    "exit_status": raw.result.exit_status,
-                    "stdout_sha256": oracle.content_digest(raw.result.stdout),
-                    "stderr_sha256": oracle.content_digest(raw.result.stderr),
-                    "report": None if raw.report is None else raw.report.decision(),
-                    "failed": raw.failed, "timed_out": raw.timed_out,
-                    "retry": raw.retry, "failure": raw.failure,
-                })
-            if raw.retry and not retries:
-                retries = 1
+                retry_budget=retry_budget, attempts=attempts)
+            if raw_sink is not None:
+                for attempt in attempts:
+                    raw_sink({
+                        "workload_id": entry.workload_id, "n": entry.n,
+                        "trial": entry.trial, "arm": arm, "index": index,
+                        "argv": attempt_argv, "cwd": str(cwd),
+                        "identity": identity_inputs(str(cwd), env),
+                        **attempt,
+                    })
             produced.append(raw)
         return produced
 
+    environment_digests = {}
     for arm in entry.arms:
         if arm == "fresh":
             setups[arm], env = _measure(
                 lambda: _arm_environment(base, contract=spec.contract,
                                          contract_env=None, tmpdir=tmp,
                                          cache_root=None))
+            environment_digests[arm] = _digest_env(env)
             raws[arm] = run_arm("fresh", env, None)
             continue
         if arm == "native":
             setups[arm], env = _measure(
                 lambda: _arm_environment(base, contract="native", contract_env=None,
                                          tmpdir=tmp, cache_root=None))
+            environment_digests[arm] = _digest_env(env)
             raws[arm] = run_arm("native", env, None)
             continue
 
@@ -502,11 +541,17 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
                                     contract_env=None, tmpdir=tmp,
                                     cache_root=cache)
         setups[arm], env = _measure(initialise_controlled_arm)
+        environment_digests[arm] = _digest_env(env)
         raws[arm] = run_arm("tracejit", env, None)
 
     for arm in ("fresh", "native", "tracejit"):
         if arm not in raws:
             raise RunnerError("registered arm %r did not run" % arm)
+    native_digest = environment_digests["native"]
+    fresh_digest = environment_digests["fresh"]
+    controlled_digest = environment_digests["tracejit"]
+    if spec.contract != "native" and native_digest == controlled_digest:
+        raise RunnerError("the controlled arm would run with the native environment")
 
     reference = raws["fresh"]
     trial = TrialRecord(
@@ -527,7 +572,7 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
         fresh=_records(workload_id=entry.workload_id, contract=spec.contract,
                        arm="fresh", n=entry.n, trial=entry.trial,
                        raws=raws["fresh"], reference=reference,
-                       fixture=fixture, environment=controlled_digest,
+                       fixture=fixture, environment=fresh_digest,
                        blob_store=blob_store),
         tracejit=_records(workload_id=entry.workload_id, contract=spec.contract,
                           arm="tracejit", n=entry.n, trial=entry.trial,
@@ -536,7 +581,10 @@ def execute_trial(entry: TrialPlan, *, population: Population, input_root, envir
                           blob_store=blob_store),
         arm_order=tuple(entry.arms),
         native_environment_sha256=native_digest,
+        fresh_environment_sha256=fresh_digest,
         controlled_environment_sha256=controlled_digest,
+        fresh_procedure=("direct-subprocess" if spec.contract == "native"
+                         else "audited-direct-repeat-v1"),
         retries=retry_budget["used"],
     )
     sandbox.close_trial(entry.workload_id, entry.trial)

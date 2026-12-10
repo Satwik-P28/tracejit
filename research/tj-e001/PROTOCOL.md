@@ -1,13 +1,12 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
-Status: **preregistered, implementation complete, execution not cleared** (revision 1.3.2,
-2026-12-09). This file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/`
-are committed before the pilot runs. `STATE.md` records that no measurement has been taken.
-Revision 1.3.2 repairs the six remaining findings of the independent implementation review of
-1.3.1 (E001-B4, E001-B7, E001-B8) and records B4.2, B7.2 and B8.3 as still blocking. It
-authorises no execution. A change of any
-registered parameter is an amendment in §15; a measurement taken under an earlier amendment is
-superseded and never edited.
+Status: **preregistered, bounded implementation repair incomplete, production integration and
+pinned-host preparation unverified, execution not cleared** (revision 1.3.3, 2026-12-09). This
+file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed
+before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.3 is
+the bounded repair of the fourteen outstanding findings of the independent review of 1.3.2. It
+authorises no execution. A change of any registered parameter is an amendment in §15; a
+measurement taken under an earlier amendment is superseded and never edited.
 
 | | |
 | --- | --- |
@@ -19,7 +18,8 @@ superseded and never edited.
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.3.2 must pass an independent executable implementation review on the new head with complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
+| Execution | **not authorised.** Revision 1.3.3 must pass an independent executable implementation review on the new head with
+complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
 not authorise guard optimisation, admission weakening, contract changes or a performance claim. A
@@ -62,10 +62,14 @@ The historical allocator-contract verifier semantics are binding and are preserv
 first controlled run is `Guarded` and matches a direct run; later controlled runs are `Reused` and
 still match; a content change deoptimizes and returns the new bytes; an environment change is a
 miss; a native invocation never reuses a controlled entry; and output is compared across several
-independent direct runs. TJ-E001 keeps every one of those checks. Where a contract-matched fresh arm
-cannot be instantiated independently (for example, a runtime build for which no audited profile
-exists), the exact audited equivalence procedure must be written into `harness/runner.py` before the
-pilot and cited in the evidence; an unmatched native baseline is **never** substituted silently.
+independent direct runs. TJ-E001 keeps every one of those checks. The contract-matched fresh arm is registered for every contract. `native` uses
+`direct-subprocess`. `allocator-entropy-v1` and `compiler-runtime-v1` use
+`audited-direct-repeat-v1`: independent direct executions of the frozen argument vector from the
+registered pre-state under the controlled arm environment, with the audited build identity from the
+approved pin, and repeats that must agree with each other and with the controlled delivery. The
+verifier also requires the fresh and native direct observations to agree. An unmatched native
+baseline is **never** substituted silently. The procedure is implemented and statically tested; it
+has not run against the production binary.
 
 **Registered mixed-contract policy.** The primary estimand is the frozen-mix combined estimate over
 all three contract strata, in the registered proportions (140 native, 40 compiler-runtime-v1, 20
@@ -366,7 +370,7 @@ Other population rules, frozen:
 | Randomisation | fixed seed `20261209`; per-trial arm order and workload order produced by a registered permutation algorithm (seeded Fisher–Yates) |
 | Cache state | one empty cache root per trial and arm, created by the runner, retained across the repetitions of that arm, removed at the end of the trial; no cache is shared between arms or trials |
 | Environment | kernel, machine, CPU model and count, filesystem and `TMPDIR` filesystem, runtime and tool versions, and the tested binary SHA-256 are recorded in an environment pin whose fingerprint is stored in every raw record |
-| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. No grant is registered in revision 1.3.1 |
+| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.3 |
 | Pre-state | the registered pristine input is restored from the committed manifest before **every** invocation, so repetition 2 of a mutating workload sees the same pre-state as repetition 1, while the arm's cache is retained across repetitions |
 | Host gate | a fixed 1 MiB non-economic probe is measured before the schedule and after every trial; a drift above 10 % stops the run and retains the evidence |
 | Persistence | every completed trial is appended and flushed to disk before the next trial starts; infrastructure faults, controls, host stability and an abort record are written separately |
@@ -434,8 +438,16 @@ synthetic fixture and cache roots. A control execution is never an economic samp
 * **`forced_miss_output`** — the same dependency mutation for the output-producing command. A stale
   restored output is an incorrect hit; reuse must not survive.
 
+The read-only control compares selected stdout. The output-producing control compares the content
+digest of the registered destination file, because its stdout is redirected. Both validate the
+original pre-mutation observation manifest. The original production `explain` record is retained,
+bound to the cold execution id, and the verifier reconstructs the dependency set from it. If the
+explanation is unavailable, the negative control stays unresolved and the pilot is INCOMPLETE.
+
 Any incorrect hit, missing required oracle observation or unexplained contract discrepancy blocks
-economic approval. Performance cannot compensate for a correctness failure.
+economic approval. Performance cannot compensate for a correctness failure. An independently
+verified reuse with a failing observation is a correctness failure whatever the outcome label, and
+a failed negative control has the same priority.
 
 ## 10. Competitor comparison
 
@@ -528,7 +540,7 @@ correctness contract, and neither outcome authorises production work.
 
 Execution-authorisation sequence, in order:
 
-1. Revision 1.3.1 passes an independent executable implementation review on the new head, with
+1. Revision 1.3.3 passes an independent executable implementation review on the new head, with
    complete artifact hashes. It does **not** clear execution.
 2. New clearance for a 20-workload pilot at `N = 5`.
 3. Independent audit of the pilot evidence.
@@ -662,6 +674,30 @@ feasibility matrix (`INSTRUMENTATION-FEASIBILITY.md`) finds four of nine compone
 exactly; no instrumentation was executed and no amendment was applied. (n) Pinned-host preparation
 is recorded in `PINNED-HOST-PREPARATION.md`; the materialised inputs could not be re-verified here.
 No measurement exists, so nothing is superseded.
+
+**A-7 (2026-12-09, revision 1.3.3).** Bounded repair of the fourteen outstanding findings of the
+1.3.2 review. (a) E001-B7.1: shell selection is quote-aware; quoted literals never add a wrapper,
+and only six explicit `sh -c` commands remain shell-interpreted. (b) E001-B7.2: both controlled
+contracts register `audited-direct-repeat-v1`; the approved pin must name the audited build
+identity, and the verifier requires fresh and native direct observations to agree. (c) E001-B7.4:
+`INSTRUMENTATION-AMENDMENT.md` prepares the diagnostic-narrowing amendment for independent review;
+it is not registered and not applied. (d) E001-B8.2: Ed25519 grant authentication against a pinned
+reviewer public key replaces the operator-held HMAC key; the execution boundary requires an
+authenticated `Grant` object and the test-only loader accepts only test-mode grants. (e) E001-B8.3:
+the instrumentation digest is computed from the actual source, `PATH` comes from the approved pin,
+and the signed schedule is the registered seeded permutation and repetition order. (f) E001-B8.4:
+the stale retry reference is removed; every arm and attempt is persisted; malformed reports are
+experiment defects; host-probe coverage is checked against the frozen schedule. (g) E001-B9.2: the
+read-only control compares stdout and the output control compares the destination file content
+digest. (h) E001-B9.4: the original production explanation is retained and reconstructed. (i)
+E001-B10.2: production verification requires the original blob store and retained pre-state
+manifests. (j) E001-B10.3: `verify_run_bundle` loads the grant, header, environment and schedule
+together and refuses test-mode evidence. (k) E001-B10.4: controls are reconstructed against their
+frozen `ControlSpec` definitions. (l) E001-B12.1: verified reuse with a failing observation and a
+failed negative control both have correctness priority. (m) E001-B12.3: conditional speedup is the
+registered arithmetic mean within a trial; break-even is reconstructed from raw evidence at every
+registered N. No population id, contract, count, seed, trial count, repetition count or threshold
+changed. No measurement exists, so nothing is superseded.
 
 **A-3 (2026-12-09, revision 1.3.0).** Implementation-completion revision authorised by the
 implementation review. (a) E001-B3: the scalar native baseline is replaced by raw paired

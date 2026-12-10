@@ -24,7 +24,7 @@ from harness.adapter import (  # noqa: E402
 )
 from harness.model import PRODUCTION_COMPONENTS  # noqa: E402
 from harness.runner import Sandbox, TrialPlan, execute_trial  # noqa: E402
-from tests.helpers import POPULATION  # noqa: E402
+from tests.helpers import POPULATION, make_grant  # noqa: E402
 
 NATIVE = (1_000_000, 1_100_000, 900_000, 950_000, 1_050_000)
 FRESH = (2_000_000, 2_100_000, 1_900_000, 1_950_000, 2_050_000)
@@ -44,19 +44,6 @@ def build_input(root: pathlib.Path, workload_id: str) -> pathlib.Path:
     generators.build(declared["shape"], declared.get("params", {}), directory,
                      declared.get("dirs", ()))
     return root
-
-
-class StubGrant:
-    """A boundary grant stub. It raises outside its cleared scope."""
-
-    def __init__(self, ids):
-        self.ids = set(ids)
-
-    def covers(self, workload_id, n):
-        if workload_id not in self.ids:
-            raise RuntimeError("workload is outside the cleared set")
-        if n not in (1, 2, 5, 10, 100):
-            raise RuntimeError("N is outside the cleared set")
 
 
 class FakeAdapter:
@@ -141,7 +128,8 @@ class RunnerCase(unittest.TestCase):
         self.input_root = self.root / "inputs"
         build_input(self.input_root, self.workload_id)
         self.sandbox = Sandbox(self.root / "work")
-        self.grant = StubGrant(POPULATION.ids)
+        self.grant = make_grant(POPULATION.ids, kind="full",
+                                repetitions=(1, 2, 5, 10, 100))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -182,7 +170,7 @@ class TestKnownDurations(RunnerCase):
     def test_grant_is_checked_at_the_execution_boundary(self):
         with self.assertRaises(RuntimeError):
             self.run_trial(FakeInvoker(self.arms), workload_id="E001-101",
-                           grant=StubGrant({"E001-001"}))
+                           grant=make_grant(["E001-001"], repetitions=(5,)))
 
 
 class TestStableIdentity(RunnerCase):

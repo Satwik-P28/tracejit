@@ -176,23 +176,27 @@ def _bytes(value, field: str) -> bytes:
 
 
 def parse_report(payload: bytes) -> EngineReport:
-    """Parse the production JSON report. Diagnostics are not accepted here."""
+    """Parse the production JSON report. Diagnostics are not accepted here.
+
+    A malformed report is an experiment defect, not a host-level infrastructure
+    fault. Only transport failures may be re-attempted.
+    """
     try:
         value = json.loads(payload.decode())
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise InfrastructureFault("production report is not JSON: %s" % error) from error
+        raise AdapterError("production report is not JSON: %s" % error) from error
     if not isinstance(value, dict):
-        raise InfrastructureFault("production report is not an object")
+        raise AdapterError("production report is not an object")
     for key in REPORT_KEYS:
         if key not in value:
-            raise InfrastructureFault("production report is missing %s" % key)
+            raise AdapterError("production report is missing %s" % key)
     decision = value.get("cache_decision")
     if not isinstance(decision, dict):
-        raise InfrastructureFault("production report has no cache decision object")
+        raise AdapterError("production report has no cache decision object")
     choice = decision.get("decision")
     if choice not in CACHE_DECISIONS:
-        raise InfrastructureFault("production report has an unknown cache decision %r"
-                                  % (choice,))
+        raise AdapterError("production report has an unknown cache decision %r"
+                           % (choice,))
     try:
         return EngineReport(
             kind=value["kind"],
@@ -209,7 +213,7 @@ def parse_report(payload: bytes) -> EngineReport:
             execution_id=str(value.get("execution_id") or ""),
         )
     except (TypeError, ValueError) as error:
-        raise InfrastructureFault("production report has a malformed field: %s" % error) from error
+        raise AdapterError("production report has a malformed field: %s" % error) from error
 
 
 class ProductionAdapter:
@@ -230,15 +234,16 @@ class ProductionAdapter:
     def parse_report(payload: bytes) -> EngineReport:
         return parse_report(payload)
 
-    def observed_dependencies(self, execution_id: str, *, cwd: str,
-                              env: Mapping[str, str],
-                              timeout_s: float = 60.0) -> Optional[list]:
-        """Read the input dependency paths from the production record.
+    def explain_record(self, execution_id: str, *, cwd: str,
+                       env: Mapping[str, str],
+                       timeout_s: float = 60.0) -> Optional[dict]:
+        """Return the original production explanation record.
 
         The ``--json`` report names only a dependency count. The pinned CLI's
         ``explain`` subcommand returns the stored record, which names every
-        observed input path. Nothing is guessed and the production code is not
-        changed. ``None`` means the record does not expose the paths.
+        observed input path. The complete record is retained so an independent
+        verifier can reconstruct the dependency set. ``None`` means the record
+        does not expose the paths.
         """
         if not execution_id:
             return None
@@ -257,17 +262,14 @@ class ProductionAdapter:
         try:
             record = json.loads(completed.stdout.decode())
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
-            raise InfrastructureFault("explained record is not JSON: %s" % error)
-        identity = record.get("identity") if isinstance(record, dict) else None
+            raise AdapterError("explained record is not JSON: %s" % error)
+        if not isinstance(record, dict):
+            raise AdapterError("explained record is not an object")
+        identity = record.get("identity")
         dependencies = identity.get("input_dependencies") if isinstance(identity, dict) else None
         if not isinstance(dependencies, list):
             return None
-        paths = []
-        for item in dependencies:
-            path = item.get("path") if isinstance(item, dict) else None
-            if isinstance(path, str) and path not in paths:
-                paths.append(path)
-        return paths
+        return record
 
     def run(self, tokens, *, cwd: str, env: Mapping[str, str],
             timeout_s: float) -> ProcessResult:

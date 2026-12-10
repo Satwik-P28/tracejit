@@ -31,7 +31,7 @@ from . import evidence
 
 SCHEMA_VERSION = 3
 STUDY = "TJ-E001"
-REVISION = "1.3.2"
+REVISION = "1.3.3"
 
 REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
 TRIALS = 10
@@ -95,6 +95,7 @@ ENGINE_DECISION_KEYS: Tuple[str, ...] = (
 )
 
 SETUP_METHOD = "independent-sequence-setup-span"
+FRESH_PROCEDURES: Tuple[str, ...] = ("direct-subprocess", "audited-direct-repeat-v1")
 UNRESOLVED_SHA = "0" * 64
 
 WORKLOAD_ID = re.compile(r"^E001-\d{3}$")
@@ -237,6 +238,8 @@ class InvocationRecord:
     reference_observation_manifest: Mapping[str, object]
     prestate_sha256: str
     reference_prestate_sha256: str
+    prestate_manifest: Mapping[str, object] = field(default_factory=dict)
+    reference_prestate_manifest: Mapping[str, object] = field(default_factory=dict)
     components_ns: Mapping[str, int] = field(default_factory=dict)
     guard_cost_ns: int = 0
     reused: bool = False
@@ -288,6 +291,11 @@ class InvocationRecord:
                            "reference_observation")
         _sha(self.prestate_sha256, "prestate_sha256")
         _sha(self.reference_prestate_sha256, "reference_prestate_sha256")
+        self._validate_prestate_manifest(self.prestate_manifest, self.prestate_sha256,
+                                         "prestate")
+        self._validate_prestate_manifest(self.reference_prestate_manifest,
+                                         self.reference_prestate_sha256,
+                                         "reference_prestate")
         if not isinstance(self.oracle_mismatches, tuple):
             raise RecordError("oracle mismatches must be a tuple")
 
@@ -307,6 +315,20 @@ class InvocationRecord:
             self._validate_baseline()
         else:
             self._validate_engine()
+
+    @staticmethod
+    def _validate_prestate_manifest(manifest, digest: str, name: str) -> None:
+        """A retained pre-state manifest must reconstruct the recorded digest."""
+        if not isinstance(manifest, Mapping):
+            raise RecordError("%s manifest is not a mapping" % name)
+        if not manifest:
+            return
+        try:
+            rebuilt = evidence.prestate_digest_from_manifest(manifest)
+        except evidence.EvidenceError as error:
+            raise RecordError("%s manifest is malformed: %s" % (name, error)) from error
+        if rebuilt != digest:
+            raise RecordError("%s manifest does not reconstruct the recorded digest" % name)
 
     def _validate_baseline(self) -> None:
         if self.outcome not in (NATIVE_OUTCOME, "harness_failure"):
@@ -420,6 +442,8 @@ class InvocationRecord:
             "reference_observation_manifest": dict(self.reference_observation_manifest),
             "prestate_sha256": self.prestate_sha256,
             "reference_prestate_sha256": self.reference_prestate_sha256,
+            "prestate_manifest": dict(self.prestate_manifest),
+            "reference_prestate_manifest": dict(self.reference_prestate_manifest),
             "fixture_sha256": self.fixture_sha256,
             "environment_sha256": self.environment_sha256,
             "retry": self.retry,
@@ -453,6 +477,9 @@ class InvocationRecord:
                     "reference_observation_manifest", {}),
                 prestate_sha256=data["prestate_sha256"],
                 reference_prestate_sha256=data["reference_prestate_sha256"],
+                prestate_manifest=dict(data.get("prestate_manifest", {})),
+                reference_prestate_manifest=dict(
+                    data.get("reference_prestate_manifest", {})),
                 fixture_sha256=data.get("fixture_sha256", ""),
                 environment_sha256=data.get("environment_sha256", ""),
                 retry=data.get("retry", 0),
@@ -479,8 +506,10 @@ class TrialRecord:
     tracejit: Tuple[InvocationRecord, ...]
     arm_order: Tuple[str, ...] = ("fresh", "native", "tracejit")
     native_environment_sha256: str = ""
+    fresh_environment_sha256: str = ""
     controlled_environment_sha256: str = ""
     setup_method: str = SETUP_METHOD
+    fresh_procedure: str = "direct-subprocess"
     retries: int = 0
 
     def __post_init__(self) -> None:
@@ -496,6 +525,14 @@ class TrialRecord:
             raise RecordError("at most one infrastructure re-attempt is registered per trial")
         if self.setup_method != SETUP_METHOD:
             raise RecordError("sequence setup must use an independent span")
+        if self.fresh_procedure not in FRESH_PROCEDURES:
+            raise RecordError("unregistered fresh-reference procedure: %r"
+                              % (self.fresh_procedure,))
+        expected_procedure = ("direct-subprocess" if self.contract == "native"
+                              else "audited-direct-repeat-v1")
+        if self.fresh_procedure != expected_procedure:
+            raise RecordError("fresh-reference procedure %r does not match contract %r"
+                              % (self.fresh_procedure, self.contract))
         for name in ("native_setup_ns", "tracejit_setup_ns", "fresh_setup_ns"):
             _int(getattr(self, name), name)
         if sorted(self.arm_order) != ["fresh", "native", "tracejit"]:
@@ -503,6 +540,7 @@ class TrialRecord:
         _sha(self.fixture_sha256, "fixture_sha256")
         _sha(self.environment_sha256, "environment_sha256")
         _sha(self.native_environment_sha256, "native_environment_sha256")
+        _sha(self.fresh_environment_sha256, "fresh_environment_sha256")
         _sha(self.controlled_environment_sha256, "controlled_environment_sha256")
         for arm_name, records in (("native", self.native), ("fresh", self.fresh),
                                   ("tracejit", self.tracejit)):
@@ -522,9 +560,12 @@ class TrialRecord:
                 # ``environment_sha256`` is the independently approved pin for
                 # the trial. Each invocation carries its own arm environment,
                 # which the verifier binds to the recorded arm digest.
-                expected_environment = (self.native_environment_sha256
-                                        if arm_name == "native"
-                                        else self.controlled_environment_sha256)
+                if arm_name == "native":
+                    expected_environment = self.native_environment_sha256
+                elif arm_name == "fresh":
+                    expected_environment = self.fresh_environment_sha256
+                else:
+                    expected_environment = self.controlled_environment_sha256
                 if record.environment_sha256 != expected_environment:
                     raise RecordError(
                         "%s arm record carries an environment that is not its arm "
@@ -582,7 +623,9 @@ class TrialRecord:
             "setup_method": self.setup_method,
             "arm_order": list(self.arm_order),
             "native_environment_sha256": self.native_environment_sha256,
+            "fresh_environment_sha256": self.fresh_environment_sha256,
             "controlled_environment_sha256": self.controlled_environment_sha256,
+            "fresh_procedure": self.fresh_procedure,
             "retries": self.retries,
             "native": [record.to_dict() for record in self.native],
             "fresh": [record.to_dict() for record in self.fresh],
@@ -607,8 +650,10 @@ class TrialRecord:
                 tracejit=tuple(InvocationRecord.from_dict(item) for item in data["tracejit"]),
                 arm_order=tuple(data.get("arm_order", ("fresh", "native", "tracejit"))),
                 native_environment_sha256=data.get("native_environment_sha256", ""),
+                fresh_environment_sha256=data.get("fresh_environment_sha256", ""),
                 controlled_environment_sha256=data.get("controlled_environment_sha256", ""),
                 setup_method=data.get("setup_method", SETUP_METHOD),
+                fresh_procedure=data.get("fresh_procedure", "direct-subprocess"),
                 retries=data.get("retries", 0),
             )
         except KeyError as error:

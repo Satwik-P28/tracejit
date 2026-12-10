@@ -29,6 +29,8 @@ ARTIFACTS = {
     "pinned_artifacts_sha256": "corpus/pinned-artifacts.json",
     "adapter_sha256": "harness/adapter.py",
     "grant_sha256": "harness/grant.py",
+    "signature_sha256": "harness/signature.py",
+    "reviewer_key_sha256": "corpus/reviewer-key.json",
     "experiment_sha256": "harness/experiment.py",
     "controls_sha256": "harness/controls.py",
     "approved_environment_sha256": "corpus/approved-environment.json",

@@ -1,4 +1,4 @@
-"""Content-addressed observation evidence for TJ-E001 revision 1.3.2.
+"""Content-addressed observation evidence for TJ-E001 revision 1.3.3.
 
 Review item E001-B10.2. A digest set alone cannot be recomputed by an
 independent verifier. Every observation is therefore also stored as a
@@ -56,7 +56,14 @@ def _sha(value) -> Optional[str]:
 
 
 def manifest_for(observation) -> dict:
-    """Convert one ``oracle.Observation`` into its structured manifest."""
+    """Convert one ``oracle.Observation`` into its structured manifest.
+
+    An unresolved observation has no manifest. A manifest with null required
+    fields would not be evidence, so it is not written.
+    """
+    if (observation.stdout is None or observation.stderr is None
+            or observation.exit_status is None or observation.entries is None):
+        return {}
     entries = []
     if observation.entries is not None:
         for path in sorted(observation.entries):
@@ -90,13 +97,16 @@ def validate_manifest(manifest) -> list:
     if set(manifest) != set(MANIFEST_KEYS):
         return ["observation manifest does not name exactly %s" % (MANIFEST_KEYS,)]
     for key in ("stdout_sha256", "stderr_sha256"):
+        if manifest[key] is None:
+            problems.append("manifest %s is missing" % key)
+            continue
         try:
             _sha(manifest[key])
         except EvidenceError as error:
             problems.append(str(error))
     status = manifest["exit_status"]
-    if status is not None and (isinstance(status, bool) or not isinstance(status, int)):
-        problems.append("manifest exit status is not an integer or null")
+    if isinstance(status, bool) or not isinstance(status, int):
+        problems.append("manifest exit status is not an integer")
     entries = manifest["entries"]
     if not isinstance(entries, list):
         return problems + ["manifest entries are not a list"]
@@ -120,11 +130,13 @@ def validate_manifest(manifest) -> list:
             problems.append("file entry %s has no content digest" % path)
         if entry["kind"] == "symlink" and not isinstance(entry["target"], str):
             problems.append("symlink entry %s has no target" % path)
+        if entry["kind"] == "dir" and entry["content_sha256"] is not None:
+            problems.append("directory entry %s has a content digest" % path)
         for name in ("mode", "uid", "gid", "mtime_ns"):
             value = entry[name]
-            if value is not None and (isinstance(value, bool)
-                                      or not isinstance(value, int) or value < 0):
-                problems.append("manifest entry %s has a bad %s" % (path, name))
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                problems.append("manifest entry %s has a missing or bad %s"
+                                % (path, name))
     return problems
 
 
@@ -186,6 +198,40 @@ def observation_from_manifest(manifest: Mapping) -> dict:
 
 def manifest_paths(manifest: Mapping) -> Tuple[str, ...]:
     return tuple(sorted(entry["path"] for entry in manifest.get("entries", ())))
+
+
+def entry_content_sha256(manifest: Mapping, path: str) -> Optional[str]:
+    """The content digest of one named entry, or None when it is absent."""
+    for entry in manifest.get("entries", ()):
+        if entry.get("path") == path:
+            return entry.get("content_sha256")
+    return None
+
+
+def prestate_digest_from_manifest(manifest: Mapping) -> str:
+    """Recompute the pre-state digest from a retained pre-state manifest.
+
+    This is the independent reconstruction of ``oracle.prestate_digest``. It
+    covers path, kind, content, symlink target and every metadata field.
+    """
+    problems = validate_manifest(manifest)
+    if problems:
+        raise EvidenceError("; ".join(problems))
+    digest = hashlib.sha256()
+    for entry in sorted(manifest["entries"], key=lambda item: item["path"]):
+        digest.update(entry["path"].encode())
+        digest.update(b"\0")
+        digest.update(entry["kind"].encode())
+        digest.update(b"\0")
+        if entry["content_sha256"] is not None:
+            digest.update(entry["content_sha256"].encode())
+        if entry["target"] is not None:
+            digest.update(entry["target"].encode())
+        for name in ("mode", "uid", "gid", "mtime_ns"):
+            digest.update(b"\0")
+            digest.update(str(entry[name]).encode())
+        digest.update(b"\n")
+    return digest.hexdigest()
 
 
 def is_resolved(observation: Mapping) -> bool:

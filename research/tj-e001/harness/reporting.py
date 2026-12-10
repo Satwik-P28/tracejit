@@ -1,12 +1,12 @@
-"""Frozen complete reporting estimand for TJ-E001 revision 1.3.2.
+"""Frozen complete reporting estimand for TJ-E001 revision 1.3.3.
 
 Review item E001-B12.3. Every reported quantity is reconstructed at one
 declared aggregation level and then combined at the same level:
 
 * eligibility is execution-time weighted inside one independent trial;
 * the population speedup is the median over trials of one ratio per trial;
-* conditional speedup is the median over eligible workloads inside one trial,
-  then the median over trials;
+* conditional speedup is the registered arithmetic mean over eligible
+  workloads inside one trial, then the median over trials;
 * guard headroom is computed from one trial's measured totals and then taken as
   the median over trials;
 * per-contract and per-family aggregates use one ratio per stratum and trial,
@@ -28,7 +28,7 @@ REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
 REPORTING_LEVELS = {
     "population_speedup": "median over trials of sum_i B_i / sum_i T_i inside one trial",
     "eligibility": "execution-time-weighted inside one trial, median over trials",
-    "conditional_speedup": "median over eligible i inside one trial, median over trials",
+    "conditional_speedup": "arithmetic mean over eligible i inside one trial, median over trials",
     "guard_headroom": "per-trial T / (T - G), median over trials; zero G gives 1.0",
     "contract_aggregate": "per-trial sum within contract, ratio, median over trials",
     "family_aggregate": "per-trial sum within family, ratio, median over trials",
@@ -61,7 +61,7 @@ def trial_row(*, baseline_total: int, controlled_total: int,
         "s_net": _ratio(baseline_total, controlled_total),
         "p_eligible": (eligible_baseline / baseline_total
                        if baseline_total > 0 else None),
-        "s_cond": median(conditional),
+        "s_cond": (sum(conditional) / len(conditional) if conditional else None),
         "smax_guard": (1.0 if guard_total == 0
                        else (controlled_total / (controlled_total - guard_total)
                              if 0 < guard_total < controlled_total else None)),

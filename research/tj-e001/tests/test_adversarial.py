@@ -25,13 +25,12 @@ from harness.decision import (  # noqa: E402
     Evidence,
     decide,
 )
+from harness import signature  # noqa: E402
 from harness.grant import (  # noqa: E402
-    KEY_ENV,
-    KEY_ID_ENV,
     ClearanceError,
-    Grant,
     grant_payload,
-    load_grant,
+    issue_test_grant,
+    load_grant_for_test,
     reviewed_artifacts,
     signed_grant,
 )
@@ -212,25 +211,17 @@ class TestFixtureAdversarial(unittest.TestCase):
             self.assertTrue(prepare.verify(root, manifest))
 
 
+TEST_SECRET = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+OTHER_SECRET = "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb"
+TEST_PUBLIC = signature.public_key(TEST_SECRET)
+
+
 class TestGrantAdversarial(unittest.TestCase):
     def setUp(self):
         self.artifacts = reviewed_artifacts()
         self.environment = "f" * 64
         self.binary = "a" * 64
-        self.key = "k" * 32
         self.key_id = "test-key"
-        self._saved = {name: os.environ.get(name)
-                       for name in (KEY_ENV, KEY_ID_ENV)}
-        os.environ[KEY_ENV] = self.key
-        os.environ[KEY_ID_ENV] = self.key_id
-        self.addCleanup(self._restore_keys)
-
-    def _restore_keys(self):
-        for name, value in self._saved.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
 
     def _write(self, payload, directory=None):
         handle = tempfile.NamedTemporaryFile(
@@ -247,13 +238,14 @@ class TestGrantAdversarial(unittest.TestCase):
             artifacts=self.artifacts, environment_fingerprint=self.environment,
             binary_sha256=self.binary, key_id=self.key_id, test_mode=True)
         payload.update(overrides)
-        return signed_grant(payload)
+        return signed_grant(payload, TEST_SECRET)
 
     def _load(self, payload):
-        return load_grant(self._write(payload), kind="pilot", population=POPULATION,
-                          artifacts=self.artifacts,
-                          environment_fingerprint=self.environment,
-                          binary_sha256=self.binary)
+        return load_grant_for_test(
+            self._write(payload), kind="pilot", population=POPULATION,
+            artifacts=self.artifacts,
+            environment_fingerprint=self.environment,
+            binary_sha256=self.binary, public_key_hex=TEST_PUBLIC)
 
     def test_valid_test_mode_grant_loads(self):
         grant = self._load(self._payload())
@@ -294,10 +286,11 @@ class TestGrantAdversarial(unittest.TestCase):
         target.write_text(__import__("json").dumps(self._payload()))
         self.addCleanup(target.unlink)
         with self.assertRaises(ClearanceError):
-            load_grant(target, kind="pilot", population=POPULATION,
-                       artifacts=self.artifacts,
-                       environment_fingerprint=self.environment,
-                       binary_sha256=self.binary)
+            load_grant_for_test(target, kind="pilot", population=POPULATION,
+                                artifacts=self.artifacts,
+                                environment_fingerprint=self.environment,
+                                binary_sha256=self.binary,
+                                public_key_hex=TEST_PUBLIC)
 
     def test_production_grant_with_dirty_worktree_is_rejected(self):
         payload = self._payload(test_mode=False, worktree_clean=False)
@@ -311,16 +304,24 @@ class TestGrantAdversarial(unittest.TestCase):
             self._load(payload)
 
     def test_grant_signed_with_another_key_is_rejected(self):
-        payload = self._payload()
-        os.environ[KEY_ENV] = "z" * 32
+        payload = grant_payload(
+            token="1" * 64, kind="pilot", population=POPULATION,
+            artifacts=self.artifacts, environment_fingerprint=self.environment,
+            binary_sha256=self.binary, key_id=self.key_id, test_mode=True)
+        payload = signed_grant(payload, OTHER_SECRET)
         with self.assertRaises(ClearanceError):
             self._load(payload)
 
-    def test_missing_signing_key_is_rejected(self):
-        payload = self._payload()
-        os.environ.pop(KEY_ENV, None)
-        with self.assertRaises(ClearanceError):
-            self._load(payload)
+    def test_unpinned_reviewer_key_is_rejected(self):
+        from harness import grant as grant_module
+        with mock.patch.object(grant_module, "load_verification_key",
+                               side_effect=ClearanceError("unpinned")):
+            with self.assertRaises(ClearanceError):
+                grant_module.load_grant(
+                    self._write(self._payload()), kind="pilot",
+                    population=POPULATION, artifacts=self.artifacts,
+                    environment_fingerprint=self.environment,
+                    binary_sha256=self.binary)
 
     def test_changed_schedule_order_is_rejected(self):
         payload = self._payload()
@@ -372,7 +373,7 @@ class TestGrantAdversarial(unittest.TestCase):
                 mock.patch.object(experiment, "instrumentation_identity",
                                   return_value="0" * 64), \
                 mock.patch.object(experiment.grants, "load_grant",
-                                  return_value=Grant(
+                                  return_value=issue_test_grant(
                                       token="1" * 64, kind="pilot",
                                       workload_ids=POPULATION.pilot_ids,
                                       workload_order=POPULATION.pilot_ids,

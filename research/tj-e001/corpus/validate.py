@@ -48,12 +48,62 @@ PATH_EXTENSIONS = (
 BARE_PATHS = frozenset({"Makefile", "app", "copy", "dst", "src-tree", "build", "extracted", "out", "out2"})
 PATH_LITERALS = frozenset({"/usr/local/bin", "/usr/local/bin/app", "../data/real.txt"})
 
-# Frozen argument-vector rule (review B7.1). Shell interpretation is explicit:
-# a command is run by an explicit shell only when the registered command starts
-# with `sh -c`, or when it contains a shell metacharacter. A direct command is
-# never wrapped in a shell, because that would change the traced workload.
-SHELL_METACHARACTERS = frozenset("|&;<>()$`*?[]{}~!#\\\n")
-REVISION = "1.3.2"
+# Frozen argument-vector rule (review B7.1, corrected in 1.3.3). Shell
+# interpretation is explicit: a command is run by an explicit shell only when
+# the registered command starts with `sh -c`, or when an ACTUAL shell operator
+# appears outside quotes. Text inside single quotes is literal. Inside double
+# quotes only `$` and backtick are active. `{}` in `find ... {} +` is a literal
+# argument, not an operator. A direct command is never wrapped in a shell,
+# because that would change the executable presented to TraceJIT.
+CONTROL_OPERATORS = frozenset("|&;<>()\n")
+EXPANSION_CHARACTERS = frozenset("$`")
+GLOB_CHARACTERS = frozenset("*?[")
+REVISION = "1.3.3"
+
+
+def _requires_shell(command: str) -> bool:
+    """True only when the shell would interpret part of ``command``.
+
+    The scanner tracks single and double quotes and backslash escapes, so a
+    metacharacter that is a literal argument does not request a shell.
+    """
+    quote = None
+    index = 0
+    length = len(command)
+    while index < length:
+        character = command[index]
+        if quote == "'":
+            if character == "'":
+                quote = None
+            index += 1
+            continue
+        if quote == '"':
+            if character == "\\":
+                index += 2
+                continue
+            if character == '"':
+                quote = None
+                index += 1
+                continue
+            if character in EXPANSION_CHARACTERS:
+                return True
+            index += 1
+            continue
+        if character == "\\":
+            index += 2
+            continue
+        if character in ("'", '"'):
+            quote = character
+            index += 1
+            continue
+        if character in CONTROL_OPERATORS:
+            return True
+        if character in EXPANSION_CHARACTERS or character in GLOB_CHARACTERS:
+            return True
+        if character == "~" and (index == 0 or command[index - 1].isspace()):
+            return True
+        index += 1
+    return False
 
 
 def freeze_argv(command: str) -> tuple:
@@ -61,7 +111,7 @@ def freeze_argv(command: str) -> tuple:
     top = shlex.split(command, posix=True)
     if top[:2] == ["sh", "-c"] and len(top) > 2:
         return True, ["sh", "-c", top[2]]
-    if any(character in SHELL_METACHARACTERS for character in command):
+    if _requires_shell(command):
         return True, ["sh", "-c", command]
     return False, top
 
@@ -233,10 +283,9 @@ def validate(population: dict, manifest: dict, derived: dict, pinned: dict,
                         problems.append("%s: frozen shell script differs from the command"
                                         % spec_id)
             else:
-                if any(any(character in SHELL_METACHARACTERS for character in token)
-                       for token in declared_argv):
-                    problems.append("%s: a direct argv contains a shell metacharacter"
-                                    % spec_id)
+                # ``expected_shell`` is false only when the quote-aware scanner
+                # found no actual operator, so no further token test is needed.
+                pass
 
         provided = provided_paths(manifest, spec)
         reads = set(entry.get("reads", ()))

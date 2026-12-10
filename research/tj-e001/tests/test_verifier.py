@@ -52,7 +52,7 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *,
         for index in range(n))
     fresh = tuple(
         H.invocation(spec_id, "fresh", n, trial, index, baseline_each,
-                     environment=H._arm_environment(spec_id))
+                     environment=H._fresh_environment(spec_id))
         for index in range(n))
     if tracejit is None:
         tracejit = tuple(
@@ -71,7 +71,10 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *,
         fresh_setup_ns=setup_ns, native=native, fresh=fresh, tracejit=tracejit,
         arm_order=arm_order(spec_id, n, trial),
         native_environment_sha256=NATIVE_ENVIRONMENT,
-        controlled_environment_sha256=H._arm_environment(spec_id))
+        fresh_environment_sha256=H._fresh_environment(spec_id),
+        controlled_environment_sha256=H._arm_environment(spec_id),
+        fresh_procedure=("direct-subprocess" if POPULATION.contract_of(spec_id) == "native"
+                         else "audited-direct-repeat-v1"))
 
 
 def population_records(*, n=10, trials=10, eligible_speed=5.0):

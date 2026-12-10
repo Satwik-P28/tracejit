@@ -101,6 +101,7 @@ class TestCoverage(unittest.TestCase):
         original = records[0]
         wrong = original.to_dict()
         wrong["contract"] = "allocator-entropy-v1"
+        wrong["fresh_procedure"] = "audited-direct-repeat-v1"
         for arm in ("native", "fresh", "tracejit"):
             for invocation in wrong[arm]:
                 invocation["contract"] = "allocator-entropy-v1"

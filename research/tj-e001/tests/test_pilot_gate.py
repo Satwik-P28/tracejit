@@ -101,6 +101,7 @@ def trial_record(workload_id: str, trial: int, *, n: int = 5,
     native_env = native_environment or NATIVE_ENV
     controlled_env = controlled_environment or (
         native_env if contract == "native" else CONTROLLED_ENV)
+    fresh_env = native_env if contract == "native" else controlled_env
     reference = observation()
     delivered = delivered if delivered is not None else observation()
     prestate = sha("prestate")
@@ -136,7 +137,9 @@ def trial_record(workload_id: str, trial: int, *, n: int = 5,
             "prestate_sha256": prestate,
             "reference_prestate_sha256": prestate,
             "fixture_sha256": fixture,
-            "environment_sha256": native_env if arm == "native" else controlled_env,
+            "environment_sha256": (native_env if arm == "native"
+                                   else fresh_env if arm == "fresh"
+                                   else controlled_env),
             "retry": 0,
         }
 
@@ -199,7 +202,10 @@ def trial_record(workload_id: str, trial: int, *, n: int = 5,
         "setup_method": SETUP_METHOD,
         "arm_order": list(arm_order(workload_id, n, trial)),
         "native_environment_sha256": native_env,
+        "fresh_environment_sha256": fresh_env,
         "controlled_environment_sha256": controlled_env,
+        "fresh_procedure": ("direct-subprocess" if contract == "native"
+                            else "audited-direct-repeat-v1"),
         "retries": 0,
         "native": [baseline("native", index) for index in range(n)],
         "fresh": [baseline("fresh", index) for index in range(n)],
@@ -213,21 +219,41 @@ def pilot_records(**overrides):
 
 
 def control_results():
+    from harness.controls import CONTROLS as REGISTERED
+
+    prestate_manifest = {
+        "stdout_sha256": sha(""), "stderr_sha256": sha(""), "exit_status": 0,
+        "entries": [
+            {"path": ".", "kind": "dir", "content_sha256": None,
+             "target": None, "mode": 0o755, "uid": 1000, "gid": 1000,
+             "mtime_ns": 1},
+            {"path": "lines.txt", "kind": "file",
+             "content_sha256": sha("line"), "target": None, "mode": 0o644,
+             "uid": 1000, "gid": 1000, "mtime_ns": 1},
+        ],
+    }
+    prestate = evidence.prestate_digest_from_manifest(prestate_manifest)
+    explanation = {"identity": {"input_dependencies": [{"path": "lines.txt"}]}}
     rows = []
-    for kind in ("forced_hit_readonly", "forced_hit_output",
-                 "forced_miss_read", "forced_miss_output"):
+    for spec in REGISTERED:
+        kind = spec.kind
         miss = kind.startswith("forced_miss")
-        output_kind = kind.endswith("output")
+        output_kind = spec.output is not None
         reference = observation(stdout=(b"mutated" if miss else b"rebuilt"),
                                 include_output=output_kind)
         premutation = (observation(stdout=b"original", include_output=output_kind)
                        if miss else None)
         rows.append({
             "kind": kind, "name": "CTRL-" + kind,
-            "mutated": ["lines.txt"] if miss else [],
-            "output_path": "output.txt" if output_kind else None,
+            "command": list(spec.tokens),
+            "mutated": list(spec.mutates),
+            "output_path": spec.output,
             "observed_dependencies": ["lines.txt"],
             "dependency_source": "production-record",
+            "cold_execution_id": "synthetic-execution-1",
+            "cold_cwd": "/tmp/tj-e001-control",
+            "explain_record": explanation,
+            "explain_sha256": evidence.manifest_sha256(explanation),
             "first": {"reused": False, "observation": reference,
                       "observation_manifest": manifest_of(reference)},
             "second": {"reused": not miss, "observation": reference,
@@ -238,8 +264,10 @@ def control_results():
                 {"observation": premutation,
                  "observation_manifest": manifest_of(premutation)}
                 if premutation is not None else None),
-            "reuse_prestate_sha256": sha("prestate"),
-            "reference_prestate_sha256": sha("prestate"),
+            "reuse_prestate_sha256": prestate,
+            "reference_prestate_sha256": prestate,
+            "reuse_prestate_manifest": prestate_manifest,
+            "reference_prestate_manifest": prestate_manifest,
             "reuse_prestate_paths": [".", "lines.txt"],
         })
     return rows

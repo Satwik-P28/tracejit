@@ -103,7 +103,10 @@ class TestStates(unittest.TestCase):
         self.assertIn("E001-007", report.decision.reason)
 
     def test_pilot_stop_on_failed_control(self):
-        report = verified(uniform(1.1), control_rows=controls(pass_all=False))
+        rows = controls()
+        next(item for item in rows
+             if item["kind"] == "forced_hit_readonly")["second"]["reused"] = False
+        report = verified(uniform(1.1), control_rows=rows)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, PILOT_STOP)
 
@@ -150,8 +153,11 @@ class TestPilotGate(unittest.TestCase):
         self.assertNotEqual(report.decision.state, SUPPORTS_FURTHER_RESEARCH)
 
     def test_failed_positive_control_stops_the_pilot(self):
+        rows = controls()
+        next(item for item in rows
+             if item["kind"] == "forced_hit_readonly")["second"]["reused"] = False
         report = verify(as_dicts(self.pilot_rows()), POPULATION, scope="pilot", n=5,
-                        controls=controls(pass_all=False),
+                        controls=rows,
                         host_stability=host_stability(),
                         expected_environment=ENVIRONMENT)
         self.assertTrue(report.ok, report.problems)

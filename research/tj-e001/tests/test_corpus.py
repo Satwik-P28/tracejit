@@ -39,7 +39,7 @@ class TestStaticMapping(unittest.TestCase):
         population = validate.load_population()
         command_map = json.loads(validate.DEFAULT_MAP.read_text())
         self.assertEqual(set(command_map["commands"]), {s["id"] for s in population["specs"]})
-        self.assertEqual(command_map["revision"], "1.3.2")
+        self.assertEqual(command_map["revision"], "1.3.3")
 
 
 class TestFrozenArgv(unittest.TestCase):
@@ -52,6 +52,37 @@ class TestFrozenArgv(unittest.TestCase):
         shell, argv = validate.freeze_argv("sed -n '1,5000p' lines.txt")
         self.assertFalse(shell)
         self.assertEqual(argv, ["sed", "-n", "1,5000p", "lines.txt"])
+
+    def test_quoted_literal_arguments_do_not_request_a_shell(self):
+        cases = (
+            ("sed -E 's/([0-9]+)/[\\1]/g' lines.txt",
+             ["sed", "-E", "s/([0-9]+)/[\\1]/g", "lines.txt"]),
+            ("awk '{s+=$1} END {print s}' numbers.txt",
+             ["awk", "{s+=$1} END {print s}", "numbers.txt"]),
+            ("jq 'map(select(.active)) | length' rows.json",
+             ["jq", "map(select(.active)) | length", "rows.json"]),
+            ("find src-tree -name '*.c' -newer stamp.txt",
+             ["find", "src-tree", "-name", "*.c", "-newer", "stamp.txt"]),
+            ("find src-tree -type f -exec chmod 0644 {} +",
+             ["find", "src-tree", "-type", "f", "-exec", "chmod", "0644",
+              "{}", "+"]),
+        )
+        for command, expected in cases:
+            shell, argv = validate.freeze_argv(command)
+            self.assertFalse(shell, command)
+            self.assertEqual(argv, expected, command)
+
+    def test_an_actual_unquoted_operator_still_requests_a_shell(self):
+        command = "gzip -c blob.bin | gzip -dc > roundtrip.bin"
+        shell, argv = validate.freeze_argv(command)
+        self.assertTrue(shell)
+        self.assertEqual(argv, ["sh", "-c", command])
+
+    def test_expansion_is_active_only_outside_single_quotes(self):
+        self.assertFalse(validate.freeze_argv("awk '{print $1}' f.txt")[0])
+        self.assertTrue(validate.freeze_argv("echo $HOME")[0])
+        self.assertTrue(validate.freeze_argv('echo "$HOME"')[0])
+        self.assertFalse(validate.freeze_argv('echo "a > b"')[0])
 
     def test_explicit_sh_c_is_frozen_without_doubling_the_wrapper(self):
         command = 'sh -c "mkdir -p out && ln -s ../data/real.txt out/alias.txt"'

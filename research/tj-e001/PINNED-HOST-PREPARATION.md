@@ -1,4 +1,4 @@
-# TJ-E001 pinned-host preparation evidence (revision 1.3.2)
+# TJ-E001 pinned-host preparation evidence (revision 1.3.3)
 
 Status: **NOT APPROVED AND NOT MATERIALISED ON THIS HOST.** No economic
 workload was executed. This note records what the approved pin requires and
@@ -17,24 +17,30 @@ The collected pin must freeze every field in
 - filesystem of the binary's containing mount and of `TMPDIR`;
 - Python version, compiler path and the tool versions of `gcc`, `ar`, `ld`,
   `make`, `python3`, `tar`, `gzip`, `xz`, `jq` and `node`;
+- the effective `PATH`;
 - the SHA-256 of the tested TraceJIT binary.
+
+The approved pin must also name the audited build identities
+`allocator_entropy_build_id` and `compiler_runtime_build_id`. A controlled
+contract without its audited identity is refused before any trial.
 
 A pin missing any field is rejected. A collected pin that differs from the
 approved pin by any field is rejected field by field.
 
 ## Input and rebuild evidence
 
-The committed record from the 1.3.2 repair run reports a passing preflight:
+The revision 1.3.2 repair run retained a passing preflight record for:
 
 - 76 generated configurations;
 - 3,048 filesystem entries;
 - six derived files with matching hashes, sizes, metadata, toolchain
   fingerprint and retained `build-log.json`.
 
-That evidence cannot be re-created in the current session. The materialised
-root `/tmp/tj-e001-inputs-v131`, the derived build `/tmp/tj-e001-derived-v132`
-and the pinned artifact `/tmp/tj-e001-artifacts/zlib-1.3.1.tar.gz` do not
-survive in this environment. A fresh attempt reports:
+That evidence is revision-scoped and cannot be re-created in the current
+session. The materialised root `/tmp/tj-e001-inputs-v131`, the derived build
+`/tmp/tj-e001-derived-v132` and the pinned artifact
+`/tmp/tj-e001-artifacts/zlib-1.3.1.tar.gz` do not survive in this environment.
+A fresh attempt reports:
 
 ```
 MISMATCH pinned artifact is missing: /tmp/tj-e001-artifacts/zlib-1.3.1.tar.gz
@@ -42,21 +48,27 @@ MISMATCH input root does not exist: /tmp/tj-e001-inputs-v131
 preflight failed: 3 discrepancies
 ```
 
-This is missing material, not a code defect. It must not be read as a pass.
+This is missing material. It does not by itself prove the preflight code is
+correct, and it must not be read as a pass.
 
 ## Preparation sequence on the approved host
 
 1. Place the pinned artifact `zlib-1.3.1.tar.gz` with SHA-256
    `9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23` in a
    clean artifact directory outside the study tree.
-2. Run `corpus/prepare.py author` into a clean isolated root. Do not commit
-   generated inputs.
+2. Run `corpus/prepare.py author` into a clean isolated root outside the study
+   tree. The candidate manifest is for comparison only. Do not commit it after
+   the freeze and do not regenerate expected hashes to fit the bytes.
 3. Run `corpus/prepare.py build-derived` on the same host and retain
    `build-log.json`.
 4. Run `corpus/prepare.py preflight --root <root> --derived-build <derived>`.
-   Stop on any discrepancy. Never regenerate expected hashes to fit the bytes.
-5. Build the tested binary, collect the host pin and write the approved pin with
-   status `APPROVED`. Record the binary SHA-256.
-6. Only then request a clearance grant.
+   It compares the materialised root with the committed manifests. Stop on any
+   discrepancy.
+5. Build the tested binary, collect the host pin, record the audited contract
+   build identities, and write the approved pin with status `APPROVED`. Record
+   the binary SHA-256.
+6. Pin the reviewer Ed25519 public key in `corpus/reviewer-key.json` with status
+   `APPROVED`.
+7. Only then request a clearance grant.
 
 No step above authorises execution. The pilot remains 0 of 200.

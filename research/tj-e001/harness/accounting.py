@@ -216,7 +216,8 @@ def estimate(records: Sequence, n: int, *,
             "controlled_total": float(controlled_total),
             "eligible_count": float(eligible_count),
             "guard_cost": float(guard_cost),
-            "s_cond": median(s_cond_values) if s_cond_values else None,
+            "s_cond": (sum(s_cond_values) / len(s_cond_values)
+                       if s_cond_values else None),
             "p_eligible": eligible_baseline / baseline_total if baseline_total else None,
         })
     if problems:

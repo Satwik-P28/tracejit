@@ -83,6 +83,7 @@ class ControlObservation:
     ok: bool
     reason: str
     oracle: str = "UNRESOLVED"
+    evidence_ok: bool = True
 
     def __post_init__(self) -> None:
         if self.kind not in REQUIRED_CONTROLS:
@@ -95,8 +96,11 @@ class ControlObservation:
             raise DecisionError("a control needs a recorded reason")
         if self.oracle not in ("PASS", "FAIL", "UNRESOLVED"):
             raise DecisionError("a control needs a recomputed oracle state")
+        if not isinstance(self.evidence_ok, bool):
+            raise DecisionError("control evidence flag must be boolean")
         expected_reuse = (not self.kind.startswith("forced_miss"))
-        expected_ok = self.reused == expected_reuse and self.oracle == "PASS"
+        expected_ok = (self.reused == expected_reuse and self.oracle == "PASS"
+                       and self.evidence_ok)
         if self.ok != expected_ok:
             raise DecisionError("control outcome contradicts its reuse and observation")
 

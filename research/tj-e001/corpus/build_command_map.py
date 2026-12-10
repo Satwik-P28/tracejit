@@ -203,12 +203,14 @@ def main() -> None:
     for spec_id, override in OVERRIDES.items():
         commands[spec_id].update(override)
     OUT.write_text(json.dumps(
-        {"study": "TJ-E001", "revision": "1.3.2",
+        {"study": "TJ-E001", "revision": "1.3.3",
          "note": ("Frozen command-to-fixture map. Every path-like token in every registered "
                   "command is a declared read, write or literal argument; every read is "
                   "provided by the specification's frozen input. Each entry also freezes the "
                   "explicit argument vector and whether an explicit shell interprets the "
-                  "registered command."),
+                  "registered command. Shell interpretation is decided by a quote-aware "
+                  "scanner: only an actual operator outside quotes, an active expansion or "
+                  "glob, or an explicit `sh -c` requests a shell."),
          "commands": commands},
         indent=2) + "\n")
     print("wrote", OUT, len(commands), "commands")

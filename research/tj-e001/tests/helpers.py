@@ -26,13 +26,15 @@ from harness.model import (  # noqa: E402
     InvocationRecord,
     TrialRecord,
 )
+from harness.grant import issue_test_grant, schedule_sha256  # noqa: E402
 from harness.registry import load_population  # noqa: E402
-from harness.runner import arm_order  # noqa: E402
+from harness.runner import arm_order, workload_order  # noqa: E402
 
 POPULATION = load_population()
 _DIGESTS = {spec_id: POPULATION.fixture_digest(spec_id) for spec_id in POPULATION.ids}
 ENVIRONMENT = "a" * 64
 NATIVE_ENVIRONMENT = "b" * 64
+FRESH_ENVIRONMENT = "3" * 64
 CONTROLLED_ENVIRONMENT = "c" * 64
 PRESTATE = "d" * 64
 TREE = "e" * 64
@@ -133,6 +135,11 @@ def _arm_environment(spec_id: str) -> str:
             else CONTROLLED_ENVIRONMENT)
 
 
+def _fresh_environment(spec_id: str) -> str:
+    return (NATIVE_ENVIRONMENT if POPULATION.contract_of(spec_id) == "native"
+            else FRESH_ENVIRONMENT)
+
+
 def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int, *,
                contract: Optional[str] = None, outcome: Optional[str] = None,
                reused: bool = False, eligible: Optional[bool] = None,
@@ -150,8 +157,10 @@ def invocation(spec_id: str, arm: str, n: int, trial: int, index: int, t_ns: int
             delivered = observation(tree=UNRESOLVED_SHA)
     if oracle_state == "UNRESOLVED":
         prestate = UNRESOLVED_SHA
-    environment = environment or (
-        NATIVE_ENVIRONMENT if arm in ("native", "fresh") else _arm_environment(spec_id))
+    if environment is None:
+        environment = (NATIVE_ENVIRONMENT if arm == "native"
+                       else _fresh_environment(spec_id) if arm == "fresh"
+                       else _arm_environment(spec_id))
     reference_manifest = manifest_of(reference)
     delivered_manifest = manifest_of(delivered)
     if arm in ("native", "fresh"):
@@ -206,7 +215,7 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *, baseline_ns: int = 
                               environment=NATIVE_ENVIRONMENT)
                    for index in range(n))
     fresh = tuple(invocation(spec_id, "fresh", n, trial, index, baseline_each,
-                             environment=_arm_environment(spec_id))
+                             environment=_fresh_environment(spec_id))
                   for index in range(n))
     tracejit = tuple(
         invocation(spec_id, "tracejit", n, trial, index, controlled_each,
@@ -222,7 +231,11 @@ def make_trial(spec_id: str, trial: int = 0, n: int = 10, *, baseline_ns: int = 
         native=native, fresh=fresh, tracejit=tracejit,
         arm_order=arm_order(spec_id, n, trial),
         native_environment_sha256=NATIVE_ENVIRONMENT,
-        controlled_environment_sha256=_arm_environment(spec_id))
+        fresh_environment_sha256=_fresh_environment(spec_id),
+        controlled_environment_sha256=_arm_environment(spec_id),
+        fresh_procedure=("direct-subprocess"
+                         if POPULATION.contract_of(spec_id) == "native"
+                         else "audited-direct-repeat-v1"))
 
 
 def make_population_records(*, n: int = 10, trials: int = 10, eligible_speed: float = 5.0,
@@ -247,15 +260,38 @@ def as_dicts(records: Sequence[TrialRecord]) -> list:
     return [record.to_dict() for record in records]
 
 
+def make_grant(ids, *, kind: str = "pilot", repetitions=(5,),
+               test_mode: bool = True):
+    """A real Grant object for the execution boundary in synthetic tests."""
+    workload_ids = tuple(ids)
+    order = workload_order(workload_ids)
+    repetition_order = tuple(repetitions)
+    return issue_test_grant(
+        token="1" * 64, kind=kind, workload_ids=workload_ids,
+        workload_order=order, repetitions=repetition_order,
+        repetition_order=repetition_order, guard_profile_ids=(),
+        schedule_sha256=schedule_sha256(order, repetition_order),
+        trials=10, test_mode=test_mode, key_id="synthetic-test-key")
+
+
 def _control_observation(*, stdout: bytes = b"", include_output: bool = False) -> dict:
     return observation(stdout=stdout, include_output=include_output)
 
 
+def _control_prestate() -> tuple:
+    document = manifest()
+    return evidence.prestate_digest_from_manifest(document), document
+
+
 def controls(*, pass_all: bool = True) -> list:
+    from harness.controls import CONTROLS as REGISTERED
+
+    prestate, prestate_manifest = _control_prestate()
+    explanation = {"identity": {"input_dependencies": [{"path": "lines.txt"}]}}
     rows = []
-    for kind in ("forced_hit_readonly", "forced_hit_output",
-                 "forced_miss_read", "forced_miss_output"):
-        output_kind = kind.endswith("output")
+    for spec in REGISTERED:
+        kind = spec.kind
+        output_kind = spec.output is not None
         miss = kind.startswith("forced_miss")
         reference = _control_observation(stdout=(b"mutated\n" if miss else b"rebuilt\n"),
                                          include_output=output_kind)
@@ -266,11 +302,15 @@ def controls(*, pass_all: bool = True) -> list:
         rows.append({
             "kind": kind,
             "name": kind,
-            "command": ["sed"],
-            "mutated": ["lines.txt"] if miss else [],
-            "output_path": OUTPUT_PATH if output_kind else None,
+            "command": list(spec.tokens),
+            "mutated": list(spec.mutates),
+            "output_path": spec.output,
             "observed_dependencies": ["lines.txt"],
             "dependency_source": "production-record",
+            "cold_execution_id": "synthetic-execution-1",
+            "cold_cwd": "/tmp/tj-e001-control",
+            "explain_record": explanation,
+            "explain_sha256": evidence.manifest_sha256(explanation),
             "first": {"reused": False, "observation": reference,
                       "observation_manifest": manifest_of(reference)},
             "second": {"reused": reused, "observation": reference,
@@ -280,8 +320,10 @@ def controls(*, pass_all: bool = True) -> list:
             "premutation_reference": (
                 {"observation": premutation, "observation_manifest": manifest_of(premutation)}
                 if premutation is not None else None),
-            "reuse_prestate_sha256": PRESTATE,
-            "reference_prestate_sha256": PRESTATE,
+            "reuse_prestate_sha256": prestate,
+            "reference_prestate_sha256": prestate,
+            "reuse_prestate_manifest": prestate_manifest,
+            "reference_prestate_manifest": prestate_manifest,
             "reuse_prestate_paths": [".", "lines.txt"],
         })
     return rows
