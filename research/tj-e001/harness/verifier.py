@@ -1569,6 +1569,7 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
             problems.append("contract attempt group %r is not registered" % (unknown,))
         for contract, item in contract_references.items():
             group = contract_grouped.get(contract, [])
+            item_attempts = item.get("attempts", ()) if isinstance(item, Mapping) else ()
             if not group:
                 problems.append("contract reference %s has no attempts" % contract)
                 continue
@@ -1580,7 +1581,18 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
             actual = {attempt.get("attempt_id"): attempt for attempt in group}
             if set(actual) != expected_ids or len(group) != len(expected_ids):
                 problems.append("contract reference %s attempts are not exact" % contract)
+            embedded = {item.get("attempt_id"): item
+                        for item in item_attempts}
             for attempt_id, attempt in actual.items():
+                other = embedded.get(attempt_id)
+                if other is None:
+                    problems.append("contract attempt %s is absent from the embedded "
+                                    "evidence" % attempt_id)
+                else:
+                    for field in ("execution", "stdout_hex", "stderr_hex", "report"):
+                        if attempt.get(field) != other.get(field):
+                            problems.append("contract attempt %s %s disagrees with the "
+                                            "embedded evidence" % (attempt_id, field))
                 check = attempt.get("check")
                 side = attempt.get("side")
                 expected_contract = ("native" if check == "native_separates"

@@ -699,6 +699,13 @@ registered arithmetic mean within a trial; break-even is reconstructed from raw 
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
 
+**A-15 (2026-12-10, revision 1.3.11).** Cross-file binding. (a) E001-B10.3: every original
+contract attempt must match its embedded contract-reference attempt for execution mechanism,
+original bytes and parsed report. A healthy raw attempt cannot coexist with a contradictory
+embedded transition record. (b) E001-B7.4: a repeated baseline/instrumented attempt pair is
+rejected, not only a repeated coordinate. Stage C is still open. No population, threshold, seed,
+trial or repetition changed. No measurement exists.
+
 **A-14 (2026-12-10, revision 1.3.10).** Contract integration repair. (a) E001-B8.4: every
 contract attempt records `execution` separately from `invoked_contract`. The native separation
 run is an engine invocation with a mandatory parsed production report. Direct references compare
