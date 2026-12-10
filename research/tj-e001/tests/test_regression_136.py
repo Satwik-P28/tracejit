@@ -32,6 +32,27 @@ class TestIntegratedEvidencePath(RunnerCase):
             instrumentation=FakeInstrumentation(),
             approved_procedures={"synthetic-g1"},
             raw_sink=attempts.append, fault_sink=faults.append)
+        for attempt in attempts:
+            if attempt.get("arm") != "tracejit":
+                continue
+            invocation = next(item for item in record.tracejit
+                              if item.index == attempt["index"])
+            decision = invocation.engine_decision or {}
+            delivered = b"same\n" if invocation.observation.get(
+                "stdout_sha256") == H.hashlib.sha256(b"same\n").hexdigest() else b""
+            report = {
+                "kind": "Reused" if decision.get("kind") == "reused" else "Executed",
+                "cache_decision": {"decision": decision.get("cache_decision", "Executed"),
+                                   "reason": "synthetic"},
+                "decision_reason": "synthetic",
+                "classification": decision.get("classification", "PROVEN"),
+                "eligible_for_reuse": bool(decision.get("eligible_for_reuse")),
+                "stdout_bytes": list(delivered), "stderr_bytes": [], "exit_code": 0,
+                "execution_id": "synthetic-execution",
+            }
+            raw = json.dumps(report, sort_keys=True).encode()
+            attempt["stdout_hex"] = raw.hex()
+            attempt["stdout_sha256"] = H.hashlib.sha256(raw).hexdigest()
         bundle = self.root / "bundle"
         writer = EvidenceWriter(bundle, header={"study": "TJ-E001"})
         for attempt in attempts:

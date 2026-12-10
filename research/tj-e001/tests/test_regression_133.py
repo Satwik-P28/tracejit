@@ -296,21 +296,43 @@ class TestRegression133(unittest.TestCase):
                   "tracejit": [{"index": 0, "attempt_id": "tracejit:0:observation",
                                 "t_ns": 0, "retry": 0, "outcome": "guard_miss",
                                 "diagnostics_sha256": empty,
+                                "engine_decision": {"kind": "executed",
+                                                    "cache_decision": "Deoptimized",
+                                                    "decision_reason": "synthetic",
+                                                    "classification": "UNKNOWN",
+                                                    "eligible_for_reuse": False},
                                 "observation": {"stdout_sha256": empty,
                                                 "stderr_sha256": empty,
                                                 "exit_status": 0}}]}
         schedule = [TrialPlan("E001-001", 5, 0,
                               ("fresh", "native", "tracejit"))]
-        attempts = [{"workload_id": "E001-001", "n": 5, "trial": 0,
-                     "arm": arm, "index": 0, "process_observed": True,
-                     "attempt_id": "%s:0:observation" % arm,
-                     "phase": "observation", "retry": 0, "duration_ns": 0,
-                     "failed": False, "diagnostics_sha256": empty,
-                     "delivered_stdout_sha256": empty,
-                     "delivered_stderr_sha256": empty,
-                     "stdout_hex": "", "stderr_hex": "", "exit_status": 0,
-                     "stdout_sha256": empty, "stderr_sha256": empty}
-                    for arm in ("fresh", "native", "tracejit")]
+        report = json.dumps({
+            "kind": "Executed",
+            "cache_decision": {"decision": "Deoptimized", "reason": "synthetic"},
+            "classification": "UNKNOWN", "eligible_for_reuse": False,
+            "stdout_bytes": [], "stderr_bytes": [], "exit_code": 0,
+            "execution_id": "synthetic-execution",
+        }, sort_keys=True).encode()
+        attempts = []
+        for arm in ("fresh", "native", "tracejit"):
+            raw = report if arm == "tracejit" else b""
+            attempts.append({"workload_id": "E001-001", "n": 5, "trial": 0,
+                             "arm": arm, "index": 0, "process_observed": True,
+                             "attempt_id": "%s:0:observation" % arm,
+                             "phase": "observation", "retry": 0, "duration_ns": 0,
+                             "failed": False, "diagnostics_sha256": empty,
+                             "delivered_stdout_sha256": empty,
+                             "delivered_stderr_sha256": empty,
+                             "stdout_hex": raw.hex(), "stderr_hex": "",
+                             "exit_status": 0,
+                             "stdout_sha256": hashlib.sha256(raw).hexdigest(),
+                             "stderr_sha256": empty,
+                             "report": ({"kind": "executed",
+                                         "cache_decision": "Deoptimized",
+                                         "decision_reason": "synthetic",
+                                         "classification": "UNKNOWN",
+                                         "eligible_for_reuse": False}
+                                        if arm == "tracejit" else None)})
         status = {"status": "complete", "aborted": False, "trials": 1}
         self.assertEqual(_reconcile_attempts([record], attempts, [], status, schedule), [])
         problems = _reconcile_attempts([record], attempts[:-1], [], status, schedule)

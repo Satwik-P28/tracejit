@@ -2,19 +2,19 @@
 
 **Decision: PREREGISTERED. Bounded implementation repair incomplete. Production integration and pinned-host preparation unverified. Execution not authorised.**
 
-The protocol (`PROTOCOL.md`, revision 1.3.7), the population (`population.json`, 200
+The protocol (`PROTOCOL.md`, revision 1.3.8), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
-`6b727a6e`, before any experimental execution. Revision 1.3.7 is the bounded evidence-path repair
-authorised by the independent review of revision 1.3.6 at head `bf90173`. It changes no population
+`6b727a6e`, before any experimental execution. Revision 1.3.8 is the bounded producer-verifier repair
+authorised by the independent review of revision 1.3.7 at head `bae9f5c`. It changes no population
 id, family, contract, count, demand weight, pilot membership, seed, trial count, repetition count or
 threshold. It grants no clearance.
 
 The 1.3.5 review resolved two findings (B8.2 and B10.2), partly resolved eight and left B7.4
-open. Revision 1.3.7 repairs the remaining evidence-path gaps: separate attempt namespaces,
-native contract identity, pre-state and environment equivalence, production environment
-reconstruction, a frozen dependency inventory, signed paired differences, explicit guard
-measurement and correctness precedence. One complete synthetic production-shaped bundle now
-passes the real `verify_run_bundle` path. Nothing here is independently reviewed yet.
+open. Revision 1.3.8 repairs the concrete producer-verifier gaps: contract-reference attempts
+are emitted, all namespaces reconcile exactly, the production environment sequence and raw and
+canonical explanation digests are checked, successful controlled reports are mandatory, paired
+timing is coordinate-bound, the dependency inventory is complete and sealed, and early
+correctness uses only reconciling trial attempts. Nothing here is independently reviewed yet.
 
 ## Workstream A: experiment feasibility
 

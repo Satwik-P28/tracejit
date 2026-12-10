@@ -699,6 +699,20 @@ registered arithmetic mean within a trial; break-even is reconstructed from raw 
 registered N. No population id, contract, count, seed, trial count, repetition count or threshold
 changed. No measurement exists, so nothing is superseded.
 
+**A-12 (2026-12-10, revision 1.3.8).** Bounded producer-verifier repair. (a) E001-B8.4:
+contract-reference evaluation emits original process attempts and persists them before later
+processing; trial, control and contract namespaces reconcile exact coordinates, phase
+multiplicities, identities, bytes and cross-file records. (b) E001-B7.2: the reference contract
+is read from one schema location; attempts bind cwd, cache and original process bytes. (c)
+E001-B9.4: the production environment sequence is decoded; raw and canonical explanation
+digests are separate; required identity fields are checked. (d) E001-B10.3: every successful
+controlled invocation requires a parseable original production report. (e) E001-B7.4: paired
+overhead binds a registered coordinate, attempt identities and observation digests. (f)
+E001-B8.3: the dependency inventory is complete for the evidence path and sealed. (g)
+E001-B12.1: early correctness uses only trial attempts that reconcile; all control identifiers
+are preserved. No population, threshold, seed, trial or repetition changed. No measurement
+exists.
+
 **A-11 (2026-12-10, revision 1.3.7).** Bounded evidence-path repair. (a) E001-B8.4: trial,
 control and contract-reference attempts reconcile in separate namespaces, each against its own
 schedule and exact phases. (b) E001-B7.2: native separation records the native contract; run and

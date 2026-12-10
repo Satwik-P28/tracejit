@@ -52,11 +52,19 @@ def _digest_env(env: Mapping[str, str]) -> str:
 
 
 def _evidence(observation, prestate, report, blob_store=None, *, cwd, cache_root,
-             contract, environment_sha256) -> dict:
+             contract, environment_sha256, process=None) -> dict:
     if blob_store is not None:
         evidence.store_observation(blob_store, observation)
         evidence.store_observation(blob_store, prestate)
     return {
+        "process_stdout_sha256": (oracle.content_digest(process.stdout)
+                                  if process is not None else None),
+        "process_stderr_sha256": (oracle.content_digest(process.stderr)
+                                  if process is not None else None),
+        "process_exit_status": process.exit_status if process is not None else None,
+        "process_duration_ns": process.duration_ns if process is not None else None,
+        "diagnostics_sha256": (oracle.content_digest(process.diagnostics)
+                               if process is not None else None),
         "observation": oracle.observation_record(observation),
         "observation_manifest": evidence.manifest_for(observation),
         "prestate_sha256": oracle.prestate_digest(prestate),
@@ -71,7 +79,7 @@ def _evidence(observation, prestate, report, blob_store=None, *, cwd, cache_root
 
 
 def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[str, str],
-             timeout_s: float, blob_store=None) -> dict:
+             timeout_s: float, blob_store=None, attempt_sink=None) -> dict:
     """Run every registered check and retain original evidence."""
     if contract not in ("allocator-entropy-v1", "compiler-runtime-v1"):
         raise ContractReferenceError("not a controlled contract: %r" % (contract,))
@@ -94,6 +102,7 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     directory = root / "work"
 
     checks = {}
+    attempts = []
 
     def record(name, passed, detail, run, reference, run_prestate,
                reference_prestate=None, environment=None, mutation=None,
@@ -111,12 +120,15 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                 "run": _evidence(run[0], run_prestate, run[1], blob_store,
                                  cwd=directory, cache_root=cache,
                                  contract=run_contract,
-                                 environment_sha256=environment_sha),
-                "reference": _evidence(reference[0], reference_prestate, None,
+                                 environment_sha256=environment_sha,
+                                 process=run[2] if len(run) > 2 else None),
+                "reference": _evidence(reference[0], reference_prestate,
+                                       reference[1] if len(reference) > 1 else None,
                                        blob_store, cwd=reference_cwd or directory,
                                        cache_root=cache,
                                        contract=reference_contract,
-                                       environment_sha256=environment_sha),
+                                       environment_sha256=environment_sha,
+                                       process=reference[2] if len(reference) > 2 else None),
                 "environment_sha256": environment_sha,
                 "cwd": str(directory.resolve()),
                 "cache_root": str(cache.resolve()),
@@ -126,16 +138,45 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                 "mutation": mutation,
             },
         }
+        for side, triple, actual_contract in (("run", run, run_contract),
+                                              ("reference", reference,
+                                               reference_contract)):
+            process = triple[2] if len(triple) > 2 else None
+            observation = triple[0]
+            attempt = {
+                "scope": "contract-reference", "contract": actual_contract,
+                "attempt_id": "contract:%s:%s:%s" % (actual_contract, name, side),
+                "check": name, "side": side, "phase": name,
+                "process_observed": process is not None,
+                "stdout_hex": process.stdout.hex() if process is not None else "",
+                "stderr_hex": process.stderr.hex() if process is not None else "",
+                "stdout_sha256": (oracle.content_digest(process.stdout)
+                                  if process is not None else None),
+                "stderr_sha256": (oracle.content_digest(process.stderr)
+                                  if process is not None else None),
+                "diagnostics_sha256": (oracle.content_digest(process.diagnostics)
+                                       if process is not None else None),
+                "delivered_stdout_sha256": oracle.content_digest(observation.stdout),
+                "delivered_stderr_sha256": oracle.content_digest(observation.stderr),
+                "exit_status": process.exit_status if process is not None else None,
+                "report": (triple[1].decision() if len(triple) > 1
+                           and triple[1] is not None else None),
+                "cwd": str(Path(directory).resolve()),
+                "cache_root": str(Path(cache).resolve()),
+            }
+            attempts.append(attempt)
+            if attempt_sink is not None:
+                attempt_sink(attempt)
 
     def direct(directory_path, environment):
         before = oracle.capture_tree(directory_path)
-        return _observe(directory_path, _run_native(
-            invoker, READ_TOKENS, cwd=directory_path, env=environment,
-            timeout_s=timeout_s), None), before
+        result = _run_native(invoker, READ_TOKENS, cwd=directory_path,
+                             env=environment, timeout_s=timeout_s)
+        return _observe(directory_path, result, None), before, result
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
-    reference, cold_reference_prestate = direct(directory, env)
+    reference, cold_reference_prestate, _ = direct(directory, env)
     first = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                         timeout_s=timeout_s)
     first_report = first.report or adapter.parse_report(first.stdout)
@@ -144,9 +185,9 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
            first_report.classification == "Guarded"
            and not first_report.reused
            and _semantic(oracle.observation_record(first_observation))
-           == _semantic(oracle.observation_record(reference)),
+           == _semantic(oracle.observation_record(reference[0])),
            "cold run is Guarded and equals the direct run",
-           (first_observation, first_report), reference, prestate,
+           (first_observation, first_report, first), reference, prestate,
            cold_reference_prestate)
 
     _snapshot(pristine, directory)
@@ -158,9 +199,9 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("verified_reuse",
            second_report.reused
            and _semantic(oracle.observation_record(second_observation))
-           == _semantic(oracle.observation_record(reference)),
+           == _semantic(oracle.observation_record(reference[0])),
            "second run reuses and equals the direct run",
-           (second_observation, second_report), reference, prestate,
+           (second_observation, second_report, second), reference, prestate,
            cold_reference_prestate)
 
     _snapshot(pristine, directory)
@@ -170,7 +211,7 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     mutated_reference_dir = root / "content-reference"
     _snapshot(pristine, mutated_reference_dir)
     _mutate_selected_line(mutated_reference_dir, ("lines.txt",))
-    mutated_reference, mutated_reference_prestate = direct(mutated_reference_dir, env)
+    mutated_reference, mutated_reference_prestate, _ = direct(mutated_reference_dir, env)
     content_run = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                               timeout_s=timeout_s)
     content_report = content_run.report or adapter.parse_report(content_run.stdout)
@@ -189,17 +230,18 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("content_deoptimises",
            not content_report.reused
            and _semantic(oracle.observation_record(content_observation))
-           == _semantic(oracle.observation_record(mutated_reference)),
+           == _semantic(oracle.observation_record(mutated_reference[0])),
            "content change alone deoptimises and equals the mutated direct run",
-           (content_observation, content_report), mutated_reference, content_prestate,
-           mutated_reference_prestate, env, mutation, mutated_reference_dir)
+           (content_observation, content_report, content_run), mutated_reference,
+           content_prestate, mutated_reference_prestate, env, mutation,
+           mutated_reference_dir)
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
     env_mutated = dict(env)
     env_mutated["TMPDIR"] = str(root / "other-tmp")
     Path(env_mutated["TMPDIR"]).mkdir(exist_ok=True)
-    env_reference, env_reference_prestate = direct(directory, env_mutated)
+    env_reference, env_reference_prestate, _ = direct(directory, env_mutated)
     env_run = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env_mutated,
                           timeout_s=timeout_s)
     env_report = env_run.report or adapter.parse_report(env_run.stdout)
@@ -207,9 +249,9 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("environment_misses",
            not env_report.reused
            and _semantic(oracle.observation_record(env_observation))
-           == _semantic(oracle.observation_record(env_reference)),
+           == _semantic(oracle.observation_record(env_reference[0])),
            "environment change alone misses and equals the direct run",
-           (env_observation, env_report), env_reference, prestate,
+           (env_observation, env_report, env_run), env_reference, prestate,
            env_reference_prestate, env_mutated)
 
     _snapshot(pristine, directory)
@@ -222,14 +264,15 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("native_separates",
            not native_report.reused
            and _semantic(oracle.observation_record(native_observation))
-           == _semantic(oracle.observation_record(reference)),
+           == _semantic(oracle.observation_record(reference[0])),
            "native engine run with the same cache does not reuse a controlled entry",
-           (native_observation, native_report), reference, prestate,
+           (native_observation, native_report, native), reference, prestate,
            cold_reference_prestate, run_contract="native",
            reference_contract="native")
 
     failed = [name for name in CHECKS if not checks.get(name, {}).get("passed")]
     return {"contract": contract, "checks": checks, "failed": failed,
-            "procedure": "audited-contract-reference-v3",
+            "attempts": attempts,
+            "procedure": "audited-contract-reference-v4",
             "evidence_class": "audited-empirical-reference",
             "claim": "fixture and host agreement; not universal equivalence"}

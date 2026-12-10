@@ -1,8 +1,18 @@
 {
-  "revision": "1.3.7",
+  "revision": "1.3.8",
   "modules": [
     "harness.instrumentation",
     "harness.evidence",
-    "harness.oracle"
-  ]
+    "harness.oracle",
+    "harness.adapter",
+    "harness.model",
+    "harness.experiment",
+    "harness.runner",
+    "harness.controls",
+    "harness.contract_reference",
+    "harness.verifier",
+    "harness.reporting",
+    "harness.grant"
+  ],
+  "completeness": "Every harness module that produces, transports or verifies instrumentation identity, phase counters, paired observations or retained original evidence is listed. The list is closed and sealed; a missing module is a source change, not a silent omission."
 }

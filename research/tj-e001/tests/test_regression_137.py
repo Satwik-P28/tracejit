@@ -32,12 +32,36 @@ def _fingerprint(environment):
         environment, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def _delivered_bytes(observation):
+    digest = observation.get("stdout_sha256")
+    return {hashlib.sha256(b"same\n").hexdigest(): b"same\n",
+            hashlib.sha256(b"different\n").hexdigest(): b"different\n",
+            hashlib.sha256(b"").hexdigest(): b""}.get(digest, b"")
+
+
+def _report_bytes(invocation):
+    decision = invocation.get("engine_decision") or {}
+    delivered = _delivered_bytes(invocation.get("observation") or {})
+    payload = {
+        "kind": "Reused" if decision.get("kind") == "reused" else "Executed",
+        "cache_decision": {"decision": decision.get("cache_decision", "Executed"),
+                           "reason": decision.get("decision_reason", "synthetic")},
+        "decision_reason": decision.get("decision_reason", "synthetic"),
+        "classification": decision.get("classification", "PROVEN"),
+        "eligible_for_reuse": bool(decision.get("eligible_for_reuse")),
+        "stdout_bytes": list(delivered), "stderr_bytes": [], "exit_code": 0,
+        "execution_id": "synthetic-execution",
+    }
+    return json.dumps(payload, sort_keys=True).encode()
+
+
 def _attempts(records):
     rows = []
     for record in records:
         for arm in ("native", "fresh", "tracejit"):
             for invocation in record[arm]:
                 observation = invocation.get("observation") or {}
+                report_bytes = _report_bytes(invocation) if arm == "tracejit" else b""
                 rows.append({
                     "scope": "trial", "workload_id": record["workload_id"],
                     "n": record["n"], "trial": record["trial"], "arm": arm,
@@ -46,8 +70,8 @@ def _attempts(records):
                     "phase": "observation", "retry": invocation.get("retry", 0),
                     "duration_ns": invocation["t_ns"], "failed": False,
                     "process_observed": True,
-                    "stdout_hex": "", "stderr_hex": "",
-                    "stdout_sha256": hashlib.sha256(b"").hexdigest(),
+                    "stdout_hex": report_bytes.hex(), "stderr_hex": "",
+                    "stdout_sha256": hashlib.sha256(report_bytes).hexdigest(),
                     "stderr_sha256": hashlib.sha256(b"").hexdigest(),
                     "delivered_stdout_sha256": observation.get("stdout_sha256"),
                     "delivered_stderr_sha256": observation.get("stderr_sha256"),
@@ -72,9 +96,26 @@ def _contracts(contracts):
                     block["reference_contract"] = contract
             if check["evidence"].get("contract") != "native":
                 check["evidence"]["contract"] = contract
-        item["attempts"] = [{"scope": "contract-reference", "contract": contract,
-                             "attempt_id": "contract:%s:synthetic" % contract,
-                             "phase": "synthetic"}]
+            if check["evidence"].get("reference_contract") != "native":
+                check["evidence"]["reference_contract"] = contract
+        attempts = []
+        for check, count in ((name, 2) for name in
+                             ("cold_guarded", "verified_reuse", "content_deoptimises",
+                              "environment_misses", "native_separates")):
+            for index in range(count):
+                side = "run" if index == 0 else "reference"
+                attempts.append({
+                    "scope": "contract-reference", "contract": contract,
+                    "attempt_id": "contract:%s:%s:%s" % (contract, check, side),
+                    "check": check, "side": side, "phase": check,
+                    "process_observed": True, "stdout_hex": "", "stderr_hex": "",
+                    "stdout_sha256": hashlib.sha256(b"").hexdigest(),
+                    "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+                    "delivered_stdout_sha256": hashlib.sha256(b"same\n").hexdigest(),
+                    "delivered_stderr_sha256": hashlib.sha256(b"").hexdigest(),
+                    "exit_status": 0, "report": None,
+                })
+        item["attempts"] = attempts
         items[contract] = item
     return items
 
@@ -174,24 +215,27 @@ class TestRegression137(unittest.TestCase):
                     root, grant_path=root / "grant.json")
             self.assertTrue(report.ok, report.problems)
             self.assertTrue(report.coverage_complete)
+            self.assertEqual(report.decision.state, "PILOT PASS")
+
+            def rewrite_attempts(rows):
+                (root / "raw-attempts.jsonl").write_text(
+                    "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows))
 
             # A duplicated attempt identity is a contradiction.
-            attempts = _attempts(records)
+            attempts = copy.deepcopy(raw_attempts)
             attempts[1]["attempt_id"] = attempts[0]["attempt_id"]
-            (root / "raw-attempts.jsonl").write_text(
-                "".join(json.dumps(row, sort_keys=True) + "\n" for row in attempts))
+            rewrite_attempts(attempts)
             with mock.patch.object(experiment, "load_approved_environment",
                                    return_value=environment), \
                     mock.patch.object(grants, "reviewed_artifacts",
                                       return_value=artifacts), \
                     mock.patch.object(grants, "load_grant", return_value=grant):
-                with self.assertRaises(verifier.VerificationError):
+                with self.assertRaisesRegex(verifier.VerificationError,
+                                            "duplicate attempt id"):
                     verifier.verify_run_bundle(root, grant_path=root / "grant.json")
 
             # A control attempt that does not match its bytes is a contradiction.
-            (root / "raw-attempts.jsonl").write_text(
-                "".join(json.dumps(row, sort_keys=True) + "\n"
-                        for row in _attempts(records)))
+            rewrite_attempts(copy.deepcopy(raw_attempts))
             broken = copy.deepcopy(controls)
             broken[0]["attempts"][0]["stdout_hex"] = "00"
             (root / "controls.json").write_text(json.dumps(broken))
@@ -200,7 +244,23 @@ class TestRegression137(unittest.TestCase):
                     mock.patch.object(grants, "reviewed_artifacts",
                                       return_value=artifacts), \
                     mock.patch.object(grants, "load_grant", return_value=grant):
-                with self.assertRaises(verifier.VerificationError):
+                with self.assertRaisesRegex(verifier.VerificationError,
+                                            "does not match its bytes"):
+                    verifier.verify_run_bundle(root, grant_path=root / "grant.json")
+
+            # Remove one contract-reference attempt and keep the rest intact.
+            (root / "controls.json").write_text(json.dumps(controls))
+            attempts = copy.deepcopy(raw_attempts)
+            attempts = [row for row in attempts
+                        if row.get("attempt_id") != "contract:allocator-entropy-v1:verified_reuse:run"]
+            rewrite_attempts(attempts)
+            with mock.patch.object(experiment, "load_approved_environment",
+                                   return_value=environment), \
+                    mock.patch.object(grants, "reviewed_artifacts",
+                                      return_value=artifacts), \
+                    mock.patch.object(grants, "load_grant", return_value=grant):
+                with self.assertRaisesRegex(verifier.VerificationError,
+                                            "attempts are not exact"):
                     verifier.verify_run_bundle(root, grant_path=root / "grant.json")
 
 

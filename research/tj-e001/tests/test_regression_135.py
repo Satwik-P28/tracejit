@@ -97,20 +97,37 @@ class TestRegression135(unittest.TestCase):
         result = map_phase_counters(
             {"guard_validation_ns": 100, "guard_recheck_ns": 30,
              "lookup_key_ns": 10, "record_decode_ns": 5},
-            paired=[{"baseline_ns": 1000, "instrumented_ns": 1010},
-                    {"baseline_ns": 1000, "instrumented_ns": 1012}],
+            paired=[{"baseline_ns": 1000, "instrumented_ns": 1010,
+                     "coordinate": "c1", "baseline_attempt_id": "b1",
+                     "instrumented_attempt_id": "i1",
+                     "baseline_observation_sha256": "1" * 64,
+                     "instrumented_observation_sha256": "2" * 64},
+                    {"baseline_ns": 1000, "instrumented_ns": 1012,
+                     "coordinate": "c2", "baseline_attempt_id": "b2",
+                     "instrumented_attempt_id": "i2",
+                     "baseline_observation_sha256": "3" * 64,
+                     "instrumented_observation_sha256": "4" * 64}],
             end_to_end_ns=500)
         self.assertEqual(result["components"]["guard_validation"], 100)
         self.assertEqual(result["components"]["guard_recheck"], 30)
         self.assertEqual(result["components"]["lookup"], 15)
         self.assertEqual(result["overhead_ns"], 11)
         missing = map_phase_counters({}, paired=[{"baseline_ns": 1,
-                                                  "instrumented_ns": 1}],
+                                                  "instrumented_ns": 1,
+                                                  "coordinate": "c",
+                                                  "baseline_attempt_id": "b",
+                                                  "instrumented_attempt_id": "i",
+                                                  "baseline_observation_sha256": "1" * 64,
+                                                  "instrumented_observation_sha256": "2" * 64}],
                                      end_to_end_ns=10)
         self.assertIn("guard_validation", missing["unavailable"])
         with self.assertRaises(InstrumentationMappingError):
             map_phase_counters({"guard_validation_ns": 100},
-                               paired=[{"baseline_ns": 1, "instrumented_ns": 1}],
+                               paired=[{"baseline_ns": 1, "instrumented_ns": 1,
+                                        "coordinate": "c", "baseline_attempt_id": "b",
+                                        "instrumented_attempt_id": "i",
+                                        "baseline_observation_sha256": "1" * 64,
+                                        "instrumented_observation_sha256": "2" * 64}],
                                end_to_end_ns=50)
 
     def test_b8_2_test_mode_grant_cannot_use_the_subprocess_invoker(self):

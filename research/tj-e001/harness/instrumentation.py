@@ -1,4 +1,4 @@
-"""Audited phase-counter mapping for TJ-E001 revision 1.3.7 (E001-B7.4).
+"""Audited phase-counter mapping for TJ-E001 revision 1.3.8 (E001-B7.4).
 
 The amendment is registered for review and is not applied. The mapping uses
 the pinned production PhaseTimings field names. It does not assume that guard
@@ -74,6 +74,12 @@ def map_phase_counters(timings: Mapping[str, int], *,
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise InstrumentationMappingError(
                     "paired observation %d %s is not a non-negative count" % (index, name))
+        for name in ("coordinate", "baseline_attempt_id", "instrumented_attempt_id",
+                     "baseline_observation_sha256", "instrumented_observation_sha256"):
+            value = pair.get(name)
+            if not isinstance(value, str) or not value:
+                raise InstrumentationMappingError(
+                    "paired observation %d lacks %s" % (index, name))
         # Signed differences are retained. Ordinary measurement variability can
         # make an instrumented run shorter; rejecting it would bias overhead up.
         differences.append(instrumented - baseline)
@@ -140,6 +146,7 @@ def map_phase_counters(timings: Mapping[str, int], *,
         "unavailable": unavailable,
         "overhead_ns": overhead,
         "overhead_pairs": len(differences),
+        "paired_coordinates": [pair.get("coordinate") for pair in paired],
         "overhead_differences_ns": differences,
         "end_to_end_ns": end_to_end_ns,
         "overlap_rule": "guard recheck is a separate pass, not subtracted from guard validation",

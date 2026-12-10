@@ -1,7 +1,7 @@
 {
   "study": "TJ-E001",
   "title": "Eligibility-weighted reuse economics",
-  "revision": "1.3.7",
+  "revision": "1.3.8",
   "status": "preregistered-implementation-repair-incomplete-execution-not-cleared",
   "frozen_at": "2026-12-10",
   "branch": "research/tj-e001-eligibility-weighted-economics",
@@ -617,7 +617,7 @@
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "8a08f23cd6e58ae5553b7b823d2b809c26499e2dbca74dc1d5dde4c98006dc3a",
+    "protocol_md_sha256": "6f509bdad9844ddb7d3feebc654d07da062e60a9a90c5b315742c08354ecfc2e",
     "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
     "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
     "prepare_sha256": "cb7f3aa879eead998b2c7dabb60ed05e124dfc2c5e2ade1d68413d60faa3233d",
@@ -630,10 +630,11 @@
     "grant_sha256": "c4f24d54ab58ceda06dbcee7427844c622b4f7bcba973715c878d8a7231ba37e",
     "signature_sha256": "8c0eef25324c412028fb4ec7fb83c8f86fc62ce8e3d439695397603f7c24629e",
     "reviewer_key_sha256": "680fa4f1c3ca914c9816ea02dc863bc1f4591b671f8b8c00dfcd77a8750fc6d2",
-    "experiment_sha256": "ddc9d2860f5c318b3c95d70bd6460922e69da868a012d21c6df8b8cc31a26319",
-    "controls_sha256": "3a41c3b4da2b426e559e491144b1c460edd64063eda3da7eedf773e3e51a1b5d",
-    "contract_reference_sha256": "0cf89cd9adc028ca749564f08428b23ab779ace71bc267b65339ff67c57b391a",
-    "instrumentation_sha256": "ff91e2fb1701c454ad69fe348178278ec136934ccc7fd938ee1882e1eac88540",
+    "experiment_sha256": "1053da623daca93e1ec41fef78bad1c23d5d74e591f3cabe96d6e41555ab7e4a",
+    "controls_sha256": "d915092cafcfe5ccf12612fd465ea443f3322af7eb96ec26ecc75795444fadf8",
+    "contract_reference_sha256": "9d9532eaeebfcb9917b88671ef0a83529e5fd961232369c94acaf036efc5409a",
+    "instrumentation_sha256": "0735bff63c093a6091f03825185e77f7395669b27db5f4197e000130136500f4",
+    "instrumentation_dependencies_sha256": "c3a22e538484c2518a60f41ae29f6941866b89c864834aa4996342e8d30c5dc0",
     "evidence_sha256": "fb05b3b084d266ad954097240cf9264ceaffd73bc91db45b0b6398f59ad36ba2",
     "reporting_sha256": "2f46901c79a667a0a4e438790aa309790075a23e66b0e97f8c9e00b6d72d97d2",
     "approved_environment_sha256": "e97f7be1d7778faf3a3619081f900c5e7e65a8303345ef1dbd12b545b7a3d409",
@@ -645,8 +646,8 @@
     "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
-    "verifier_sha256": "ab6ea7bc4ea766b0e13e8db38e9c0e017cf484e6cbb68956020e08762bb651cf",
-    "tests_sha256": "f9024e9f4940c316ffdd7130829b501e2494366abf13f8c5125571ab6c957dbe"
+    "verifier_sha256": "52f152631af4fe1957bb5e62efb9a11f716326439517d8041b9480967d37281a",
+    "tests_sha256": "7611e018796e4cc7c6e4e0c28bcaa419f7c13e5de76301bd48fee6a4f2ddce73"
   },
   "amendments": [
     {
@@ -786,6 +787,25 @@
         "E001-B12.3"
       ],
       "change": "Bounded correction of the eleven partly resolved or open 1.3.4 findings. Contract-specific reference transitions use one cache identity and retain original evidence; phase mapping preserves nested work once, distinguishes missing from measured zero and reconstructs overhead; test-mode isolation covers the subprocess invoker and control path; provider identity binds the entry point and module source; attempt identity and exact attempt-to-invocation reconciliation; complete control pre-state blob verification; original cold-report and explanation bytes with command and environment identity; exact mutation reconstruction and unrelated-entry rejection; correctness precedence across harness and bundle failure paths; admissibility-aware per-N break-even.",
+      "supersedes_measurements": false,
+      "population_changed": false,
+      "thresholds_changed": false,
+      "execution_authorised": false
+    },
+    {
+      "id": "A-12",
+      "revision": "1.3.8",
+      "date": "2026-12-10",
+      "review_items": [
+        "E001-B7.2",
+        "E001-B7.4",
+        "E001-B8.3",
+        "E001-B8.4",
+        "E001-B9.4",
+        "E001-B10.3",
+        "E001-B12.1"
+      ],
+      "change": "Bounded producer-verifier repair. Contract-reference evaluation emits real attempts with process bytes and binds the reference-contract field in one location; control, contract and trial namespaces reconcile exact phases, identities, bytes and cross-file records; the production environment sequence and separate raw/canonical explanation digests are supported; successful controlled invocations require an original production report; paired overhead binds registered coordinates and observation digests; the instrumentation dependency inventory is complete and sealed; correctness is reconstructed only from validated trial attempts and preserves all control identifiers.",
       "supersedes_measurements": false,
       "population_changed": false,
       "thresholds_changed": false,

@@ -394,10 +394,10 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             "first_prestate_manifest": first_prestate_record["manifest"],
             "mutation": mutation,
             "explain_record": explanation,
-            "explain_sha256": (hashlib.sha256(explain_raw).hexdigest()
-                               if explanation is not None and explain_raw
-                               else (evidence.manifest_sha256(explanation)
-                                     if explanation is not None else None)),
+            "explain_sha256": (evidence.manifest_sha256(explanation)
+                               if explanation is not None else None),
+            "explain_raw_sha256": (hashlib.sha256(explain_raw).hexdigest()
+                                   if explain_raw else None),
             "explain_bytes_hex": (explain_raw.hex()
                                    if explanation is not None else None),
             "first": {"reused": first_report.reused, **first_record},

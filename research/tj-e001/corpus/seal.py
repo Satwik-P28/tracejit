@@ -35,6 +35,7 @@ ARTIFACTS = {
     "controls_sha256": "harness/controls.py",
     "contract_reference_sha256": "harness/contract_reference.py",
     "instrumentation_sha256": "harness/instrumentation.py",
+    "instrumentation_dependencies_sha256": "corpus/instrumentation-dependencies.json",
     "evidence_sha256": "harness/evidence.py",
     "reporting_sha256": "harness/reporting.py",
     "approved_environment_sha256": "corpus/approved-environment.json",

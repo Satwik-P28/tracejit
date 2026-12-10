@@ -1,4 +1,4 @@
-# TJ-E001 instrumentation schema amendment (revision 1.3.7)
+# TJ-E001 instrumentation schema amendment (revision 1.3.8)
 
 Status: **REGISTERED FOR REVIEW. NOT APPLIED. PROVIDER NOT APPROVED.** No
 instrumentation was enabled and no economic workload was executed. This

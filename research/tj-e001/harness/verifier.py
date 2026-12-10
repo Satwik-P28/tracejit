@@ -477,6 +477,21 @@ def _normalise_control_path(path: str, cwd) -> str:
         return path
 
 
+def _environment_identity_map(value):
+    """Decode a mapping or the production sequence of key-value pairs."""
+    if isinstance(value, Mapping):
+        return dict(value)
+    if isinstance(value, list):
+        pairs = {}
+        for entry in value:
+            if (not isinstance(entry, (list, tuple)) or len(entry) != 2
+                    or not all(isinstance(part, str) for part in entry)):
+                return None
+            pairs[entry[0]] = entry[1]
+        return pairs
+    return None
+
+
 def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
                          *, require_manifest: bool = False):
     """Rebuild one control result from its frozen definition and raw evidence."""
@@ -670,8 +685,13 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         except (ValueError, json.JSONDecodeError) as error:
             problems.append("control %s: explanation bytes are malformed: %s" % (kind, error))
             return None
-        if hashlib.sha256(explain_bytes).hexdigest() != item.get("explain_sha256"):
-            problems.append("control %s: explanation bytes do not match the digest" % kind)
+        canonical_sha = evidence.manifest_sha256(explanation)
+        if item.get("explain_sha256") != canonical_sha:
+            problems.append("control %s: canonical explanation digest does not match" % kind)
+            return None
+        raw_sha = hashlib.sha256(explain_bytes).hexdigest()
+        if item.get("explain_raw_sha256") not in (None, raw_sha):
+            problems.append("control %s: raw explanation bytes do not match" % kind)
             return None
         if retained_explanation != explanation:
             problems.append("control %s: explanation bytes disagree with the record" % kind)
@@ -694,13 +714,21 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
         explanation_env = (explanation.get("environment_sha256")
                            or (identity.get("environment_sha256")
                                if isinstance(identity, Mapping) else None))
-        if explanation_env is None and isinstance(identity, Mapping) \
-                and isinstance(identity.get("environment"), Mapping):
+        identity_env = (_environment_identity_map(identity.get("environment"))
+                        if isinstance(identity, Mapping) else None)
+        if explanation_env is None and identity_env is not None:
             keys = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
                     "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
-            payload = {key: identity["environment"].get(key, "") for key in keys}
+            payload = {key: identity_env.get(key, "") for key in keys}
             explanation_env = hashlib.sha256(json.dumps(
                 payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        if isinstance(identity, Mapping):
+            for required in ("executable_hash", "argv", "cwd", "environment",
+                             "runtime_identity"):
+                if identity.get(required) in (None, "", [], {}):
+                    problems.append("control %s: explanation identity lacks %s"
+                                    % (kind, required))
+                    return None
         if explanation_env is None:
             unresolved.append("control %s: production does not expose an environment identity"
                               % kind)
@@ -1059,15 +1087,25 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             controls, problems, blobs, require_manifest=require_manifests)
         early_incorrect = [item for item in early_controls
                            if item.correctness_violation]
-        if early_incorrect and correctness is None:
-            correctness = Decision(
-                CORRECTNESS_FAILURE,
-                "control correctness failure: %s"
-                % "; ".join("%s: %s" % (item.name, item.reason)
-                            for item in early_incorrect))
+        if early_incorrect:
             incorrect = sorted(set(incorrect) | {"control:%s" % item.kind
                                                  for item in early_incorrect})
-        return VerificationReport(False, tuple(problems), False, None, correctness,
+            if correctness is None:
+                correctness = Decision(
+                    CORRECTNESS_FAILURE,
+                    "control correctness failure: %s"
+                    % "; ".join("%s: %s" % (item.name, item.reason)
+                                for item in early_incorrect))
+            else:
+                correctness = Decision(
+                    CORRECTNESS_FAILURE,
+                    "%s; control correctness failure: %s"
+                    % (correctness.reason,
+                       "; ".join("%s: %s" % (item.name, item.reason)
+                                 for item in early_incorrect)))
+        return VerificationReport(False, tuple(problems), False, None,
+                                  correctness or Decision(
+                                      "INCOMPLETE", "evidence is structurally incomplete"),
                                   tuple(excluded), incorrect_hits=tuple(incorrect))
 
     unresolved = sorted({workload for (workload, _), reasons in blocked.items()
@@ -1181,8 +1219,9 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
                         for item in control_correctness))
     if problems:
         return VerificationReport(False, tuple(problems), coverage_complete, None,
-                                  correctness, tuple(excluded),
-                                  incorrect_hits=tuple(incorrect))
+                                  correctness or Decision(
+                                      "INCOMPLETE", "evidence is structurally incomplete"),
+                                  tuple(excluded), incorrect_hits=tuple(incorrect))
 
     control_failures = ["%s: %s" % (item.name, item.reason)
                         for item in control_observations if not item.ok]
@@ -1392,6 +1431,10 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 if attempt.get("report") != expected_report:
                     problems.append("%r attempt report does not reconstruct the engine decision"
                                     % (key,))
+                if arm == "tracejit" and not failed_outcome and not attempt.get(
+                        "stdout_hex"):
+                    problems.append("%r successful controlled attempt has no original report"
+                                    % (key,))
                 if (arm == "tracejit" and isinstance(attempt.get("stdout_hex"), str)
                         and attempt["stdout_hex"]):
                     try:
@@ -1432,17 +1475,51 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
         if key not in grouped or attempt is None:
             problems.append("fault record %r has no exact matching attempt" % (key,))
             continue
+        if (attempt.get("workload_id"), attempt.get("n"), attempt.get("trial"),
+                attempt.get("arm"), attempt.get("index")) != key:
+            problems.append("fault record %r names another invocation coordinate" % (key,))
         if not attempt.get("failed") or attempt.get("retry") != fault.get("retry"):
             problems.append("fault record %r does not name its failed attempt" % (key,))
     if controls is not None:
+        known_controls = {item.get("kind") for item in controls}
+        for unknown in sorted(set(control_grouped) - known_controls):
+            problems.append("control attempt group %r is not registered" % (unknown,))
         for item in controls:
             kind = item.get("kind")
             group = control_grouped.get(kind, [])
-            phases = {attempt.get("phase") for attempt in group}
-            required = {"cold", "cold-reference", "reference", "delivered"}
-            if not required <= phases:
-                problems.append("control %s has incomplete attempt phases" % kind)
+            expected_phases = ["cold", "cold-reference", "reference", "delivered"]
+            if item.get("mutated"):
+                expected_phases.append("premutation")
+            phases = [attempt.get("phase") for attempt in group]
+            if sorted(phases) != sorted(expected_phases):
+                problems.append("control %s attempt phases are not exact" % kind)
+            item_attempts = {attempt.get("attempt_id"): attempt
+                             for attempt in item.get("attempts", ())}
             for attempt in group:
+                recorded = item_attempts.get(attempt.get("attempt_id"))
+                if recorded is None:
+                    problems.append("control %s attempt is absent from controls.json" % kind)
+                else:
+                    for name in ("stdout_sha256", "stderr_sha256"):
+                        if attempt.get(name) != recorded.get(name):
+                            problems.append("control %s raw attempt %s disagrees"
+                                            % (kind, name))
+                    for name in ("stdout_hex", "stderr_hex"):
+                        value = recorded.get(name)
+                        if not isinstance(value, str):
+                            problems.append("control %s recorded attempt has no %s"
+                                            % (kind, name))
+                            continue
+                        try:
+                            data = bytes.fromhex(value)
+                        except ValueError:
+                            problems.append("control %s recorded attempt has malformed %s"
+                                            % (kind, name))
+                            continue
+                        if hashlib.sha256(data).hexdigest() != recorded.get(
+                                name.replace("_hex", "_sha256")):
+                            problems.append("control %s recorded attempt %s does not match its bytes"
+                                            % (kind, name))
                 attempt_id = attempt.get("attempt_id")
                 if not isinstance(attempt_id, str) or not attempt_id:
                     problems.append("control %s attempt has no identity" % kind)
@@ -1465,14 +1542,31 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                         problems.append("control %s attempt %s does not match its bytes"
                                         % (kind, name))
     if contract_references is not None:
+        known_contracts = set(contract_references)
+        for unknown in sorted(set(contract_grouped) - known_contracts):
+            problems.append("contract attempt group %r is not registered" % (unknown,))
         for contract, item in contract_references.items():
             group = contract_grouped.get(contract, [])
             if not group:
                 problems.append("contract reference %s has no attempts" % contract)
                 continue
-            for attempt in group:
+            expected = {attempt.get("attempt_id"): attempt
+                        for attempt in item.get("attempts", ())}
+            actual = {attempt.get("attempt_id"): attempt for attempt in group}
+            if set(actual) != set(expected):
+                problems.append("contract reference %s attempts are not exact" % contract)
+            for attempt_id, attempt in actual.items():
                 if attempt.get("contract") != contract:
                     problems.append("contract reference attempt names another contract")
+                recorded = expected.get(attempt_id)
+                if recorded is None:
+                    continue
+                for name in ("phase", "check", "side", "stdout_sha256",
+                             "stderr_sha256", "delivered_stdout_sha256",
+                             "delivered_stderr_sha256", "exit_status", "report"):
+                    if attempt.get(name) != recorded.get(name):
+                        problems.append("contract reference attempt %s %s disagrees"
+                                        % (attempt_id, name))
     if not attempts:
         problems.append("the run bundle has no original attempt records")
     return problems
@@ -1510,7 +1604,7 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs) 
         environments[name] = evidence_block.get("environment_sha256")
         if name == "native_separates" and run.get("contract") != "native":
             problems.append("contract reference native separation is not native")
-        if run.get("reference_contract") != reference.get("contract"):
+        if evidence_block.get("reference_contract") != reference.get("contract"):
             problems.append("contract reference run and reference contracts disagree")
         if not _check_observation(run.get("observation"),
                                   run.get("observation_manifest"),
@@ -1725,10 +1819,12 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         records, attempts, faults, status, schedule, controls=controls,
         contract_references=references if controlled else None)
     if bundle_problems or reference_problems:
-        # B12.1: reconstruct correctness before a bundle or reference defect
-        # can hide an independently established incorrect reuse.
+        # B12.1: reconstruct correctness from validated original attempts before
+        # a structural defect can hide an established incorrect reuse.
+        trial_attempt_problems = _reconcile_attempts(
+            records, attempts, faults, status, schedule)
         try:
-            early = verify(
+            early = (verify(
                 records, population, scope=issued.kind,
                 n=PILOT_REPETITIONS if issued.kind == "pilot" else FULL_N,
                 expected_trials=TRIALS, controls=controls,
@@ -1736,8 +1832,21 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 expected_environment=header["environment_fingerprint"],
                 blobs=blobs, require_blobs=True, require_manifests=True,
                 expected_host_samples=len(schedule) + 1, production=True)
+                if not trial_attempt_problems else None)
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
+        control_observations, _, _ = _reconstruct_controls(
+            controls, [], blobs, require_manifest=True)
+        control_incorrect = tuple(
+            "control:%s" % item.kind for item in control_observations
+            if item.correctness_violation)
+        if control_incorrect:
+            return VerificationReport(
+                False, tuple(bundle_problems + reference_problems), False, None,
+                Decision(CORRECTNESS_FAILURE,
+                         "control correctness failure: %s"
+                         % ", ".join(control_incorrect)),
+                (), incorrect_hits=control_incorrect)
         if early is not None and early.incorrect_hits:
             return VerificationReport(
                 False, tuple(bundle_problems + reference_problems) + early.problems,

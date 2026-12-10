@@ -579,10 +579,8 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
                     contract, invoker=invoker, adapter=factory(contract),
                     work_root=Path(request.output_dir) / ("contract-" + contract),
                     base_env=base_env, timeout_s=300.0,
-                    blob_store=writer.blobs)
+                    blob_store=writer.blobs, attempt_sink=writer.raw)
                 references[contract] = result
-                for attempt in result.get("attempts", ()):
-                    writer.raw(attempt)
                 if result["failed"]:
                     raise ContractReferenceError(
                         "controlled contract %s failed reference checks: %s"

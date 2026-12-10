@@ -9,7 +9,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from harness.instrumentation import (InstrumentationMappingError, PROCEDURE_ID,
                                      map_phase_counters)
 
-PAIR = [{"baseline_ns": 1000, "instrumented_ns": 1012}]
+PAIR = [{"baseline_ns": 1000, "instrumented_ns": 1012,
+         "coordinate": "E001-001/n=5/t=0/i=0",
+         "baseline_attempt_id": "baseline-1",
+         "instrumented_attempt_id": "instrumented-1",
+         "baseline_observation_sha256": "1" * 64,
+         "instrumented_observation_sha256": "2" * 64}]
 
 
 class TestPhaseCounters(unittest.TestCase):

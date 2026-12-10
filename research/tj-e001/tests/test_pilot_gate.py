@@ -234,6 +234,12 @@ def control_results():
         ],
     }
     prestate = evidence.prestate_digest_from_manifest(prestate_manifest)
+    control_env = {"PATH": "/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
+                   "TRACEJIT_CACHE_DIR": "/tmp/cache",
+                   "TRACEJIT_ADMISSION": "always", "LC_ALL": "C",
+                   "LANG": "C", "TZ": "UTC"}
+    control_env_sha = hashlib.sha256(json.dumps(
+        control_env, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     explanation = {"execution_id": "synthetic-execution-1",
                    "identity": {"input_dependencies": [{"path": "lines.txt"}]}}
     rows = []
@@ -254,7 +260,7 @@ def control_results():
             "decision": {"kind": "executed", "cache_decision": "Executed",
                          "decision_reason": "synthetic", "classification": "Guarded",
                          "eligible_for_reuse": True},
-            "argv": list(spec.tokens), "environment_sha256": "9" * 64,
+            "argv": list(spec.tokens), "environment_sha256": control_env_sha,
         }
         mutation = ({"path": "lines.txt", "before_sha256": sha("line"),
                      "after_sha256": sha("mutated"),
@@ -263,10 +269,16 @@ def control_results():
                     if miss else None)
         explanation = {"execution_id": "synthetic-execution-1",
                        "command": list(spec.tokens),
-                       "environment_sha256": "9" * 64,
+                       "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
-                                    "environment_sha256": "9" * 64}}
+                                    "argv": list(spec.tokens),
+                                    "executable_hash": "1" * 64,
+                                    "cwd": "/tmp/tj-e001-control",
+                                    "environment": [[k, v] for k, v in
+                                                    control_env.items()],
+                                    "runtime_identity": {"kind": "synthetic"},
+                                    "environment_sha256": control_env_sha}}
         attempts = [
             {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
              "delivered_stdout_sha256": reference.get("stdout_sha256"),

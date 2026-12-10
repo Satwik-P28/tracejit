@@ -318,20 +318,32 @@ def controls(*, pass_all: bool = True) -> list:
                 "before_manifest": before_manifest,
                 "after_manifest": after_manifest,
             }
+        control_env = {"PATH": "/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
+                       "TRACEJIT_CACHE_DIR": "/tmp/cache",
+                       "TRACEJIT_ADMISSION": "always", "LC_ALL": "C",
+                       "LANG": "C", "TZ": "UTC"}
+        control_env_sha = hashlib.sha256(json.dumps(
+            control_env, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         cold_report = {
             "execution_id": "synthetic-execution-1",
             "decision": {"kind": "executed", "cache_decision": "Executed",
                          "decision_reason": "synthetic", "classification": "PROVEN",
                          "eligible_for_reuse": True},
             "argv": list(spec.tokens),
-            "environment_sha256": "9" * 64,
+            "environment_sha256": control_env_sha,
         }
         explanation = {"execution_id": "synthetic-execution-1",
                        "command": list(spec.tokens),
-                       "environment_sha256": "9" * 64,
+                       "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
-                                    "environment_sha256": "9" * 64}}
+                                    "argv": list(spec.tokens),
+                                    "executable_hash": "1" * 64,
+                                    "cwd": "/tmp/tj-e001-control",
+                                    "environment": [[k, v] for k, v in
+                                                    control_env.items()],
+                                    "runtime_identity": {"kind": "synthetic"},
+                                    "environment_sha256": control_env_sha}}
         reference_stdout = b"mutated\n" if miss else b"rebuilt\n"
         attempts = [
             {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
@@ -340,7 +352,9 @@ def controls(*, pass_all: bool = True) -> list:
              "stdout_hex": reference_stdout.hex(), "stderr_hex": "",
              "stdout_sha256": hashlib.sha256(reference_stdout).hexdigest(),
              "stderr_sha256": hashlib.sha256(b"").hexdigest()}
-            for phase in ("cold", "cold-reference", "reference", "delivered")
+            for phase in (("cold", "cold-reference", "premutation", "reference",
+                           "delivered") if miss else
+                          ("cold", "cold-reference", "reference", "delivered"))
         ]
         rows.append({
             "kind": kind,
