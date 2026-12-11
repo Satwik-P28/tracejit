@@ -648,8 +648,8 @@
     "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
-    "verifier_sha256": "9be01ea422430f359e89c072ddf0ad015d8c198a2eea8b4f15957e0a4add382d",
-    "tests_sha256": "53bd3bb7f0f5fe038ec6deac3b252a13cde468f1a112f58aba08ed37dc3806de"
+    "verifier_sha256": "3b30d7e599dee91df83eb05d843c56d11fd599885cafa63c7b5f41418d9395c5",
+    "tests_sha256": "0e936b97e6228168dabdd0b5d8558416d8dbfc103c3efe991fa03dcfd49e823c"
   },
   "amendments": [
     {

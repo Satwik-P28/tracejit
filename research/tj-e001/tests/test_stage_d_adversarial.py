@@ -57,6 +57,14 @@ def _write_json(path, value):
     pathlib.Path(path).write_text(json.dumps(value))
 
 
+def _environment_sha(environment):
+    keys = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
+            "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
+    payload = {key: environment.get(key, "") for key in keys}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
 def _attempt(rows, attempt_id):
     matches = [row for row in rows if row.get("attempt_id") == attempt_id]
     if len(matches) != 1:
@@ -769,6 +777,249 @@ class TestStageDAdversarial(unittest.TestCase):
         self.assertIn(record["workload_id"], report.incorrect_hits)
         self.assertTrue(any("i=%d" % sibling["index"] in item
                             for item in report.excluded), report.excluded)
+
+    # R16-B1: both sides of a control correctness comparison are reconstructed.
+    def _substitute_reference(self, target, kind, replacement):
+        """A replacement reference observation with a consistent manifest/blob."""
+        path = target / "controls.json"
+        controls = _load_json(path)
+        control = next(item for item in controls if item["kind"] == kind)
+        digest = hashlib.sha256(replacement).hexdigest()
+        manifest = dict(control["reference"]["observation_manifest"])
+        manifest["stdout_sha256"] = digest
+        control["reference"]["observation"] = evidence.observation_from_manifest(
+            manifest)
+        control["reference"]["observation_manifest"] = manifest
+        evidence.BlobStore(target / "blobs").put(replacement)
+        _write_json(path, controls)
+        return control
+
+    def test_control_reference_contradicting_original_process_output(self):
+        """R16-B1: a substituted reference observation establishes nothing.
+
+        The observation, its manifest and its blob agree with each other and
+        the delivered side is a valid reuse. Only the unchanged original
+        direct-reference process bytes contradict the substituted observation.
+        """
+        target = self.copy()
+        self._substitute_reference(target, "forced_hit_readonly",
+                                   b"substituted-reference\n")
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("reference attempt stream is not the observation", message)
+
+    def test_forced_hit_reference_contradicting_original_process_output(self):
+        """R16-B2/R16-B1: the same rule applies to every forced-hit kind."""
+        target = self.copy()
+        self._substitute_reference(target, "forced_hit_output",
+                                   b"substituted-output-reference\n")
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("reference attempt stream is not the observation", message)
+
+    # R16-B2: forced-hit controls use the same correctness gate.
+    def _forced_hit_incorrect(self, target, *, contradict_report=False):
+        """A forced-hit control whose report, streams and observation agree."""
+        path = target / "controls.json"
+        controls = _load_json(path)
+        control = next(item for item in controls
+                       if item["kind"] == "forced_hit_readonly")
+        stale = b"stale-hit\n"
+        digest = hashlib.sha256(stale).hexdigest()
+        manifest = dict(control["second"]["observation_manifest"])
+        manifest["stdout_sha256"] = digest
+        control["second"]["observation"] = evidence.observation_from_manifest(manifest)
+        control["second"]["observation_manifest"] = manifest
+        control["second"]["reused"] = True
+        evidence.BlobStore(target / "blobs").put(stale)
+        for attempt in control["attempts"]:
+            if attempt.get("phase") != "delivered":
+                continue
+            payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+            payload["kind"] = "Reused"
+            payload["cache_decision"] = {"decision": "Reused", "reason": "synthetic"}
+            payload["stdout_bytes"] = list(
+                b"contradicted-hit-delivery\n" if contradict_report else stale)
+            raw = json.dumps(payload, sort_keys=True).encode()
+            attempt["stdout_hex"] = raw.hex()
+            attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+            attempt["delivered_stdout_sha256"] = digest
+        _write_json(path, controls)
+        attempts_path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(attempts_path)
+        recorded = {item["attempt_id"]: item for item in control["attempts"]}
+        for row in rows:
+            if row.get("scope") != "control":
+                continue
+            item = recorded.get(row.get("attempt_id"))
+            if item is None:
+                continue
+            for name in ("stdout_hex", "stdout_sha256", "delivered_stdout_sha256"):
+                row[name] = item[name]
+        _write_jsonl(attempts_path, rows)
+        return control
+
+    def test_forced_hit_valid_incorrect_reuse_is_a_correctness_failure(self):
+        """R16-B2: a forced-hit incorrect reuse is established by the same gate."""
+        target = self.copy()
+        control = self._forced_hit_incorrect(target)
+        report = self.verify(target)
+        self.assertEqual(report.decision.state, "CORRECTNESS FAILURE",
+                         report.decision.reason)
+        self.assertIn("control:%s" % control["kind"], report.incorrect_hits)
+        self.assertFalse(report.totals.get("admissible"), report.totals)
+
+    def test_forced_hit_report_contradicting_delivered_output(self):
+        """R16-B2: a forced-hit report that carries other bytes establishes nothing."""
+        target = self.copy()
+        self._forced_hit_incorrect(target, contradict_report=True)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("report stdout is not the delivered observation", message)
+
+    def test_forced_hit_raw_attempt_contradicting_the_embedded_attempt(self):
+        """R16-B2: a forced-hit raw attempt that disagrees establishes nothing."""
+        target = self.copy()
+        control = self._forced_hit_incorrect(target)
+        path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(path)
+        raw = json.dumps({"kind": "Reused"}, sort_keys=True).encode()
+        for row in rows:
+            if row.get("scope") == "control" \
+                    and row.get("control") == control["kind"] \
+                    and row.get("phase") == "delivered":
+                row["stdout_hex"] = raw.hex()
+                row["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+        _write_jsonl(path, rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("raw attempt", message)
+        self.assertIn("disagrees", message)
+
+    # R16-B3: the local supporting evidence fails closed on its own defects.
+    def test_local_missing_supporting_manifest(self):
+        """R16-B3: a missing observation manifest establishes nothing."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"manifest-absent\n")
+        del invocation["observation_manifest"]
+        _write_jsonl(target / "trials.jsonl", records)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn(record["workload_id"], message)
+        self.assertIn("has no structured observation manifest", message)
+
+    def test_local_corrupt_supporting_blob(self):
+        """R16-B3: a corrupt supporting blob establishes nothing."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"blob-corrupted\n")
+        _write_jsonl(target / "trials.jsonl", records)
+        digest = hashlib.sha256(b"blob-corrupted\n").hexdigest()
+        evidence.BlobStore(target / "blobs")._path(digest).write_bytes(b"tampered")
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn(record["workload_id"], message)
+
+    def test_local_reference_prestate_mismatch(self):
+        """R16-B3: a reference pre-state that is not the fresh pre-state is no support."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"prestate-mismatch\n")
+        controls = _load_json(target / "controls.json")
+        other = next(item for item in controls
+                     if item.get("reuse_prestate_manifest"))
+        fresh = next(item for item in record["fresh"]
+                     if item["index"] == invocation["index"])
+        fresh["prestate_sha256"] = other["reuse_prestate_sha256"]
+        fresh["prestate_manifest"] = dict(other["reuse_prestate_manifest"])
+        fresh["reference_prestate_sha256"] = other["reuse_prestate_sha256"]
+        fresh["reference_prestate_manifest"] = dict(other["reuse_prestate_manifest"])
+        _write_jsonl(target / "trials.jsonl", records)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("its reference pre-state is not the fresh pre-state", message)
+
+    def test_local_mismatched_attempt_identity(self):
+        """R16-B3: an attempt that is not the invocation's attempt is no support."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"identity-mismatch\n")
+        invocation["attempt_id"] = invocation["attempt_id"] + "-stale"
+        _write_jsonl(target / "trials.jsonl", records)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("its observation attempt is not its retained attempt", message)
+
+    def test_local_reuse_outside_the_registered_schedule(self):
+        """R16-B3: an incorrect reuse outside the authenticated schedule is no finding."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"schedule-outside\n")
+        original = record["n"]
+        record["n"] = original + 2
+        _write_jsonl(target / "trials.jsonl", records)
+        path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(path)
+        for row in rows:
+            if row.get("scope", "trial") == "trial" \
+                    and row.get("workload_id") == record["workload_id"] \
+                    and row.get("n") == original \
+                    and row.get("trial") == record["trial"]:
+                row["n"] = record["n"]
+        _write_jsonl(path, rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("is not in the authenticated registered schedule", message)
+
+    # R16-B4: the retained environment binds the contract resolution.
+    def test_contract_path_and_executable_substitution(self):
+        """R16-B4: a coordinated PATH and executable substitution is refused.
+
+        A different directory holds an executable named ``sed`` with its own
+        genuine digest, and the retained environment, its digest and every
+        target record are rewritten consistently. Only the approved PATH can
+        refuse this, because resolution succeeds inside the substituted PATH.
+        """
+        target = self.copy()
+        from harness import production_identity
+        fake_bin = target / "fake-bin"
+        fake_bin.mkdir()
+        shutil.copy2("/bin/true", fake_bin / "sed")
+        replacement = (fake_bin / "sed").resolve()
+        digest, length = production_identity.blake3_file(replacement)
+        record = {"argv0": "sed", "path": str(replacement), "length": length,
+                  "algorithm": "blake3", "digest": digest}
+        path = target / "contract-reference.json"
+        references = _load_json(path)
+        for item in references.values():
+            for check in item["checks"].values():
+                block = check["evidence"]
+                environment = dict(block.get("environment") or {})
+                environment["PATH"] = str(fake_bin)
+                environment_sha = _environment_sha(environment)
+                block["environment"] = environment
+                block["environment_sha256"] = environment_sha
+                block["target_executable"] = dict(record)
+                for side in ("run", "reference"):
+                    block[side]["environment"] = dict(environment)
+                    block[side]["environment_sha256"] = environment_sha
+                    block[side]["target_executable"] = dict(record)
+            for attempt in item["attempts"]:
+                attempt["target_executable"] = dict(record)
+        _write_json(path, references)
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        for row in rows:
+            if row.get("scope") == "contract-reference":
+                row["target_executable"] = dict(record)
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertIn("retained environment PATH is not the approved PATH", message)
 
 
 if __name__ == "__main__":

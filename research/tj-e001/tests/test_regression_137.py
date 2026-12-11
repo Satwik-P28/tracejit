@@ -85,6 +85,7 @@ def _attempts(records):
                     "stderr_sha256": hashlib.sha256(b"").hexdigest(),
                     "delivered_stdout_sha256": observation.get("stdout_sha256"),
                     "delivered_stderr_sha256": observation.get("stderr_sha256"),
+                    "exit_status": observation.get("exit_status", 0),
                     "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),
                     "diagnostics_hex": "",
                 }

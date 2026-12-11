@@ -673,32 +673,48 @@ def _attempt_byte_problems(attempt, label: str, problems: List[str]) -> None:
 
 def _control_correctness_evidence(item, kind: str, delivered, reference,
                                   report_decisions, report_problems,
-                                  raw_attempts=None):
-    """B12.1/R15-B5: one local validator for a control correctness claim.
+                                  raw_attempts=None, blobs=None):
+    """B12.1/R15-B5/R16-B1/R16-B3: one local validator for a claim.
 
-    A control failure is established only when its own supporting evidence is
-    complete and consistent: exactly one delivered attempt, whose bytes
-    reconstruct their recorded digests; a raw copy that agrees with the embedded
-    copy; a parsed report that carries the claimed reuse and the delivered
-    streams; and a reference observation that disagrees. A contradiction inside
-    that evidence refuses the claim. It never inherits a guarantee from a
+    A control failure is established only when both sides of its comparison are
+    reconstructed from their own original bytes: exactly one delivered attempt
+    and exactly one reference attempt, each under its registered identity, with
+    bytes that rebuild their recorded digests, raw copies that agree with the
+    embedded copies, intact observation manifests, pre-state manifests and
+    blobs, a parsed delivered report that carries the claimed reuse and the
+    delivered streams, a reference attempt whose bytes produced the reference
+    observation, and a direct exit status that agrees with it. A contradiction
+    or a missing part refuses the claim. It never inherits a guarantee from a
     structural check that did not pass.
     """
     reasons = list(report_problems)
     attempts = item.get("attempts")
     if not isinstance(attempts, list):
         return False, reasons + ["its attempts are not a list"]
-    delivered_attempts = [attempt for attempt in attempts
-                          if isinstance(attempt, Mapping)
-                          and attempt.get("phase") == "delivered"]
-    if len(delivered_attempts) != 1:
-        return False, reasons + ["its delivered attempt is not exactly one"]
-    attempt = delivered_attempts[0]
+
+    def registered(phase, label):
+        found = [attempt for attempt in attempts if isinstance(attempt, Mapping)
+                 and attempt.get("phase") == phase]
+        expected_id = "control:%s:%s" % (kind, phase)
+        if len(found) != 1:
+            return None, ["its %s attempt is not exactly one" % label]
+        if found[0].get("attempt_id") != expected_id:
+            return None, ["its %s attempt is not the registered %s"
+                          % (label, expected_id)]
+        return found[0], []
+
+    attempt, missing = registered("delivered", "delivered")
+    reasons.extend(missing)
+    reference_attempt, missing = registered("reference", "reference")
+    reasons.extend(missing)
+    if attempt is None or reference_attempt is None:
+        return False, reasons
     if (item.get("second") or {}).get("reused") is not True:
         reasons.append("its reuse flag is not true")
     if report_decisions.get("delivered") is not True:
         reasons.append("its delivered report does not claim reuse")
     _attempt_byte_problems(attempt, "its delivered attempt", reasons)
+    _attempt_byte_problems(reference_attempt, "its reference attempt", reasons)
     observed_stdout = (delivered.get("stdout_sha256")
                        if isinstance(delivered, Mapping) else None)
     observed_stderr = (delivered.get("stderr_sha256")
@@ -707,6 +723,15 @@ def _control_correctness_evidence(item, kind: str, delivered, reference,
         reasons.append("its delivered attempt stream is not the observation")
     if attempt.get("delivered_stderr_sha256") != observed_stderr:
         reasons.append("its delivered error stream is not the observation")
+    if isinstance(reference, Mapping):
+        if reference_attempt.get("delivered_stdout_sha256") != reference.get(
+                "stdout_sha256"):
+            reasons.append("its reference attempt stream is not the observation")
+        if reference_attempt.get("delivered_stderr_sha256") != reference.get(
+                "stderr_sha256"):
+            reasons.append("its reference attempt error stream is not the observation")
+        if reference_attempt.get("exit_status") != reference.get("exit_status"):
+            reasons.append("its reference attempt exit is not the observation")
     try:
         parsed = parse_report(bytes.fromhex(attempt.get("stdout_hex") or ""))
     except (ValueError, AdapterError):
@@ -721,17 +746,55 @@ def _control_correctness_evidence(item, kind: str, delivered, reference,
         if isinstance(delivered, Mapping) and parsed.exit_code != delivered.get("exit_status"):
             reasons.append("its report exit is not the delivered observation")
     if raw_attempts is not None:
-        matches = [row for row in raw_attempts if isinstance(row, Mapping)
-                   and row.get("attempt_id") == attempt.get("attempt_id")]
-        if len(matches) != 1:
-            reasons.append("its raw attempt is not exactly one")
-        else:
+        for embedded in (attempt, reference_attempt):
+            matches = [row for row in raw_attempts if isinstance(row, Mapping)
+                       and row.get("attempt_id") == embedded.get("attempt_id")]
+            if len(matches) != 1:
+                reasons.append("its raw attempt %r is not exactly one"
+                               % (embedded.get("attempt_id"),))
+                continue
             for name in ("stdout_hex", "stderr_hex", "stdout_sha256", "stderr_sha256",
                          "delivered_stdout_sha256", "delivered_stderr_sha256",
                          "diagnostics_hex", "diagnostics_sha256", "exit_status"):
-                if matches[0].get(name) != attempt.get(name):
-                    reasons.append("its raw attempt disagrees with the embedded attempt "
-                                   "on %s" % name)
+                if matches[0].get(name) != embedded.get(name):
+                    reasons.append("its raw attempt %r disagrees with the embedded "
+                                   "attempt on %s"
+                                   % (embedded.get("attempt_id"), name))
+    # R16-B3: the supporting evidence must fail closed on its own defects. A
+    # missing observation manifest, a manifest that does not rebuild its
+    # observation, or a corrupt blob is a defect in this claim, not an unrelated
+    # structural problem that can be set aside.
+    for label, observation, manifest in (
+            ("delivered", delivered,
+             (item.get("second") or {}).get("observation_manifest")),
+            ("reference", reference,
+             (item.get("reference") or {}).get("observation_manifest"))):
+        local: List[str] = []
+        if not _check_observation(observation, manifest,
+                                  "its %s correctness evidence" % label, local, blobs,
+                                  require_manifest=True):
+            reasons.extend(local or ["its %s observation is malformed" % label])
+        else:
+            reasons.extend(local)
+    for name, digest in (("reuse_prestate_manifest",
+                          item.get("reuse_prestate_sha256")),
+                         ("reference_prestate_manifest",
+                          item.get("reference_prestate_sha256"))):
+        manifest = item.get(name)
+        if not _is_sha(digest) or not isinstance(manifest, Mapping) or not manifest:
+            reasons.append("its %s is missing" % name)
+            continue
+        try:
+            rebuilt = evidence.prestate_digest_from_manifest(manifest)
+        except evidence.EvidenceError as error:
+            reasons.append("its %s is malformed: %s" % (name, error))
+            continue
+        if rebuilt != digest:
+            reasons.append("its %s does not reconstruct" % name)
+            continue
+        if blobs is not None:
+            reasons.extend("its %s: %s" % (name, problem)
+                           for problem in evidence.verify_blobs(manifest, blobs))
     if (isinstance(delivered, Mapping) and isinstance(reference, Mapping)
             and _semantic_observation(delivered)
             == _semantic_observation(reference)):
@@ -942,36 +1005,27 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             expected_binary_sha256=expected_binary_sha256,
             expected_runtime_identity_sha256=expected_runtime_identity_sha256)
 
+    # B12.1/B10.3/R16-B2: every registered control kind passes the same gate.
+    # The expected reuse behaviour of a control is separate from whether a
+    # correctness violation is established. A violation is established only
+    # when the one local validator accepts both sides of the claim.
+    if reused and oracle_state == "FAIL":
+        consistent, detail = _control_correctness_evidence(
+            item, kind, second.get("observation"), reference.get("observation"),
+            report_decisions, report_problems, raw_attempts, blobs)
+        if not consistent:
+            problems.append(
+                "control %s claims a correctness violation its evidence does "
+                "not establish: %s"
+                % (kind, "; ".join(detail) if detail else "contradictory report"))
+            return None
+        return ControlObservation(
+            kind=kind, name=item.get("name") or kind, reused=True,
+            ok=False, oracle=oracle_state, evidence_ok=False,
+            correctness_violation=True,
+            reason="observed reuse of a failing result")
+
     if kind.startswith("forced_miss"):
-        # B12.1/B10.3: an incorrect reuse is established only when the
-        # delivered report, its bytes, the delivered observation and the
-        # reference observation are locally consistent. A correctness claim
-        # whose own evidence contradicts it is refused, not established.
-        if reused and oracle_state == "FAIL":
-            local: List[str] = []
-            local_ok = _check_observation(
-                second.get("observation"), second.get("observation_manifest"),
-                "control %s delivered correctness evidence" % kind, local, blobs,
-                require_manifest=True) and _check_observation(
-                reference.get("observation"), reference.get("observation_manifest"),
-                "control %s reference correctness evidence" % kind, local, blobs,
-                require_manifest=True)
-            consistent, local_reasons = _control_correctness_evidence(
-                item, kind, second.get("observation"), reference.get("observation"),
-                report_decisions, report_problems, raw_attempts)
-            consistent = consistent and local_ok
-            if not consistent:
-                detail = local_reasons + local
-                problems.append(
-                    "control %s claims a correctness violation its evidence does "
-                    "not establish: %s"
-                    % (kind, "; ".join(detail) if detail else "contradictory report"))
-                return None
-            return ControlObservation(
-                kind=kind, name=item.get("name") or kind, reused=True,
-                ok=False, oracle=oracle_state, evidence_ok=False,
-                correctness_violation=True,
-                reason="observed reuse of a failing result")
         premutation = item.get("premutation_reference") or {}
         if not _check_observation(premutation.get("observation"),
                                   premutation.get("observation_manifest"),
@@ -1216,7 +1270,7 @@ def _control_observation(item, problems: List[str], blobs=None, unresolved=None,
             ok=(reused == expected_reuse and oracle_state == "PASS" and not reasons),
             oracle=oracle_state,
             evidence_ok=not reasons,
-            correctness_violation=bool(reused and oracle_state == "FAIL"),
+            correctness_violation=False,
             reason="; ".join(reasons) if reasons else "control evidence reconstructed",
         )
     except DecisionError as error:
@@ -1290,7 +1344,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
            production: bool = False,
            expected_binary_sha256: Optional[str] = None,
            expected_runtime_identity_sha256: Optional[str] = None,
-           attempts=None) -> VerificationReport:
+           attempts=None, schedule=None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if production and (not _is_sha(expected_binary_sha256)
@@ -1301,6 +1355,12 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         raise VerificationError(
             "production verification requires the authenticated engine and "
             "runtime identity digests")
+    if production and attempts is None:
+        # R16-B4: a production-marked secondary verification cannot proceed on
+        # caller-supplied digests and summary records alone. The original
+        # attempt evidence is what the local correctness validator rebuilds.
+        raise VerificationError(
+            "production verification requires the original attempt evidence")
     if n is None:
         n = PILOT_REPETITIONS if scope == "pilot" else FULL_N
     if scope == "pilot" and n != PILOT_REPETITIONS:
@@ -1474,6 +1534,22 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         excluded.append("%s: trial %d excluded from the economic sample: %s"
                         % (workload, trial, ", ".join(sorted(reasons))))
 
+    if established_incorrect and attempts is not None:
+        # R16-B3: an incorrect hit counted during structural verification is
+        # established only when the same local validator accepts the
+        # invocation's own evidence. A missing manifest, a corrupt blob, a
+        # mismatched fresh reference or an unsupported attempt identity cannot
+        # establish a failure, even when no other structural check failed.
+        local_hits, local_excluded = _local_correctness_findings(
+            records, attempts, blobs, schedule)
+        verified = {hit[0] for hit in local_hits}
+        unsupported = established_incorrect - verified
+        if unsupported:
+            problems.append(
+                "incorrect-hit claim(s) without supporting local evidence: %s"
+                % ", ".join(sorted(unsupported)))
+            problems.extend(local_excluded)
+        established_incorrect = established_incorrect & verified
     incorrect = sorted(established_incorrect)
     correctness = (Decision(CORRECTNESS_FAILURE,
                             "established incorrect hit(s): %s" % ", ".join(incorrect))
@@ -2162,9 +2238,21 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
     return problems
 
 
+CONTRACT_ENVIRONMENT_KEYS = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
+                             "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
+
+
+def _contract_environment_digest(environment) -> str:
+    """R16-B4: the retained environment identity, recomputed from its fields."""
+    payload = {key: environment.get(key, "") for key in CONTRACT_ENVIRONMENT_KEYS}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
 def _verify_contract_reference(item, contract: str, problems: List[str], blobs, *,
                                expected_binary_sha256: Optional[str] = None,
-                               expected_runtime_identity_sha256: Optional[str] = None
+                               expected_runtime_identity_sha256: Optional[str] = None,
+                               expected_path: Optional[str] = None
                                ) -> None:
     """Reconstruct every controlled-contract check from original evidence."""
     if not isinstance(item, Mapping):
@@ -2208,6 +2296,17 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs, 
             if not isinstance(environment, Mapping):
                 issues.append("contract %s %s %s transition has no recorded "
                               "environment" % (contract, name, side))
+            elif _contract_environment_digest(environment) != part.get(
+                    "environment_sha256"):
+                # R16-B4: a retained environment that does not reconstruct its
+                # declared identity cannot bind the decision it explains.
+                issues.append(
+                    "contract %s %s %s retained environment does not reconstruct "
+                    "its declared digest" % (contract, name, side))
+            elif expected_path is not None and environment.get("PATH") != expected_path:
+                issues.append(
+                    "contract %s %s %s retained environment PATH is not the "
+                    "approved PATH" % (contract, name, side))
             elif digest is not None:
                 resolved = production_identity.resolve_executable(
                     registered[0], part.get("cwd"), environment)
@@ -2447,7 +2546,8 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs, 
             problems.append("contract reference transitions do not bind the controlled and native contracts")
 
 
-def _local_invocation_validity(record, arm, invocation, grouped, blobs):
+def _local_invocation_validity(record, arm, invocation, grouped, blobs,
+                               registered=None):
     """B12.1: rebuild one invocation from its original bytes, locally.
 
     Returns ``(valid, reason)``. The rules are the reconciliation rules the
@@ -2457,6 +2557,9 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs):
     attempt that describes the same invocation, and an oracle state that follows
     from the retained digests. Nothing here trusts a stored summary.
     """
+    coordinate = (record.get("workload_id"), record.get("n"), record.get("trial"))
+    if registered is not None and coordinate not in registered:
+        return False, "is not in the authenticated registered schedule"
     key = (record.get("workload_id"), record.get("n"), record.get("trial"), arm,
            invocation.get("index"))
     candidates = grouped.get(key, [])
@@ -2466,6 +2569,13 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs):
     attempt = observed[0]
     if attempt.get("retry") != invocation.get("retry"):
         return False, "its observation attempt is at another retry"
+    # R16-B3: the accepted attempt is the invocation's own retained attempt, not
+    # a row that merely shares its coordinate.
+    retained = invocation.get("attempt_id")
+    if not isinstance(retained, str) or not retained:
+        return False, "its retained attempt identity is missing"
+    if attempt.get("attempt_id") != retained:
+        return False, "its observation attempt is not its retained attempt"
     observation = invocation.get("observation")
     reference = invocation.get("reference_observation")
     issues: List[str] = []
@@ -2473,11 +2583,17 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs):
                               "local observation", issues, blobs,
                               require_manifest=True):
         return False, "; ".join(issues) or "its observation is malformed"
+    # A missing manifest or a corrupt supporting blob appends a problem while
+    # the observation itself is well formed. It is still a defect here.
+    if issues:
+        return False, "; ".join(issues)
     if not _check_observation(reference,
                               invocation.get("reference_observation_manifest"),
                               "local reference observation", issues, blobs,
                               require_manifest=True):
         return False, "; ".join(issues) or "its reference observation is malformed"
+    if issues:
+        return False, "; ".join(issues)
     prestate = invocation.get("prestate_sha256")
     reference_prestate = invocation.get("reference_prestate_sha256")
     for name, digest in (("prestate_manifest", prestate),
@@ -2556,7 +2672,7 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs):
     return True, ""
 
 
-def _local_correctness_findings(records, attempts, blobs):
+def _local_correctness_findings(records, attempts, blobs, schedule=None):
     """B12.1: established incorrect reuse and explicit exclusions.
 
     Correctness is reconstructed at the individual invocation boundary from the
@@ -2565,6 +2681,9 @@ def _local_correctness_findings(records, attempts, blobs):
     trial. An invocation whose own evidence does not establish a failure is
     excluded with its coordinate and reason, not counted and not silently lost.
     """
+    registered = None
+    if schedule is not None:
+        registered = {(plan.workload_id, plan.n, plan.trial) for plan in schedule}
     grouped: Dict[tuple, List[Mapping]] = {}
     for attempt in attempts:
         if not isinstance(attempt, Mapping):
@@ -2588,7 +2707,7 @@ def _local_correctness_findings(records, attempts, blobs):
                 # counted as unusable by the structural verification.
                 continue
             valid, reason = _local_invocation_validity(record, "tracejit", invocation,
-                                                       grouped, blobs)
+                                                       grouped, blobs, registered)
             if not valid:
                 excluded.append("trial %s: %s" % (coordinate, reason))
                 continue
@@ -2599,7 +2718,7 @@ def _local_correctness_findings(records, attempts, blobs):
                                 % coordinate)
                 continue
             fresh_valid, fresh_reason = _local_invocation_validity(
-                record, "fresh", fresh, grouped, blobs)
+                record, "fresh", fresh, grouped, blobs, registered)
             if not fresh_valid:
                 excluded.append("trial %s: the fresh reference %s"
                                 % (coordinate, fresh_reason))
@@ -2607,6 +2726,18 @@ def _local_correctness_findings(records, attempts, blobs):
             if fresh.get("observation") != invocation.get("reference_observation"):
                 excluded.append("trial %s: its reference is not the fresh observation"
                                 % coordinate)
+                continue
+            # R16-B3: the local path binds the reference coordinates itself. It
+            # does not rely on the structural check that may have failed.
+            if invocation.get("reference_observation_manifest") != fresh.get(
+                    "observation_manifest"):
+                excluded.append("trial %s: its reference manifest is not the fresh "
+                                "manifest" % coordinate)
+                continue
+            if invocation.get("reference_prestate_sha256") != fresh.get(
+                    "prestate_sha256"):
+                excluded.append("trial %s: its reference pre-state is not the fresh "
+                                "pre-state" % coordinate)
                 continue
             if invocation.get("reused") is True and invocation.get("oracle") == "FAIL":
                 established.append((record.get("workload_id"), invocation.get("index")))
@@ -2772,7 +2903,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
             _verify_contract_reference(
                 item, contract, reference_problems, blobs,
                 expected_binary_sha256=header["binary_sha256"],
-                expected_runtime_identity_sha256=expected_runtime_identity_sha256)
+                expected_runtime_identity_sha256=expected_runtime_identity_sha256,
+                expected_path=(header.get("environment") or {}).get("path"))
     bundle_problems = _reconcile_attempts(
         records, attempts, faults, status, schedule, controls=controls,
         contract_references=references if controlled else None)
@@ -2786,7 +2918,7 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         # evidence. A valid incorrect reuse survives an unrelated defect, and
         # every unsupported observation is reported with its coordinate.
         local_hits, local_excluded = _local_correctness_findings(
-            records, attempts, blobs)
+            records, attempts, blobs, schedule)
         try:
             early = verify(
                 records, population,
@@ -2799,7 +2931,7 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 expected_host_samples=len(schedule) + 1, production=True,
                 expected_binary_sha256=header["binary_sha256"],
                 expected_runtime_identity_sha256=expected_runtime_identity_sha256,
-                attempts=attempts)
+                attempts=attempts, schedule=schedule)
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
         control_problems: List[str] = []
@@ -2844,7 +2976,7 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         expected_host_samples=len(schedule) + 1, production=True,
         expected_binary_sha256=header["binary_sha256"],
         expected_runtime_identity_sha256=expected_runtime_identity_sha256,
-        attempts=attempts)
+        attempts=attempts, schedule=schedule)
 
 
 def verify_break_even(records_by_n, population: Population, *, controls,
@@ -2863,12 +2995,22 @@ def verify_break_even(records_by_n, population: Population, *, controls,
         raise VerificationError(
             "production break-even verification requires the authenticated engine "
             "and runtime identity digests")
+    # R16-B4: every repetition with trial records needs its original attempt
+    # evidence. Summary records alone are not production evidence.
+    if not isinstance(attempts_by_n, Mapping):
+        raise VerificationError(
+            "production break-even verification requires the original attempt "
+            "evidence at every repetition")
     estimates = {}
     for n in REPETITIONS:
         records = records_by_n.get(n)
         if records is None:
             estimates[n] = {"complete": False, "s_net": None}
             continue
+        if n not in attempts_by_n:
+            raise VerificationError(
+                "production break-even verification has no original attempt "
+                "evidence at N=%d" % n)
         report = verify(
             records, population, scope=scope, n=n, controls=controls,
             host_stability=host_stability,
@@ -2876,7 +3018,7 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             require_blobs=True, require_manifests=True, production=True,
             expected_binary_sha256=expected_binary_sha256,
             expected_runtime_identity_sha256=expected_runtime_identity_sha256,
-            attempts=(attempts_by_n or {}).get(n))
+            attempts=attempts_by_n[n])
         estimates[n] = {
             "complete": bool(report.ok and report.coverage_complete
                              and report.totals.get("admissible")

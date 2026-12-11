@@ -98,6 +98,42 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.17: correctness evidence and evidence boundaries
+
+- **R16-B1, control reference reconstruction.** `_control_correctness_evidence` selects exactly one
+  delivered attempt and exactly one reference attempt by their registered identities
+  (`control:<kind>:delivered` and `control:<kind>:reference`), reconstructs both from their retained
+  bytes, and requires the reference attempt's delivered streams and exit status to be the reference
+  observation it explains. A substituted reference observation, with a manifest and blob that agree
+  with it, is refused because the unchanged direct process bytes contradict it.
+- **R16-B2, one gate for every kind.** The correctness gate runs before the control-kind branch, so
+  `forced_hit_readonly`, `forced_hit_output`, `forced_miss_read` and `forced_miss_output` share the
+  same validator. The ordinary return path no longer derives a correctness violation from the
+  summary; a forced-hit incorrect reuse is established only through the gate.
+- **R16-B3, fail-closed supporting evidence.** Local validity requires an empty problem list, so a
+  missing manifest or a corrupt blob cannot pass while the observation itself is well formed. It
+  binds the retained attempt identity to the accepted observation attempt, requires the fresh
+  reference manifest and pre-state to be the fresh arm's, and reconstructs against the
+  authenticated schedule. `verify()` now filters every incorrect hit it counts during structural
+  verification through the same local validator, so a claim without supporting evidence is not
+  established even when no other structural check failed.
+- **R16-B4, remaining boundaries.** Contract resolution is bound to the retained environment, which
+  must reconstruct its declared digest and equal the approved `PATH`. A coordinated substitution of
+  the `PATH` and an executable with its genuine digest is refused by that binding.
+  `verify(production=True)` refuses without the original attempts, and `verify_break_even` requires
+  attempts at every repetition that has records. The real environment artifact stays unapproved.
+- **Stage D.** Eleven new cases: substituted reference observations for both a hit control and an
+  output hit control; a valid forced-hit incorrect reuse; a forced-hit report, raw attempt and
+  reference that each contradict their own evidence; a missing supporting manifest; a corrupt
+  supporting blob; a mismatched fresh pre-state; a mismatched retained attempt identity; an
+  incorrect reuse outside the registered schedule; and a coordinated contract `PATH` and executable
+  substitution. `tests/test_regression_133.py` also asserts that both secondary production helpers
+  refuse without attempt evidence.
+- Seal: `verifier_sha256` and `tests_sha256` are resealed because those files changed. The other 31
+  registered hashes and the non-hash protocol content are unchanged. No population id, family,
+  contract, count, demand weight, pilot membership, seed, trial count, repetition count, threshold
+  or decision rule changed, and no approval was issued.
+
 ## Revision 1.3.16: production equivalence and correctness precedence
 
 - **R15-B1, runtime serialization and collection.** `runtime_identity_bytes()` now rebuilds the

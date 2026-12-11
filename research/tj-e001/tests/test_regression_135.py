@@ -38,12 +38,19 @@ class Provider(FakeInstrumentation):
         return {}
 
 
+def _environment_digest(environment):
+    keys = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
+            "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
+    payload = {key: environment.get(key, "") for key in keys}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
 def _contract_item(*, wrong_reuse=False):
     observation = H.observation(stdout=b"same\n")
     manifest = H.manifest_of(observation)
     prestate, prestate_manifest = H._control_prestate()
-    environment = "9" * 64
-    env_map = {"PATH": "/bin", "HOME": "/tmp/home", "TMPDIR": "/tmp/a",
+    env_map = {"PATH": "/usr/bin:/bin", "HOME": "/tmp/home", "TMPDIR": "/tmp/a",
                "TRACEJIT_CACHE_DIR": "/tmp/cache", "TRACEJIT_ADMISSION": "always",
                "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
     checks = {}
@@ -55,6 +62,7 @@ def _contract_item(*, wrong_reuse=False):
         if name == "environment_misses":
             check_env["TMPDIR"] = "/tmp/b"
         target = H.fixture_target(("sed",), env_map)
+        env_sha = _environment_digest(check_env)
         identity = {"cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
                     "contract": contract_name,
                     "reference_contract": contract_name,
@@ -63,8 +71,7 @@ def _contract_item(*, wrong_reuse=False):
                     "runtime_identity_algorithm": "blake3",
                     "target_executable": target,
                     "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
-                    "environment_sha256": ("8" * 64 if name == "environment_misses"
-                                           else environment)}
+                    "environment_sha256": env_sha}
         block = {
             "observation": observation, "observation_manifest": manifest,
             "prestate_sha256": prestate, "prestate_manifest": prestate_manifest,

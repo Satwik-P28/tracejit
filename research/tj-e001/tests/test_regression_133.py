@@ -404,8 +404,34 @@ class TestRegression133(unittest.TestCase):
             host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
             blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
             expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
-            expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256())
+            expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
+            attempts_by_n={5: []})
         self.assertEqual(result["status"], "NOT AVAILABLE AT THIS AGGREGATION LEVEL")
+
+    def test_15_secondary_production_verification_requires_attempts(self):
+        """R16-B4: a production-marked secondary path needs original attempts.
+
+        Caller-supplied digests, blobs and summary records are not enough. The
+        local correctness validator rebuilds the attempts themselves, so both
+        production helpers refuse when those attempts are absent.
+        """
+        with self.assertRaises(VerificationError):
+            verify(pilot_rows(), POPULATION, scope="pilot", n=5,
+                   controls=control_rows(), host_stability=host_stability(),
+                   expected_environment=H.ENVIRONMENT,
+                   require_blobs=True, blobs=evidence.BlobStore(tempfile.mkdtemp()),
+                   require_manifests=True, production=True,
+                   expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
+                   expected_runtime_identity_sha256=(
+                       H.fixture_runtime_identity_sha256()))
+        with self.assertRaises(VerificationError):
+            verify_break_even(
+                {5: pilot_rows()}, POPULATION, controls=control_rows(),
+                host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
+                blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
+                expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
+                expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
+                attempts_by_n={})
 
 
 if __name__ == "__main__":
