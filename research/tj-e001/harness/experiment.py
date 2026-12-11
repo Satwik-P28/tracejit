@@ -56,6 +56,15 @@ REQUIRED_APPROVED_KEYS = (
     "tmpdir_filesystem", "python_version", "compiler", "tool_versions",
     "binary_sha256", "path",
 )
+# Revision 1.3.16 (R15-B4): the approved environment artifact must also carry the
+# production execution identity, its algorithm and the separate host
+# fingerprint, and each value must reconstruct. The historical approved file is
+# frozen and still carries `status: UNAPPROVED`, so requiring these keys does
+# not approve it; it only makes an approval without them impossible.
+REQUIRED_IDENTITY_KEYS = (
+    "execution_runtime_identity", "runtime_identity_sha256",
+    "runtime_identity_algorithm", "host_fingerprint",
+)
 CONTRACT_PIN_KEYS = {
     "allocator-entropy-v1": "allocator_entropy_build_id",
     "compiler-runtime-v1": "compiler_runtime_build_id",
@@ -151,7 +160,30 @@ def instrumentation_identity(instrumentation) -> str:
                                      separators=(",", ":")).encode()).hexdigest()
 
 
-def load_approved_environment(path=None) -> dict:
+def require_identity_evidence(payload: dict) -> None:
+    """The approved artifact's identity fields must reconstruct, not just exist."""
+    from . import production_identity
+
+    runtime = payload.get("execution_runtime_identity")
+    problems = production_identity.runtime_identity_problems(
+        runtime, "approved execution runtime identity")
+    if problems:
+        raise ExperimentError("; ".join(problems))
+    digest = production_identity.runtime_identity_digest(runtime)
+    if digest != payload.get("runtime_identity_sha256"):
+        raise ExperimentError(
+            "the approved runtime identity does not reconstruct its digest")
+    if payload.get("runtime_identity_algorithm") != "blake3":
+        raise ExperimentError(
+            "the approved runtime identity does not name the production BLAKE3 "
+            "algorithm")
+    host_map = {name: payload.get(name) for name in host.HOST_FINGERPRINT_FIELDS}
+    if host.canonical_sha256(host_map) != payload.get("host_fingerprint"):
+        raise ExperimentError(
+            "the approved host fingerprint does not reconstruct the host fields")
+
+
+def load_approved_environment(path=None, *, require_identity: bool = False) -> dict:
     target = Path(path or APPROVED_ENVIRONMENT_PATH)
     if not target.is_file():
         raise ExperimentError("no approved environment pin is registered: %s" % target)
@@ -163,13 +195,22 @@ def load_approved_environment(path=None) -> dict:
     for key in REQUIRED_APPROVED_KEYS:
         if key not in payload:
             raise ExperimentError("approved environment pin is missing %s" % key)
+    if require_identity:
+        for key in REQUIRED_IDENTITY_KEYS:
+            if key not in payload:
+                raise ExperimentError(
+                    "approved environment pin is missing the identity field %s" % key)
+        require_identity_evidence(payload)
     return payload
 
 
-def verify_environment(pin, approved: dict) -> None:
+def verify_environment(pin, approved: dict, *, require_identity: bool = False) -> None:
     """Compare the collected pin with the approved pin, field by field."""
     collected = pin.to_dict()
-    for key in REQUIRED_APPROVED_KEYS:
+    keys = list(REQUIRED_APPROVED_KEYS)
+    if require_identity:
+        keys.extend(REQUIRED_IDENTITY_KEYS)
+    for key in keys:
         if collected.get(key) != approved.get(key):
             raise ExperimentError(
                 "collected environment field %r does not match the approved pin" % key)
@@ -473,8 +514,8 @@ def run_experiment(request: ExperimentRequest) -> ExperimentResult:
 
     binary = _binary()
     pin = host.collect(binary)
-    approved = load_approved_environment()
-    verify_environment(pin, approved)
+    approved = load_approved_environment(require_identity=True)
+    verify_environment(pin, approved, require_identity=True)
 
     artifacts = grants.reviewed_artifacts()
     issued = grants.load_grant(

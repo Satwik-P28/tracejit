@@ -44,6 +44,7 @@ ARTIFACTS = {
     "timing_sha256": "harness/timing.py",
     "environment_sha256": "harness/environment.py",
     "production_identity_sha256": "harness/production_identity.py",
+    "blake3_differential_sha256": "tests/data/blake3-differential.json",
     "runner_sha256": "harness/runner.py",
     "accounting_sha256": "harness/accounting.py",
     "oracle_sha256": "harness/oracle.py",

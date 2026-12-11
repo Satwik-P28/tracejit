@@ -52,6 +52,12 @@ REQUIRED_FIELDS = (
 # which is frozen.
 RUNTIME_IDENTITY_FIELDS = ("execution_runtime_identity", "runtime_identity_sha256",
                            "host_fingerprint")
+# The host environment fingerprint covers exactly these fields. It is approval
+# material, separate from the execution runtime identity.
+HOST_FINGERPRINT_FIELDS = (
+    "kernel", "machine", "cpu_model", "cpu_count", "filesystem",
+    "tmpdir_filesystem", "python_version", "compiler", "tool_versions", "path",
+)
 
 
 class EnvironmentError(ValueError):

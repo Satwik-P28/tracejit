@@ -78,12 +78,22 @@ RUNTIME_IDENTITY_STRING_FIELDS = (
     "os", "architecture", "kernel_release", "kernel_version", "hostname",
     "domain_name",
 )
-RUNTIME_IDENTITY_INT_FIELDS = (
-    "uid", "euid", "gid", "egid", "stack_limit_soft", "stack_limit_hard",
-    "nofile_limit_soft", "nofile_limit_hard", "as_limit_soft", "as_limit_hard",
-    "rss_limit_soft", "rss_limit_hard",
+# The Rust struct declares the credential fields as ``u32`` and the limit
+# fields as ``u64``. A value outside those widths is not the production value.
+RUNTIME_IDENTITY_U32_FIELDS = ("uid", "euid", "gid", "egid")
+RUNTIME_IDENTITY_U64_FIELDS = (
+    "stack_limit_soft", "stack_limit_hard", "nofile_limit_soft",
+    "nofile_limit_hard", "as_limit_soft", "as_limit_hard", "rss_limit_soft",
+    "rss_limit_hard",
 )
+RUNTIME_IDENTITY_INT_FIELDS = (RUNTIME_IDENTITY_U32_FIELDS
+                               + RUNTIME_IDENTITY_U64_FIELDS)
 STDIN_KINDS = ("content", "empty", "unfingerprintable")
+_U32_MAX = (1 << 32) - 1
+_U64_MAX = (1 << 64) - 1
+STDIN_UNFINGERPRINTABLE_PREFIX = (
+    "standard input is not a regular file, so its bytes cannot be read without "
+    "consuming them (")
 
 
 class IdentityError(ValueError):
@@ -280,11 +290,13 @@ class _Hasher:
         return self.digest().hex()
 
     def digest(self) -> bytes:
+        """Finalize without consuming the hasher, like the reference BLAKE3."""
         chunk = bytes(self._buffer)
         right = _chunk_cv(chunk, self._chunks)
         node = ("chunk", chunk, self._chunks, right)
-        while self._stack:
-            left, _size = self._stack.pop()
+        stack = list(self._stack)
+        while stack:
+            left, _size = stack.pop()
             node = ("parent", left, right)
             right = _parent_cv(left, right)
         if node[0] == "chunk":
@@ -337,27 +349,30 @@ def _limit(resource) -> Tuple[int, int]:
             int(hard) if hard >= 0 else _RLIM_INFINITY)
 
 
-def _stdin_identity() -> dict:
-    """The production standard-input identity for this process.
+def _stdin_identity(stdin_link: str = "/proc/self/fd/0") -> dict:
+    """``stdin_identity_for`` from the pinned guards, including its refusals.
 
-    A regular file or a `/dev/null` descriptor carries a content identity. A
-    pipe, a terminal or a socket cannot be read without consuming the bytes, so
-    it carries the production ``unfingerprintable`` marker.
+    Production inspects the link, reads a regular file through a second open and
+    refuses when that inspection or read fails. It is not an
+    ``unfingerprintable`` identity: the collection itself fails. A non-regular
+    source carries the production reason, which names the link target and the
+    full ``st_mode`` in octal. That string is part of the serialized identity, so
+    a different reason is a different identity.
     """
     try:
-        info = os.fstat(0)
-    except OSError:
-        return {"kind": "unfingerprintable", "reason": "standard input is absent"}
+        info = os.stat(stdin_link)
+    except OSError as error:
+        raise IdentityError("could not inspect stdin: %s" % error)
     if stat.S_ISREG(info.st_mode):
         digest = _Hasher()
         length = 0
         try:
-            with open("/proc/self/fd/0", "rb") as handle:
+            with open(stdin_link, "rb") as handle:
                 for chunk in iter(lambda: handle.read(1 << 20), b""):
                     digest.update(chunk)
                     length += len(chunk)
         except OSError as error:
-            return {"kind": "unfingerprintable", "reason": str(error)}
+            raise IdentityError("could not read stdin: %s" % error)
         return {"kind": "content", "length": length,
                 "digest": digest.hexdigest()}
     if stat.S_ISCHR(info.st_mode):
@@ -367,26 +382,24 @@ def _stdin_identity() -> dict:
             null = None
         if null is not None and null.st_rdev == info.st_rdev:
             return {"kind": "empty"}
+    try:
+        target = os.readlink(stdin_link)
+    except OSError:
+        target = "unknown target"
     return {"kind": "unfingerprintable",
-            "reason": "the standard-input source cannot be read without consuming it"}
-
-
-_RUNTIME_IDENTITY_CACHE: Optional[dict] = None
+            "reason": "%s%s mode %s)" % (
+                STDIN_UNFINGERPRINTABLE_PREFIX, target, format(info.st_mode, "#o"))}
 
 
 def collect_runtime_identity() -> dict:
     """The runtime identity the pinned production guards would record.
 
-    One process has one execution identity, so the collection is cached. A
-    standard-input source that must be read is therefore read once, not once
-    per caller; repeated callers must agree, or they would compare two
-    different objects.
+    There is no process-wide cache. Production collects the identity once per
+    prepared execution, and two of its inputs are mutable: credentials and
+    resource limits can change, and a standard-input source can be replaced.
+    A caller that must use one identity for several fields collects it once and
+    retains that object; a cache here would answer with a stale identity.
     """
-    global _RUNTIME_IDENTITY_CACHE
-    if _RUNTIME_IDENTITY_CACHE is not None:
-        return {name: _RUNTIME_IDENTITY_CACHE[name]
-                if name != "stdin" else dict(_RUNTIME_IDENTITY_CACHE["stdin"])
-                for name in RUNTIME_IDENTITY_FIELDS}
     import resource as limits
     stack = _limit(limits.RLIMIT_STACK)
     nofile = _limit(limits.RLIMIT_NOFILE)
@@ -402,10 +415,8 @@ def collect_runtime_identity() -> dict:
         "rss_limit_soft": rss[0], "rss_limit_hard": rss[1],
         "stdin": _stdin_identity(),
     })
-    _RUNTIME_IDENTITY_CACHE = {name: identity[name]
-                               if name != "stdin" else dict(identity["stdin"])
-                               for name in RUNTIME_IDENTITY_FIELDS}
-    return identity
+    return {name: identity[name] if name != "stdin" else dict(identity["stdin"])
+            for name in RUNTIME_IDENTITY_FIELDS}
 
 
 def runtime_identity_problems(value, label: str = "runtime identity") -> list:
@@ -420,10 +431,14 @@ def runtime_identity_problems(value, label: str = "runtime identity") -> list:
     for name in RUNTIME_IDENTITY_STRING_FIELDS:
         if not isinstance(value.get(name), str):
             problems.append("%s.%s is not a string" % (label, name))
-    for name in RUNTIME_IDENTITY_INT_FIELDS:
+    for name in RUNTIME_IDENTITY_U32_FIELDS:
         item = value.get(name)
-        if isinstance(item, bool) or not isinstance(item, int) or item < 0:
-            problems.append("%s.%s is not a non-negative integer" % (label, name))
+        if isinstance(item, bool) or not isinstance(item, int) or not 0 <= item <= _U32_MAX:
+            problems.append("%s.%s is not a u32" % (label, name))
+    for name in RUNTIME_IDENTITY_U64_FIELDS:
+        item = value.get(name)
+        if isinstance(item, bool) or not isinstance(item, int) or not 0 <= item <= _U64_MAX:
+            problems.append("%s.%s is not a u64" % (label, name))
     stdin = value.get("stdin")
     if not isinstance(stdin, Mapping):
         problems.append("%s.stdin is not an object" % label)
@@ -437,8 +452,9 @@ def runtime_identity_problems(value, label: str = "runtime identity") -> list:
             problems.append("%s.stdin content does not have its production fields"
                             % label)
         length = stdin.get("length")
-        if isinstance(length, bool) or not isinstance(length, int) or length < 0:
-            problems.append("%s.stdin.length is not a byte count" % label)
+        if isinstance(length, bool) or not isinstance(length, int) \
+                or not 0 <= length <= _U64_MAX:
+            problems.append("%s.stdin.length is not a u64 byte count" % label)
         if not _is_hash(stdin.get("digest")):
             problems.append("%s.stdin.digest is not a BLAKE3 digest" % label)
     elif kind == "unfingerprintable":
@@ -455,12 +471,30 @@ def _is_hash(value) -> bool:
             and all(character in "0123456789abcdef" for character in value))
 
 
+def _canonical_stdin(stdin) -> dict:
+    """The tagged enum in its declaration order, whatever the insertion order."""
+    kind = stdin["kind"]
+    if kind == "content":
+        return {"kind": "content", "length": stdin["length"],
+                "digest": stdin["digest"]}
+    if kind == "empty":
+        return {"kind": "empty"}
+    return {"kind": "unfingerprintable", "reason": stdin["reason"]}
+
+
 def runtime_identity_bytes(value) -> bytes:
-    """The bytes ``serde_json::to_vec(RuntimeIdentity)`` writes."""
+    """The bytes ``serde_json::to_vec(RuntimeIdentity)`` writes.
+
+    Both objects are rebuilt in declaration order: the outer struct and the
+    nested ``stdin`` enum. A retained mapping may have been written with sorted
+    keys, so its insertion order is not the production order and must not decide
+    the digest.
+    """
     problems = runtime_identity_problems(value)
     if problems:
         raise IdentityError("; ".join(problems))
     payload = {name: value[name] for name in RUNTIME_IDENTITY_FIELDS}
+    payload["stdin"] = _canonical_stdin(value["stdin"])
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
 
 
@@ -473,21 +507,106 @@ def runtime_identity_digest(value) -> Optional[str]:
 
 
 # ---------------------------------------------------------------------------
+# Production wire forms
+#
+# ``ExecutionIdentity.argv`` is ``Vec<OsString>`` and ``environment`` is a
+# ``BTreeMap<OsString, OsString>`` serialized through ``os_map`` as a sequence
+# of key-value pairs. On Unix, serde serializes an ``OsString`` as the
+# externally tagged newtype variant ``{"Unix": [bytes...]}`` (serde 1.0.229,
+# the version in the pinned ``Cargo.lock``). A retained explanation is decoded
+# from exactly that form; a plain string is not the production representation of
+# an argument.
+# ---------------------------------------------------------------------------
+
+def decode_os_string(value, *, allow_plain: bool = False) -> Optional[str]:
+    """Decode one ``OsString`` wire value to text, or ``None``."""
+    if allow_plain and isinstance(value, str):
+        return value
+    if not isinstance(value, Mapping) or set(value) != {"Unix"}:
+        return None
+    raw = value.get("Unix")
+    if not isinstance(raw, list) or any(
+            isinstance(item, bool) or not isinstance(item, int)
+            or not 0 <= item <= 255 for item in raw):
+        return None
+    try:
+        return bytes(raw).decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def encode_os_string(text: str) -> dict:
+    """The wire value a production explanation carries for ``text``."""
+    return {"Unix": list(text.encode("utf-8"))}
+
+
+def decode_os_string_list(value) -> Optional[list]:
+    """Decode ``Vec<OsString>`` (argv), or ``None`` if it is not that form."""
+    if not isinstance(value, list):
+        return None
+    decoded = []
+    for item in value:
+        text = decode_os_string(item)
+        if text is None:
+            return None
+        decoded.append(text)
+    return decoded
+
+
+def decode_os_environment(value, *, allow_plain: bool = False):
+    """Decode the environment wire form to a mapping, or ``None``."""
+    if allow_plain and isinstance(value, Mapping):
+        return dict(value)
+    if not isinstance(value, list):
+        return None
+    pairs = {}
+    for entry in value:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            return None
+        key = decode_os_string(entry[0])
+        item = decode_os_string(entry[1])
+        if key is None or item is None:
+            return None
+        pairs[key] = item
+    return pairs
+
+
+def encode_os_environment(pairs: Mapping) -> list:
+    """The wire value a production explanation carries for ``pairs``."""
+    return [[encode_os_string(key), encode_os_string(value)]
+            for key, value in pairs.items()]
+
+
+# ---------------------------------------------------------------------------
 # Target command executable
 # ---------------------------------------------------------------------------
 
-def resolve_executable(program: str, cwd, env: Mapping[str, str]) -> Optional[Path]:
-    """Resolve a command the way the pinned production core does.
+def _component_count(program: str) -> int:
+    """``Path::components().count()`` from the pinned Rust core.
 
-    A name with more than one path component is joined to the working directory
-    when relative, then canonicalized. A bare name is searched over ``PATH``
-    from the recorded environment, in order, and canonicalized.
+    A root component counts once; every remaining non-empty component counts,
+    including ``.`` and ``..``. A leading ``./`` is therefore two components,
+    which is why production joins it to the working directory instead of
+    searching ``PATH`` for it.
+    """
+    count = 1 if program.startswith("/") else 0
+    return count + sum(1 for part in program.split("/") if part)
+
+
+def resolve_executable(program: str, cwd, env: Mapping[str, str]) -> Optional[Path]:
+    """Resolve a command the way ``resolve_executable`` in the pinned core does.
+
+    A name with more than one path component is joined to the execution working
+    directory when relative, then canonicalized and required to be a file. A
+    bare name is searched over ``PATH`` from the recorded environment, in order,
+    relative to that same working directory, and canonicalized. The verifier's
+    own working directory never participates.
     """
     if not isinstance(program, str) or not program:
         return None
-    candidate = Path(program)
-    if len(candidate.parts) > 1:
-        path = candidate if candidate.is_absolute() else Path(cwd or ".") / candidate
+    base = Path(cwd) if cwd else Path(os.getcwd())
+    if _component_count(program) > 1:
+        path = Path(program) if program.startswith("/") else base / program
         try:
             resolved = path.resolve(strict=True)
         except OSError:
@@ -497,10 +616,12 @@ def resolve_executable(program: str, cwd, env: Mapping[str, str]) -> Optional[Pa
     if not isinstance(search, str):
         return None
     for directory in search.split(":"):
-        path = Path(directory or ".") / candidate
-        if path.is_file():
+        candidate = Path(program) if directory == "" else Path(directory) / program
+        if not candidate.is_absolute():
+            candidate = base / candidate
+        if candidate.is_file():
             try:
-                return path.resolve(strict=True)
+                return candidate.resolve(strict=True)
             except OSError:
                 return None
     return None
@@ -588,33 +709,25 @@ def target_resolution_problems(record, identity, issues: list, *,
                                label: str = "target executable") -> Optional[str]:
     """Bind the retained target evidence to the retained environment identity.
 
-    The explanation names the environment it resolved under, so the verifier
-    resolves the registered command again from those bytes. A path the recorded
+    The explanation names the environment it resolved under, in the production
+    ``OsString`` wire form, so the verifier resolves the registered command again
+    from those bytes and the recorded working directory. A path the recorded
     ``PATH`` does not produce is not the target the engine executed.
     """
     if not isinstance(identity, Mapping):
         issues.append("%s: the explanation has no execution identity" % label)
         return None
-    environment = identity.get("environment")
-    pairs = {}
-    if isinstance(environment, list):
-        for entry in environment:
-            if (not isinstance(entry, (list, tuple)) or len(entry) != 2
-                    or not all(isinstance(part, str) for part in entry)):
-                issues.append("%s: the explanation environment is not key-value pairs"
-                              % label)
-                return None
-            pairs[entry[0]] = entry[1]
-    elif isinstance(environment, Mapping):
-        pairs = dict(environment)
-    else:
-        issues.append("%s: the explanation has no environment identity" % label)
+    pairs = decode_os_environment(identity.get("environment"))
+    if pairs is None:
+        issues.append("%s: the explanation environment is not the production "
+                      "key-value wire form" % label)
         return None
-    argv = identity.get("argv")
-    if not isinstance(argv, list) or not argv:
-        issues.append("%s: the explanation has no command vector" % label)
+    argv = decode_os_string_list(identity.get("argv"))
+    if not argv:
+        issues.append("%s: the explanation command vector is not the production "
+                      "OsString wire form" % label)
         return None
-    resolved = resolve_executable(str(argv[0]), identity.get("cwd"), pairs)
+    resolved = resolve_executable(argv[0], identity.get("cwd"), pairs)
     if resolved is None:
         issues.append("%s: the recorded environment does not resolve the command"
                       % label)

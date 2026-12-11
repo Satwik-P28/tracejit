@@ -11,12 +11,13 @@ from unittest import mock
 
 from harness import evidence, experiment, verifier
 from harness import grant as grants
+from harness.environment import HOST_FINGERPRINT_FIELDS, canonical_sha256
 from tests import helpers as H
 from tests.test_regression_135 import _contract_item
 
 
 def _environment():
-    return {
+    environment = {
         "status": "APPROVED",
         "kernel": "synthetic-kernel", "machine": "x86_64",
         "cpu_model": "synthetic-cpu", "cpu_count": 8,
@@ -27,8 +28,10 @@ def _environment():
         "execution_runtime_identity": H.fixture_runtime_identity(),
         "runtime_identity_algorithm": "blake3",
         "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
-        "host_fingerprint": H.FIXTURE_HOST_FINGERPRINT,
     }
+    environment["host_fingerprint"] = canonical_sha256(
+        {name: environment[name] for name in HOST_FINGERPRINT_FIELDS})
+    return environment
 
 
 def _fingerprint(environment):

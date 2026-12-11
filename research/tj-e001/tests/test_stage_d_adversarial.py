@@ -586,6 +586,162 @@ class TestStageDAdversarial(unittest.TestCase):
         self.assertIn(record["workload_id"], message)
         self.assertIn("original report stdout contradicts the observation", message)
 
+    # R15-B5: the mandatory local supporting-evidence cases.
+    def test_report_bytes_contradicting_their_digest(self):
+        """An attempt whose bytes do not match its digest establishes nothing."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"digest-contradicted\n")
+        _write_jsonl(target / "trials.jsonl", records)
+        path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(path)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) == coordinate \
+                    and row.get("phase") == "observation":
+                row["stdout_sha256"] = hashlib.sha256(b"other-bytes").hexdigest()
+        _write_jsonl(path, rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn(record["workload_id"], message)
+        self.assertIn("do not match their digest", message)
+
+    def test_fresh_reference_contradicting_its_bytes(self):
+        """A fresh reference that its own bytes do not reproduce is no support."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation,
+                                 b"reference-contradicted\n")
+        fresh = next(item for item in record["fresh"]
+                     if item["index"] == invocation["index"])
+        manifest = dict(fresh["observation_manifest"])
+        manifest["stdout_sha256"] = hashlib.sha256(b"invented-reference\n").hexdigest()
+        fresh["observation"] = evidence.observation_from_manifest(manifest)
+        fresh["observation_manifest"] = manifest
+        _write_jsonl(target / "trials.jsonl", records)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("the fresh reference", message)
+
+    def test_control_report_contradicting_delivered_stdout(self):
+        """A control report that claims reuse but carries other bytes establishes
+        no control failure."""
+        target = self.copy()
+        control = self._control_incorrect_hit(target)
+        path = target / "controls.json"
+        controls = _load_json(path)
+        claimed = next(item for item in controls
+                       if item["kind"] == control["kind"])
+        for attempt in claimed["attempts"]:
+            if attempt.get("phase") != "delivered":
+                continue
+            payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+            payload["stdout_bytes"] = list(b"contradicted-control-delivery\n")
+            raw = json.dumps(payload, sort_keys=True).encode()
+            attempt["stdout_hex"] = raw.hex()
+            attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+        _write_json(path, controls)
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        recorded = {item["attempt_id"]: item for item in claimed["attempts"]}
+        for row in rows:
+            if row.get("scope") != "control" or row.get("control") != claimed["kind"]:
+                continue
+            item = recorded.get(row.get("attempt_id"))
+            if item is None:
+                continue
+            row["stdout_hex"] = item["stdout_hex"]
+            row["stdout_sha256"] = item["stdout_sha256"]
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("does not establish", message)
+        self.assertIn("report stdout contradicts the observation", message)
+
+    def test_control_raw_attempt_contradicting_the_embedded_attempt(self):
+        """A raw attempt that disagrees with its embedded copy establishes no
+        control failure."""
+        target = self.copy()
+        control = self._control_incorrect_hit(target)
+        path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(path)
+        raw = json.dumps({"kind": "Reused"}, sort_keys=True).encode()
+        for row in rows:
+            if row.get("scope") == "control" \
+                    and row.get("control") == control["kind"] \
+                    and row.get("phase") == "delivered":
+                row["stdout_hex"] = raw.hex()
+                row["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+        _write_jsonl(path, rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("raw attempt", message)
+        self.assertIn("disagrees", message)
+
+    # R15-B3: a coordinated substitution with a real digest from another file.
+    def test_contract_target_substitution_with_a_real_digest(self):
+        """Target evidence must resolve from the recorded command and environment.
+
+        Every copy names the registered argv[0] and carries the genuine BLAKE3
+        digest and length of a different, existing executable. Rejecting a
+        fabricated digest would not establish this; the path must come from the
+        registered command, the recorded environment and the execution cwd.
+        """
+        target = self.copy()
+        from harness import production_identity
+        replacement = pathlib.Path("/bin/true").resolve()
+        digest, length = production_identity.blake3_file(replacement)
+        record = {"argv0": "sed", "path": str(replacement), "length": length,
+                  "algorithm": "blake3", "digest": digest}
+        path = target / "contract-reference.json"
+        references = _load_json(path)
+        for item in references.values():
+            for check in item["checks"].values():
+                check["evidence"]["target_executable"] = dict(record)
+                for side in ("run", "reference"):
+                    check["evidence"][side]["target_executable"] = dict(record)
+            for attempt in item["attempts"]:
+                attempt["target_executable"] = dict(record)
+        _write_json(path, references)
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        for row in rows:
+            if row.get("scope") == "contract-reference":
+                row["target_executable"] = dict(record)
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertIn("resolves another file", message)
+
+    # R15-B4: the approved boundary.
+    def test_break_even_requires_authenticated_identities(self):
+        with self.assertRaises(verifier.VerificationError):
+            verifier.verify_break_even(
+                {}, baseline.POPULATION, controls=[], host_stability={},
+                expected_environment="a" * 64, blobs=None)
+
+    def test_approved_environment_without_identity_is_refused(self):
+        from harness import experiment
+        for missing in ("execution_runtime_identity", "runtime_identity_sha256",
+                        "runtime_identity_algorithm", "host_fingerprint"):
+            payload = dict(self.approved)
+            del payload[missing]
+            with tempfile.TemporaryDirectory() as directory:
+                path = pathlib.Path(directory) / "approved.json"
+                path.write_text(json.dumps(payload))
+                with self.assertRaises(experiment.ExperimentError):
+                    experiment.load_approved_environment(path, require_identity=True)
+
+    def test_approved_host_fingerprint_is_reconstructed(self):
+        from harness import experiment
+        payload = dict(self.approved, host_fingerprint="0" * 64)
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "approved.json"
+            path.write_text(json.dumps(payload))
+            with self.assertRaises(experiment.ExperimentError):
+                experiment.load_approved_environment(path, require_identity=True)
+
     def test_valid_hit_survives_an_invalid_sibling(self):
         """One invalid invocation does not suppress a valid incorrect reuse."""
         target = self.copy()

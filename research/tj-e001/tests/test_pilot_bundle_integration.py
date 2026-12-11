@@ -163,20 +163,25 @@ class SyntheticEngine:
         return json.dumps(payload, sort_keys=True).encode()
 
     def _explanation(self, execution_id, *, tokens, cwd, env, environment_sha):
+        # The production explanation carries ``Vec<OsString>`` and the ``os_map``
+        # environment wire form, so the synthetic record uses it byte for byte.
+        command = [production_identity.encode_os_string(str(token))
+                   for token in tokens]
+        environment = production_identity.encode_os_environment(
+            {name: env.get(name, "") for name in ENVIRONMENT_IDENTITY_KEYS})
         record = {
             "id": execution_id,
             "execution_id": execution_id,
-            "command": list(tokens),
+            "command": command,
             "environment_sha256": environment_sha,
             "identity": {
                 # The target command executable, not the TraceJIT engine. The
                 # production digest is BLAKE3.
                 "executable_hash": target_executable_identity(tokens, env)["digest"],
-                "argv": list(tokens),
-                "command": list(tokens),
+                "argv": command,
+                "command": command,
                 "cwd": str(pathlib.Path(cwd).resolve()),
-                "environment": [[name, env.get(name, "")]
-                                for name in ENVIRONMENT_IDENTITY_KEYS],
+                "environment": environment,
                 "environment_sha256": environment_sha,
                 "input_dependencies": self._dependencies(tokens),
                 "runtime_identity": dict(RUNTIME_IDENTITY),

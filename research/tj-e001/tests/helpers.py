@@ -75,6 +75,16 @@ def fixture_target(tokens=("sed",), env=None) -> dict:
     return production_identity.target_executable(tokens, environment)
 
 
+def wire_command(tokens) -> list:
+    """The production ``Vec<OsString>`` wire form of a command."""
+    return [production_identity.encode_os_string(str(token)) for token in tokens]
+
+
+def wire_environment(env) -> list:
+    """The production ``os_map`` wire form of an environment."""
+    return production_identity.encode_os_environment(env)
+
+
 def fixture_identity(tokens=("sed",), env=None) -> dict:
     """The three retained identities a production control record must carry."""
     return {"engine_binary_sha256": FIXTURE_ENGINE_SHA,
@@ -387,15 +397,14 @@ def controls(*, pass_all: bool = True) -> list:
         cold_raw = json.loads(fixture_report_bytes(b"rebuilt\n"))
         target = fixture_target(spec.tokens, control_env)
         explanation = {"execution_id": "synthetic-execution-1",
-                       "command": list(spec.tokens),
+                       "command": wire_command(spec.tokens),
                        "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
-                                    "command": list(spec.tokens),
-                                    "argv": list(spec.tokens),
+                                    "command": wire_command(spec.tokens),
+                                    "argv": wire_command(spec.tokens),
                                     "executable_hash": target["digest"],
                                     "cwd": "/tmp/tj-e001-control",
-                                    "environment": [[k, v] for k, v in
-                                                    control_env.items()],
+                                    "environment": wire_environment(control_env),
                                     "runtime_identity": fixture_runtime_identity(),
                                     "environment_sha256": control_env_sha}}
         reference_stdout = b"mutated\n" if miss else b"rebuilt\n"

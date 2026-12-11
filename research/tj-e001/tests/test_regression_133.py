@@ -402,7 +402,9 @@ class TestRegression133(unittest.TestCase):
         result = verify_break_even(
             {5: pilot_rows()}, POPULATION, controls=control_rows(),
             host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
-            blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot")
+            blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
+            expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
+            expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256())
         self.assertEqual(result["status"], "NOT AVAILABLE AT THIS AGGREGATION LEVEL")
 
 

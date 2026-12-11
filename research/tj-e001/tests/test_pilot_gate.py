@@ -280,16 +280,18 @@ def control_results():
                     if miss else None)
         runtime_identity = production_identity.collect_runtime_identity()
         target = production_identity.target_executable(spec.tokens, control_env)
+        wire_command = [production_identity.encode_os_string(str(token))
+                        for token in spec.tokens]
+        wire_environment = production_identity.encode_os_environment(control_env)
         explanation = {"execution_id": "synthetic-execution-1",
-                       "command": list(spec.tokens),
+                       "command": wire_command,
                        "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
-                                    "command": list(spec.tokens),
-                                    "argv": list(spec.tokens),
+                                    "command": wire_command,
+                                    "argv": wire_command,
                                     "executable_hash": target["digest"],
                                     "cwd": "/tmp/tj-e001-control",
-                                    "environment": [[k, v] for k, v in
-                                                    control_env.items()],
+                                    "environment": wire_environment,
                                     "runtime_identity": runtime_identity,
                                     "environment_sha256": control_env_sha}}
         retained_report = json.dumps(cold_raw, sort_keys=True).encode()
