@@ -13,7 +13,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from harness import accounting, evidence, verifier  # noqa: E402
+from harness import accounting, evidence, production_identity, verifier  # noqa: E402
 from harness.accounting import Estimate, NOT_OBSERVED, NOT_SUSTAINED, OBSERVED  # noqa: E402
 from harness.runner import arm_order  # noqa: E402
 from harness.decision import (  # noqa: E402
@@ -278,25 +278,36 @@ def control_results():
                      "before_manifest": prestate_manifest,
                      "after_manifest": after_manifest}
                     if miss else None)
+        runtime_identity = production_identity.collect_runtime_identity()
+        target = production_identity.target_executable(spec.tokens, control_env)
         explanation = {"execution_id": "synthetic-execution-1",
                        "command": list(spec.tokens),
                        "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
                                     "argv": list(spec.tokens),
-                                    "executable_hash": "2" * 64,
+                                    "executable_hash": target["digest"],
                                     "cwd": "/tmp/tj-e001-control",
                                     "environment": [[k, v] for k, v in
                                                     control_env.items()],
-                                    "runtime_identity": {"kind": "synthetic"},
+                                    "runtime_identity": runtime_identity,
                                     "environment_sha256": control_env_sha}}
         retained_report = json.dumps(cold_raw, sort_keys=True).encode()
+        delivered_payload = json.loads(retained_report)
+        if not miss:
+            delivered_payload["kind"] = "Reused"
+            delivered_payload["cache_decision"] = {"decision": "Reused",
+                                                  "reason": "synthetic"}
+        delivered_report = json.dumps(delivered_payload, sort_keys=True).encode()
         attempts = [
             {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
              "delivered_stdout_sha256": reference.get("stdout_sha256"),
              "delivered_stderr_sha256": reference.get("stderr_sha256"),
-             "stdout_hex": retained_report.hex(), "stderr_hex": "",
-             "stdout_sha256": hashlib.sha256(retained_report).hexdigest(),
+             "stdout_hex": (delivered_report if phase == "delivered"
+                            else retained_report).hex(), "stderr_hex": "",
+             "stdout_sha256": hashlib.sha256(
+                 delivered_report if phase == "delivered"
+                 else retained_report).hexdigest(),
              "stderr_sha256": hashlib.sha256(b"").hexdigest(),
              "exit_status": 0, "diagnostics_hex": "",
              "diagnostics_sha256": hashlib.sha256(b"").hexdigest()}
@@ -312,10 +323,10 @@ def control_results():
             "cold_execution_id": "synthetic-execution-1",
             "cold_cwd": "/tmp/tj-e001-control",
             "engine_binary_sha256": "1" * 64,
-            "target_executable_sha256": "2" * 64,
-            "runtime_identity_sha256": hashlib.sha256(json.dumps(
-                {"kind": "synthetic"}, sort_keys=True,
-                separators=(",", ":")).encode()).hexdigest(),
+            "runtime_identity_algorithm": "blake3",
+            "target_executable": target,
+            "runtime_identity_sha256": production_identity.runtime_identity_digest(
+                runtime_identity),
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
             "cold_report_raw_hex": json.dumps(cold_raw).encode().hex(),
@@ -376,7 +387,20 @@ class TestPilotGate(unittest.TestCase):
 
     def test_failed_positive_control_stops_the_pilot(self):
         controls = control_results()
-        controls[0]["second"]["reused"] = False
+        control = controls[0]
+        control["second"]["reused"] = False
+        # The claimed decision and its original report must agree, so a failed
+        # positive control is a genuine miss, not a contradicted summary.
+        for attempt in control["attempts"]:
+            if attempt.get("phase") != "delivered":
+                continue
+            payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+            payload["kind"] = "Executed"
+            payload["cache_decision"] = {"decision": "Executed",
+                                        "reason": "synthetic"}
+            raw = json.dumps(payload, sort_keys=True).encode()
+            attempt["stdout_hex"] = raw.hex()
+            attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
         report = verifier.verify(pilot_records(), POPULATION, scope="pilot", n=5,
                                  controls=controls, host_stability=HOST_STABLE,
                                  expected_environment=NATIVE_ENV)

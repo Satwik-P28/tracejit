@@ -30,7 +30,11 @@ from tests.helpers import (  # noqa: E402
     invocation,
     observation,
 )
-from tests.helpers import make_trial as _make_trial, manifest_of  # noqa: E402
+from tests.helpers import (  # noqa: E402
+    make_trial as _make_trial,
+    manifest_of,
+    set_control_reused,
+)
 
 
 def make_trial(spec_id, trial=0, n=10, *, baseline_ns=1_000_000, speed=1.0,
@@ -104,8 +108,8 @@ class TestStates(unittest.TestCase):
 
     def test_pilot_stop_on_failed_control(self):
         rows = controls()
-        next(item for item in rows
-             if item["kind"] == "forced_hit_readonly")["second"]["reused"] = False
+        set_control_reused(next(item for item in rows
+                                if item["kind"] == "forced_hit_readonly"), False)
         report = verified(uniform(1.1), control_rows=rows)
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(report.decision.state, PILOT_STOP)
@@ -154,8 +158,8 @@ class TestPilotGate(unittest.TestCase):
 
     def test_failed_positive_control_stops_the_pilot(self):
         rows = controls()
-        next(item for item in rows
-             if item["kind"] == "forced_hit_readonly")["second"]["reused"] = False
+        set_control_reused(next(item for item in rows
+                                if item["kind"] == "forced_hit_readonly"), False)
         report = verify(as_dicts(self.pilot_rows()), POPULATION, scope="pilot", n=5,
                         controls=rows,
                         host_stability=host_stability(),

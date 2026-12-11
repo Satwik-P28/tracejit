@@ -43,6 +43,7 @@ ARTIFACTS = {
     "registry_sha256": "harness/registry.py",
     "timing_sha256": "harness/timing.py",
     "environment_sha256": "harness/environment.py",
+    "production_identity_sha256": "harness/production_identity.py",
     "runner_sha256": "harness/runner.py",
     "accounting_sha256": "harness/accounting.py",
     "oracle_sha256": "harness/oracle.py",

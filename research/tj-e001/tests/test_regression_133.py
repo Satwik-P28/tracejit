@@ -378,8 +378,10 @@ class TestRegression133(unittest.TestCase):
         data = control_rows()
         miss = next(item for item in data if item["kind"] == "forced_miss_read")
         wrong = H.observation(stdout=b"wrong\n")
-        miss["second"] = {"reused": True, "observation": wrong,
-                          "observation_manifest": H.manifest_of(wrong)}
+        H.set_control_delivered(miss, b"wrong\n", reused=True)
+        miss["second"]["observation"] = wrong
+        miss["second"]["observation_manifest"] = H.manifest_of(wrong)
+        miss["second"]["reused"] = True
         report = verify_pilot(pilot_rows(), control_data=data)
         self.assertEqual(report.decision.state, CORRECTNESS_FAILURE)
         # A control that fails without observed incorrect reuse is not a

@@ -26,7 +26,7 @@ from typing import Mapping
 from . import evidence, oracle
 from .adapter import ProductionAdapter
 from .controls import (READ_TOKENS, _build_fixture, _mutate_selected_line,
-                       _observe, _run_native, _snapshot, target_executable_sha256)
+                       _observe, _run_native, _snapshot, target_executable_identity)
 
 
 class ContractReferenceError(RuntimeError):
@@ -108,7 +108,8 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     contracted_identity = {
         "engine_binary_sha256": (environment or {}).get("binary_sha256"),
         "runtime_identity_sha256": (environment or {}).get("runtime_identity_sha256"),
-        "target_executable_sha256": target_executable_sha256(READ_TOKENS, base_env),
+        "runtime_identity_algorithm": "blake3",
+        "target_executable": target_executable_identity(READ_TOKENS, base_env),
     }
 
     def record(name, passed, detail, run, reference, run_prestate,

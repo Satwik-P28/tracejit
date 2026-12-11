@@ -20,7 +20,7 @@ from typing import Iterable, List, Optional, Sequence
 STUDY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY_ROOT))
 
-from harness import evidence  # noqa: E402
+from harness import evidence, production_identity  # noqa: E402
 from harness.model import (  # noqa: E402
     PRODUCTION_COMPONENTS,
     UNRESOLVED_SHA,
@@ -48,33 +48,53 @@ GID = 1000
 OUTPUT_PATH = "output.txt"
 
 FIXTURE_ENGINE_SHA = "1" * 64
-FIXTURE_TARGET_SHA = "2" * 64
-FIXTURE_RUNTIME_IDENTITY = {"kind": "synthetic"}
+FIXTURE_HOST_FINGERPRINT = "4" * 64
+FIXTURE_ENVIRONMENT = {"PATH": "/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
+                       "TRACEJIT_CACHE_DIR": "/tmp/cache",
+                       "TRACEJIT_ADMISSION": "always", "LC_ALL": "C",
+                       "LANG": "C", "TZ": "UTC"}
+
+
+def fixture_runtime_identity() -> dict:
+    """The production runtime identity of this process."""
+    return production_identity.collect_runtime_identity()
 
 
 def fixture_runtime_identity_sha256(identity=None) -> str:
-    value = dict(FIXTURE_RUNTIME_IDENTITY if identity is None else identity)
-    return hashlib.sha256(json.dumps(value, sort_keys=True,
-                                     separators=(",", ":")).encode()).hexdigest()
+    """BLAKE3 of the production serialization; the registered field name stays."""
+    value = fixture_runtime_identity() if identity is None else identity
+    digest = production_identity.runtime_identity_digest(value)
+    if digest is None:
+        raise AssertionError("the fixture runtime identity is not the production one")
+    return digest
 
 
-def fixture_identity() -> dict:
+def fixture_target(tokens=("sed",), env=None) -> dict:
+    """Independently established target executable evidence for a fixture."""
+    environment = FIXTURE_ENVIRONMENT if env is None else env
+    return production_identity.target_executable(tokens, environment)
+
+
+def fixture_identity(tokens=("sed",), env=None) -> dict:
     """The three retained identities a production control record must carry."""
     return {"engine_binary_sha256": FIXTURE_ENGINE_SHA,
-            "target_executable_sha256": FIXTURE_TARGET_SHA,
+            "runtime_identity_algorithm": "blake3",
+            "target_executable": fixture_target(tokens, env),
             "runtime_identity_sha256": fixture_runtime_identity_sha256()}
 
 
-def fixture_report_bytes(stdout: bytes, *, execution_id="synthetic-execution-1") -> bytes:
+def fixture_report_bytes(stdout: bytes, *, reused: bool = False,
+                         execution_id="synthetic-execution-1") -> bytes:
     """A retained CLI report in the production schema.
 
     The production command line report names the execution, the decision, the
     delivered streams and the exit code. It does not name the engine binary or
     the runtime, so neither appears here.
     """
+    choice = "Reused" if reused else "Executed"
     return json.dumps({"execution_id": execution_id,
-                       "kind": "Executed",
-                       "cache_decision": {"decision": "Executed",
+                       "kind": choice,
+                       "cache_decision": {"decision": choice,
                                            "reason": "synthetic"},
                        "classification": "PROVEN", "eligible_for_reuse": True,
                        "stdout_bytes": list(stdout), "stderr_bytes": [],
@@ -352,10 +372,7 @@ def controls(*, pass_all: bool = True) -> list:
                 "before_manifest": before_manifest,
                 "after_manifest": after_manifest,
             }
-        control_env = {"PATH": "/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
-                       "TRACEJIT_CACHE_DIR": "/tmp/cache",
-                       "TRACEJIT_ADMISSION": "always", "LC_ALL": "C",
-                       "LANG": "C", "TZ": "UTC"}
+        control_env = dict(FIXTURE_ENVIRONMENT)
         control_env_sha = hashlib.sha256(json.dumps(
             control_env, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         # The cold summary must be producible from the original report bytes.
@@ -368,33 +385,39 @@ def controls(*, pass_all: bool = True) -> list:
             "environment_sha256": control_env_sha,
         }
         cold_raw = json.loads(fixture_report_bytes(b"rebuilt\n"))
+        target = fixture_target(spec.tokens, control_env)
         explanation = {"execution_id": "synthetic-execution-1",
                        "command": list(spec.tokens),
                        "environment_sha256": control_env_sha,
                        "identity": {"input_dependencies": [{"path": "lines.txt"}],
                                     "command": list(spec.tokens),
                                     "argv": list(spec.tokens),
-                                    "executable_hash": FIXTURE_TARGET_SHA,
+                                    "executable_hash": target["digest"],
                                     "cwd": "/tmp/tj-e001-control",
                                     "environment": [[k, v] for k, v in
                                                     control_env.items()],
-                                    "runtime_identity": {"kind": "synthetic"},
+                                    "runtime_identity": fixture_runtime_identity(),
                                     "environment_sha256": control_env_sha}}
         reference_stdout = b"mutated\n" if miss else b"rebuilt\n"
-        retained_report = fixture_report_bytes(reference_stdout)
-        attempts = [
-            {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
-             "delivered_stdout_sha256": hashlib.sha256(reference_stdout).hexdigest(),
-             "delivered_stderr_sha256": hashlib.sha256(b"").hexdigest(),
-             "stdout_hex": retained_report.hex(), "stderr_hex": "",
-             "stdout_sha256": hashlib.sha256(retained_report).hexdigest(),
-             "stderr_sha256": hashlib.sha256(b"").hexdigest(),
-             "exit_status": 0, "diagnostics_hex": "",
-             "diagnostics_sha256": hashlib.sha256(b"").hexdigest()}
-            for phase in (("cold", "cold-reference", "premutation", "reference",
-                           "delivered") if miss else
-                          ("cold", "cold-reference", "reference", "delivered"))
-        ]
+        cold_report_bytes = fixture_report_bytes(reference_stdout)
+        delivered_report_bytes = fixture_report_bytes(reference_stdout,
+                                                      reused=reused)
+        attempts = []
+        for phase in (("cold", "cold-reference", "premutation", "reference",
+                       "delivered") if miss else
+                      ("cold", "cold-reference", "reference", "delivered")):
+            retained_report = (delivered_report_bytes if phase == "delivered"
+                               else cold_report_bytes)
+            attempts.append(
+                {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,
+                 "delivered_stdout_sha256": hashlib.sha256(
+                     reference_stdout).hexdigest(),
+                 "delivered_stderr_sha256": hashlib.sha256(b"").hexdigest(),
+                 "stdout_hex": retained_report.hex(), "stderr_hex": "",
+                 "stdout_sha256": hashlib.sha256(retained_report).hexdigest(),
+                 "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+                 "exit_status": 0, "diagnostics_hex": "",
+                 "diagnostics_sha256": hashlib.sha256(b"").hexdigest()})
         rows.append({
             "kind": kind,
             "name": kind,
@@ -405,7 +428,7 @@ def controls(*, pass_all: bool = True) -> list:
             "dependency_source": "production-record",
             "cold_execution_id": "synthetic-execution-1",
             "cold_cwd": "/tmp/tj-e001-control",
-            **fixture_identity(),
+            **fixture_identity(spec.tokens, control_env),
             "cold_report": cold_report,
             "cold_report_sha256": evidence.manifest_sha256(cold_report),
             "cold_report_raw_hex": json.dumps(cold_raw).encode().hex(),
@@ -437,6 +460,46 @@ def controls(*, pass_all: bool = True) -> list:
             "attempts": attempts,
         })
     return rows
+
+
+def set_control_reused(control: dict, reused: bool) -> dict:
+    """Make a control's claimed decision and its original report agree."""
+    control["second"]["reused"] = reused
+    for attempt in control.get("attempts", ()):
+        if attempt.get("phase") != "delivered":
+            continue
+        payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+        choice = "Reused" if reused else "Executed"
+        payload["kind"] = choice
+        payload["cache_decision"] = {"decision": choice, "reason": "synthetic"}
+        raw = json.dumps(payload, sort_keys=True).encode()
+        attempt["stdout_hex"] = raw.hex()
+        attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+    return control
+
+
+def set_control_delivered(control: dict, delivered: bytes, *,
+                          reused: bool) -> dict:
+    """Rewrite a control's claimed decision, observation and report together."""
+    digest = hashlib.sha256(delivered).hexdigest()
+    manifest = dict(control["second"]["observation_manifest"])
+    manifest["stdout_sha256"] = digest
+    control["second"]["observation_manifest"] = manifest
+    control["second"]["observation"] = evidence.observation_from_manifest(manifest)
+    control["second"]["reused"] = reused
+    for attempt in control.get("attempts", ()):
+        if attempt.get("phase") != "delivered":
+            continue
+        payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+        choice = "Reused" if reused else "Executed"
+        payload["kind"] = choice
+        payload["cache_decision"] = {"decision": choice, "reason": "synthetic"}
+        payload["stdout_bytes"] = list(delivered)
+        raw = json.dumps(payload, sort_keys=True).encode()
+        attempt["stdout_hex"] = raw.hex()
+        attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+        attempt["delivered_stdout_sha256"] = digest
+    return control
 
 
 def host_stability(*, stable: bool = True, drift: float = 0.01) -> dict:

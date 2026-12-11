@@ -44,7 +44,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Optional
 
-from . import evidence, oracle
+from . import evidence, oracle, production_identity
 from .adapter import ProductionAdapter, native_argv
 
 FIXTURE_SHAPE = "text_lines"
@@ -232,21 +232,20 @@ def _prestate_manifest(prestate) -> dict:
     return evidence.manifest_for(placeholder)
 
 
-def target_executable_sha256(tokens, env) -> str:
-    """Digest of the target command executable, resolved from its own PATH.
+def target_executable_identity(tokens, env, cwd=None) -> dict:
+    """Independently established identity of the target command executable.
 
-    This is the executable the engine or the native arm actually launches. It is
-    not the TraceJIT engine binary, which is bound by the approved pin.
+    The production executable digest is BLAKE3 of the resolved file
+    (``crates/tracejit-guards/src/lib.rs``, ``hash_reader``). The record names
+    the registered argv[0], the resolved path and the byte length, so the
+    verifier can resolve and hash the artifact again instead of comparing two
+    copies of one digest. It is not the TraceJIT engine binary, which is bound
+    by the approved pin.
     """
-    name = str(tokens[0])
-    path = shutil.which(name, path=env.get("PATH"))
-    if path is None:
-        raise ControlError("the target command executable is not resolvable: %s" % name)
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    try:
+        return production_identity.target_executable(tokens, env, cwd)
+    except production_identity.IdentityError as error:
+        raise ControlError(str(error)) from error
 
 
 def _control_attempt(result, observation, *, attempt_id: str, phase: str) -> dict:
@@ -405,8 +404,9 @@ def evaluate_controls(*, invoker, adapter: ProductionAdapter, work_root, environ
             # B9.4: three distinct identities, each retained as evidence.
             "engine_binary_sha256": environment.get("binary_sha256"),
             "runtime_identity_sha256": environment.get("runtime_identity_sha256"),
-            "target_executable_sha256": target_executable_sha256(control.tokens,
-                                                                 base_env),
+            "runtime_identity_algorithm": "blake3",
+            "target_executable": target_executable_identity(control.tokens,
+                                                            base_env, directory),
             "mutated": list(control.mutates),
             "output_path": control.output,
             "observed_dependencies": observed,

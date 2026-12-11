@@ -64,9 +64,10 @@ from harness.adapter import (  # noqa: E402
 from harness.controls import (  # noqa: E402
     READ_TOKENS,
     WRITE_TOKENS,
-    target_executable_sha256,
+    target_executable_identity,
 )
 from harness.environment import EnvironmentPin  # noqa: E402
+from harness import production_identity  # noqa: E402
 from harness.model import CONTRACTS, PRODUCTION_COMPONENTS, TRIALS  # noqa: E402
 from harness.registry import load_population  # noqa: E402
 from harness.runner import workload_order  # noqa: E402
@@ -74,16 +75,9 @@ from harness.runner import workload_order  # noqa: E402
 POPULATION = load_population()
 ENGINE_BINARY = "synthetic-tracejit"
 ENGINE_BINARY_SHA256 = hashlib.sha256(ENGINE_BINARY.encode()).hexdigest()
-# The runtime identity is the approved host pin's own runtime identity.
-RUNTIME_IDENTITY = {
-    "kernel": "synthetic-kernel",
-    "machine": "x86_64",
-    "cpu_model": "synthetic-cpu",
-    "cpu_count": 8,
-    "python_version": "3.12.0",
-    "filesystem": "synthetic-fs",
-    "tmpdir_filesystem": "synthetic-tmpfs",
-}
+# The execution runtime identity is the production RuntimeIdentity object, not
+# a host fingerprint. It is collected once for this process.
+RUNTIME_IDENTITY = production_identity.collect_runtime_identity()
 PILOT_N = 5
 GUARD_PROCEDURE = "synthetic-guard-instrumentation"
 ENVIRONMENT_IDENTITY_KEYS = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
@@ -175,8 +169,9 @@ class SyntheticEngine:
             "command": list(tokens),
             "environment_sha256": environment_sha,
             "identity": {
-                # The target command executable, not the TraceJIT engine.
-                "executable_hash": target_executable_sha256(tokens, env),
+                # The target command executable, not the TraceJIT engine. The
+                # production digest is BLAKE3.
+                "executable_hash": target_executable_identity(tokens, env)["digest"],
                 "argv": list(tokens),
                 "command": list(tokens),
                 "cwd": str(pathlib.Path(cwd).resolve()),

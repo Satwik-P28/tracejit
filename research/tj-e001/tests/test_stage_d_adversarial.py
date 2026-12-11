@@ -271,7 +271,7 @@ class TestStageDAdversarial(unittest.TestCase):
         controls = _load_json(path)
         control = controls[0]
         explanation = control["explain_record"]
-        retained = control["target_executable_sha256"]
+        retained = control["target_executable"]["digest"]
         self.assertEqual(explanation["identity"]["executable_hash"], retained)
         explanation["identity"]["executable_hash"] = "9" * 64
         raw = json.dumps(explanation, sort_keys=True, separators=(",", ":")).encode()
@@ -281,6 +281,63 @@ class TestStageDAdversarial(unittest.TestCase):
         _write_json(path, controls)
         message = self.rejection(target)
         self.assertIn("target executable identity contradicts the retained explanation",
+                      message)
+
+    # 7b
+    def _rewrite_explanation(self, control, mutate):
+        explanation = control["explain_record"]
+        mutate(explanation)
+        raw = json.dumps(explanation, sort_keys=True,
+                         separators=(",", ":")).encode()
+        control["explain_sha256"] = evidence.manifest_sha256(explanation)
+        control["explain_bytes_hex"] = raw.hex()
+        control["explain_raw_sha256"] = hashlib.sha256(raw).hexdigest()
+
+    def _first_control(self, target):
+        path = target / "controls.json"
+        controls = _load_json(path)
+        return path, controls, controls[0]
+
+    def test_production_runtime_schema(self):
+        """A host-shaped runtime identity is not the production object."""
+        target = self.copy()
+        path, controls, control = self._first_control(target)
+
+        def mutate(explanation):
+            explanation["identity"]["runtime_identity"] = {
+                "kernel": "synthetic-kernel", "machine": "x86_64"}
+
+        self._rewrite_explanation(control, mutate)
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("does not have exactly the production fields", message)
+        self.assertIn(control["kind"], message)
+
+    def test_missing_runtime_identity_evidence(self):
+        """Mandatory runtime identity evidence cannot be omitted."""
+        target = self.copy()
+        path, controls, control = self._first_control(target)
+        del control["runtime_identity_sha256"]
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("the runtime identity digest is not retained", message)
+
+    def test_incompatible_hash_algorithm(self):
+        """A SHA-256 target digest is not the production BLAKE3 identity."""
+        target = self.copy()
+        path, controls, control = self._first_control(target)
+        control["target_executable"]["algorithm"] = "sha256"
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("does not name the production BLAKE3 algorithm", message)
+
+        target = self.copy()
+        path, controls, control = self._first_control(target)
+        control["target_executable"]["digest"] = hashlib.sha256(
+            open(control["target_executable"]["path"], "rb").read()).hexdigest()
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("target executable evidence does not reconstruct the artifact",
                       message)
 
     def disposition(self, target):
@@ -395,6 +452,167 @@ class TestStageDAdversarial(unittest.TestCase):
         self.assertNotEqual(report.decision.state, "CORRECTNESS FAILURE")
         self.assertTrue(any("incorrect hit without a failing observation" in problem
                             for problem in report.problems), report.problems)
+
+    # 8b
+    def _control_incorrect_hit(self, target):
+        """A miss control whose report, streams and observation agree on reuse."""
+        path = target / "controls.json"
+        controls = _load_json(path)
+        control = next(item for item in controls
+                       if item["kind"] == "forced_miss_read")
+        stale = b"stale-reuse\n"
+        digest = hashlib.sha256(stale).hexdigest()
+        manifest = dict(control["second"]["observation_manifest"])
+        manifest["stdout_sha256"] = digest
+        control["second"]["observation"] = evidence.observation_from_manifest(manifest)
+        control["second"]["observation_manifest"] = manifest
+        control["second"]["reused"] = True
+        evidence.BlobStore(target / "blobs").put(stale)
+        for attempt in control["attempts"]:
+            if attempt.get("phase") != "delivered":
+                continue
+            payload = json.loads(bytes.fromhex(attempt["stdout_hex"]))
+            payload["kind"] = "Reused"
+            payload["cache_decision"] = {"decision": "Reused", "reason": "synthetic"}
+            payload["stdout_bytes"] = list(stale)
+            raw = json.dumps(payload, sort_keys=True).encode()
+            attempt["stdout_hex"] = raw.hex()
+            attempt["stdout_sha256"] = hashlib.sha256(raw).hexdigest()
+            attempt["delivered_stdout_sha256"] = digest
+        _write_json(path, controls)
+        attempts_path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(attempts_path)
+        recorded = {item["attempt_id"]: item for item in control["attempts"]}
+        for row in rows:
+            if row.get("scope") != "control":
+                continue
+            item = recorded.get(row.get("attempt_id"))
+            if item is None:
+                continue
+            for name in ("stdout_hex", "stdout_sha256", "delivered_stdout_sha256"):
+                row[name] = item[name]
+        _write_jsonl(attempts_path, rows)
+        return control
+
+    def test_control_reuse_flag_contradicts_its_report(self):
+        """A control flag that its original report does not carry is refused."""
+        target = self.copy()
+        path, controls, control = self._first_control(target)
+        self.assertEqual(control["kind"], "forced_hit_readonly")
+        control["second"]["reused"] = False
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("delivered report reuse decision contradicts the control summary",
+                      message)
+
+    def test_contradictory_control_correctness(self):
+        """A correctness claim its own evidence contradicts is refused."""
+        target = self.copy()
+        path = target / "controls.json"
+        controls = _load_json(path)
+        control = next(item for item in controls
+                       if item["kind"] == "forced_miss_read")
+        control["second"]["reused"] = True
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("delivered report reuse decision contradicts the control summary",
+                      message)
+
+        # A consistent claimed reuse whose observation no longer reconstructs
+        # from its manifest is also refused, not counted.
+        target = self.copy()
+        control = self._control_incorrect_hit(target)
+        path = target / "controls.json"
+        controls = _load_json(path)
+        claimed = next(item for item in controls
+                       if item["kind"] == control["kind"])
+        claimed["second"]["observation_manifest"] = {
+            "stdout_sha256": hashlib.sha256(b"").hexdigest(),
+            "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+            "exit_status": 0, "entries": []}
+        _write_json(path, controls)
+        message = self.rejection(target)
+        self.assertIn("delivered manifest contradicts the recomputed observation",
+                      message)
+        self.assertNotIn("established incorrect hit", message)
+
+    def test_simultaneous_trial_and_control_failures(self):
+        """Both independently established failures are reported."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"trial-contradicted\n")
+        _write_jsonl(target / "trials.jsonl", records)
+        control = self._control_incorrect_hit(target)
+        report = self.verify(target)
+        self.assertEqual(report.decision.state, "CORRECTNESS FAILURE",
+                         report.decision.reason)
+        self.assertFalse(report.totals.get("admissible"), report.totals)
+        self.assertIn(record["workload_id"], report.incorrect_hits)
+        self.assertIn("control:%s" % control["kind"], report.incorrect_hits)
+        self.assertEqual(len(report.incorrect_hits),
+                         len(set(report.incorrect_hits)))
+
+    def test_contradictory_summary_and_attempt_digest(self):
+        """A summary and an attempt digest that agree with each other but not
+        with the original report establish nothing."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        delivered = b"agreed-but-unreported\n"
+        digest = hashlib.sha256(delivered).hexdigest()
+        manifest = dict(invocation["observation_manifest"])
+        manifest["stdout_sha256"] = digest
+        invocation["observation"] = evidence.observation_from_manifest(manifest)
+        invocation["observation_manifest"] = manifest
+        invocation["outcome"] = "incorrect_hit"
+        invocation["oracle"] = "FAIL"
+        invocation["oracle_mismatches"] = ["stdout_sha256 differs"]
+        evidence.BlobStore(target / "blobs").put(delivered)
+        _write_jsonl(target / "trials.jsonl", records)
+        attempts_path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(attempts_path)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) != coordinate:
+                continue
+            if row.get("phase") == "observation":
+                row["delivered_stdout_sha256"] = digest
+        _write_jsonl(attempts_path, rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn(record["workload_id"], message)
+        self.assertIn("original report stdout contradicts the observation", message)
+
+    def test_valid_hit_survives_an_invalid_sibling(self):
+        """One invalid invocation does not suppress a valid incorrect reuse."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"sibling-survived\n")
+        _write_jsonl(target / "trials.jsonl", records)
+        sibling = next(item for item in record["tracejit"]
+                       if item["index"] != invocation["index"])
+        attempts_path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(attempts_path)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", sibling["index"])
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) == coordinate \
+                    and row.get("phase") == "observation":
+                row["stdout_hex"] = b"not-a-report".hex()
+                row["stdout_sha256"] = hashlib.sha256(b"not-a-report").hexdigest()
+        _write_jsonl(attempts_path, rows)
+        report = self.verify(target)
+        self.assertFalse(report.ok)
+        self.assertEqual(report.decision.state, "CORRECTNESS FAILURE",
+                         report.decision.reason)
+        self.assertIn(record["workload_id"], report.incorrect_hits)
+        self.assertTrue(any("i=%d" % sibling["index"] in item
+                            for item in report.excluded), report.excluded)
 
 
 if __name__ == "__main__":

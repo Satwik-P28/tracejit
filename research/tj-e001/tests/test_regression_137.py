@@ -24,7 +24,10 @@ def _environment():
         "python_version": "3.12.0", "compiler": "synthetic-cc",
         "tool_versions": {"cc": "1.0"}, "binary_sha256": "1" * 64,
         "path": "/usr/bin:/bin",
+        "execution_runtime_identity": H.fixture_runtime_identity(),
+        "runtime_identity_algorithm": "blake3",
         "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
+        "host_fingerprint": H.FIXTURE_HOST_FINGERPRINT,
     }
 
 
@@ -143,7 +146,8 @@ def _contracts(contracts):
                     "check": check, "side": side, "phase": check,
                     "cwd": block["cwd"], "cache_root": block["cache_root"],
                     "engine_binary_sha256": block["engine_binary_sha256"],
-                    "target_executable_sha256": block["target_executable_sha256"],
+                    "target_executable": block["target_executable"],
+                    "runtime_identity_algorithm": block["runtime_identity_algorithm"],
                     "runtime_identity_sha256": block["runtime_identity_sha256"],
                     "diagnostics_hex": "",
                     "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),

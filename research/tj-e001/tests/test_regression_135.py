@@ -54,12 +54,14 @@ def _contract_item(*, wrong_reuse=False):
         check_env = dict(env_map)
         if name == "environment_misses":
             check_env["TMPDIR"] = "/tmp/b"
+        target = H.fixture_target(("sed",), env_map)
         identity = {"cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
                     "contract": contract_name,
                     "reference_contract": contract_name,
                     "environment": check_env,
                     "engine_binary_sha256": H.FIXTURE_ENGINE_SHA,
-                    "target_executable_sha256": H.FIXTURE_TARGET_SHA,
+                    "runtime_identity_algorithm": "blake3",
+                    "target_executable": target,
                     "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
                     "environment_sha256": ("8" * 64 if name == "environment_misses"
                                            else environment)}
@@ -83,22 +85,49 @@ def _contract_item(*, wrong_reuse=False):
         checks[name] = check
     if wrong_reuse:
         checks["verified_reuse"]["evidence"]["run"]["reused"] = False
-    attempts = [{
-        "attempt_id": "contract:allocator-entropy-v1:%s:run" % name,
-        "check": name, "side": "run",
-        "cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
-        "engine_binary_sha256": H.FIXTURE_ENGINE_SHA,
-        "target_executable_sha256": H.FIXTURE_TARGET_SHA,
-        "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
-        "diagnostics_hex": "", "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),
-        "report": {"kind": "reused" if reuse else "executed",
-                   "cache_decision": "Reused" if reuse else "Executed",
-                   "decision_reason": "synthetic",
-                   "classification": "Guarded", "eligible_for_reuse": True},
-    } for name, reuse in (("cold_guarded", False), ("verified_reuse", True),
-                          ("content_deoptimises", False),
-                          ("environment_misses", False),
-                          ("native_separates", False))]
+    target = H.fixture_target(("sed",), env_map)
+    attempts = []
+    for name, reuse in (("cold_guarded", False), ("verified_reuse", True),
+                        ("content_deoptimises", False),
+                        ("environment_misses", False),
+                        ("native_separates", False)):
+        report = {"kind": "reused" if reuse else "executed",
+                  "cache_decision": "Reused" if reuse else "Executed",
+                  "decision_reason": "synthetic",
+                  "classification": "Guarded", "eligible_for_reuse": True}
+        process = json.dumps({
+            "kind": "Reused" if reuse else "Executed",
+            "cache_decision": {"decision": report["cache_decision"],
+                               "reason": "synthetic"},
+            "classification": "Guarded", "eligible_for_reuse": True,
+            "stdout_bytes": list(b"same\n"), "stderr_bytes": [],
+            "exit_code": 0, "execution_id": "synthetic-execution",
+        }, sort_keys=True).encode()
+        delivered = hashlib.sha256(b"same\n").hexdigest()
+        delivered_stderr = hashlib.sha256(b"").hexdigest()
+        for side in ("run", "reference"):
+            direct = side == "reference"
+            stream = b"same\n" if direct else process
+            attempts.append({
+                "attempt_id": "contract:allocator-entropy-v1:%s:%s" % (name, side),
+                "check": name, "side": side,
+                "execution": "direct" if direct else "engine",
+                "process_observed": True,
+                "cwd": "/tmp/contract-work", "cache_root": "/tmp/contract-cache",
+                "engine_binary_sha256": H.FIXTURE_ENGINE_SHA,
+                "runtime_identity_algorithm": "blake3",
+                "target_executable": target,
+                "runtime_identity_sha256": H.fixture_runtime_identity_sha256(),
+                "stdout_hex": stream.hex(),
+                "stdout_sha256": hashlib.sha256(stream).hexdigest(),
+                "stderr_hex": "", "stderr_sha256": hashlib.sha256(b"").hexdigest(),
+                "delivered_stdout_sha256": delivered,
+                "delivered_stderr_sha256": delivered_stderr,
+                "exit_status": 0,
+                "diagnostics_hex": "",
+                "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),
+                "report": None if direct else report,
+            })
     return {"contract": "allocator-entropy-v1", "checks": checks, "failed": [],
             "attempts": attempts}
 

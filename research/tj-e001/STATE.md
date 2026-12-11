@@ -98,6 +98,48 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.15: production identity and local evidence validity
+
+- **B9.4/B7.2, actual production identity.** `harness/production_identity.py` now begins from the
+  pinned Rust types. The target command executable digest is BLAKE3 (`hash_reader`,
+  `crates/tracejit-guards/src/lib.rs` lines 227-242), not SHA-256. The execution runtime identity
+  is the production `RuntimeIdentity` struct (`crates/tracejit-effects/src/lib.rs` lines
+  1330-1370) with its exact fields, declaration order, tagged `stdin` enum, unsigned limits and
+  compact `serde_json` bytes; its digest is BLAKE3 over those bytes. The host environment
+  fingerprint (CPU, filesystem, toolchain, PATH) is separate approval material and is never
+  compared with a runtime identity. Sources are recorded in `IDENTITY-SOURCES.md`.
+- **Target identity evidence.** Every control and controlled-contract transition retains
+  independently established target evidence: registered argv[0], resolved absolute path, byte
+  length, algorithm and BLAKE3 digest. The verifier resolves the command again from the
+  explanation's recorded environment, re-reads the artifact, and compares the explanation's
+  `executable_hash` with that fact. This is resolution-time artifact identity, not a claim about
+  the inode a running process executed. A missing engine, target or runtime record, a substituted
+  digest, a wrong algorithm or a host-shaped runtime identity is a rejection.
+- **B12.1, local evidence validity.** Correctness is reconstructed at the individual invocation
+  boundary from the original report bytes, the raw attempts and the fresh reference evidence:
+  report parse, engine decision, reuse flag, delivered streams, exit status, manifest and blob
+  reconstruction, process/observation agreement and a recomputed oracle state. One invalid
+  invocation no longer suppresses a valid incorrect reuse in the same trial. Unsupported
+  observations are returned with their coordinate and reason; whole trials are not filtered.
+- **B10.3/B8.4, control and contract reconstruction.** A control's claimed reuse flag must be the
+  decision its original report carries, the cold report may not claim reuse, and a control
+  correctness claim whose delivered report, streams or observation contradict it is refused.
+  Control diagnostic bytes are cross-checked against the raw attempt record. Controlled-contract
+  transitions bind the parsed report to the transition observation and the direct side to the
+  reference observation, including the reuse decision.
+- **Stage D.** Eight categories plus the bounded residuals: substituted contract target digest,
+  SHA-256 instead of BLAKE3, host-shaped runtime schema, missing runtime evidence, a summary and
+  an attempt digest that agree with each other but contradict the original report, a valid
+  incorrect reuse with an invalid sibling invocation, a contradictory control correctness claim,
+  a control reuse flag contradicting its report, and simultaneous trial and control failures.
+- Seal: `protocol.json` is resealed for the artifacts whose files changed in this revision:
+  `environment_sha256`, `controls_sha256`, `contract_reference_sha256`, `verifier_sha256` and
+  `tests_sha256`. The new identity implementation is registered as
+  `production_identity_sha256`, so the declaration set grows from 31 to 32 artifacts; that is a
+  provenance registration, not a scientific parameter. No population id, family, contract, count,
+  demand weight, pilot membership, seed, trial count, repetition count, threshold or decision
+  rule changed. Ownership metadata and the protocol revision number are unchanged.
+
 ## Revision 1.3.14: Stage D correction and Stage E closure
 
 - **B9.4, production identity.** The production CLI report does not emit `binary_sha256` or
