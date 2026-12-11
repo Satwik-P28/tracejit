@@ -140,8 +140,9 @@ no measurement. Nothing here is independently reviewed yet.
   own original bytes, observation, pre-state and blob integrity, and a recomputed oracle state.
   A contradiction inside that evidence refuses the claim; an unrelated defect does not suppress a
   valid one. The six mandatory adversarial cases are in `tests/test_stage_d_adversarial.py`.
-- Seal: `environment_sha256`, `controls_sha256`, `contract_reference_sha256`, `experiment_sha256`,
-  `production_identity_sha256`, `verifier_sha256` and `tests_sha256` are resealed. The BLAKE3
+- Seal: `environment_sha256`, `experiment_sha256`, `production_identity_sha256`,
+  `verifier_sha256` and `tests_sha256` are resealed. `controls_sha256` and
+  `contract_reference_sha256` are unchanged because those files did not change. The BLAKE3
   differential transcript is registered as `blake3_differential_sha256`, so the declaration set
   grows from 32 to 33 artifacts; that is a provenance registration. No population id, family,
   contract, count, demand weight, pilot membership, seed, trial count, repetition count,
