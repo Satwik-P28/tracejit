@@ -764,6 +764,28 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   `docs/P0_F1_PHASE_D_EVIDENCE.md` §15. No campaign, corpus or counterexample re-run. Not merged; no
   self-approval; no optimisation.
 
+### P0-F1 Phase D, review of `de69959` (branch `fix/r5-b1-b2-b3-admission-binding`)
+
+- **PR87-R8-B1 closed:** the permission guard pass now records the destination state each check
+  decided against (`tracejit_guards::validate_all_observing_destinations`), `tracejit-core` turns
+  those observations into one `AuthorizedDestination` per output, and
+  `Cache::restore_outputs_authorized` refuses a retained state that differs from it (“changed after
+  the permission guards authorized reuse and before the restore validated it”). The comparison is
+  against the observed pre-state, never the artifact's final mode. Regression:
+  `linux_integration::a_permission_mutation_after_guard_acceptance_is_refused`
+  (`TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH`); with the comparison disabled the test fails.
+- **Qualification:** presence and the retained permission state come from the validated metadata,
+  but the ACL, capability and immutable/append-only probes still run through the pathname. The
+  code contract in `validate_destination_inspection` and `docs/P0_F1_PHASE_D_EVIDENCE.md` §16.3 say
+  so; no descriptor-based redesign.
+- **Wording:** §15.1 is narrowed to cache-level retention, and the terminal-fallback comment in
+  `artifact_correspondence` now says the anchor's own state is used only when the reconstructed
+  history is empty.
+- Checks: fmt and strict Clippy exit 0; `cargo test --workspace` 422 passed / 0 failed / 1 ignored /
+  28 suites; `linux_integration` 99 passed. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §16. No campaign or corpus re-run. Not merged; no self-approval;
+  no optimisation.
+
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
 - Revision 4, the final targeted repair authorised by the third PR #80 review (three blocking

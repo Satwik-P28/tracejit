@@ -1539,6 +1539,12 @@ presence from the same metadata instead of another path lookup. No sample is tak
 successful validation and the retained state. The planning and resequencing path is untouched: it
 still compares the live destination with the retained state and refuses a difference.
 
+This is state retention inside the cache, not production permission authorization. The cache checks
+that a destination is a regular single-link file a writable open would succeed on; it does not
+establish that the observed mode, owner and group satisfy the recorded permission expectation, and
+that expectation is evaluated by the guard pass in `tracejit-core` before the cache is called.
+§16.1 carries the state the guards actually observed across that boundary.
+
 - Regression: `permission_artifact_tests::a_change_between_validation_and_the_retained_state_is_refused`.
   A test-only arm changes the destination from 0644 to 0600 after the validation observed and
   checked 0644, but before the restore retains it. The run must refuse (“changed after it was
@@ -1598,3 +1604,82 @@ The CLI regression
 early on a host that cannot verify an output filesystem identity. Its PASS in the aggregate run does
 not show that the pause-and-mutation experiment ran, and no such claim is made here. The
 deterministic evidence for PR87-B1 is the unit regression above.
+
+## 16. Revision 9, review of `de69959` (PR87-R8-B1, and one qualification)
+
+The review of `de69959` closed the cache-local resampling defect, PR87-B2 and the three wording
+fixes, and withheld approval on one item: the retained cache metadata was not necessarily the state
+the production permission guards authorized. The guard pass runs in `tracejit-core` and the cache is
+called afterwards, with no state carried between them. This round closes that boundary. The
+chronology checks, R5-B3, the planning and resequencing comparisons, and the historical accounting
+are unchanged. No campaign, corpus, counterexample or optimisation was run.
+
+### 16.1 PR87-R8-B1 — the guard's own observation is the authorization the restore retains
+
+`validate_all` returned what it decided, not what it observed. The cache then validated its own
+preconditions — regular file, one link, a writable open — which do not establish that the mode,
+owner and group satisfy the recorded permission expectation. A `chmod` between the guard pass and
+the cache's read therefore passed both and became the restore's baseline.
+
+- `tracejit_guards::validate_all_observing_destinations` runs the same single guard pass and records
+the destination state each permission check decided against
+  (`permission::observe_destinations`, filled by the creation, metadata, rename-destination and
+  `check_path_state` probes). No second read is taken to build the record.
+- `tracejit_core::authorized_destinations` turns those observations into one
+  `AuthorizedDestination` per output. An output the guard pass did not observe, or one it observed
+  in a state the restore cannot serve, is a refusal naming the path.
+- `Cache::restore_outputs_authorized` validates and retains as before, then requires the retained
+  state to equal the authorized state. A difference refuses: “the destination's permission state
+  changed after the permission guards authorized reuse and before the restore validated it
+  (authorized …, now …); retracing”.
+- The comparison is against the observed pre-state, never the artifact's final mode. A creation, a
+  write pre-state and a metadata transition authorize different pre-states, and each keeps its own.
+- `Cache::restore_outputs` (no authorization argument) remains for tests and for callers with no
+  permission-guard boundary; the production hit path uses the authorized entry point.
+
+### 16.2 Regression and control
+
+`linux_integration::a_permission_mutation_after_guard_acceptance_is_refused` drives a real reuse.
+`TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` chmods the destination to 0600 after the guard pass and
+before the cache validates it, with the inode, name and link count unchanged. The variable is
+filtered from the traced child's environment, so it does not change the lookup identity. The run
+must not be `Reused`, the reason must name the guard boundary, the inode must survive, the retraced
+execution must leave 0600, and no backup namespace may remain.
+
+Control: with `verify_authorized_destinations` returning `Ok(())`, the same test fails and the hit
+is served, so the test targets this boundary.
+
+### 16.3 Qualification and wording
+
+Presence and the retained permission state now come from the metadata the validation inspected, and
+the retained state is compared with the state the permission guards observed. The ACL, capability
+attribute and immutable/append-only inode-flag inspections still run through the pathname, so a name
+replaced between the validation and the probe could be inspected instead of the inode the metadata
+described. The prepublication check re-runs them against the destination it is about to replace,
+which narrows the window without making them descriptor-bound. The code contract
+(`validate_destination_inspection` in `crates/tracejit-cache/src/lib.rs`) and this document state
+that limit. No descriptor-based redesign is attempted.
+
+The terminal-fallback comment in `artifact_correspondence` is corrected: the anchor's own observed
+state is used only when the reconstructed history is empty, which is an external lifetime whose
+first occurrence is the anchor and which records no later metadata operation. A final metadata
+anchor is in the reconstructed list, with the earlier occurrences, and reaches its own state through
+it. §15.1 is narrowed: the cache-level state retention is not production permission authorization,
+and §16.1 carries the latter.
+
+`toctou::maybe_test_mutate_after_guard_acceptance` is compiled into production builds and is
+inactive while `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` is unset, the same category as the restore
+boundary hook.
+
+### 16.4 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 422 passed, 0 failed, 1 ignored, 28 suites |
+| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed |
+| control: `verify_authorized_destinations` disabled | `a_permission_mutation_after_guard_acceptance_is_refused` fails |
+
+The campaign, the differential corpora and the counterexample are not re-run: their counts belong
+to `143a45a`/`d7a137cb` and are unchanged.
