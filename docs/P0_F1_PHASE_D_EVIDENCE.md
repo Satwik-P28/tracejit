@@ -992,9 +992,11 @@ dereferencing (`PathState` is `Copy`). No `#[allow]` was added and no guard was 
 
 ### 11.5 Remaining limitations
 
-- The creation/final separation is only reachable through a stored record whose artifact metadata no
-  recorded transition reaches; the CLI cannot emit one, so it is reproduced at unit level (the
-  accepted treatment for self-contradictory records) and the attempt is recorded rather than omitted.
+- The creation/final separation is not demonstrated end to end. Reaching it through an honest CLI
+  record is argued to be impossible, because the rewrite only fired when `produced` and the artifact
+  differed and the mutation is recorded in that case; §11.2 states that this argument is stronger
+  than the evidence. The treatment is therefore unit-level, and the attempt is declared as a skip
+  rather than claimed as unreachable.
 - The in-place permission differential exercises one output, one mode change and one boundary. It
   shows a refused replacement, not atomicity against a writer that acts after the checkpoint. UID and
   GID are compared by the same code path and pinned by the unit regression with a foreign owner and
@@ -1434,8 +1436,10 @@ comparison baseline without any check against the permission authorization that 
 The committed regression changes the destination after the backup exists; the earlier window was
 unprotected.
 
-`ValidatedDestination::capture` now records, inside the validation loop, the presence of each
-destination and its device, inode, mode with special bits, UID and GID. `BackupPlan::plan` and
+`ValidatedDestination::capture` recorded the presence of each destination and its device, inode,
+mode with special bits, UID and GID immediately after the two validation calls. It took that
+observation with its own `symlink_metadata` call, so it recorded a post-validation observation, not
+necessarily the state that passed validation; §15.1 binds the two. `BackupPlan::plan` and
 `resequence` take that capture instead of sampling on their own, compare the live destination with
 it, and refuse a difference:
 
@@ -1509,4 +1513,88 @@ admission path.
 
 The campaign, the differential corpora and the counterexample are not re-run: their counts belong
 to `143a45a`/`d7a137cb` and are unchanged. The `before-planning` boundary and the thread-local
-`fault::arm_before_planning` arm exist for tests only; both are inert in production.
+`fault::arm_before_planning` arm exist for tests only. The arm is compiled out of production builds.
+`fault::boundary` still calls the environment-controlled restore boundary hook in a production
+build: it is inactive while `TRACEJIT_TEST_RESTORE_PAUSE_AT` is unset, not compiled out.
+
+## 15. Revision 8, review of `d0ef087` (PR87-B1, PR87-B2, three wording fixes)
+
+The review of `d0ef087` accepted R5-B3, the chronology checks, the planning, resequencing and
+prepublication comparisons, and the four R5-B1 regressions. It withheld approval on two findings
+and three wording issues. R5-B3, the chronology implementation and the post-capture comparisons are
+unchanged. No campaign, corpus, counterexample or optimisation was run.
+
+### 15.1 PR87-B1 — validation returns the state it inspected
+
+Revision 7 captured the destination after both validation calls and took its own
+`symlink_metadata`. Neither validation returned the metadata it had checked, so a `chmod` between a
+successful validation and that second sample was recorded as the authorized pre-state: planning,
+resequencing and the prepublication check would then all agree with it, and the restore would
+publish the artifact over a state it never validated.
+
+`validate_output_precondition` now returns `Result<Option<fs::Metadata>, _>` — the metadata the
+validation inspected, or `None` when it confirmed absence. `restore_outputs` retains exactly that
+value through `ValidatedDestination::from_validated`, and `validate_destination_inspection` decides
+presence from the same metadata instead of another path lookup. No sample is taken between a
+successful validation and the retained state. The planning and resequencing path is untouched: it
+still compares the live destination with the retained state and refuses a difference.
+
+- Regression: `permission_artifact_tests::a_change_between_validation_and_the_retained_state_is_refused`.
+  A test-only arm changes the destination from 0644 to 0600 after the validation observed and
+  checked 0644, but before the restore retains it. The run must refuse (“changed after it was
+  validated and before it was backed up”) and leave the destination at 0600 with its content.
+- Control: with `from_validated` changed back to an independent `symlink_metadata` sample, the new
+  regression fails and the restore completes. With the binding it passes. The observation that is
+  retained is the one the checks applied to; a later change is caught by the plan comparison.
+
+### 15.2 PR87-B2 — an intermediate metadata anchor cannot stand for the terminal state
+
+Inherited from the base, not introduced by revision 7. The metadata-anchored branch compared the
+artifact only with the observation it named. A complete, valid history could therefore end at 0640
+while the artifact was anchored to occurrence 4 (0600): the guard check passed, the anchor's state
+matched the artifact, and the terminal state was never consulted.
+
+The branch now reconstructs the lifetime's metadata history with `relevant_metadata_history` and
+requires the anchored observation to equal the history's terminal observation. When the anchored
+occurrence is itself the last one — an external lifetime whose first occurrence is the anchor, or
+the final metadata operation — the history adds nothing and the anchor's own state is the terminal
+state. A mismatch refuses:
+
+“file artifact metadata is anchored to an intermediate metadata state that a later recorded
+occurrence supersedes: …; retracing”.
+
+Regressions, both through `admit_permission_manifest`, so admission itself is exercised:
+
+| Test | Outcome |
+| --- | --- |
+| `an_artifact_anchored_to_an_intermediate_metadata_state_is_refused` | refused (the review's construction: history 0644 → 0600 → 0640, artifact anchored to occurrence 4 at 0600) |
+| `an_artifact_anchored_to_the_terminal_metadata_state_is_accepted` | accepted (the same record anchored to occurrence 5 at 0640), so the check rejects the shape, not the history |
+
+Control: with the terminal comparison disabled, the first test fails, so it targets this defect.
+`CreationTransition` is not redesigned and the chronology checks are unchanged.
+
+### 15.3 Wording fixes
+
+| Claim | Where | Correction |
+| --- | --- | --- |
+| the defect is only reachable through a stored record and the CLI cannot emit one | §11.5 | now agrees with §11.2: the argument is stronger than the evidence |
+| the capture records the state inside the validation loop | §14.1 | now states that it re-sampled after validation, and points to §15.1 |
+| both test mechanisms are inert in production | §14.5 | the arm is compiled out; the boundary hook still runs in production and is inactive while its environment variable is unset |
+
+### 15.4 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 421 passed, 0 failed, 1 ignored, 28 suites |
+| `cargo test -p tracejit-cache --lib` | 57 passed, 0 failed |
+| `cargo test -p tracejit-core --lib` | 56 passed, 0 failed |
+| control: `from_validated` re-sampling the path | `a_change_between_validation_and_the_retained_state_is_refused` fails |
+| control: terminal comparison disabled | `an_artifact_anchored_to_an_intermediate_metadata_state_is_refused` fails |
+
+The CLI regression
+`linux_integration::a_permission_mutation_between_validation_and_backup_planning_is_refused` returns
+early on a host that cannot verify an output filesystem identity. Its PASS in the aggregate run does
+not show that the pause-and-mutation experiment ran, and no such claim is made here. The
+deterministic evidence for PR87-B1 is the unit regression above.

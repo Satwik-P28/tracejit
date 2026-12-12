@@ -739,6 +739,31 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   counterexample were not re-run. Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §14. Not merged; no
   self-approval; no optimisation.
 
+### P0-F1 Phase D, review of `d0ef087` (branch `fix/r5-b1-b2-b3-admission-binding`)
+
+- **PR87-B1 closed:** `validate_output_precondition` now returns the metadata it inspected, and
+  `restore_outputs` retains exactly that value through `ValidatedDestination::from_validated`;
+  `validate_destination_inspection` decides presence from the same metadata instead of a second path
+  lookup. No sample sits between a successful validation and the retained state, so a `chmod` there
+  is a refusal, not an authorized baseline. The planning and resequencing path is unchanged.
+  Regression:
+  `permission_artifact_tests::a_change_between_validation_and_the_retained_state_is_refused` — it
+  fails when `from_validated` re-samples the path and passes with the binding.
+- **PR87-B2 closed (inherited defect):** the metadata-anchored artifact branch now requires the
+  anchored observation to equal the lifetime's reconstructed terminal observation, so an
+  intermediate anchor cannot stand for the final state. Regressions:
+  `permission_admission_tests::an_artifact_anchored_to_an_intermediate_metadata_state_is_refused`
+  (the review's construction) and
+  `permission_admission_tests::an_artifact_anchored_to_the_terminal_metadata_state_is_accepted`.
+  `CreationTransition` unchanged; chronology checks untouched.
+- **Wording:** §11.5 now agrees with §11.2 on the reachability argument, §14.1 states that
+  revision 7 re-sampled after validation, and §14.5 distinguishes the compiled-out test arm from the
+  boundary hook that stays in production and is inactive while its variable is unset.
+- Checks: fmt and strict Clippy exit 0; `cargo test --workspace` 421 passed / 0 failed / 1 ignored /
+  28 suites; `tracejit-cache` 57, `tracejit-core` 56. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §15. No campaign, corpus or counterexample re-run. Not merged; no
+  self-approval; no optimisation.
+
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
 - Revision 4, the final targeted repair authorised by the third PR #80 review (three blocking
