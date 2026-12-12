@@ -748,23 +748,34 @@ impl Cache {
             if let Err(source) = fault::link_destination(&output.path, &backup.path) {
                 // The write-ahead namespace must be provably gone before a refusal is reported: a
                 // link left behind keeps the destination multi-linked (and refused from then on),
-                // and a live intent names a transaction nobody will finish. The checked cleanup
-                // therefore reports the first failure instead of ignoring it, and any failure
-                // keeps this fatal.
-                let mut unwound = None;
-                if let Err(error) = remove_backup_namespace_checked(&plan) {
-                    unwound = Some(format!(
-                        "the backup namespace could not be removed: {error}"
-                    ));
+                // and a live intent names a transaction nobody will finish.
+                //
+                // Cleanup attempts every planned link, not only up to the first failure, and keeps
+                // the first failure for reporting. A namespace that still holds a link keeps its
+                // ownership token, and the intent is cleared **only** after cleanup is complete:
+                // while the token and the intent exist, recovery can still name the links this
+                // transaction owns. An incomplete cleanup therefore stays fatal and reports what
+                // could not be undone. Each diagnostic is collected, so one never overwrites
+                // another.
+                let mut reasons = Vec::new();
+                match remove_backup_namespace_checked(&plan) {
+                    Ok(()) => {
+                        if let Err(error) = self.clear_restore_intent() {
+                            reasons
+                                .push(format!("the restore intent could not be cleared: {error}"));
+                        }
+                    }
+                    Err(error) => reasons.push(format!(
+                        "the backup namespace could not be removed: {error}; the restore intent \
+                         was kept so recovery can still name the remaining backups"
+                    )),
                 }
-                if let Err(error) = self.clear_restore_intent() {
-                    unwound = Some(format!("the restore intent could not be cleared: {error}"));
-                }
-                if let Some(reason) = unwound {
+                if !reasons.is_empty() {
                     return Err(CacheError::RestorationRollback {
                         reason: format!(
-                            "the backup link for {} failed ({source}) and {reason}",
-                            output.path.display()
+                            "the backup link for {} failed ({source}) and {}",
+                            output.path.display(),
+                            reasons.join(", and ")
                         ),
                     });
                 }
@@ -2026,28 +2037,78 @@ fn remove_backup_namespace(plan: &BackupPlan) {
 /// rollback failure. The backup-link refusal path is different: it reports a *harmless* refusal, so
 /// it must establish that the transaction was actually unwound. A link named by the plan but never
 /// created is expected (write-ahead planning names links the failing iteration never reached) and is
-/// not an error. Any other failure is returned, and the caller keeps the failure fatal.
+/// not an error.
+///
+/// Every planned link is attempted, because each one is independently removable: stopping at the
+/// first failure would leave a sibling destination multi-linked, and a link that survives keeps the
+/// destination refused from then on. The first failure is retained for reporting. A private
+/// directory that still holds a link keeps its ownership token (see [`remove_namespace_if_empty`]),
+/// so the caller can leave the intent in place and recovery can still tell which links belong to
+/// this transaction.
 fn remove_backup_namespace_checked(plan: &BackupPlan) -> io::Result<()> {
+    let mut first: Option<io::Error> = None;
     for backup in plan.backups.iter().flatten() {
-        match fs::remove_file(&backup.path) {
+        match fault::remove_planned_backup(&backup.path) {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
+            Err(error) => {
+                if first.is_none() {
+                    first = Some(error);
+                }
+            }
         }
     }
     for namespace in &plan.namespaces {
-        match fs::remove_file(namespace.path.join(BACKUP_OWNERSHIP_FILE)) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
-        }
-        match fs::remove_dir(&namespace.path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
+        if let Err(error) = remove_namespace_if_empty(namespace) {
+            if first.is_none() {
+                first = Some(error);
+            }
         }
     }
-    Ok(())
+    match first {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
+/// Removes one private directory, but only when it holds nothing except its ownership token.
+///
+/// The token marks every link in the directory as transaction-owned. It is removed only when no
+/// link is left, so an incomplete cleanup keeps both the surviving link and the name that proves
+/// which transaction created it. A directory that is already gone is not an error.
+fn remove_namespace_if_empty(namespace: &BackupNamespace) -> io::Result<()> {
+    match namespace_holds_links(&namespace.path) {
+        Ok(false) => {}
+        Ok(true) => {
+            return Err(io::Error::new(
+                io::ErrorKind::DirectoryNotEmpty,
+                format!("{} still holds a backup link", namespace.path.display()),
+            ))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    }
+    match fs::remove_file(namespace.path.join(BACKUP_OWNERSHIP_FILE)) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    match fs::remove_dir(&namespace.path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+/// Whether a private namespace holds an entry other than its ownership token.
+fn namespace_holds_links(namespace: &Path) -> io::Result<bool> {
+    for entry in fs::read_dir(namespace)? {
+        let entry = entry?;
+        if entry.file_name() != std::ffi::OsStr::new(BACKUP_OWNERSHIP_FILE) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Removes the private directories that hold no link any more.
@@ -2357,6 +2418,9 @@ mod fault {
         static FORCED_SEQUENCE: Cell<Option<u64>> = const { Cell::new(None) };
         /// One injected `io::Error` for the backup hard link of one destination.
         static LINK_FAULT: RefCell<Option<(PathBuf, io::ErrorKind)>> = const { RefCell::new(None) };
+        /// One injected `io::Error` for the removal of one planned backup link, by file name.
+        static CLEANUP_FAULT: RefCell<Option<(String, io::ErrorKind)>> =
+            const { RefCell::new(None) };
     }
 
     pub fn arm(path: PathBuf) {
@@ -2415,6 +2479,34 @@ mod fault {
 
     pub fn disarm_link_failure() {
         LINK_FAULT.with(|slot| *slot.borrow_mut() = None);
+    }
+
+    /// Arms one `io::Error` for the removal of the planned backup whose file name is `name`.
+    ///
+    /// The planned names are `"0"`, `"1"`, ... inside the private namespace. Arming by name makes
+    /// the failing removal addressable from a test without exposing the process id or the backup
+    /// sequence. State is thread-local and single-use, like [`arm_link_failure`].
+    pub fn arm_cleanup_failure(name: &str, kind: io::ErrorKind) {
+        CLEANUP_FAULT.with(|slot| *slot.borrow_mut() = Some((name.to_owned(), kind)));
+    }
+
+    pub fn disarm_cleanup_failure() {
+        CLEANUP_FAULT.with(|slot| *slot.borrow_mut() = None);
+    }
+
+    /// The removal of one planned backup link, with one injection point for the failure branch.
+    pub fn remove_planned_backup(path: &Path) -> io::Result<()> {
+        let armed = CLEANUP_FAULT.with(|slot| match slot.borrow().as_ref() {
+            Some((name, kind)) if path.file_name() == Some(std::ffi::OsStr::new(name.as_str())) => {
+                Some(*kind)
+            }
+            _ => None,
+        });
+        if let Some(kind) = armed {
+            disarm_cleanup_failure();
+            return Err(io::Error::new(kind, "injected cleanup failure"));
+        }
+        std::fs::remove_file(path)
     }
 
     /// The backup hard link, with one injection point for the failure branch.
@@ -2492,6 +2584,12 @@ mod fault {
     /// from outside this crate, and no environment variable reaches this decision.
     pub fn link_destination(source: &Path, destination: &Path) -> std::io::Result<()> {
         std::fs::hard_link(source, destination)
+    }
+
+    /// Production build: cleanup always removes the real link. The test-only injection point has no
+    /// counterpart here, so a non-test build cannot be made to fail this removal.
+    pub fn remove_planned_backup(path: &Path) -> std::io::Result<()> {
+        std::fs::remove_file(path)
     }
 }
 
@@ -2577,6 +2675,7 @@ pub fn now_unix_ms() -> u128 {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+    use std::os::unix::fs::MetadataExt;
 
     #[test]
     fn cas_deduplicates_and_detects_corruption() {
@@ -3658,6 +3757,133 @@ mod tests {
             namespace.exists(),
             "a namespace that could not be cleared stays"
         );
+    }
+
+    /// Ownership tokens of the private namespaces a restore left in `directory`.
+    fn namespace_ownership_tokens(directory: &Path) -> usize {
+        fs::read_dir(directory)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| {
+                entry.path().is_dir()
+                    && entry
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(".tracejit-restore-backup")
+                    && entry.path().join(BACKUP_OWNERSHIP_FILE).is_file()
+            })
+            .count()
+    }
+
+    /// A cleanup failure the caller sees, not only the helper.
+    ///
+    /// The new refusal path must respect the existing write-ahead boundary: when a planned link
+    /// cannot be removed, the transaction is *not* unwound, so the namespace ownership token and the
+    /// restore intent must both survive, and the outcome must stay fatal. Recovery needs the intent
+    /// and the token to identify a surviving link; without them a destination stays multi-linked and
+    /// is refused forever after.
+    #[test]
+    fn an_incomplete_cleanup_keeps_the_intent_and_the_namespace() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let first = directory.path().join("a.txt");
+        let second = directory.path().join("b.txt");
+        fs::write(&first, b"cached-a").unwrap();
+        fs::write(&second, b"cached-b").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&first, false), (&second, false)]);
+        fs::write(&first, b"user-a").unwrap();
+        fs::write(&second, b"user-b").unwrap();
+
+        // The second link fails, so the first backup exists. Cleanup then cannot remove it.
+        fault::arm_link_failure(&second, io::ErrorKind::NotFound);
+        fault::arm_cleanup_failure("0", io::ErrorKind::PermissionDenied);
+        let result = cache.restore_outputs(&artifacts);
+        fault::disarm_link_failure();
+        fault::disarm_cleanup_failure();
+
+        match result {
+            Err(CacheError::RestorationRollback { reason }) => {
+                assert!(reason.contains("could not be removed"), "{reason}");
+                assert!(
+                    reason.contains("the restore intent was kept"),
+                    "the report must say the recovery information was kept: {reason}"
+                );
+            }
+            other => panic!("an incomplete cleanup must stay fatal, got {other:?}"),
+        }
+        assert_eq!(fs::read(&first).unwrap(), b"user-a");
+        assert_eq!(fs::read(&second).unwrap(), b"user-b");
+        assert_eq!(
+            fs::metadata(&first).unwrap().nlink(),
+            2,
+            "the link that could not be removed is still there"
+        );
+        assert!(
+            cache.restore_intent_path().is_file(),
+            "the intent must survive an incomplete cleanup"
+        );
+        assert_eq!(
+            namespace_ownership_tokens(directory.path()),
+            1,
+            "the namespace must keep the token that names its remaining link"
+        );
+    }
+
+    /// Every planned backup is attempted, not only the ones before the first failure.
+    ///
+    /// One link that cannot be removed must not strand a sibling link: a survivor leaves its own
+    /// destination multi-linked even though nothing is wrong with it. The sibling's destination must
+    /// return to one link, while the failed one keeps its link, its token and the intent.
+    #[test]
+    fn a_cleanup_failure_does_not_stop_the_remaining_backups() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let first = directory.path().join("a.txt");
+        let second = directory.path().join("b.txt");
+        let third = directory.path().join("c.txt");
+        fs::write(&first, b"cached-a").unwrap();
+        fs::write(&second, b"cached-b").unwrap();
+        fs::write(&third, b"cached-c").unwrap();
+        let artifacts = captured_outputs(
+            &cache,
+            &[(&first, false), (&second, false), (&third, false)],
+        );
+        fs::write(&first, b"user-a").unwrap();
+        fs::write(&second, b"user-b").unwrap();
+        fs::write(&third, b"user-c").unwrap();
+
+        // The third link is the one that fails, so the first two have backups. Cleanup then fails on
+        // the first backup only.
+        fault::arm_link_failure(&third, io::ErrorKind::NotFound);
+        fault::arm_cleanup_failure("0", io::ErrorKind::PermissionDenied);
+        let result = cache.restore_outputs(&artifacts);
+        fault::disarm_link_failure();
+        fault::disarm_cleanup_failure();
+
+        assert!(
+            matches!(result, Err(CacheError::RestorationRollback { .. })),
+            "an incomplete cleanup must stay fatal, got {result:?}"
+        );
+        assert_eq!(fs::read(&first).unwrap(), b"user-a");
+        assert_eq!(fs::read(&second).unwrap(), b"user-b");
+        assert_eq!(fs::read(&third).unwrap(), b"user-c");
+        assert_eq!(
+            fs::metadata(&first).unwrap().nlink(),
+            2,
+            "the failed removal must leave its link for recovery"
+        );
+        assert_eq!(
+            fs::metadata(&second).unwrap().nlink(),
+            1,
+            "the second backup must be removed even though the first removal failed"
+        );
+        assert_eq!(
+            fs::metadata(&third).unwrap().nlink(),
+            1,
+            "a link that was never created leaves the destination single-linked"
+        );
+        assert!(cache.restore_intent_path().is_file());
+        assert_eq!(namespace_ownership_tokens(directory.path()), 1);
     }
 
     // --- Phase AC: the prune-versus-restore window --------------------------- #
