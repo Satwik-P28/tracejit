@@ -1357,7 +1357,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
            expected_binary_sha256: Optional[str] = None,
            expected_runtime_identity_sha256: Optional[str] = None,
            attempts=None, schedule=None, faults=None, status=None,
-           contract_references=None) -> VerificationReport:
+           contract_references=None, expected_path=None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if production and (not _is_sha(expected_binary_sha256)
@@ -1381,6 +1381,13 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         raise VerificationError(
             "production verification requires the complete run evidence: "
             "attempts, faults, final status and schedule")
+    if production and (blobs is None or not require_blobs or not require_manifests):
+        # R19-B2: the primary and secondary production boundaries use one
+        # evidence policy. Original blobs and manifest verification are not
+        # optional because the caller forgot to ask for them.
+        raise VerificationError(
+            "production verification requires the original blob store and "
+            "manifest verification")
     if n is None:
         n = PILOT_REPETITIONS if scope == "pilot" else FULL_N
     if scope == "pilot" and n != PILOT_REPETITIONS:
@@ -1390,6 +1397,28 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
 
     expected_ids = tuple(sorted(population.scope_ids(scope)))
     expected = set(expected_ids)
+    required_contracts: List[str] = []
+    if production:
+        # R19-B2: the required controlled-contract set comes from the registered
+        # population and scope, not from the caller's mapping.
+        required_contracts = sorted({
+            population.contract_of(item) for item in expected_ids
+            if population.contract_of(item) != "native"})
+        if required_contracts:
+            if not isinstance(contract_references, Mapping):
+                raise VerificationError(
+                    "production verification requires controlled-contract reference "
+                    "evidence: %s" % ", ".join(required_contracts))
+            missing = [contract for contract in required_contracts
+                       if not isinstance(contract_references.get(contract), Mapping)]
+            if missing:
+                raise VerificationError(
+                    "production verification has no contract reference evidence "
+                    "for: %s" % ", ".join(missing))
+            if not isinstance(expected_path, str) or not expected_path:
+                raise VerificationError(
+                    "production verification requires the approved PATH to bind "
+                    "controlled-contract evidence")
     problems: List[str] = []
     if require_blobs and blobs is None:
         problems.append(
@@ -1561,6 +1590,22 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         problems.extend(_reconcile_attempts(
             records, attempts, faults, status, schedule, controls=controls,
             contract_references=contract_references))
+        for contract in required_contracts:
+            # R19-B2: raw-to-embedded reconciliation is not semantic
+            # reconstruction. The secondary boundary reuses the existing
+            # contract verifier instead of a second implementation.
+            item = contract_references[contract]
+            if item.get("failed"):
+                failed = item.get("failed")
+                problems.append(
+                    "contract reference failed for %s: %s"
+                    % (contract, ", ".join(failed)
+                       if isinstance(failed, (list, tuple)) else failed))
+            _verify_contract_reference(
+                item, contract, problems, blobs,
+                expected_binary_sha256=expected_binary_sha256,
+                expected_runtime_identity_sha256=expected_runtime_identity_sha256,
+                expected_path=expected_path)
     if attempts is not None and (production or established_incorrect):
         # R16-B3/R17-B3: the local validator is the only source of an
         # established incorrect hit. A production-marked secondary verification
@@ -1833,14 +1878,82 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
     )
 
 
+def _retry_authorization(key, candidates, faults):
+    """R19-B1: validate the fault record that authorizes a retry.
+
+    The producer records one failure reason and one ``reattempted`` marker for
+    the failed retry-zero attempt. A bare attempt identity in a fault set is not
+    authorization: the record must name the failed retry-zero process attempt,
+    carry retry zero, authorize the reattempt and give a reason. Duplicate
+    records for one attempt are refused.
+
+    Returns ``(problems, authorized_attempt_ids)``.
+    """
+    problems: List[str] = []
+    supported = [item for item in candidates
+                 if item.get("retry") == 0 and item.get("phase") == "process"
+                 and item.get("failed")]
+    if not supported:
+        problems.append("%r retry 1 has no failed process attempt at retry 0" % (key,))
+        return problems, set()
+    by_id = {}
+    for item in supported:
+        attempt_id = item.get("attempt_id")
+        if isinstance(attempt_id, str) and attempt_id:
+            by_id[attempt_id] = item
+        else:
+            problems.append(
+                "%r failed attempt at retry 0 has no valid identity" % (key,))
+    located = []
+    for fault in faults or ():
+        if not isinstance(fault, Mapping) or "abort" in fault:
+            continue
+        if (fault.get("workload_id"), fault.get("n"), fault.get("trial"),
+                fault.get("arm"), fault.get("index")) != key:
+            continue
+        located.append(fault)
+    authorized = set()
+    for fault in located:
+        attempt_id = fault.get("attempt_id")
+        if not isinstance(attempt_id, str) or not attempt_id:
+            problems.append("%r fault record has no attempt identity" % (key,))
+            continue
+        if attempt_id not in by_id:
+            if fault.get("retry") == 0:
+                problems.append(
+                    "%r fault record names no failed retry-0 process attempt"
+                    % (key,))
+            continue
+        if fault.get("retry") != 0:
+            problems.append(
+                "%r fault record does not name the retry-zero attempt" % (key,))
+            continue
+        if fault.get("reattempted") is not True:
+            problems.append(
+                "%r fault record does not authorize the reattempt" % (key,))
+            continue
+        reason = fault.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            problems.append("%r fault record has no failure reason" % (key,))
+            continue
+        if attempt_id in authorized:
+            problems.append("%r has duplicate fault records for %r"
+                            % (key, attempt_id))
+            authorized.discard(attempt_id)
+            continue
+        authorized.add(attempt_id)
+    if not authorized:
+        problems.append(
+            "%r failed attempt at retry 0 has no fault record" % (key,))
+    return problems, authorized
+
+
 def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                         faults: Sequence[dict], status: Mapping,
                         schedule: Sequence, controls=None,
                         contract_references=None) -> List[str]:
     """Reconcile original attempts, faults and final status with the schedule."""
     problems: List[str] = []
-    fault_attempts = {fault.get("attempt_id") for fault in faults
-                      if isinstance(fault, Mapping) and "abort" not in fault}
     if status.get("status") != "complete":
         problems.append("the run did not record a complete final status")
     if status.get("aborted") not in (False, None):
@@ -1946,16 +2059,8 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
                 # B8.4: a retry is only supported by a registered failed attempt
                 # and the fault record that names it.
                 if accepted_retry == 1:
-                    supporting = [item for item in candidates
-                                  if item.get("retry") == 0 and item.get("failed")]
-                    if not supporting:
-                        problems.append(
-                            "%r retry 1 has no failed attempt at retry 0" % (key,))
-                    elif not any(item.get("attempt_id") in fault_attempts
-                                 for item in supporting):
-                        problems.append(
-                            "%r failed attempt at retry 0 has no fault record"
-                            % (key,))
+                    authorization, _ = _retry_authorization(key, candidates, faults)
+                    problems.extend(authorization)
                 if len([slot for slot in phases if slot[1] == "defect"]) > 1:
                     problems.append("%r retains more than one defect record" % (key,))
                 observations = [item for item in candidates
@@ -2580,7 +2685,7 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs, 
 
 
 def _local_invocation_validity(record, arm, invocation, grouped, blobs,
-                               registered=None, fault_attempts=None):
+                               registered=None, faults=None):
     """B12.1: rebuild one invocation from its original bytes, locally.
 
     Returns ``(valid, reason)``. The rules are the reconciliation rules the
@@ -2672,13 +2777,14 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs,
             or accepted_retry not in (0, 1):
         return False, "its accepted retry is not registered"
     if accepted_retry == 1:
+        authorization, authorized = _retry_authorization(key, candidates, faults)
         supporting = [item for item in candidates
-                      if item.get("retry") == 0 and item.get("failed")]
-        if not supporting:
-            return False, "its retry 1 has no failed attempt at retry 0"
-        if fault_attempts is None or not any(
-                item.get("attempt_id") in fault_attempts for item in supporting):
-            return False, "its failed attempt at retry 0 has no fault record"
+                      if item.get("retry") == 0 and item.get("phase") == "process"
+                      and item.get("failed")]
+        if authorization or not any(item.get("attempt_id") in authorized
+                                    for item in supporting):
+            return False, (authorization[0] if authorization else
+                           "its failed attempt at retry 0 has no fault record")
     processes = [item for item in candidates if item.get("phase") == "process"
                  and item.get("retry") == accepted_retry]
     if len(processes) != 1:
@@ -2754,10 +2860,6 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None, faults=
     registered = None
     if schedule is not None:
         registered = {(plan.workload_id, plan.n, plan.trial) for plan in schedule}
-    fault_attempts = None
-    if faults is not None:
-        fault_attempts = {fault.get("attempt_id") for fault in faults
-                          if isinstance(fault, Mapping) and "abort" not in fault}
     grouped: Dict[tuple, List[Mapping]] = {}
     for attempt in attempts:
         if not isinstance(attempt, Mapping):
@@ -2782,7 +2884,7 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None, faults=
                 continue
             valid, reason = _local_invocation_validity(
                 record, "tracejit", invocation, grouped, blobs, registered,
-                fault_attempts)
+                faults)
             if not valid:
                 excluded.append("trial %s: %s" % (coordinate, reason))
                 continue
@@ -2794,7 +2896,7 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None, faults=
                 continue
             fresh_valid, fresh_reason = _local_invocation_validity(
                 record, "fresh", fresh, grouped, blobs, registered,
-                fault_attempts)
+                faults)
             if not fresh_valid:
                 excluded.append("trial %s: the fresh reference %s"
                                 % (coordinate, fresh_reason))
@@ -3009,7 +3111,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 expected_runtime_identity_sha256=expected_runtime_identity_sha256,
                 attempts=attempts, schedule=schedule, faults=faults,
                 status=status,
-                contract_references=(references if controlled else None))
+                contract_references=(references if controlled else None),
+                expected_path=(header.get("environment") or {}).get("path"))
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
         control_problems: List[str] = []
@@ -3055,7 +3158,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         expected_binary_sha256=header["binary_sha256"],
         expected_runtime_identity_sha256=expected_runtime_identity_sha256,
         attempts=attempts, schedule=schedule, faults=faults, status=status,
-        contract_references=(references if controlled else None))
+        contract_references=(references if controlled else None),
+        expected_path=(header.get("environment") or {}).get("path"))
 
 
 def verify_break_even(records_by_n, population: Population, *, controls,
@@ -3065,7 +3169,8 @@ def verify_break_even(records_by_n, population: Population, *, controls,
                       expected_runtime_identity_sha256: Optional[str] = None,
                       attempts_by_n=None, faults_by_n=None, status_by_n=None,
                       schedule_by_n=None,
-                      contract_references_by_n=None) -> dict:
+                      contract_references_by_n=None,
+                      expected_path=None) -> dict:
     """Sustained break-even reconstructed from raw evidence at every N.
 
     R15-B4: this is a production verification entry point, so it requires the
@@ -3110,7 +3215,8 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             expected_runtime_identity_sha256=expected_runtime_identity_sha256,
             attempts=attempts_by_n[n], faults=faults_by_n[n],
             status=status_by_n[n], schedule=schedule_by_n[n],
-            contract_references=(contract_references_by_n or {}).get(n))
+            contract_references=(contract_references_by_n or {}).get(n),
+            expected_path=expected_path)
         if not report.ok:
             # R18-B2: no admissible estimate is derived from evidence that did
             # not pass the complete reconciliation.

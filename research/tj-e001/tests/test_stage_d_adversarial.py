@@ -1193,6 +1193,120 @@ class TestStageDAdversarial(unittest.TestCase):
         self.assertNotIn("established incorrect hit", message)
         self.assertIn("has no fault record", message)
 
+    # R19-B1: the fault record itself must authorize the retry.
+    def _local_findings(self, target):
+        return verifier._local_correctness_findings(
+            _load_jsonl(target / "trials.jsonl"),
+            _load_jsonl(target / "raw-attempts.jsonl"),
+            evidence.BlobStore(target / "blobs"),
+            grants.build_schedule(self.grant),
+            _load_jsonl(target / "faults.jsonl"))
+
+    def _retry_one_baseline(self):
+        """An incorrect reuse at retry one with the producer's fault record."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"retry-hit\n")
+        old_id = invocation["attempt_id"]
+        prefix = old_id[:-len(":0:observation")]
+        invocation["retry"] = 1
+        invocation["attempt_id"] = prefix + ":1:observation"
+        _write_jsonl(target / "trials.jsonl", records)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        accepted = None
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) != coordinate:
+                continue
+            if row.get("phase") == "process":
+                accepted = dict(row)
+                row["attempt_id"] = prefix + ":1:process"
+                row["retry"] = 1
+            elif row.get("attempt_id") == old_id:
+                row["attempt_id"] = invocation["attempt_id"]
+                row["retry"] = 1
+        self.assertIsNotNone(accepted)
+        empty = hashlib.sha256(b"").hexdigest()
+        failed = dict(accepted)
+        failed.update({
+            "attempt_id": prefix + ":0:process", "retry": 0,
+            "failed": True, "timed_out": False, "process_observed": False,
+            "failure": "transient host fault", "stdout_hex": "", "stderr_hex": "",
+            "stdout_sha256": empty, "stderr_sha256": empty,
+            "delivered_stdout_sha256": empty, "delivered_stderr_sha256": empty,
+            "diagnostics_hex": "", "diagnostics_sha256": empty,
+        })
+        rows.append(failed)
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        fault = {"workload_id": record["workload_id"], "n": record["n"],
+                 "trial": record["trial"], "arm": "tracejit",
+                 "index": invocation["index"], "retry": 0,
+                 "attempt_id": prefix + ":0:process",
+                 "reason": "transient host fault", "reattempted": True}
+        _write_jsonl(target / "faults.jsonl", [fault])
+        return target, record, prefix, fault
+
+    def _assert_not_established(self, target, record):
+        hits, excluded = self._local_findings(target)
+        self.assertNotIn(record["workload_id"], [hit[0] for hit in hits], excluded)
+        return " ".join(excluded)
+
+    def test_local_authorized_retry_is_established(self):
+        """R19-B1: the complete fault record authorizes the accepted retry."""
+        target, record, _, _ = self._retry_one_baseline()
+        hits, excluded = self._local_findings(target)
+        self.assertIn(record["workload_id"], [hit[0] for hit in hits], excluded)
+
+    def test_local_fault_record_with_only_attempt_identity(self):
+        """R19-B1: an identity alone does not authorize the retry."""
+        target, record, _, fault = self._retry_one_baseline()
+        _write_jsonl(target / "faults.jsonl",
+                     [{name: fault[name] for name in (
+                         "workload_id", "n", "trial", "arm", "index",
+                         "attempt_id")}])
+        message = self._assert_not_established(target, record)
+        self.assertIn("does not name the retry-zero attempt", message)
+
+    def test_local_fault_record_without_attempt_identity(self):
+        """R19-B1: a missing identity on both sides authorizes nothing."""
+        target, record, prefix, fault = self._retry_one_baseline()
+        fault.pop("attempt_id")
+        _write_jsonl(target / "faults.jsonl", [fault])
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        for row in rows:
+            if row.get("attempt_id") == prefix + ":0:process":
+                row.pop("attempt_id")
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self._assert_not_established(target, record)
+        self.assertTrue("has no attempt identity" in message
+                        or "has no valid identity" in message, message)
+
+    def test_local_fault_record_with_another_coordinate(self):
+        """R19-B1: a fault record for another invocation authorizes nothing."""
+        target, record, _, fault = self._retry_one_baseline()
+        fault["index"] = fault["index"] + 1
+        _write_jsonl(target / "faults.jsonl", [fault])
+        message = self._assert_not_established(target, record)
+        self.assertIn("has no fault record", message)
+
+    def test_local_fault_record_without_reattempt_authorization(self):
+        """R19-B1: a record that does not authorize the reattempt is refused."""
+        target, record, _, fault = self._retry_one_baseline()
+        fault["reattempted"] = False
+        _write_jsonl(target / "faults.jsonl", [fault])
+        message = self._assert_not_established(target, record)
+        self.assertIn("does not authorize the reattempt", message)
+
+    def test_local_duplicate_fault_records(self):
+        """R19-B1: two records for one failed attempt are not authorization."""
+        target, record, _, fault = self._retry_one_baseline()
+        _write_jsonl(target / "faults.jsonl", [fault, dict(fault)])
+        message = self._assert_not_established(target, record)
+        self.assertIn("duplicate fault records", message)
+
     # R17-B3: secondary production verification needs complete attempt evidence.
     def test_incomplete_original_attempt_collection(self):
         """R17-B3: a missing original attempt refuses production verification."""
@@ -1229,6 +1343,7 @@ class TestStageDAdversarial(unittest.TestCase):
             "host": _load_json(target / "host-stability.json"),
             "header": header,
             "references": references,
+            "path": (header.get("environment") or {}).get("path"),
             "schedule": grants.build_schedule(self.grant),
             "blobs": evidence.BlobStore(target / "blobs"),
         }
@@ -1247,7 +1362,7 @@ class TestStageDAdversarial(unittest.TestCase):
             expected_runtime_identity_sha256=self.approved["runtime_identity_sha256"],
             attempts=data["attempts"], faults=data["faults"],
             status=data["status"], schedule=data["schedule"],
-            contract_references=data["references"])
+            contract_references=data["references"], expected_path=data["path"])
 
     def test_secondary_verification_with_complete_evidence(self):
         """R18-B2: the direct production entry point accepts the full bundle."""
@@ -1291,6 +1406,27 @@ class TestStageDAdversarial(unittest.TestCase):
         self.assertTrue(any("duration" in problem for problem in report.problems),
                         report.problems)
 
+    def test_secondary_verification_without_contract_references(self):
+        """R19-B2: the required contract set comes from the population."""
+        target = self.copy()
+        with self.assertRaises(verifier.VerificationError):
+            self._secondary(target, references=None)
+
+    def test_secondary_verification_with_empty_contract_references(self):
+        """R19-B2: an empty mapping cannot omit the required contracts."""
+        target = self.copy()
+        rows = [row for row in _load_jsonl(target / "raw-attempts.jsonl")
+                if row.get("scope") != "contract-reference"]
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        with self.assertRaises(verifier.VerificationError):
+            self._secondary(target, references={})
+
+    def test_secondary_verification_without_blob_store(self):
+        """R19-B2: production mode always requires the original blob store."""
+        target = self.copy()
+        with self.assertRaises(verifier.VerificationError):
+            self._secondary(target, blobs=None)
+
     def test_break_even_with_incomplete_evidence(self):
         """R18-B2: break-even derives no estimate from incomplete evidence."""
         target = self.copy()
@@ -1310,7 +1446,8 @@ class TestStageDAdversarial(unittest.TestCase):
                 attempts_by_n={5: attempts}, faults_by_n={5: data["faults"]},
                 status_by_n={5: data["status"]},
                 schedule_by_n={5: data["schedule"]},
-                contract_references_by_n={5: data["references"]})
+                contract_references_by_n={5: data["references"]},
+                expected_path=data["path"])
 
     def test_break_even_with_complete_evidence(self):
         """R18-B2: break-even consumes the same reconciled bundle evidence."""
@@ -1326,7 +1463,8 @@ class TestStageDAdversarial(unittest.TestCase):
             attempts_by_n={5: data["attempts"]}, faults_by_n={5: data["faults"]},
             status_by_n={5: data["status"]},
             schedule_by_n={5: data["schedule"]},
-            contract_references_by_n={5: data["references"]})
+            contract_references_by_n={5: data["references"]},
+            expected_path=data["path"])
         self.assertIn("status", result)
         # Only N=5 is populated, so the aggregate stays unavailable; the N=5
         # estimate itself was admissible, or the helper would have refused.

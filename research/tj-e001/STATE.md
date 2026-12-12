@@ -98,20 +98,45 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.20: validated retry authorization and one production evidence policy
+
+- **R19-B1, the fault record must authorize the retry.** `_retry_authorization` replaces bare
+  attempt-identity membership. The supporting attempt must be a failed retry-zero process attempt
+  with a valid identity. Its fault record must name that attempt, carry retry zero, set
+  `reattempted` to true and give a failure reason. Duplicate records for one attempt are refused.
+  A record with no identity, or one that names another invocation, authorizes nothing. Both the
+  reconciler and the local validator call this helper; there is no second retry policy.
+- **R19-B2, one production evidence policy.** `verify(production=True)` now requires the original
+  blob store and manifest verification. It derives the required controlled-contract set from the
+  registered population and scope, refuses without reference evidence for every required
+  contract, requires the approved PATH, and reuses `_verify_contract_reference` for semantic
+  reconstruction. `verify_break_even` passes the same evidence and PATH. The primary boundary
+  passes the same PATH from the run header.
+- **Documentation corrected.** Retry authorization is a validated fault record, not the presence
+  of an identity. `verify_break_even` raises for structurally invalid evidence or a missing input
+  collection at a populated N. A structurally valid but economically inadmissible repetition
+  marks the estimate incomplete; it does not raise. Only complete admissible evidence at every
+  registered N computes break-even.
+- Seal: `verifier_sha256` and `tests_sha256` are resealed because those files changed. The other 31
+  registered hashes and the non-hash protocol content are unchanged. No scientific parameter
+  changed and no approval was issued.
+
 ## Revision 1.3.19: registered retry evidence and one production boundary
 
 - **R18-B1, registered retry authorization.** `_local_invocation_validity` accepts only retry 0 and
   retry 1. Retry 1 requires a failed attempt at retry 0 whose identity appears in the fault
-  records, which are now passed into local reconstruction. The accepted process and observation
+  records, which are passed into local reconstruction. The accepted process and observation
   attempts stay bound to the accepted retry. The positive case is produced by `execute_trial` and
   the runner's infrastructure-fault path, so the failed attempt, the fault record and the accepted
-  attempts are the producer's own.
-- **R18-B2, one production verification boundary.** `verify(production=True)` now requires the
+  attempts are the producer's own. Revision 1.3.20 replaces the identity membership rule with
+  validation of the record itself.
+- **R18-B2, one production verification boundary.** `verify(production=True)` requires the
   original attempts, the fault records, the final status and the schedule, and it calls the one
   complete reconciliation boundary (`_reconcile_attempts`) before it derives anything. A
   correctness-specific validator is not a substitute for that boundary. `verify_break_even`
-  requires the same reconciled evidence at every populated N and refuses to form an estimate when
-  a repetition is not admissible.
+  requires the same reconciled evidence at every populated N. Structurally invalid evidence or a
+  missing input collection raises; a structurally valid but economically inadmissible repetition
+  marks its estimate incomplete.
 - **Stage D.** New direct entry-point cases: unregistered retry two; retry one without its fault
   record; producer-shaped authorized retry with incorrect reuse; complete secondary verification;
   missing native attempts; missing raw control attempts; contradictory attempt duration;
