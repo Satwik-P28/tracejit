@@ -781,18 +781,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             // guard observes it. Refusing the cache entry is correct, but aborting the command is
             // not, because the identical command line succeeds when simply executed again.
             Err(error @ CacheError::OutputPrecondition { .. }) => {
-                // A refused *deletion* stays fatal: re-running such a command would act on the
-                // substituted path instead of restoring a recorded absence. A refused
-                // *replacement* can be retraced because re-executing rewrites the output itself.
-                let deletion = matches!(
-                    &error,
-                    CacheError::OutputPrecondition { path, .. }
-                        if candidate
-                            .outputs
-                            .iter()
-                            .any(|output| output.path == *path && output.content.is_none())
-                );
-                if deletion {
+                if refused_restore_must_abort(&candidate.outputs, &error) {
                     return Err(error.into());
                 }
                 record_refusal(
@@ -1150,6 +1139,25 @@ fn run_direct(
         termination,
         phases: None,
     })
+}
+
+/// Whether a refused restoration must abort the command instead of retracing.
+///
+/// A refused *deletion* stays fatal: re-running such a command would act on the substituted path
+/// instead of restoring a recorded absence. A refused *replacement* can be retraced because
+/// re-executing rewrites the output itself. The cache names the destination it refused, so the
+/// decision is made from the record, not from the error text: a refusal for a path this record
+/// only replaces is never treated as a refused deletion.
+fn refused_restore_must_abort(
+    outputs: &[tracejit_cache::OutputArtifact],
+    error: &CacheError,
+) -> bool {
+    match error {
+        CacheError::OutputPrecondition { path, .. } => outputs
+            .iter()
+            .any(|output| output.path == *path && output.content.is_none()),
+        _ => false,
+    }
 }
 
 /// Remembers why a stored record was refused, and keeps the joined list in `last`.
@@ -2064,6 +2072,84 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
     use tracejit_effects::{FileRead, FileWrite};
+
+    fn refusal_artifact(path: &str, deleted: bool) -> tracejit_cache::OutputArtifact {
+        tracejit_cache::OutputArtifact {
+            path: PathBuf::from(path),
+            kind: if deleted {
+                OutputKind::Deleted
+            } else {
+                OutputKind::File
+            },
+            content: if deleted {
+                None
+            } else {
+                Some(Hash::from(blake3::hash(b"bytes")))
+            },
+            unix_mode: Some(0o644),
+            unix_file_type: Some(0o100000),
+            permission: None,
+            unix_uid: None,
+            unix_gid: None,
+            unix_accessed_ns: None,
+            unix_modified_ns: None,
+            artifact_version: tracejit_cache::OUTPUT_ARTIFACT_VERSION,
+            allows_create: true,
+        }
+    }
+
+    fn precondition_at(path: &str) -> CacheError {
+        CacheError::OutputPrecondition {
+            path: PathBuf::from(path),
+            reason: "the destination was replaced or removed before its backup link was created"
+                .into(),
+        }
+    }
+
+    /// A refused replacement reaches the retrace fallback: re-executing rewrites the output.
+    #[test]
+    fn a_refused_replacement_reaches_the_retrace_fallback() {
+        let outputs = vec![refusal_artifact("/work/out.txt", false)];
+        let error = precondition_at("/work/out.txt");
+        assert!(
+            !refused_restore_must_abort(&outputs, &error),
+            "a refused replacement must be retraced, not aborted"
+        );
+    }
+
+    /// A refused deletion stays fatal: re-running would delete the substituted path.
+    #[test]
+    fn a_refused_deletion_stays_fatal() {
+        let outputs = vec![refusal_artifact("/work/gone.txt", true)];
+        let error = precondition_at("/work/gone.txt");
+        assert!(
+            refused_restore_must_abort(&outputs, &error),
+            "a refused deletion must abort the command"
+        );
+    }
+
+    /// The decision follows the refused path: a deletion recorded elsewhere cannot make a
+    /// replacement fatal.
+    #[test]
+    fn a_deletion_at_another_path_does_not_make_a_replacement_fatal() {
+        let outputs = vec![
+            refusal_artifact("/work/kept.txt", true),
+            refusal_artifact("/work/out.txt", false),
+        ];
+        let error = precondition_at("/work/out.txt");
+        assert!(!refused_restore_must_abort(&outputs, &error));
+    }
+
+    /// Only a precondition is a refusal; an operational error is never retraced here.
+    #[test]
+    fn an_operational_error_is_never_a_refusal() {
+        let outputs = vec![refusal_artifact("/work/out.txt", false)];
+        let error = CacheError::Io {
+            path: PathBuf::from("/work/.tracejit-restore-backup.1.0.d/0"),
+            source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "injected"),
+        };
+        assert!(!refused_restore_must_abort(&outputs, &error));
+    }
 
     #[test]
     fn unsupported_platform_explains_why_reuse_is_unavailable() {

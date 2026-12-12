@@ -2496,6 +2496,109 @@ int main(int argc, char **argv) {
     assert_eq!(restore_backup_count(workspace_dir.path()), 0);
 }
 
+/// A refused *deletion* stays fatal.
+///
+/// `run` retraces a refused replacement, because re-executing rewrites the output itself. It must
+/// not do that for a refused deletion: the record's output is an absence, and re-running would act
+/// on the substituted path instead of restoring what the record removed. This reaches the same
+/// `OutputPrecondition` branch as the test above — the destination's permission state changes in
+/// place after its backup was taken — but the recorded output is a deletion, so the process must
+/// exit with an error and leave the destination alone instead of retracing over it.
+#[test]
+fn a_refused_deletion_stays_fatal() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_refused_deletion_stays_fatal SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let temporary = tempfile::tempdir().unwrap();
+    workspace(temporary.path());
+    let binary = compile_fixture(temporary.path());
+    let cache = temporary.path().join("cache");
+    let output = temporary.path().join("output.txt");
+    let marker = temporary.path().join("deletion-handshake");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        "delete_only",
+        temporary.path().to_str().unwrap(),
+    ];
+
+    fs::write(&output, b"keep one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    let cold: Value = serde_json::from_slice(&cold.stdout).unwrap();
+    assert_eq!(cold["kind"], "Executed", "{cold}");
+    assert!(!output.exists(), "the fixture must remove the output");
+
+    // Same pre-state, so the record is a hit candidate and the restore has to recreate the absence.
+    fs::write(&output, b"keep one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+
+    let log = temporary.path().join("restoring.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_AT", "after-all-backups")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the restore pause; \
+                 the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the restore pause hook never fired; the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(format!("{}.resume", marker.display()), b"resume\n").unwrap();
+    let completed = child.wait_with_output().unwrap();
+    let stderr = fs::read_to_string(&log).unwrap_or_default();
+
+    assert!(
+        !completed.status.success(),
+        "a refused deletion must abort, not retrace: {stderr}"
+    );
+    assert!(
+        stderr.contains("permission state changed after it was validated and backed up"),
+        "the abort must name the refused precondition: {stderr}"
+    );
+    assert!(
+        output.exists(),
+        "a refused deletion must not fall back to an execution that deletes the substituted path"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the destination must keep the state that was refused"
+    );
+    assert_eq!(restore_backup_count(temporary.path()), 0);
+}
+
 /// A program that creates two outputs must reuse with the same bytes, mode and times.
 ///
 /// The first output is created with `0666` under `umask(0027)`, written, `ftruncate`d to four

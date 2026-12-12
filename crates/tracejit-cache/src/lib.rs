@@ -745,9 +745,44 @@ impl Cache {
             let Some(backup) = plan.backups[index].as_ref() else {
                 continue;
             };
-            if let Err(source) = fs::hard_link(&output.path, &backup.path) {
-                remove_backup_namespace(&plan);
-                let _ = self.clear_restore_intent();
+            if let Err(source) = fault::link_destination(&output.path, &backup.path) {
+                // The write-ahead namespace must be provably gone before a refusal is reported: a
+                // link left behind keeps the destination multi-linked (and refused from then on),
+                // and a live intent names a transaction nobody will finish. The checked cleanup
+                // therefore reports the first failure instead of ignoring it, and any failure
+                // keeps this fatal.
+                let mut unwound = None;
+                if let Err(error) = remove_backup_namespace_checked(&plan) {
+                    unwound = Some(format!(
+                        "the backup namespace could not be removed: {error}"
+                    ));
+                }
+                if let Err(error) = self.clear_restore_intent() {
+                    unwound = Some(format!("the restore intent could not be cleared: {error}"));
+                }
+                if let Some(reason) = unwound {
+                    return Err(CacheError::RestorationRollback {
+                        reason: format!(
+                            "the backup link for {} failed ({source}) and {reason}",
+                            output.path.display()
+                        ),
+                    });
+                }
+                // A destination that lost its last link between planning and this link is an
+                // invalidated restoration precondition, not an operational failure: `linkat`
+                // refuses an inode whose link count already reached zero, which a foreign rename
+                // over the destination produces. The path is the destination, because the core
+                // uses it to tell a refused replacement from a refused deletion. Every other
+                // link error stays a fatal I/O error.
+                if source.kind() == io::ErrorKind::NotFound {
+                    return Err(CacheError::OutputPrecondition {
+                        path: output.path.clone(),
+                        reason: format!(
+                            "the destination was replaced or removed before its backup link was \
+                             created ({source})"
+                        ),
+                    });
+                }
                 return Err(io_error(&backup.path, source));
             }
             created += 1;
@@ -1985,6 +2020,36 @@ fn remove_backup_namespace(plan: &BackupPlan) {
     remove_backup_directories(plan);
 }
 
+/// Removes every planned link and then every private directory, reporting the first failure.
+///
+/// [`remove_backup_namespace`] ignores errors because the caller is already reporting a fatal
+/// rollback failure. The backup-link refusal path is different: it reports a *harmless* refusal, so
+/// it must establish that the transaction was actually unwound. A link named by the plan but never
+/// created is expected (write-ahead planning names links the failing iteration never reached) and is
+/// not an error. Any other failure is returned, and the caller keeps the failure fatal.
+fn remove_backup_namespace_checked(plan: &BackupPlan) -> io::Result<()> {
+    for backup in plan.backups.iter().flatten() {
+        match fs::remove_file(&backup.path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    for namespace in &plan.namespaces {
+        match fs::remove_file(namespace.path.join(BACKUP_OWNERSHIP_FILE)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        match fs::remove_dir(&namespace.path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
 /// Removes the private directories that hold no link any more.
 ///
 /// This runs only in the process that created them, from its in-memory plan. The ownership token is
@@ -2284,11 +2349,14 @@ fn restore_handshake() {
 #[cfg(test)]
 mod fault {
     use std::cell::{Cell, RefCell};
+    use std::io;
     use std::path::{Path, PathBuf};
 
     thread_local! {
         static FAIL_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
         static FORCED_SEQUENCE: Cell<Option<u64>> = const { Cell::new(None) };
+        /// One injected `io::Error` for the backup hard link of one destination.
+        static LINK_FAULT: RefCell<Option<(PathBuf, io::ErrorKind)>> = const { RefCell::new(None) };
     }
 
     pub fn arm(path: PathBuf) {
@@ -2334,6 +2402,32 @@ mod fault {
 
     pub fn clear_forced_backup_sequence() {
         FORCED_SEQUENCE.with(|slot| slot.set(None));
+    }
+
+    /// Arms one `io::Error` for the backup hard link of `path`.
+    ///
+    /// The *operation* is what fails, with the error a kernel failure would return, so the code
+    /// under test takes its production branch. State is thread-local and single-use, so tests that
+    /// run in parallel cannot see each other's fault and a stale arm cannot leak into a later call.
+    pub fn arm_link_failure(path: &Path, kind: io::ErrorKind) {
+        LINK_FAULT.with(|slot| *slot.borrow_mut() = Some((path.to_path_buf(), kind)));
+    }
+
+    pub fn disarm_link_failure() {
+        LINK_FAULT.with(|slot| *slot.borrow_mut() = None);
+    }
+
+    /// The backup hard link, with one injection point for the failure branch.
+    pub fn link_destination(source: &Path, destination: &Path) -> io::Result<()> {
+        let armed = LINK_FAULT.with(|slot| match slot.borrow().as_ref() {
+            Some((path, kind)) if path == source => Some(*kind),
+            _ => None,
+        });
+        if let Some(kind) = armed {
+            disarm_link_failure();
+            return Err(io::Error::new(kind, "injected hard-link failure"));
+        }
+        std::fs::hard_link(source, destination)
     }
 
     /// Mutates a CAS object immediately after `restore_outputs` opened it.
@@ -2392,6 +2486,12 @@ mod fault {
 
     pub fn backup_sequence() -> u64 {
         super::BACKUP_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Production build: the restore always takes the real link. There is no way to arm a failure
+    /// from outside this crate, and no environment variable reaches this decision.
+    pub fn link_destination(source: &Path, destination: &Path) -> std::io::Result<()> {
+        std::fs::hard_link(source, destination)
     }
 }
 
@@ -3399,6 +3499,165 @@ mod tests {
         ));
         assert!(!path.exists());
         assert_eq!(temporary_files(directory.path()), 0);
+    }
+
+    // --- The backup link: a lost destination is a refusal, not an abort ---------- #
+
+    /// Backup links and private namespace directories a restore left in `directory`.
+    fn backup_entries(directory: &Path) -> usize {
+        fs::read_dir(directory)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".tracejit-restore-backup")
+            })
+            .count()
+    }
+
+    /// A destination that lost its last link between planning and the backup link must be refused,
+    /// not aborted: `linkat` cannot link an inode whose link count already reached zero, which a
+    /// foreign rename over the destination produces. The refusal must carry the *destination* path,
+    /// because the core reads that path to tell a refused replacement from a refused deletion.
+    #[test]
+    fn a_lost_destination_at_the_backup_link_is_refused_not_fatal() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"cached").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        fs::write(&path, b"user").unwrap();
+
+        fault::arm_link_failure(&path, io::ErrorKind::NotFound);
+        let result = cache.restore_outputs(&[artifact]);
+        fault::disarm_link_failure();
+
+        match result {
+            Err(CacheError::OutputPrecondition { path: refused, .. }) => {
+                assert_eq!(refused, path, "the refusal must name the destination");
+            }
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            b"user",
+            "the destination must be untouched"
+        );
+        assert_eq!(temporary_files(directory.path()), 0);
+        assert_eq!(
+            backup_entries(directory.path()),
+            0,
+            "no backup link or namespace may survive a refusal"
+        );
+        assert!(
+            !cache.restore_intent_path().is_file(),
+            "no restore intent may survive a refusal"
+        );
+    }
+
+    /// The failing link need not be the first one: every link the same restore already created must
+    /// be removed before the refusal is reported. A survivor would leave its destination
+    /// multi-linked and refused from then on.
+    #[test]
+    fn a_refused_second_backup_link_removes_the_first_backup() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let first = directory.path().join("a.txt");
+        let second = directory.path().join("b.txt");
+        fs::write(&first, b"cached-a").unwrap();
+        fs::write(&second, b"cached-b").unwrap();
+        let artifacts = captured_outputs(&cache, &[(&first, false), (&second, false)]);
+        fs::write(&first, b"user-a").unwrap();
+        fs::write(&second, b"user-b").unwrap();
+
+        fault::arm_link_failure(&second, io::ErrorKind::NotFound);
+        let result = cache.restore_outputs(&artifacts);
+        fault::disarm_link_failure();
+
+        assert!(matches!(result, Err(CacheError::OutputPrecondition { .. })));
+        assert_eq!(fs::read(&first).unwrap(), b"user-a");
+        assert_eq!(fs::read(&second).unwrap(), b"user-b");
+        assert_eq!(
+            backup_entries(directory.path()),
+            0,
+            "the first backup link must not survive the second one's refusal"
+        );
+        assert_eq!(temporary_files(directory.path()), 0);
+        assert!(!cache.restore_intent_path().is_file());
+    }
+
+    /// Only `NotFound` is a precondition. Every other link error is an operational failure and
+    /// stays fatal, so an unwritable or full filesystem is never reported as a harmless refusal.
+    #[test]
+    fn a_backup_link_error_other_than_not_found_stays_fatal() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"cached").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        fs::write(&path, b"user").unwrap();
+
+        fault::arm_link_failure(&path, io::ErrorKind::PermissionDenied);
+        let result = cache.restore_outputs(&[artifact]);
+        fault::disarm_link_failure();
+
+        match result {
+            Err(CacheError::Io { path, source }) => {
+                assert!(
+                    path.to_string_lossy().contains(".tracejit-restore-backup"),
+                    "the fatal error must name the backup link: {}",
+                    path.display()
+                );
+                assert_eq!(source.kind(), io::ErrorKind::PermissionDenied);
+            }
+            other => panic!("expected a fatal I/O error, got {other:?}"),
+        }
+        assert_eq!(fs::read(&path).unwrap(), b"user");
+        assert_eq!(backup_entries(directory.path()), 0);
+        assert!(!cache.restore_intent_path().is_file());
+    }
+
+    /// The checked cleanup is what lets a refusal be reported at all. When it cannot remove what
+    /// the plan created, it must report that failure, so the caller keeps the outcome fatal instead
+    /// of reporting a refusal while the transaction is still on disk.
+    #[test]
+    fn a_backup_namespace_that_cannot_be_removed_reports_the_failure() {
+        let directory = tempfile::tempdir().unwrap();
+        let namespace = directory.path().join(".tracejit-restore-backup.1.0.d");
+        fs::create_dir(&namespace).unwrap();
+        fs::write(namespace.join(BACKUP_OWNERSHIP_FILE), b"token\n").unwrap();
+        // `remove_file` cannot remove a directory, so the planned link name is unremovable. This is
+        // the shape a cleanup failure has: something the plan created cannot be undone.
+        let unremovable = namespace.join("0");
+        fs::create_dir(&unremovable).unwrap();
+        let plan = BackupPlan {
+            namespaces: vec![BackupNamespace {
+                path: namespace.clone(),
+                token: "token".into(),
+            }],
+            backups: vec![Some(RestoreBackup {
+                path: unremovable,
+                device: 0,
+                inode: 0,
+                mode: 0o600,
+                uid: 0,
+                gid: 0,
+            })],
+            sequence: 1,
+        };
+
+        let error = remove_backup_namespace_checked(&plan).unwrap_err();
+        assert_ne!(
+            error.kind(),
+            io::ErrorKind::NotFound,
+            "a real removal failure must not be mistaken for an absent link: {error}"
+        );
+        assert!(
+            namespace.exists(),
+            "a namespace that could not be cleared stays"
+        );
     }
 
     // --- Phase AC: the prune-versus-restore window --------------------------- #
