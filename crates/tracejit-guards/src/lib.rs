@@ -1958,6 +1958,27 @@ pub fn validate_all(guards: &[Guard], mode: GuardMode) -> GuardReport {
     report
 }
 
+/// Validate every guard and return the destination states the permission checks observed.
+///
+/// One pass, one result: the collected states are the ones the checks decided against, so a caller
+/// can bind later filesystem work to exactly the state the permission guards authorized instead of
+/// re-deriving authorization from another read.
+pub fn validate_all_observing_destinations(
+    guards: &[Guard],
+    mode: GuardMode,
+) -> (GuardReport, Vec<(PathBuf, tracejit_effects::PathState)>) {
+    let scope = profile::PassScope::start();
+    let (report, observed) = permission::observe_destinations(|| validate_all_inner(guards, mode));
+    if let Some(scope) = scope {
+        let failure = report
+            .failure
+            .as_ref()
+            .map(|failure| (report.checked as u64, failure.guard.kind_slot()));
+        scope.finish(guards.len() as u64, report.passed as u64, failure);
+    }
+    (report, observed)
+}
+
 fn validate_all_inner(guards: &[Guard], mode: GuardMode) -> GuardReport {
     let mut index = 0;
     let mut passed = 0;

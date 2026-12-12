@@ -712,19 +712,38 @@ impl Cache {
         // refuses a multi-linked destination. Two concurrent restores of one record (or two
         // records sharing a destination) would otherwise each refuse the other's backup.
         let _restore_lock = self.lock_restores()?;
-        // The permission state each destination carries at the validation boundary. It is the only
-        // state the backup plan may adopt: planning and every namespace resequencing compare the
-        // live destination against this capture, so a `chmod`/`chown` after validation cannot
-        // become the new comparison baseline without having been authorized.
-        let mut validated = Vec::with_capacity(outputs.len());
-        for output in outputs {
-            // The validation returns the metadata it inspected, and the snapshot the plan will
-            // compare against is built from that value. No second sample can sit between a
-            // successful validation and the state it authorized.
-            let metadata = validate_output_precondition(output)?;
-            validate_destination_inspection(output, metadata.as_ref())?;
-            validated.push(ValidatedDestination::from_validated(output, metadata));
+        let validated = validate_destinations(outputs)?;
+        self.restore_validated(outputs, &validated)
+    }
+
+    /// Restore against the destination states the production permission guards authorized.
+    ///
+    /// The permission guards decide reuse eligibility against the live destination; this cache
+    /// then validates its own preconditions and plans the backup. The cache cannot re-derive the
+    /// permission expectation, so the state each guard observed is carried across that boundary
+    /// and the retained snapshot must equal it. A destination that changes between guard
+    /// acceptance and this validation is refused rather than re-baselined: the restore would
+    /// otherwise publish over a state reuse was never granted for.
+    pub fn restore_outputs_authorized(
+        &self,
+        outputs: &[OutputArtifact],
+        authorized: &[AuthorizedDestination],
+    ) -> Result<(), CacheError> {
+        if outputs.is_empty() {
+            return Ok(());
         }
+        let _restore_lock = self.lock_restores()?;
+        let validated = validate_destinations(outputs)?;
+        verify_authorized_destinations(&validated, authorized)?;
+        self.restore_validated(outputs, &validated)
+    }
+
+    /// Stage, plan, back up, publish and roll back, against already validated destinations.
+    fn restore_validated(
+        &self,
+        outputs: &[OutputArtifact],
+        validated: &[ValidatedDestination],
+    ) -> Result<(), CacheError> {
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
             staged.push(self.stage_output(output)?);
@@ -741,7 +760,7 @@ impl Cache {
         // Plan the private backup namespace without creating anything: the intent has to name every
         // directory and every link before the first one exists. The plan compares every destination
         // with the state the validation captured and refuses a mismatch instead of re-baselining.
-        let mut plan = BackupPlan::plan(outputs, &validated)?;
+        let mut plan = BackupPlan::plan(outputs, validated)?;
         // Write-ahead ordering: the intent is durable before the first hard link exists, and it
         // names every link this restore is about to create. Soft rollback and successful
         // completion clear it; a hard kill leaves it for the next Cache::open.
@@ -751,7 +770,7 @@ impl Cache {
         // Create the namespace exclusively. A name that is already occupied is never adopted: the
         // sequence moves on and the intent is rewritten before any link exists, so a pre-existing
         // file can neither become a backup nor be named by a later kill as one.
-        if let Err(error) = self.install_backup_namespace(outputs, &validated, &mut plan) {
+        if let Err(error) = self.install_backup_namespace(outputs, validated, &mut plan) {
             remove_backup_namespace(&plan);
             let _ = self.clear_restore_intent();
             return Err(error);
@@ -1528,6 +1547,70 @@ fn validate_artifact_shape(output: &OutputArtifact) -> Result<(), CacheError> {
     }
 }
 
+/// Validate every destination and retain the metadata each validation inspected.
+///
+/// The retained state is the state the validation applied to, so no second sample can sit between
+/// a successful validation and the snapshot the plan compares against.
+fn validate_destinations(
+    outputs: &[OutputArtifact],
+) -> Result<Vec<ValidatedDestination>, CacheError> {
+    let mut validated = Vec::with_capacity(outputs.len());
+    for output in outputs {
+        let metadata = validate_output_precondition(output)?;
+        validate_destination_inspection(output, metadata.as_ref())?;
+        validated.push(ValidatedDestination::from_validated(output, metadata));
+    }
+    Ok(validated)
+}
+
+/// Refuse a retained destination that is not the state the permission guards authorized.
+///
+/// The comparison is against the guard's own observation, not against the artifact's final mode:
+/// a creation, a write pre-state and a metadata transition legitimately differ in the state reuse
+/// is authorized against, so only the observed pre-state can be compared here.
+fn verify_authorized_destinations(
+    validated: &[ValidatedDestination],
+    authorized: &[AuthorizedDestination],
+) -> Result<(), CacheError> {
+    if authorized.len() != validated.len() {
+        return Err(CacheError::OutputPrecondition {
+            path: PathBuf::new(),
+            reason: "the permission authorization does not name every destination".into(),
+        });
+    }
+    for (retained, authorized) in validated.iter().zip(authorized) {
+        if retained.path != authorized.path {
+            return Err(CacheError::OutputPrecondition {
+                path: retained.path.clone(),
+                reason: "the permission authorization names another destination".into(),
+            });
+        }
+        if retained.state != authorized.state {
+            return Err(CacheError::OutputPrecondition {
+                path: retained.path.clone(),
+                reason: format!(
+                    "the destination's permission state changed after the permission guards \
+                     authorized reuse and before the restore validated it (authorized {}, \
+                     now {}); retracing",
+                    describe_destination_state(authorized.state),
+                    describe_destination_state(retained.state)
+                ),
+            });
+        }
+    }
+    Ok(())
+}
+
+fn describe_destination_state(state: Option<DestinationState>) -> String {
+    match state {
+        Some(state) => format!(
+            "{:04o} uid {} gid {} inode {}:{}",
+            state.mode, state.uid, state.gid, state.device, state.inode
+        ),
+        None => "absent".to_owned(),
+    }
+}
+
 /// Validate one destination and return the metadata this validation inspected.
 ///
 /// The returned value is the state the checks below actually applied to, and the caller retains it
@@ -1813,6 +1896,38 @@ struct DestinationState {
     mode: u32,
     uid: u32,
     gid: u32,
+}
+
+/// A destination state that the production permission guards authorized.
+///
+/// Carried from the guard pass into the restore so the retained snapshot can be checked against
+/// the state reuse was actually granted for. The fields are the observed pre-state only; the
+/// artifact's final metadata is not the authorization.
+#[derive(Clone, Debug)]
+pub struct AuthorizedDestination {
+    path: PathBuf,
+    state: Option<DestinationState>,
+}
+
+impl AuthorizedDestination {
+    /// The state a permission guard observed and admitted.
+    pub fn observed(path: PathBuf, device: u64, inode: u64, mode: u32, uid: u32, gid: u32) -> Self {
+        Self {
+            path,
+            state: Some(DestinationState {
+                device,
+                inode,
+                mode,
+                uid,
+                gid,
+            }),
+        }
+    }
+
+    /// The guard observed the path absent.
+    pub fn absent(path: PathBuf) -> Self {
+        Self { path, state: None }
+    }
 }
 
 /// One destination as the validation boundary observed it.
@@ -4458,6 +4573,12 @@ fn inode_restriction_present(path: &Path) -> Result<bool, String> {
 /// who may write it independently of its mode: an access ACL, a capability attribute, or an
 /// immutable/append-only inode flag. Any of them refuses the whole restore before a destination is
 /// touched. A probe error is unresolved and also refuses.
+///
+/// Presence, and the permission state the restore retains, come from the metadata the validation
+/// inspected. The three probes above still run through the pathname, so they are not bound to the
+/// inode of that observation: a name replaced between the validation and the probe could be
+/// inspected instead. The prepublication check re-runs this inspection against the destination it
+/// is about to replace, which narrows that window but does not make the probes descriptor-bound.
 fn validate_destination_inspection(
     output: &OutputArtifact,
     metadata: Option<&fs::Metadata>,

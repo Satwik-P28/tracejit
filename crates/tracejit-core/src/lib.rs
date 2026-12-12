@@ -28,8 +28,9 @@ use tracejit_effects::{
 };
 use tracejit_guards::{
     apply_inherited_stream_offsets, canonical_hash, compile_guards, current_runtime_identity,
-    hash_file, inherited_descriptor_beyond_stdin, validate_all, verify_inherited_stream_offsets,
-    GuardError, GuardMode, GuardReport,
+    hash_file, inherited_descriptor_beyond_stdin, validate_all,
+    validate_all_observing_destinations, verify_inherited_stream_offsets, GuardError, GuardMode,
+    GuardReport,
 };
 use tracejit_sandbox::{capabilities, SandboxPolicy};
 pub use tracejit_trace::Contract;
@@ -129,6 +130,24 @@ mod toctou {
             std::env::var_os("TRACEJIT_TEST_PRE_LOAD_MUTATE_PATH"),
             "TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX",
         );
+    }
+
+    /// Test-only: change a destination's mode after the permission guards accepted the execution
+    /// and before the cache validates the destination. `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH`
+    /// names an absolute path; its mode becomes 0600, with the inode, name and link count kept.
+    pub fn maybe_test_mutate_after_guard_acceptance() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let Some(value) = std::env::var_os("TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH") else {
+                return;
+            };
+            let path = Path::new(&value);
+            if !path.is_absolute() {
+                return;
+            }
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+        }
     }
 
     /// Test-only: mutate a dependency immediately before the surviving guard pass.
@@ -660,7 +679,11 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         // residual race during the restore itself stays the documented V1 limitation.
         toctou::maybe_test_mutate_before_validation();
         let mark = Instant::now();
-        let guards = validate_all(&candidate.guards, options.guard_mode);
+        // The permission guards decide reuse against the live destination. Their observations are
+        // the authorization the restore must retain, so they are collected by the same pass that
+        // makes the decision rather than read again afterwards.
+        let (guards, observed_destinations) =
+            validate_all_observing_destinations(&candidate.guards, options.guard_mode);
         phases.guard_validation_ns = phases
             .guard_validation_ns
             .saturating_add(phase_elapsed(timing, mark));
@@ -691,10 +714,24 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         };
         let verified = admitted.with_verified_streams(stdout, stderr);
 
+        // The states the permission guards observed are carried into the restore. Without this the
+        // cache would authorize itself from a fresh read, and a destination changed after guard
+        // acceptance would silently become the state reuse was never granted for.
+        let authorized = match authorized_destinations(&candidate.outputs, &observed_destinations) {
+            Ok(authorized) => authorized,
+            Err(reason) => {
+                record_refusal(&mut refusal_reasons, &mut last_deopt_reason, reason);
+                continue;
+            }
+        };
+        // Test hook: changes a destination after the permission guards accepted the execution and
+        // before the cache validates it. Unset in production.
+        toctou::maybe_test_mutate_after_guard_acceptance();
+
         // Outputs are staged and every object is verified before any destination is mutated, so a
         // corrupt object or precondition failure stops here without changing the workspace.
         let mark = Instant::now();
-        let restore = cache.restore_outputs(&candidate.outputs);
+        let restore = cache.restore_outputs_authorized(&candidate.outputs, &authorized);
         phases.cas_restore_ns = phase_elapsed(timing, mark);
         match restore {
             Ok(()) => {
@@ -1192,6 +1229,62 @@ fn execute_and_store(
     )
 }
 
+/// The authorized destination snapshot, taken from the states the permission guards observed.
+///
+/// Every output must have been observed: an output whose destination the guards did not decide
+/// against has no authorization to bind, so the restore is refused instead of guessing. The state
+/// is the observed pre-state, never the artifact's final metadata, because a creation, a write
+/// pre-state and a metadata transition legitimately authorize different pre-states.
+fn authorized_destinations(
+    outputs: &[tracejit_cache::OutputArtifact],
+    observed: &[(PathBuf, tracejit_effects::PathState)],
+) -> Result<Vec<tracejit_cache::AuthorizedDestination>, String> {
+    use tracejit_effects::PathState;
+    let mut authorized = Vec::with_capacity(outputs.len());
+    for output in outputs {
+        let state = observed
+            .iter()
+            .rev()
+            .find(|(path, _)| path == &output.path)
+            .map(|(_, state)| *state);
+        match state {
+            Some(PathState::Regular {
+                dev,
+                ino,
+                mode,
+                uid,
+                gid,
+                ..
+            }) => authorized.push(tracejit_cache::AuthorizedDestination::observed(
+                output.path.clone(),
+                dev,
+                ino,
+                mode,
+                uid,
+                gid,
+            )),
+            Some(PathState::Absent) => {
+                authorized.push(tracejit_cache::AuthorizedDestination::absent(
+                    output.path.clone(),
+                ))
+            }
+            Some(other) => {
+                return Err(format!(
+                    "the permission guards observed an unsupported destination state for {} ({other:?}); retracing",
+                    output.path.display()
+                ))
+            }
+            None => {
+                return Err(format!(
+                    "the permission guards observed no destination state for {}; retracing",
+                    output.path.display()
+                ))
+            }
+        }
+    }
+    Ok(authorized)
+}
+
 fn store_outcome(
     prepared: PreparedExecution,
     cache: &mut Cache,
@@ -1589,6 +1682,9 @@ const SUPERVISOR_INSTRUMENTATION: &[&str] = &[
     "TRACEJIT_TEST_PRE_LOAD_RESTORE_HEX",
     "TRACEJIT_TEST_CAS_PATH",
     "TRACEJIT_TEST_CAS_ACTION",
+    // Mutates a destination after the permission guards accepted the execution. Unfiltered, it
+    // would change the recorded environment and the hit would never be looked up.
+    "TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH",
     // A diagnostic that names the key a run looked up. It must not change the key it prints,
     // which is exactly what an unfiltered name in the environment would do.
     "TRACEJIT_DEBUG_LOOKUP",
@@ -3136,10 +3232,11 @@ fn artifact_correspondence(
                     permission.final_lifetime,
                     anchor_sequence,
                 )?;
-                // The terminal state is the last metadata occurrence the lifetime records. When the
-                // anchored occurrence is itself the last one (an external lifetime whose first
-                // occurrence is the anchor, or the final metadata operation), the history adds
-                // nothing and the anchor's own state is the terminal state.
+                // The terminal state is the last metadata occurrence the lifetime records. The
+                // anchor's own state is used only when the reconstructed list is empty: that is
+                // an external lifetime whose first occurrence is the anchor and no later metadata
+                // occurrence exists. A final metadata anchor is in the list, with the earlier
+                // occurrences, so its own observed state is the terminal state through the list.
                 let terminal = steps
                     .iter()
                     .max_by_key(|step| step.sequence)

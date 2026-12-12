@@ -2629,6 +2629,119 @@ int main(int argc, char **argv) {
     assert_eq!(restore_backup_count(workspace_dir.path()), 0);
 }
 
+/// A permission change after the production permission guards accepted the execution, but before
+/// the cache validated the destination, must not become the restore's baseline.
+///
+/// The guards decide reuse against the live destination; the cache then validates and plans. The
+/// state the guards observed is carried across that boundary, so `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH`,
+/// which chmods the destination in place after the guard pass, must produce a refusal rather than a
+/// hit that publishes the record over a state reuse was never granted for.
+#[test]
+fn a_permission_mutation_after_guard_acceptance_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_permission_mutation_after_guard_acceptance_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    fs::write(&output, b"stale\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cache = state_dir.path().join("cache");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o644
+    );
+
+    // A different-but-admissible pre-state of the same class and mode, so the record must hit and
+    // the restore really has to plan a backup for this destination.
+    fs::write(&output, b"stale-one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let inode_before = fs::metadata(&output).unwrap().ino();
+
+    let warm = invoke(
+        &cache,
+        &args,
+        Some((
+            "TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH",
+            output.to_str().unwrap(),
+        )),
+    );
+    assert!(warm.status.success(), "{}", stderr_of(&warm));
+    let report: Value = serde_json::from_slice(&warm.stdout).unwrap_or_else(|_| {
+        panic!(
+            "invalid JSON: stdout={} stderr={}",
+            String::from_utf8_lossy(&warm.stdout),
+            stderr_of(&warm)
+        )
+    });
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination changed after guard acceptance must not be published over: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("after the permission guards authorized reuse"),
+        "{report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().ino(),
+        inode_before,
+        "the mutated inode must not be replaced: {report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
 /// A program that creates two outputs must reuse with the same bytes, mode and times.
 ///
 /// The first output is created with `0666` under `umask(0027)`, written, `ftruncate`d to four

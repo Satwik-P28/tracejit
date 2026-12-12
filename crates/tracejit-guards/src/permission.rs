@@ -197,6 +197,36 @@ pub fn probe_path_state(path: &Path) -> PathState {
     }
 }
 
+thread_local! {
+    static DESTINATION_OBSERVER: std::cell::RefCell<Option<Vec<(std::path::PathBuf, PathState)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run a guard pass while recording the destination state each permission check decided against.
+///
+/// The recorded state is the one the check observed, not a later sample. It exists so a caller can
+/// hold exactly the state the permission guards authorized and bind later filesystem work to it,
+/// instead of re-deriving authorization from a fresh read. Nothing is recorded unless an observer
+/// is installed.
+pub fn observe_destinations<T>(
+    pass: impl FnOnce() -> T,
+) -> (T, Vec<(std::path::PathBuf, PathState)>) {
+    DESTINATION_OBSERVER.with(|slot| *slot.borrow_mut() = Some(Vec::new()));
+    let outcome = pass();
+    let observed = DESTINATION_OBSERVER
+        .with(|slot| slot.borrow_mut().take())
+        .unwrap_or_default();
+    (outcome, observed)
+}
+
+fn record_destination(path: &Path, state: PathState) {
+    DESTINATION_OBSERVER.with(|slot| {
+        if let Some(observed) = slot.borrow_mut().as_mut() {
+            observed.push((path.to_path_buf(), state));
+        }
+    });
+}
+
 /// `Ok(true)` present, `Ok(false)` confirmed absent, `Err` unresolved.
 fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
     let path = CString::new(path.as_os_str().as_bytes())
@@ -338,6 +368,7 @@ fn check_credential(recorded: &Hash) -> Result<(), PermissionFailure> {
 
 fn check_path_state(path: &Path, expected: &PathState) -> Result<(), PermissionFailure> {
     let actual = probe_path_state(path);
+    record_destination(path, actual);
     if actual.same_permissions(expected) {
         Ok(())
     } else {
@@ -606,6 +637,7 @@ pub fn validate_permission(
             // caller cannot open fails with EACCES instead of being written), and it must not
             // carry set-user-ID/set-group-ID bits, which an unprivileged truncation clears.
             let actual = probe_path_state(&id.path);
+            record_destination(&id.path, actual);
             let same_external_class = actual.same_permissions(destination);
             let same_produced = actual.same_permissions(produced);
             let same_transition = transition
@@ -732,6 +764,7 @@ pub fn validate_permission(
             }
             let actual_source = probe_path_state(source_path);
             let actual_destination = probe_path_state(destination_path);
+            record_destination(destination_path, actual_destination);
             // Source side: a recorded external file must still carry the metadata the rename moves
             // (mode, owner, group, link count). Its inode may differ only when its bytes are the
             // same, which the ordinary content guard decides. A source this execution created is
@@ -820,6 +853,7 @@ pub fn validate_permission(
                 ));
             }
             let actual = probe_path_state(&id.path);
+            record_destination(&id.path, actual);
             if !same_identity(target, &actual) {
                 return Err(PermissionFailure::new(
                     "metadata target changed",
