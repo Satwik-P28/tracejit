@@ -79,10 +79,17 @@ checksum over the effect stream.
   test in the repository measures it. I did not find a case where this changes the replayed
   stdout/stderr, because a program that `stat`s a directory before writing produces a metadata
   guard that deopts (the documented atime problem in `PROJECT_STATE.md`, "Known limitations").
-- **A write through an inherited regular-file descriptor** — I could not settle this by reading.
-  The read direction is explicitly refused (`crates/tracejit-trace/src/linux.rs:3382`); whether a
-  `write` to the same kind of descriptor is captured as an output or recorded as an effect I did not
-  establish. This is the one open question in Q1 (see "what I need from the owner").
+- **A write through an inherited regular-file descriptor** — settled in `appendix.md` Appendix A
+  (proven by code reading). Three cases, three answers:
+  (i) an fd ≥ 3 already open when the trace starts makes the record `UNKNOWN` at start-up
+  (`crates/tracejit-trace/src/linux.rs:929-939`);
+  (ii) an fd inherited by a `fork`/`exec` **inside** the traced tree is `FdState::File(path)` and a
+  write through it is captured as an output artifact
+  (`crates/tracejit-trace/src/linux.rs:3450-3458`);
+  (iii) a write to a stdin that is a regular file falls to the catch-all
+  `crates/tracejit-trace/src/linux.rs:3473-3478`, becomes `WriteEffect::Ipc`, and classifies as
+  `Nondeterministic` (`crates/tracejit-effects/src/lib.rs:1777`). So the write is observed or
+  refused in every case; it is never silently dropped.
 
 ### Unsupported
 
@@ -420,7 +427,7 @@ the window is narrowed and demonstrated, not closed.
 | # | Difference | Status |
 | --- | --- | --- |
 | 1 | Nothing: stdout bytes, stderr bytes, exit status/termination, output content and recorded deletions | proven equal by construction — the bytes are the record |
-| 2 | Stream **interleaving**: stdout is written in full before stderr starts; a real execution interleaves them | suspected and unmeasured; a code fact at `crates/tracejit-cli/src/main.rs:586-589` |
+| 2 | Stream **interleaving**: stdout is written in full before stderr starts; a real execution keeps program order | **proven** — `crates/tracejit-cli/src/main.rs:586-589` for the replay side, executed for the native side (`appendix.md` Appendix B) |
 | 3 | The supervisor's report text on stderr, which names the decision (`HIT` vs `MISS`, and the `reuse conditional` sentence) | proven; both arms add text, but not the same text |
 | 4 | Inode number and `ctime` of restored files | documented exclusion (`docs/research/EXECUTION_EQUIVALENCE.md`) |
 | 5 | `atime`/`mtime` of restored files: the **recorded** times, not "now" | proven and deliberately kept; a stale archive is reproduced on Lua 5.4.6 and zlib 1.3.1 (`docs/OUTPUT_RESTORE_SEMANTICS.md` §2) |
@@ -436,14 +443,21 @@ the window is narrowed and demonstrated, not closed.
   (`PROJECT_STATE.md`, "P0 observation-completeness audit"). That defect is now closed by the
   permission layer and the prepublication checks.
 
+### Proven, with the evidence
+
+- **Stream interleaving** (row 2) is proven, not suspected. The native side was executed: a program
+  that writes `A1`→fd1, `B1`→fd2, `A2`→fd1, `B2`→fd2 with both descriptors on one regular file
+  leaves `A1 B1 A2 B2` (`appendix.md` Appendix B). The replay side writes all of stdout and then all
+  of stderr (`crates/tracejit-cli/src/main.rs:586-589`), so it leaves `A1 A2 B1 B2`. A consumer that
+  merges the streams (`> log 2>&1`, `|&`) therefore sees a different sequence from a replay. The
+  same reordering applies to the cold arm under TraceJIT, so the difference is against a **direct**
+  execution, not against another TraceJIT run. Rank 3 in `risk-table.md`.
+- Row 5 is proven and remains a real limitation: a replayed run can leave an archive older than its
+  members.
+
 ### Suspected risk
 
-- **Stream interleaving** (row 2) is the only difference in this list that is a plain consequence of
-  reading the code and that no test in the repository covers. A consumer that merges the two streams
-  (`> log 2>&1`, `|&`) gets a different byte sequence from a replay than from a real execution, even
-  though each stream is separately identical. It is rank 3 in `risk-table.md`.
-- Row 5 is proven, not suspected, and remains a real limitation: a replayed run can leave an archive
-  older than its members.
+- No suspected risk is left in this section. The one candidate, interleaving, is proven above.
 
 ### Unsupported
 

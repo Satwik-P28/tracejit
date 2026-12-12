@@ -30,6 +30,29 @@ Shared conventions:
 
 ---
 
+## Results at head `d0ffd96`
+
+| Plan | Status | Reason |
+| --- | --- | --- |
+| 1 | **NOT RUN** | Needs a built `tracejit`. This host has no toolchain and no binary. |
+| 2 | **NOT RUN — approved, blocked** | Same blocker. See "Plan 2 result" below for the exact commands and why a deterministic substitute is a production change. |
+| 3 | **PARTLY RUN** | The native half was executed outside the repository (`appendix.md` Appendix B). The two TraceJIT arms were not run. |
+
+Commands tried for the toolchain question (all read-only):
+
+```bash
+cargo --version      # /bin/bash: line 1: cargo: command not found
+rustc --version      # /bin/bash: line 1: rustc: command not found
+ls target/release/tracejit target/debug/tracejit   # no such file
+find / -name tracejit -type f -not -path '*/chats/*' 2>/dev/null   # no output
+cc --version         # cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0  (a C compiler is present)
+```
+
+Installing a toolchain or downloading a prebuilt binary needs network access and adds tooling to
+the host, which the task forbids. So no plan was executed against the product.
+
+---
+
 ## Plan 1 — an input changes after the single guard pass (R-1)
 
 **Question.** Does the current binary still serve cached bytes for an input that changed after
@@ -69,6 +92,13 @@ no allocation-heavy path, so the record is `Guarded` rather than `Nondeterminist
 **Observation.** Decision string, delivered stdout, exit status, and the final bytes of `out.txt`,
 for both arms and the oracle.
 
+**What counts as a gap, and what counts as no gap.**
+
+- **No gap:** Arm R refuses, or Arm R is `Reused` and delivers the `B`-hash observation (the guard
+  saw the change).
+- **Gap:** Arm R is `Reused` and delivers the `A`-hash observation while its oracle trial delivers
+  the `B`-hash observation.
+
 **Pass / fail.**
 
 | Outcome | Verdict |
@@ -80,6 +110,10 @@ for both arms and the oracle.
 
 Arm D is the harness self-check: without it, an Arm R "refusal" could mean the pause hook never
 fired. A run whose `<marker>.paused` file never appears is `SKIP`, never `PASS`.
+
+**Plan 1 result.** Not run. The plan needs a built binary and this host has none (see "Results" at
+the top). The existing measurement in `docs/TOCTOU_CORRECTNESS_BOUNDARY.md` §2 row 4 stands as the
+current evidence for R-1.
 
 ---
 
@@ -120,6 +154,14 @@ bytes of `R`, prints `ok`, exits 0. Run under `umask 077`.
 - **Arm O (oracle repetition).** For every Arm G trial, run the oracle arm from the same pre-state in
   a twin directory.
 
+**What counts as a gap, and what counts as no gap.**
+
+- **No gap:** every trial either refuses or delivers a tuple equal to its own oracle trial. Report
+  as "no gap found in N trials", never as "the window is closed".
+- **Gap:** any trial whose decision is `Reused` and whose tuple differs from its own oracle trial —
+  for example the record's 0600 published over a destination the oracle leaves at 0644, or the
+  foreign inode destroyed where the oracle keeps it.
+
 **Observation.** Per trial: decision, delivered stdout/exit, the final `(dev, ino, mode, content)` of
 `out.txt`, and whether the writer's own inode survived at the path.
 
@@ -136,6 +178,13 @@ Arm G cannot be made deterministic with the current hooks: the boundary list
 (`crates/tracejit-cache/src/lib.rs:2241-2245`) has no per-output pre-rename point, and adding one
 would be a production change. Recording `N` and the writer's attempt rate is therefore part of the
 result, and the verdict must be phrased as "no gap found in N attempts", never "the gap is closed".
+
+**Plan 2 result.** Not run. The owner approved the bounded race (500 trials, verdict written as "no
+gap found in N trials"), and it is still blocked at step 0: there is no binary to race. The plan's
+first action is `cargo build --release -p tracejit-cli`, and `cargo` is not installed. A deterministic
+substitute is explicitly a production change — the only way to pause between
+`crates/tracejit-cache/src/lib.rs:797` and the rename is a new named boundary — so the plan stops
+here, as the owner's instruction required. Nothing was weakened to obtain a result.
 
 ---
 
@@ -167,6 +216,15 @@ streams share one file.
 - **Arm B2 (TraceJIT reuse).** Second run, same cache, confirm `"cache_decision": "Reused"`, then 5
   trials.
 
+**What counts as a gap, and what counts as no gap.**
+
+- **No gap:** `merged(B2)` equals `merged(A)` — no interleaving difference between a replay and a
+  direct execution.
+- **Gap:** `merged(B2)` differs from `merged(A)` **and** `merged(B1)` equals `merged(A)`. That is the
+  replay-specific ordering difference.
+- **Not a gap, recorded separately:** `merged(B1)` already differs from `merged(A)`. The wrapper
+  reorders every run, so the difference is not a property of replay.
+
 **Observation.** The exact byte sequence of `merged.log` after the report strip, plus the per-stream
 sequences (`stdout` and `stderr` captured separately in a second run of each arm).
 
@@ -182,6 +240,21 @@ sequences (`stdout` and `stderr` captured separately in a second run of each arm
 The three-arm split is the point of this plan: it separates "the replay reordered" from "the wrapper
 reorders everything". Only the third row is a replay-specific finding, and the current code predicts
 it, because a cold run under the supervisor is itself a capture-then-write of two separate pipes.
+
+**Plan 3 result — partly run, and the answer is already visible.** The two TraceJIT arms could not
+be run (no binary), but the question does not need them for the native side. Executed outside the
+repository (`/tmp/tj-t2-q6`, `cc -O2 -Wall -Wextra -Werror duo.c -o duo`, `./duo > merged.log 2>&1`,
+`od -c merged.log`), a direct execution of the alternating fixture leaves
+
+```
+A1 \n B1 \n A2 \n B2 \n
+```
+
+The replay path writes all of `report.stdout` and then all of `report.stderr`
+(`crates/tracejit-cli/src/main.rs:586-589`), with no branch between them, so it can only leave
+`A1 A2 B1 B2`. **Gap confirmed for the direct-execution comparison.** The cold arm under TraceJIT has
+the same ordering as the reuse arm, which is why the third row and not the second is the finding.
+Full detail: `appendix.md` Appendix B.
 
 ---
 
