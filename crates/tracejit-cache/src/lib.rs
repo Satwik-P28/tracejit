@@ -718,9 +718,12 @@ impl Cache {
         // become the new comparison baseline without having been authorized.
         let mut validated = Vec::with_capacity(outputs.len());
         for output in outputs {
-            validate_output_precondition(output)?;
-            validate_destination_inspection(output)?;
-            validated.push(ValidatedDestination::capture(output)?);
+            // The validation returns the metadata it inspected, and the snapshot the plan will
+            // compare against is built from that value. No second sample can sit between a
+            // successful validation and the state it authorized.
+            let metadata = validate_output_precondition(output)?;
+            validate_destination_inspection(output, metadata.as_ref())?;
+            validated.push(ValidatedDestination::from_validated(output, metadata));
         }
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
@@ -1525,7 +1528,15 @@ fn validate_artifact_shape(output: &OutputArtifact) -> Result<(), CacheError> {
     }
 }
 
-fn validate_output_precondition(output: &OutputArtifact) -> Result<(), CacheError> {
+/// Validate one destination and return the metadata this validation inspected.
+///
+/// The returned value is the state the checks below actually applied to, and the caller retains it
+/// as the authorized pre-state. It is deliberately not re-read afterwards: a second sample would
+/// let a `chmod` between a successful validation and the snapshot become the baseline the restore
+/// compares against, without ever having been validated.
+fn validate_output_precondition(
+    output: &OutputArtifact,
+) -> Result<Option<fs::Metadata>, CacheError> {
     let parent = output
         .path
         .parent()
@@ -1537,9 +1548,11 @@ fn validate_output_precondition(output: &OutputArtifact) -> Result<(), CacheErro
         // replaced by a directory or a symlink after tracing fails closed instead of
         // being unlinked.
         return match fs::symlink_metadata(&output.path) {
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(source) => Err(io_error(&output.path, source)),
-            Ok(metadata) if metadata.file_type().is_file() && link_count(&metadata) == 1 => Ok(()),
+            Ok(metadata) if metadata.file_type().is_file() && link_count(&metadata) == 1 => {
+                Ok(Some(metadata))
+            }
             Ok(_) => Err(CacheError::OutputPrecondition {
                 path: output.path.clone(),
                 reason: "the path to delete is no longer the regular file the traced run removed"
@@ -1550,7 +1563,7 @@ fn validate_output_precondition(output: &OutputArtifact) -> Result<(), CacheErro
     let metadata = match fs::symlink_metadata(&output.path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound && output.allows_create => {
-            return Ok(())
+            return Ok(None)
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Err(CacheError::OutputPrecondition {
@@ -1579,11 +1592,14 @@ fn validate_output_precondition(output: &OutputArtifact) -> Result<(), CacheErro
     fs::OpenOptions::new()
         .write(true)
         .open(&output.path)
-        .map(|_| ())
         .map_err(|error| CacheError::OutputPrecondition {
             path: output.path.clone(),
             reason: format!("the original writable open would fail: {error}"),
-        })
+        })?;
+    // Test hook: changes the destination after its metadata was inspected and validated, before the
+    // caller retains it. Unset in production.
+    fault::after_validation_sample(&output.path);
+    Ok(Some(metadata))
 }
 
 enum StagedOutput {
@@ -1814,16 +1830,23 @@ struct ValidatedDestination {
 }
 
 impl ValidatedDestination {
-    fn capture(output: &OutputArtifact) -> Result<Self, CacheError> {
-        let state = match fs::symlink_metadata(&output.path) {
-            Ok(metadata) => Some(destination_state(&metadata)),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => None,
-            Err(source) => return Err(io_error(&output.path, source)),
-        };
-        Ok(Self {
+    /// Retain the state validation actually inspected.
+    ///
+    /// The caller passes the metadata the validation returned, so the snapshot is the state the
+    /// authorization applied to. Re-sampling here would let a change between a successful
+    /// validation and the snapshot become the authorized pre-state without being validated.
+    fn from_validated(output: &OutputArtifact, metadata: Option<fs::Metadata>) -> Self {
+        Self {
             path: output.path.clone(),
-            state,
-        })
+            state: metadata.as_ref().map(destination_state),
+        }
+    }
+
+    /// Test helper: the validated state of one output, taken through the validation itself.
+    #[cfg(test)]
+    fn capture(output: &OutputArtifact) -> Result<Self, CacheError> {
+        let metadata = validate_output_precondition(output)?;
+        Ok(Self::from_validated(output, metadata))
     }
 
     /// Refuses a live destination that is no longer the state this restore validated.
@@ -2429,6 +2452,38 @@ mod fault {
         static FAIL_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
         static FORCED_SEQUENCE: Cell<Option<u64>> = const { Cell::new(None) };
         static BEFORE_PLANNING: RefCell<Option<(PathBuf, u32)>> = const { RefCell::new(None) };
+        static AFTER_VALIDATION_SAMPLE: RefCell<Option<(PathBuf, u32)>> = const { RefCell::new(None) };
+    }
+
+    /// Changes one destination's mode after its metadata was inspected and validated, before the
+    /// caller retains that state. The regression needs the interval the review found: a second
+    /// sample would adopt the new mode, so the same call must be refused.
+    pub fn arm_after_validation_sample(path: PathBuf, mode: u32) {
+        AFTER_VALIDATION_SAMPLE.with(|slot| *slot.borrow_mut() = Some((path, mode)));
+    }
+
+    pub fn after_validation_sample(path: &Path) {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            AFTER_VALIDATION_SAMPLE.with(|slot| {
+                let mut slot_ref = slot.borrow_mut();
+                if let Some((armed, mode)) = slot_ref.as_ref() {
+                    if armed == path {
+                        let _ =
+                            std::fs::set_permissions(path, std::fs::Permissions::from_mode(*mode));
+                        *slot_ref = None;
+                    }
+                }
+            });
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (
+                path,
+                AFTER_VALIDATION_SAMPLE.with(|slot| slot.borrow_mut().take()),
+            );
+        }
     }
 
     /// Changes one destination's mode immediately before backup planning.
@@ -2540,8 +2595,11 @@ mod fault {
     /// No-op outside tests: the production path must not mutate CAS objects.
     pub fn maybe_mutate_object(_path: &Path) {}
 
-    /// No-op outside tests: production never mutates a destination before planning.
+    /// No-op outside tests: production never mutates a destination before planning or between
+    /// a validation and the state it authorized.
     pub fn before_planning() {}
+
+    pub fn after_validation_sample(_path: &Path) {}
 
     pub fn should_fail(path: &Path) -> bool {
         matches!(
@@ -3373,11 +3431,12 @@ mod tests {
             artifact_version: OUTPUT_ARTIFACT_VERSION,
             allows_create: true,
         }];
-        let validated = outputs
-            .iter()
-            .map(ValidatedDestination::capture)
-            .collect::<Result<Vec<_>, _>>()
-            .unwrap();
+        // A relative path with no ancestor: this test only needs the plan and the intent, so the
+        // validated state is absence, exactly as a validation that found no destination records.
+        let validated = vec![ValidatedDestination {
+            path: PathBuf::from("out.txt"),
+            state: None,
+        }];
         let plan = BackupPlan::plan(&outputs, &validated).unwrap();
         cache.write_restore_intent(&outputs, &plan).unwrap();
         // Same-process intent is live; a fresh open must not treat it as a dead writer.
@@ -4231,7 +4290,7 @@ fn verify_destination_before_publication(
                     ),
                 });
             }
-            validate_destination_inspection(output)
+            validate_destination_inspection(output, Some(&metadata))
         }
     }
 }
@@ -4399,11 +4458,15 @@ fn inode_restriction_present(path: &Path) -> Result<bool, String> {
 /// who may write it independently of its mode: an access ACL, a capability attribute, or an
 /// immutable/append-only inode flag. Any of them refuses the whole restore before a destination is
 /// touched. A probe error is unresolved and also refuses.
-fn validate_destination_inspection(output: &OutputArtifact) -> Result<(), CacheError> {
+fn validate_destination_inspection(
+    output: &OutputArtifact,
+    metadata: Option<&fs::Metadata>,
+) -> Result<(), CacheError> {
     if output.kind == OutputKind::Deleted {
         return Ok(());
     }
-    if !output.path.exists() {
+    // Presence comes from the validated metadata, not from another lookup of the path.
+    if metadata.is_none() {
         return Ok(());
     }
     if getxattr_present(&output.path, "system.posix_acl_access").map_err(|reason| {
@@ -4680,6 +4743,34 @@ mod permission_artifact_tests {
             Ok(_) => panic!("a mode change between validation and planning must be refused"),
             Err(refusal) => refusal,
         };
+        assert!(
+            format!("{refusal}")
+                .contains("changed after it was validated and before it was backed up"),
+            "{refusal}"
+        );
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o600,
+            "the refusal must not touch the destination"
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"previous");
+    }
+
+    /// PR87-B1: the retained state is the one validation inspected. A writer that changes the
+    /// destination after its metadata was read and validated, but before the restore retains it,
+    /// must be refused; an independent re-sample would adopt the new mode as authorized.
+    #[test]
+    fn a_change_between_validation_and_the_retained_state_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let outputs = [artifact_for(&cache, &path, 0o644, 0o100000)];
+        fault::arm_after_validation_sample(path.clone(), 0o600);
+        let refusal = cache
+            .restore_outputs(&outputs)
+            .expect_err("a change after validation but before the retained state must be refused");
         assert!(
             format!("{refusal}")
                 .contains("changed after it was validated and before it was backed up"),
