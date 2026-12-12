@@ -1285,12 +1285,12 @@ class TestStageDAdversarial(unittest.TestCase):
                         or "has no valid identity" in message, message)
 
     def test_local_fault_record_with_another_coordinate(self):
-        """R19-B1: a fault record for another invocation authorizes nothing."""
+        """R19-B1/R21-B1: a fault record for another coordinate authorizes nothing."""
         target, record, _, fault = self._retry_one_baseline()
         fault["index"] = fault["index"] + 1
         _write_jsonl(target / "faults.jsonl", [fault])
         message = self._assert_not_established(target, record)
-        self.assertIn("has no fault record", message)
+        self.assertIn("another invocation coordinate", message)
 
     def test_local_fault_record_without_reattempt_authorization(self):
         """R19-B1: a record that does not authorize the reattempt is refused."""
@@ -1331,6 +1331,35 @@ class TestStageDAdversarial(unittest.TestCase):
         message = self._assert_not_established(target, record)
         self.assertIn("duplicate fault records", message)
 
+    def test_local_fault_record_sharing_identity_at_another_coordinate(self):
+        """R21-B1: one identity at two coordinates is a contradiction."""
+        target, record, _, fault = self._retry_one_baseline()
+        elsewhere = dict(fault)
+        elsewhere["index"] = fault["index"] + 1
+        elsewhere["reattempted"] = False
+        _write_jsonl(target / "faults.jsonl", [fault, elsewhere])
+        message = self._assert_not_established(target, record)
+        self.assertIn("another invocation coordinate", message)
+
+    def test_local_retry_with_a_boolean_retry_value(self):
+        """R21-B1: False is not retry zero."""
+        target, record, prefix, _ = self._retry_one_baseline()
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        failed = next(row for row in rows
+                      if row.get("attempt_id") == prefix + ":0:process")
+        failed["retry"] = False
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self._assert_not_established(target, record)
+        self.assertIn("non-integer retry", message)
+
+    def test_local_retry_with_a_floating_point_retry_value(self):
+        """R21-B1: 0.0 is not retry zero."""
+        target, record, _, fault = self._retry_one_baseline()
+        fault["retry"] = 0.0
+        _write_jsonl(target / "faults.jsonl", [fault])
+        message = self._assert_not_established(target, record)
+        self.assertIn("non-integer retry", message)
+
     # R17-B3: secondary production verification needs complete attempt evidence.
     def test_incomplete_original_attempt_collection(self):
         """R17-B3: a missing original attempt refuses production verification."""
@@ -1366,29 +1395,42 @@ class TestStageDAdversarial(unittest.TestCase):
             "controls": _load_json(target / "controls.json"),
             "host": _load_json(target / "host-stability.json"),
             "header": header,
-            "run_header": header,
             "references": references,
             "path": (header.get("environment") or {}).get("path"),
             "schedule": grants.build_schedule(self.grant),
             "blobs": evidence.BlobStore(target / "blobs"),
         }
 
+    def _context(self, target):
+        """The context the primary grant boundary authenticates for this bundle."""
+        with baseline.approval_boundaries(self.pin, self.approved, self.artifacts,
+                                          self.grant, production=False):
+            return verifier.authenticate_run_bundle(
+                target, grant_path=self.grant_path)
+
     def _secondary(self, target, **overrides):
         data = self._evidence(target)
         data.update(overrides)
-        return verifier.verify(
-            data["records"], baseline.POPULATION, scope="pilot", n=5,
-            expected_trials=10, controls=data["controls"],
-            host_stability=data["host"],
-            expected_environment=data["header"]["environment_fingerprint"],
-            blobs=data["blobs"], require_blobs=True, require_manifests=True,
-            expected_host_samples=len(data["schedule"]) + 1, production=True,
-            expected_binary_sha256=data["header"]["binary_sha256"],
-            expected_runtime_identity_sha256=self.approved["runtime_identity_sha256"],
-            attempts=data["attempts"], faults=data["faults"],
-            status=data["status"], schedule=data["schedule"],
-            contract_references=data["references"], expected_path=data["path"],
-            run_header=data["run_header"])
+        context = data.get("context")
+        if context is None:
+            context = self._context(target)
+        with baseline.approval_boundaries(self.pin, self.approved, self.artifacts,
+                                          self.grant, production=False):
+            return verifier.verify(
+                data["records"], baseline.POPULATION, scope="pilot", n=5,
+                expected_trials=10, controls=data["controls"],
+                host_stability=data["host"],
+                expected_environment=data["header"]["environment_fingerprint"],
+                blobs=data["blobs"], require_blobs=True, require_manifests=True,
+                expected_host_samples=len(data["schedule"]) + 1, production=True,
+                expected_binary_sha256=data["header"]["binary_sha256"],
+                expected_runtime_identity_sha256=(
+                    self.approved["runtime_identity_sha256"]),
+                attempts=data["attempts"], faults=data["faults"],
+                status=data["status"], schedule=data["schedule"],
+                contract_references=data["references"],
+                expected_path=data["path"], authenticated=data["authenticated"]
+                if "authenticated" in data else context)
 
     def test_secondary_verification_with_complete_evidence(self):
         """R18-B2: the direct production entry point accepts the full bundle."""
@@ -1453,19 +1495,29 @@ class TestStageDAdversarial(unittest.TestCase):
         with self.assertRaises(verifier.VerificationError):
             self._secondary(target, blobs=None)
 
-    def test_secondary_verification_without_run_header(self):
-        """R20-B2: the secondary boundary needs an authenticated context."""
+    def test_secondary_verification_without_authenticated_context(self):
+        """R21-B2: a consistent caller mapping is not an authorized context."""
         target = self.copy()
+        header = self._evidence(target)["header"]
         with self.assertRaises(verifier.VerificationError):
-            self._secondary(target, run_header=None)
+            self._secondary(target, authenticated=dict(header))
 
-    def test_secondary_verification_with_tampered_schedule_context(self):
-        """R20-B2: the context schedule must be the header's schedule."""
+    def test_authenticated_context_rejects_a_substituted_header(self):
+        """R21-B2: a coherent header substitution is still not authorized."""
         target = self.copy()
-        header = dict(self._evidence(target)["header"])
-        header["schedule_sha256"] = "0" * 64
-        with self.assertRaises(verifier.VerificationError):
-            self._secondary(target, run_header=header)
+        header = _load_json(target / "run-header.json")
+        environment = dict(header["environment"])
+        environment["path"] = "/usr/local/bin:/bin"
+        header["environment"] = environment
+        header["frozen_environment"] = dict(header["frozen_environment"],
+                                            PATH=environment["path"])
+        header["environment_fingerprint"] = hashlib.sha256(json.dumps(
+            environment, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        (target / "run-header.json").chmod(0o644)
+        _write_json(target / "run-header.json", header)
+        with self.assertRaises(verifier.VerificationError) as caught:
+            self._context(target)
+        self.assertIn("approved pin", str(caught.exception))
 
     def test_secondary_verification_with_attempts_from_another_path(self):
         """R20-B2: the approved PATH must be the one the attempts retain."""
@@ -1506,7 +1558,28 @@ class TestStageDAdversarial(unittest.TestCase):
                 status_by_n={5: data["status"]},
                 schedule_by_n={5: data["schedule"]},
                 contract_references_by_n={5: data["references"]},
-                expected_path=data["path"], run_header_by_n={5: data["header"]})
+                expected_path=data["path"],
+                contexts_by_n={5: self._context(target)})
+
+    def test_break_even_without_contract_reference_evidence(self):
+        """R21-B2: break-even needs the authenticated contract evidence."""
+        target = self.copy()
+        data = self._evidence(target)
+        with self.assertRaises(verifier.VerificationError):
+            verifier.verify_break_even(
+                {5: data["records"]}, baseline.POPULATION,
+                controls=data["controls"], host_stability=data["host"],
+                expected_environment=data["header"]["environment_fingerprint"],
+                blobs=data["blobs"], scope="pilot",
+                expected_binary_sha256=data["header"]["binary_sha256"],
+                expected_runtime_identity_sha256=(
+                    self.approved["runtime_identity_sha256"]),
+                attempts_by_n={5: data["attempts"]},
+                faults_by_n={5: data["faults"]},
+                status_by_n={5: data["status"]},
+                schedule_by_n={5: data["schedule"]},
+                expected_path=data["path"],
+                contexts_by_n={5: self._context(target)})
 
     def test_break_even_with_complete_evidence(self):
         """R18-B2: break-even consumes the same reconciled bundle evidence."""
@@ -1523,7 +1596,8 @@ class TestStageDAdversarial(unittest.TestCase):
             status_by_n={5: data["status"]},
             schedule_by_n={5: data["schedule"]},
             contract_references_by_n={5: data["references"]},
-            expected_path=data["path"], run_header_by_n={5: data["header"]})
+            expected_path=data["path"],
+            contexts_by_n={5: self._context(target)})
         # R20: assert the measured economics, not an aggregate label. The N=5
         # repetition is admissible and its measured net ratio is a real gain.
         estimate = result["estimates"][5]

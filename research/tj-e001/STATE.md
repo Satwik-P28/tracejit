@@ -98,6 +98,30 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.22: contradictory retry evidence and the authenticated context
+
+- **R21-B1, contradictory fault evidence.** `_retry_authorization` now inspects a fault record that
+  names the supporting attempt at another invocation coordinate. That record contradicts the
+  coordinate binding, so it authorizes nothing; the local path can no longer authorize on the record
+  the global reconciler would reject. Retry indices must be exact integers: `False` and `0.0` are
+  refused for the supporting attempt and for the fault record. The shared helper and the one retry
+  policy are unchanged; only their validation is narrower.
+- **R21-B2, authenticated secondary context.** The primary authentication is now one function,
+  `authenticate_run_bundle`, which loads the committed population, the approved environment, the
+  reviewed artifacts and the signed grant, and returns an `AuthenticatedRunContext`. `verify_run_bundle`
+  uses it. `verify(production=True)` and `verify_break_even` accept only that context; a
+  caller-supplied mapping is refused, however consistent it is. `verify_break_even` needs one context
+  for every populated N. No signature scheme, grant format or scientific parameter changed, and the
+  authentication logic is not duplicated.
+- **Tests.** `tests/test_stage_d_adversarial.py`: one identity at two coordinates; a boolean retry; a
+  floating-point retry; a caller mapping instead of an authenticated context; a coherently substituted
+  run header refused at the grant boundary; break-even without contract-reference evidence. The two
+  positive cases use the context the primary boundary authenticates. The R19-B1 other-coordinate case
+  now asserts the stricter `another invocation coordinate` reason.
+- Seal: `verifier_sha256` and `tests_sha256` are resealed. The other 31 registered hashes and the
+  non-hash protocol content are unchanged. No scientific parameter changed, no approval was issued, no
+  experimental workload ran and corpus ownership qualification tests were not run.
+
 ## Revision 1.3.21: unambiguous retry authorization and an authenticated secondary context
 
 - **R20-B1, unambiguous retry authorization.** `_retry_authorization` requires exactly one failed

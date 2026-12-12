@@ -1358,7 +1358,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
            expected_runtime_identity_sha256: Optional[str] = None,
            attempts=None, schedule=None, faults=None, status=None,
            contract_references=None, expected_path=None,
-           run_header=None) -> VerificationReport:
+           authenticated=None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if production and (not _is_sha(expected_binary_sha256)
@@ -1390,58 +1390,44 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             "production verification requires the original blob store and "
             "manifest verification")
     if production:
-        # R20-B2: the secondary production boundary authenticates the context it
-        # is given. The caller's environment fingerprint, PATH, engine digest and
-        # schedule must all agree with the run header the primary boundary
-        # authenticated, and the original attempts must retain that PATH. A
-        # context that only the caller asserts is not authentication.
-        if not isinstance(run_header, Mapping):
+        # R21-B2: the secondary boundary accepts only the context the primary
+        # grant boundary authenticated. A caller-supplied header that agrees
+        # with the evidence is consistent, not authorized.
+        if not isinstance(authenticated, AuthenticatedRunContext) \
+                or authenticated.token is not _CONTEXT_TOKEN:
             raise VerificationError(
-                "production verification requires the authenticated run header")
-        if run_header.get("study") != "TJ-E001":
-            raise VerificationError("the run header is not a TJ-E001 header")
-        if run_header.get("grant_test_mode") is not False:
+                "production verification requires the authenticated run context "
+                "from the grant boundary")
+        if authenticated.scope != scope:
             raise VerificationError(
-                "a test-mode run header cannot authorise production verification")
-        if run_header.get("scope") != scope:
+                "the authenticated context scope does not match the verified scope")
+        if authenticated.environment_fingerprint != expected_environment:
             raise VerificationError(
-                "the run header scope does not match the verified scope")
-        recorded_environment = run_header.get("environment")
-        frozen_environment = run_header.get("frozen_environment")
-        if not isinstance(recorded_environment, Mapping) \
-                or not isinstance(frozen_environment, Mapping):
-            raise VerificationError("the run header has no recorded environment")
-        recomputed_environment = hashlib.sha256(json.dumps(
-            dict(recorded_environment), sort_keys=True,
-            separators=(",", ":")).encode()).hexdigest()
-        if recomputed_environment != run_header.get("environment_fingerprint"):
+                "the verified environment is not the authenticated environment")
+        if authenticated.binary_sha256 != expected_binary_sha256:
             raise VerificationError(
-                "the run header environment fingerprint does not reconstruct "
-                "the recorded environment")
-        if expected_environment != recomputed_environment:
+                "the verified engine digest is not the authenticated binary")
+        if authenticated.runtime_identity_sha256 != expected_runtime_identity_sha256:
             raise VerificationError(
-                "the verified environment is not the run header environment")
-        if frozen_environment.get("PATH") != recorded_environment.get("path"):
+                "the verified runtime identity is not the authenticated identity")
+        if authenticated.path != expected_path:
             raise VerificationError(
-                "the run header PATH is not the approved environment PATH")
-        if run_header.get("binary_sha256") != expected_binary_sha256:
+                "the verified PATH is not the authenticated environment PATH")
+        if population.data != authenticated.population.data \
+                or population.manifest != authenticated.population.manifest:
             raise VerificationError(
-                "the verified engine digest is not the run header binary")
-        if not isinstance(expected_path, str) or not expected_path \
-                or recorded_environment.get("path") != expected_path:
+                "the verified population is not the authenticated population")
+        if not isinstance(schedule, (list, tuple)):
             raise VerificationError(
-                "the verified PATH is not the run header environment PATH")
-        if not isinstance(schedule, (list, tuple)) \
-                or len(schedule) != run_header.get("expected_trials"):
+                "production verification requires the authenticated schedule")
+        supplied_schedule = [(entry.workload_id, entry.n, entry.trial,
+                              tuple(entry.arms)) for entry in schedule]
+        authenticated_schedule = [(entry.workload_id, entry.n, entry.trial,
+                                   tuple(entry.arms))
+                                  for entry in authenticated.schedule]
+        if supplied_schedule != authenticated_schedule:
             raise VerificationError(
-                "the verified schedule length is not the run header trial count")
-        entries = [[entry.workload_id, entry.n, entry.trial, list(entry.arms)]
-                   for entry in schedule]
-        recomputed_schedule = hashlib.sha256(json.dumps(
-            entries, separators=(",", ":")).encode()).hexdigest()
-        if recomputed_schedule != run_header.get("schedule_sha256"):
-            raise VerificationError(
-                "the verified schedule is not the schedule the run header records")
+                "the verified schedule is not the authenticated schedule")
         for attempt in attempts:
             if not isinstance(attempt, Mapping) \
                     or attempt.get("scope", "trial") != "trial":
@@ -1951,23 +1937,36 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
     )
 
 
+def _is_retry_index(value) -> bool:
+    """R21-B1: a retry index is an exact integer. ``False`` and ``0.0`` are not."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _retry_authorization(key, candidates, faults):
-    """R20-B1: exactly one fault record authorizes exactly one retry.
+    """R21-B1: exactly one fault record authorizes exactly one retry.
 
     An authorization is unambiguous only when the evidence has one failed
     retry-zero process attempt and one fault record for it. The record must
-    name that attempt, carry retry zero, authorize the reattempt and give a
-    reason. A second failed attempt, a second record, or an unexplained
-    record makes the authorization ambiguous, and ambiguity authorizes
-    nothing.
+    name that attempt, carry the exact integer retry zero, authorize the
+    reattempt and give a reason. A second failed attempt, a second record, an
+    unexplained record, or a record that names the same attempt at another
+    invocation coordinate makes the authorization ambiguous, and ambiguity
+    authorizes nothing.
 
     Returns ``(problems, authorized_attempt_ids)``.
     """
     problems: List[str] = []
-    supported = [item for item in candidates
-                 if isinstance(item, Mapping) and item.get("retry") == 0
-                 and item.get("phase") == "process"
-                 and item.get("failed") is True]
+    failed_process = [item for item in candidates
+                      if isinstance(item, Mapping)
+                      and item.get("phase") == "process"
+                      and item.get("failed") is True]
+    for item in failed_process:
+        # R21-B1: ``False == 0`` and ``0.0 == 0`` are not retry zero.
+        if not _is_retry_index(item.get("retry")):
+            problems.append("%r failed attempt has a non-integer retry %r"
+                            % (key, item.get("retry")))
+            return problems, set()
+    supported = [item for item in failed_process if item.get("retry") == 0]
     if not supported:
         problems.append("%r retry 1 has no failed process attempt at retry 0" % (key,))
         return problems, set()
@@ -1984,13 +1983,24 @@ def _retry_authorization(key, candidates, faults):
             "%r failed attempt at retry 0 has no valid identity" % (key,))
         return problems, set()
     located = []
+    contradictory = []
     for fault in faults or ():
         if not isinstance(fault, Mapping) or "abort" in fault:
             continue
-        if (fault.get("workload_id"), fault.get("n"), fault.get("trial"),
-                fault.get("arm"), fault.get("index")) != key:
-            continue
-        located.append(fault)
+        coordinate = (fault.get("workload_id"), fault.get("n"),
+                      fault.get("trial"), fault.get("arm"), fault.get("index"))
+        if coordinate == key:
+            located.append(fault)
+        elif fault.get("attempt_id") == attempt_id:
+            # R21-B1: the fault log names the supporting attempt somewhere
+            # else. The reconciler sees both records; the local helper must not
+            # authorize on the coordinate that happens to suit it.
+            contradictory.append(fault)
+    if contradictory:
+        problems.append(
+            "%r fault record names its failed attempt at another invocation "
+            "coordinate" % (key,))
+        return problems, set()
     if not located:
         problems.append(
             "%r failed attempt at retry 0 has no fault record" % (key,))
@@ -2009,6 +2019,14 @@ def _retry_authorization(key, candidates, faults):
     if named != attempt_id:
         problems.append(
             "%r fault record names no failed retry-0 process attempt" % (key,))
+        return problems, set()
+    if "retry" not in fault:
+        problems.append(
+            "%r fault record does not name the retry-zero attempt" % (key,))
+        return problems, set()
+    if not _is_retry_index(fault.get("retry")):
+        problems.append("%r fault record has a non-integer retry %r"
+                        % (key, fault.get("retry")))
         return problems, set()
     if fault.get("retry") != 0:
         problems.append(
@@ -2996,14 +3014,45 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None, faults=
     return established, excluded
 
 
-def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
-                      artifacts: Optional[Mapping] = None) -> VerificationReport:
-    """Verify one production run from its authenticated bundle.
+@dataclass(frozen=True)
+class AuthenticatedRunContext:
+    """The production context authenticated at the primary grant boundary.
 
-    The committed population, approved environment, reviewed artifacts and
-    exact schedule are loaded here. A caller cannot substitute them at the
-    production boundary. A test-mode header, a synthetic record, missing
-    attempts or a missing blob store is refused as production evidence.
+    R21-B2: only ``authenticate_run_bundle`` creates one that a secondary
+    verification accepts. The private token records that the approved
+    environment, the reviewed artifacts and the signed grant were loaded and
+    checked, not that a caller composed consistent fields.
+    """
+
+    header: Mapping
+    population: Population
+    grant: object
+    schedule: tuple
+    scope: str
+    expected_trials: int
+    environment: Mapping
+    approved: Mapping
+    artifacts: Mapping
+    binary_sha256: str
+    runtime_identity_sha256: str
+    environment_fingerprint: str
+    path: str
+    token: object = field(default=None, repr=False, compare=False)
+
+
+_CONTEXT_TOKEN = object()
+
+
+def authenticate_run_bundle(output_dir, population: Population = None, *,
+                            grant_path,
+                            artifacts: Optional[Mapping] = None
+                            ) -> AuthenticatedRunContext:
+    """Authenticate one production run's context at the primary boundary.
+
+    R21-B2: this is the one place that loads the committed population, the
+    approved environment, the reviewed artifacts and the signed grant. A
+    secondary verification accepts only the object this function returns, so
+    it cannot substitute a consistent context for an authorized one.
     """
     from .experiment import (REQUIRED_APPROVED_KEYS, REQUIRED_IDENTITY_KEYS,
                              load_approved_environment, require_identity_evidence)
@@ -3122,6 +3171,36 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
     if approved.get("host_fingerprint") != host_fingerprint:
         raise VerificationError(
             "the recorded host fingerprint is not the approved fingerprint")
+    return AuthenticatedRunContext(
+        header=header, population=population, grant=issued,
+        schedule=tuple(schedule), scope=header["scope"],
+        expected_trials=header["expected_trials"], environment=environment,
+        approved=approved, artifacts=artifacts,
+        binary_sha256=header["binary_sha256"],
+        runtime_identity_sha256=expected_runtime_identity_sha256,
+        environment_fingerprint=header["environment_fingerprint"],
+        path=environment["path"], token=_CONTEXT_TOKEN)
+
+
+def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
+                      artifacts: Optional[Mapping] = None) -> VerificationReport:
+    """Verify one production run from its authenticated bundle.
+
+    R21-B2: the context comes from ``authenticate_run_bundle``, the one
+    primary boundary. A caller cannot substitute the population, the approved
+    environment, the reviewed artifacts or the schedule. A test-mode header, a
+    synthetic record, missing attempts or a missing blob store is refused as
+    production evidence.
+    """
+    context = authenticate_run_bundle(output_dir, population,
+                                      grant_path=grant_path,
+                                      artifacts=artifacts)
+    population = context.population
+    header = context.header
+    issued = context.grant
+    schedule = context.schedule
+    expected_runtime_identity_sha256 = context.runtime_identity_sha256
+    root = Path(output_dir)
     try:
         records = load_records(root / "trials.jsonl")
         attempts = load_records(root / "raw-attempts.jsonl")
@@ -3187,7 +3266,7 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 status=status,
                 contract_references=(references if controlled else None),
                 expected_path=(header.get("environment") or {}).get("path"),
-                run_header=header)
+                authenticated=context)
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
         control_problems: List[str] = []
@@ -3235,7 +3314,7 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         attempts=attempts, schedule=schedule, faults=faults, status=status,
         contract_references=(references if controlled else None),
         expected_path=(header.get("environment") or {}).get("path"),
-        run_header=header)
+        authenticated=context)
 
 
 def verify_break_even(records_by_n, population: Population, *, controls,
@@ -3246,7 +3325,7 @@ def verify_break_even(records_by_n, population: Population, *, controls,
                       attempts_by_n=None, faults_by_n=None, status_by_n=None,
                       schedule_by_n=None,
                       contract_references_by_n=None,
-                      expected_path=None, run_header_by_n=None) -> dict:
+                      expected_path=None, contexts_by_n=None) -> dict:
     """Sustained break-even reconstructed from raw evidence at every N.
 
     R15-B4: this is a production verification entry point, so it requires the
@@ -3268,12 +3347,13 @@ def verify_break_even(records_by_n, population: Population, *, controls,
         raise VerificationError(
             "production break-even verification requires the reconciled run "
             "evidence at every repetition")
-    # R20-B2: every repetition carries its own authenticated context. One shared
-    # caller-supplied environment or PATH cannot describe several runs.
-    if not isinstance(run_header_by_n, Mapping):
+    # R21-B2: every repetition carries the context its own run obtained from
+    # the primary grant boundary. A shared caller-supplied context cannot
+    # describe several runs.
+    if not isinstance(contexts_by_n, Mapping):
         raise VerificationError(
             "production break-even verification requires the authenticated run "
-            "header at every repetition")
+            "context at every repetition")
     estimates = {}
     for n in REPETITIONS:
         records = records_by_n.get(n)
@@ -3288,10 +3368,10 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             raise VerificationError(
                 "production break-even verification has no reconciled run "
                 "evidence at N=%d" % n)
-        if n not in run_header_by_n:
+        if n not in contexts_by_n:
             raise VerificationError(
                 "production break-even verification has no authenticated run "
-                "header at N=%d" % n)
+                "context at N=%d" % n)
         report = verify(
             records, population, scope=scope, n=n, controls=controls,
             host_stability=host_stability,
@@ -3302,7 +3382,7 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             attempts=attempts_by_n[n], faults=faults_by_n[n],
             status=status_by_n[n], schedule=schedule_by_n[n],
             contract_references=(contract_references_by_n or {}).get(n),
-            expected_path=expected_path, run_header=run_header_by_n[n])
+            expected_path=expected_path, authenticated=contexts_by_n[n])
         if not report.ok:
             # R18-B2: no admissible estimate is derived from evidence that did
             # not pass the complete reconciliation.
@@ -3332,7 +3412,7 @@ def verify_file(path, population: Population, *, scope: str = "full",
                 blobs=None, require_blobs: bool = False,
                 require_manifests: bool = False,
                 expected_host_samples: Optional[int] = None,
-                production: bool = False, run_header=None) -> VerificationReport:
+                production: bool = False, authenticated=None) -> VerificationReport:
     return verify(load_records(path), population, scope=scope, n=n,
                   expected_trials=expected_trials, controls=controls,
                   host_stability=host_stability,
@@ -3340,4 +3420,4 @@ def verify_file(path, population: Population, *, scope: str = "full",
                   require_blobs=require_blobs,
                   require_manifests=require_manifests,
                   expected_host_samples=expected_host_samples,
-                  production=production, run_header=run_header)
+                  production=production, authenticated=authenticated)
