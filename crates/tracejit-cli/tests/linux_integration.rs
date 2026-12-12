@@ -2496,6 +2496,139 @@ int main(int argc, char **argv) {
     assert_eq!(restore_backup_count(workspace_dir.path()), 0);
 }
 
+/// A permission change in the window between output validation and backup planning must not become
+/// the state the restore compares against.
+///
+/// The restore validates the outputs, stages their contents, synchronizes the staged parents and
+/// only then plans the backup. `TRACEJIT_TEST_RESTORE_PAUSE_AT=before-planning` stops the real reuse
+/// in that window; the destination is then chmodded in place, so it keeps its inode, its name and
+/// its link count. The plan must refuse the destination instead of sampling the new mode as its
+/// baseline, and the retraced execution must leave the mutated inode in place.
+#[test]
+fn a_permission_mutation_between_validation_and_backup_planning_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_permission_mutation_between_validation_and_backup_planning_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    fs::write(&output, b"stale\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("planning-handshake");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+
+    // A different-but-admissible pre-state of the same class and mode, so the record must hit and
+    // the restore really has to plan a backup for this destination.
+    fs::write(&output, b"stale-one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let inode_before = fs::metadata(&output).unwrap().ino();
+
+    let log = state_dir.path().join("planning.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_AT", "before-planning")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the planning pause; \
+                 the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the planning pause hook never fired; the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Same inode, same name, same link count: only the permission state changes.
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(format!("{}.resume", marker.display()), b"resume\n").unwrap();
+    let completed = child.wait_with_output().unwrap();
+    let report: Value = serde_json::from_slice(&completed.stdout).unwrap();
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination whose permission state changed before the backup was planned must not be \
+         published over: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("changed after it was validated and before it was backed up"),
+        "{report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().ino(),
+        inode_before,
+        "the mutated inode must not be replaced: {report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
 /// A program that creates two outputs must reuse with the same bytes, mode and times.
 ///
 /// The first output is created with `0666` under `umask(0027)`, written, `ftruncate`d to four

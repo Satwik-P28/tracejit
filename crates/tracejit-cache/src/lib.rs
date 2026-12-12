@@ -712,9 +712,15 @@ impl Cache {
         // refuses a multi-linked destination. Two concurrent restores of one record (or two
         // records sharing a destination) would otherwise each refuse the other's backup.
         let _restore_lock = self.lock_restores()?;
+        // The permission state each destination carries at the validation boundary. It is the only
+        // state the backup plan may adopt: planning and every namespace resequencing compare the
+        // live destination against this capture, so a `chmod`/`chown` after validation cannot
+        // become the new comparison baseline without having been authorized.
+        let mut validated = Vec::with_capacity(outputs.len());
         for output in outputs {
             validate_output_precondition(output)?;
             validate_destination_inspection(output)?;
+            validated.push(ValidatedDestination::capture(output)?);
         }
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
@@ -723,9 +729,16 @@ impl Cache {
         // Durability of staged bytes/metadata before any destination rename (single-path
         // atomic replace still depends on rename; this only reduces lost-stage risk).
         sync_staged_parents(outputs)?;
+        // Test hook: pauses in the window between validation and planning so a regression can
+        // change a destination's permission state there. Unset in production.
+        fault::boundary("before-planning");
+        // Unit-level arm for the same window: it changes one destination's mode here, with the
+        // inode, name and link count unchanged. Never armed outside tests.
+        fault::before_planning();
         // Plan the private backup namespace without creating anything: the intent has to name every
-        // directory and every link before the first one exists.
-        let mut plan = BackupPlan::plan(outputs)?;
+        // directory and every link before the first one exists. The plan compares every destination
+        // with the state the validation captured and refuses a mismatch instead of re-baselining.
+        let mut plan = BackupPlan::plan(outputs, &validated)?;
         // Write-ahead ordering: the intent is durable before the first hard link exists, and it
         // names every link this restore is about to create. Soft rollback and successful
         // completion clear it; a hard kill leaves it for the next Cache::open.
@@ -735,7 +748,7 @@ impl Cache {
         // Create the namespace exclusively. A name that is already occupied is never adopted: the
         // sequence moves on and the intent is rewritten before any link exists, so a pre-existing
         // file can neither become a backup nor be named by a later kill as one.
-        if let Err(error) = self.install_backup_namespace(outputs, &mut plan) {
+        if let Err(error) = self.install_backup_namespace(outputs, &validated, &mut plan) {
             remove_backup_namespace(&plan);
             let _ = self.clear_restore_intent();
             return Err(error);
@@ -901,6 +914,7 @@ impl Cache {
     fn install_backup_namespace(
         &self,
         outputs: &[OutputArtifact],
+        validated: &[ValidatedDestination],
         plan: &mut BackupPlan,
     ) -> Result<(), CacheError> {
         let mut attempts = 0_u64;
@@ -917,7 +931,7 @@ impl Cache {
                                 .into(),
                         });
                     }
-                    plan.resequence(outputs, plan.sequence.wrapping_add(1))?;
+                    plan.resequence(outputs, validated, plan.sequence.wrapping_add(1))?;
                     self.write_restore_intent(outputs, plan)?;
                 }
                 Err(None) => {
@@ -1775,6 +1789,105 @@ fn apply_output(
     }
 }
 
+/// The permission state a destination carried when the restore validated it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct DestinationState {
+    device: u64,
+    inode: u64,
+    mode: u32,
+    uid: u32,
+    gid: u32,
+}
+
+/// One destination as the validation boundary observed it.
+///
+/// The restore validates the outputs, stages their contents, synchronizes the staged parents and
+/// only then plans the backup, and namespace collision handling re-plans the whole set. Each later
+/// read is compared with this capture, so a permission change in that window is a refusal rather
+/// than a new baseline the record was never authorized against. This binds the plan to the
+/// validation boundary; it is not a filesystem atomicity guarantee against a writer that acts
+/// after the comparison.
+struct ValidatedDestination {
+    path: PathBuf,
+    /// `None` when the validation confirmed the path is absent.
+    state: Option<DestinationState>,
+}
+
+impl ValidatedDestination {
+    fn capture(output: &OutputArtifact) -> Result<Self, CacheError> {
+        let state = match fs::symlink_metadata(&output.path) {
+            Ok(metadata) => Some(destination_state(&metadata)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+            Err(source) => return Err(io_error(&output.path, source)),
+        };
+        Ok(Self {
+            path: output.path.clone(),
+            state,
+        })
+    }
+
+    /// Refuses a live destination that is no longer the state this restore validated.
+    fn check(&self, live: Option<&fs::Metadata>) -> Result<(), CacheError> {
+        match (self.state, live) {
+            (None, None) => Ok(()),
+            (None, Some(_)) => Err(CacheError::OutputPrecondition {
+                path: self.path.clone(),
+                reason: "the destination appeared after it was validated as absent and before it \
+                         was backed up"
+                    .into(),
+            }),
+            (Some(validated), None) => Err(CacheError::OutputPrecondition {
+                path: self.path.clone(),
+                reason: format!(
+                    "the destination validated as inode {}:{} was removed before it was backed up",
+                    validated.device, validated.inode
+                ),
+            }),
+            (Some(validated), Some(metadata)) => {
+                let live = destination_state(metadata);
+                if (live.device, live.inode) != (validated.device, validated.inode) {
+                    return Err(CacheError::OutputPrecondition {
+                        path: self.path.clone(),
+                        reason: format!(
+                            "the destination no longer names the inode this restore validated ({}:{})",
+                            validated.device, validated.inode
+                        ),
+                    });
+                }
+                if live != validated {
+                    return Err(CacheError::OutputPrecondition {
+                        path: self.path.clone(),
+                        reason: format!(
+                            "the destination's permission state changed after it was validated and \
+                             before it was backed up (validated {:04o} {}:{}, now {:04o} {}:{})",
+                            validated.mode, validated.uid, validated.gid, live.mode, live.uid, live.gid
+                        ),
+                    });
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+fn destination_state(metadata: &fs::Metadata) -> DestinationState {
+    let (device, inode) = file_identity(metadata);
+    #[cfg(unix)]
+    let (mode, uid, gid) = {
+        use std::os::unix::fs::MetadataExt;
+        (metadata.mode() & 0o7777, metadata.uid(), metadata.gid())
+    };
+    #[cfg(not(unix))]
+    let (mode, uid, gid) = (0, 0, 0);
+    DestinationState {
+        device,
+        inode,
+        mode,
+        uid,
+        gid,
+    }
+}
+
 /// The private rollback namespace a restore is about to create.
 ///
 /// One directory per distinct destination parent, holding one hard link per destination that
@@ -1787,24 +1900,48 @@ struct BackupPlan {
 }
 
 impl BackupPlan {
-    fn plan(outputs: &[OutputArtifact]) -> Result<Self, CacheError> {
-        Self::plan_with_sequence(outputs, fault::backup_sequence())
+    fn plan(
+        outputs: &[OutputArtifact],
+        validated: &[ValidatedDestination],
+    ) -> Result<Self, CacheError> {
+        Self::plan_with_sequence(outputs, validated, fault::backup_sequence())
     }
 
-    fn plan_with_sequence(outputs: &[OutputArtifact], sequence: u64) -> Result<Self, CacheError> {
+    fn plan_with_sequence(
+        outputs: &[OutputArtifact],
+        validated: &[ValidatedDestination],
+        sequence: u64,
+    ) -> Result<Self, CacheError> {
         let mut plan = Self {
             namespaces: Vec::new(),
             backups: Vec::with_capacity(outputs.len()),
             sequence,
         };
         for (index, output) in outputs.iter().enumerate() {
+            let validated = validated
+                .get(index)
+                .ok_or_else(|| CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: "the backup plan has no validated destination for this output".into(),
+                })?;
+            if validated.path != output.path {
+                return Err(CacheError::OutputPrecondition {
+                    path: output.path.clone(),
+                    reason: "the validated destination list does not match the output list".into(),
+                });
+            }
+            // The live metadata is read only to be compared with the validation boundary. The state
+            // the plan keeps is the validated state, so a later sampling cannot become the
+            // authorization baseline.
             let metadata = match fs::symlink_metadata(&output.path) {
-                Ok(metadata) => metadata,
-                Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                    plan.backups.push(None);
-                    continue;
-                }
+                Ok(metadata) => Some(metadata),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
                 Err(source) => return Err(io_error(&output.path, source)),
+            };
+            validated.check(metadata.as_ref())?;
+            let Some(state) = validated.state else {
+                plan.backups.push(None);
+                continue;
             };
             let parent = output
                 .path
@@ -1827,29 +1964,30 @@ impl BackupPlan {
                     namespace
                 }
             };
-            let (device, inode) = file_identity(&metadata);
-            #[cfg(unix)]
-            let (mode, uid, gid) = {
-                use std::os::unix::fs::MetadataExt;
-                (metadata.mode() & 0o7777, metadata.uid(), metadata.gid())
-            };
-            #[cfg(not(unix))]
-            let (mode, uid, gid) = (0, 0, 0);
             plan.backups.push(Some(RestoreBackup {
                 path: namespace.path.join(index.to_string()),
-                device,
-                inode,
-                mode,
-                uid,
-                gid,
+                device: state.device,
+                inode: state.inode,
+                mode: state.mode,
+                uid: state.uid,
+                gid: state.gid,
             }));
         }
         Ok(plan)
     }
 
     /// Re-names the whole namespace with `sequence`, before any link exists.
-    fn resequence(&mut self, outputs: &[OutputArtifact], sequence: u64) -> Result<(), CacheError> {
-        *self = Self::plan_with_sequence(outputs, sequence)?;
+    ///
+    /// Resequencing re-plans the whole set, so it takes the same validation capture: a destination
+    /// whose permission state changed since the validation is refused here too, instead of being
+    /// sampled a second time and adopted.
+    fn resequence(
+        &mut self,
+        outputs: &[OutputArtifact],
+        validated: &[ValidatedDestination],
+        sequence: u64,
+    ) -> Result<(), CacheError> {
+        *self = Self::plan_with_sequence(outputs, validated, sequence)?;
         Ok(())
     }
 }
@@ -2239,9 +2377,10 @@ fn restore_pause_hook(path: &Path) {
 /// `TRACEJIT_TEST_RESTORE_PAUSE_AT` selects the boundary; the same marker handshake as the
 /// per-output pause then makes the stop point observable without a timer. The boundaries are the
 /// points a process-kill experiment must reach: `before-intent`, `after-intent`,
-/// `after-first-backup`, `after-all-backups`, `cleanup-after-first-backup` and
+/// `after-first-backup`, `after-all-backups`, `cleanup-after-first-backup`,
 /// `before-intent-removal` (the per-output `TRACEJIT_TEST_RESTORE_PAUSE_PATH` covers a kill between
-/// two renames). There is deliberately no boundary between "all backups created" and "intent
+/// two renames), and `before-planning`, the window between output validation and backup planning.
+/// There is deliberately no boundary between "all backups created" and "intent
 /// persisted": the intent is written first, so that window does not exist.
 fn restore_boundary_hook(boundary: &str) {
     let Some(selected) = std::env::var_os("TRACEJIT_TEST_RESTORE_PAUSE_AT") else {
@@ -2289,6 +2428,32 @@ mod fault {
     thread_local! {
         static FAIL_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
         static FORCED_SEQUENCE: Cell<Option<u64>> = const { Cell::new(None) };
+        static BEFORE_PLANNING: RefCell<Option<(PathBuf, u32)>> = const { RefCell::new(None) };
+    }
+
+    /// Changes one destination's mode immediately before backup planning.
+    ///
+    /// The regression needs the exact window between output validation and `BackupPlan::plan`, with
+    /// the destination's inode, name and link count unchanged. The arm is thread-local so parallel
+    /// tests never see it.
+    pub fn arm_before_planning(path: PathBuf, mode: u32) {
+        BEFORE_PLANNING.with(|slot| *slot.borrow_mut() = Some((path, mode)));
+    }
+
+    pub fn before_planning() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            BEFORE_PLANNING.with(|slot| {
+                if let Some((path, mode)) = slot.borrow_mut().take() {
+                    let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode));
+                }
+            });
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = BEFORE_PLANNING.with(|slot| slot.borrow_mut().take());
+        }
     }
 
     pub fn arm(path: PathBuf) {
@@ -2374,6 +2539,9 @@ mod fault {
 
     /// No-op outside tests: the production path must not mutate CAS objects.
     pub fn maybe_mutate_object(_path: &Path) {}
+
+    /// No-op outside tests: production never mutates a destination before planning.
+    pub fn before_planning() {}
 
     pub fn should_fail(path: &Path) -> bool {
         matches!(
@@ -3205,7 +3373,12 @@ mod tests {
             artifact_version: OUTPUT_ARTIFACT_VERSION,
             allows_create: true,
         }];
-        let plan = BackupPlan::plan(&outputs).unwrap();
+        let validated = outputs
+            .iter()
+            .map(ValidatedDestination::capture)
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        let plan = BackupPlan::plan(&outputs, &validated).unwrap();
         cache.write_restore_intent(&outputs, &plan).unwrap();
         // Same-process intent is live; a fresh open must not treat it as a dead writer.
         let reopened = Cache::open(&cache_root).unwrap();
@@ -4481,6 +4654,98 @@ mod permission_artifact_tests {
         foreign_group.gid = backup.gid.wrapping_add(1);
         assert!(verify_destination_before_publication(&artifact, Some(&foreign_group)).is_err());
         fs::remove_file(&backup.path).unwrap();
+    }
+
+    /// The backup plan must not adopt a permission state the validation never authorized: a mode
+    /// change between the validation capture and planning is a refusal, not a new baseline.
+    #[test]
+    fn a_permission_change_between_validation_and_planning_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let outputs = [artifact_for(&cache, &path, 0o644, 0o100000)];
+        let validated = outputs
+            .iter()
+            .map(ValidatedDestination::capture)
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        // The unchanged destination plans against the validated mode.
+        let plan = BackupPlan::plan(&outputs, &validated).unwrap();
+        assert_eq!(plan.backups[0].as_ref().unwrap().mode, 0o644);
+        // The window between validation and planning.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let refusal = match BackupPlan::plan(&outputs, &validated) {
+            Ok(_) => panic!("a mode change between validation and planning must be refused"),
+            Err(refusal) => refusal,
+        };
+        assert!(
+            format!("{refusal}")
+                .contains("changed after it was validated and before it was backed up"),
+            "{refusal}"
+        );
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o600,
+            "the refusal must not touch the destination"
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"previous");
+    }
+
+    /// The restore refuses the same window itself, not only the plan constructor: the arm changes
+    /// the mode after the outputs were validated and leaves the destination otherwise untouched.
+    #[test]
+    fn a_permission_change_before_planning_is_refused_by_the_restore() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let outputs = [artifact_for(&cache, &path, 0o644, 0o100000)];
+        fault::arm_before_planning(path.clone(), 0o600);
+        let refusal = cache
+            .restore_outputs(&outputs)
+            .expect_err("a mode change between validation and planning must be refused");
+        assert!(
+            format!("{refusal}")
+                .contains("changed after it was validated and before it was backed up"),
+            "{refusal}"
+        );
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o600,
+            "the refusal must not touch the destination"
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"previous");
+    }
+
+    /// Resequencing re-plans the whole namespace, so it takes the same capture: a mode change
+    /// between the first plan and the resequence is refused instead of being sampled again.
+    #[test]
+    fn a_permission_change_between_planning_and_resequencing_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        let outputs = [artifact_for(&cache, &path, 0o640, 0o100000)];
+        let validated = outputs
+            .iter()
+            .map(ValidatedDestination::capture)
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        let mut plan = BackupPlan::plan(&outputs, &validated).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let next = plan.sequence.wrapping_add(1);
+        let refusal = plan
+            .resequence(&outputs, &validated, next)
+            .expect_err("a mode change between planning and resequencing must be refused");
+        assert!(
+            format!("{refusal}")
+                .contains("changed after it was validated and before it was backed up"),
+            "{refusal}"
+        );
     }
 
     fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {
