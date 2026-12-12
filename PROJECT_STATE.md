@@ -29,6 +29,13 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   reads only), so the tag and release could not be created here. The exact commands, at the release
   revision `9f07f7b`, are `docs/RELEASE_QUALIFICATION_V03.md` §12. The `v0.2.0-beta.1` release is
   unchanged.
+- **A destination lost at the backup link is a refusal, not an abort (TJ-T2-002).** `linkat` cannot
+  link an inode whose link count already reached zero, so a concurrent rename over a destination
+  made `fs::hard_link` return `ENOENT` during a hit, and that was reported as a fatal
+  `CacheError::Io`: the command aborted with exit 1 and the workspace untouched. `NotFound` now maps
+  to `OutputPrecondition` carrying the destination path, so the existing fallback retraces; every
+  other link error stays fatal, and so does any outcome whose cleanup cannot be proven complete.
+  On `fix/backup-link-enoent-refusal` (draft PR, not merged).
 - Phase AF/AF1/AF2 work is on `research/phase-af`; the AF1 head and its workflow conclusions are in
   `docs/PHASE_AF1_REPORT.md`, the AF2 correctness patch and its release-gate follow-up in
   `docs/PHASE_AF2_REPORT.md` §1–§7.
