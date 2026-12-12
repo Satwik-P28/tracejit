@@ -577,8 +577,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   metadata observations connect `produced` to it; the guard admits the transition state only then,
   and correspondence re-walks the chain and refuses a payload it cannot reach. Regression:
   `permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition`.
-  Honest records cannot expose the old behaviour (the rewrite only fired when a recorded transition
-  existed), so the construction attempt is a recorded `SKIPPED` entry.
+  Reaching the old behaviour through an honest record is argued, not shown: the rewrite only fired
+  when `produced` and the artifact differed, and the mutation is recorded in that case. The
+  construction attempt is a `SKIPPED` declaration with no executed trial (`counts.skipped: 0`).
 - **The original acceptance campaign is now executed on the final binary** (`143a45a`, release
   sha256 `d7a137cb…`): the amended 111-record campaign (108 verified, 3 partial) gives 31 hits
   (26 native core-matching, 1 controlled with unverified equivalence, 4 planted and detected),
@@ -705,6 +706,38 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   --check` clean; strict Clippy 1.100 and 1.89 exit 0; workspace 408 passed / 0 failed / 1 ignored;
   `linux_integration` 94 passed. The campaign counts stay those of `143a45a`/`d7a137cb`; nothing is
   claimed for this tree beyond the targeted suites. Not merged; no self-approval; no optimisation.
+
+### P0-F1 Phase D, retrospective review of `975ba6b` (branch `fix/r5-b1-b2-b3-admission-binding`, base `ed18578`)
+
+- **R5-B1 restored: the backup plan is bound to the validation boundary.** `restore_outputs`
+  validated, staged, synced and only then planned, and `resequence` re-planned the whole set; both
+  read live metadata, so a `chmod`/`chown` between validation and planning (or between planning and
+  resequencing) became the comparison baseline unchecked. `ValidatedDestination` captures presence,
+  device/inode, mode with special bits, UID and GID inside the validation loop;
+  `plan_with_sequence` and `resequence` take that capture and refuse a mismatch (“changed after it
+  was validated and before it was backed up”); `RestoreBackup` takes its identity and permission
+  state from the capture, not from the planning read. Regressions:
+  `permission_artifact_tests::a_permission_change_between_validation_and_planning_is_refused`,
+  `permission_artifact_tests::a_permission_change_before_planning_is_refused_by_the_restore`,
+  `permission_artifact_tests::a_permission_change_between_planning_and_resequencing_is_refused`,
+  `linux_integration::a_permission_mutation_between_validation_and_backup_planning_is_refused`
+  (reuse paused at the new `before-planning` boundary).
+- **R5-B2 and R5-B3 were already closed on `main`** by `962d51a` and `25a7bcc`, before this branch:
+  strict creation-relative chronology, the manifest-rebuilt history as the only admissible payload
+  (so a reordered, repeated or prematurely terminated chain is refused), the artifact's state as
+  the only admissible terminal state, and `guard_creation_transitions_are_established` called before
+  artifact anchoring. Regressions `a_reversed_metadata_chain_is_rejected`,
+  `an_omitted_later_metadata_mutation_is_rejected`, `a_duplicated_metadata_occurrence_is_rejected`,
+  `a_reversed_transition_is_refused_when_the_artifact_anchors_a_later_occurrence`. No code change in
+  this round.
+- **Documentation qualifications** (review section 9): §11.1 no longer attributes inode survival to
+  the CLI test; §11.2 marks the “honest record” argument as a reading of the code and states that
+  the skip entry has no executed trial; §11.3 separates the clean-tree records from the two
+  counterexample records and stops claiming a paired reviewed-binary minimal run.
+- Checks: `cargo fmt --check` clean; strict Clippy exit 0; `cargo test --workspace` 418 passed / 0
+  failed / 1 ignored (`linux_integration` 98); `tracejit-cache` 56. The campaign, corpora and
+  counterexample were not re-run. Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §14. Not merged; no
+  self-approval; no optimisation.
 
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 

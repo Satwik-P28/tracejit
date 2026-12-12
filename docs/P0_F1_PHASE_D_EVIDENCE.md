@@ -853,8 +853,10 @@ execution leaves 0600, equal to the oracle — 2/2 sound, 0 failures. Records:
 `permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication`
 (mode, UID and GID, with the inode identity and link count held constant) and
 `linux_integration::an_in_place_permission_mutation_after_the_backup_is_refused` (the paused-restore
-differential, asserting the refusal reason, the surviving inode, the delivered 0600 and that no
-backup namespace is left behind).
+differential; it asserts the refusal reason, the 0600 the retraced execution leaves and that no
+backup namespace is left behind, but it does **not** compare inode numbers). Inode survival rests on
+the Python differential `R5-B7-PREPUBLICATION-PERMISSION`, which records `mutated_inode_survived` for each
+trial; the CLI test alone does not establish it.
 
 ### 11.2 Creation and final state are kept apart
 
@@ -878,11 +880,16 @@ which asserts three things: an artifact publishing 0600 from a 0644 creation wit
 operation is refused and `produced` stays 0644; the same artifact is admitted once the `chmod` is
 recorded, with `produced` still 0644 and the transition carrying `[4]` and the observed 0600; and a
 transition payload claiming a state the chain does not reach is refused even when the artifact
-matches the payload. An honest CLI record cannot expose the old behaviour end to end: the rewrite
-only fired when `produced` and the artifact differed, and in that case the metadata operation that
-changed the state is recorded, so the rewrite always coincided with a real transition. The
-construction attempt is recorded in `SKIPPED["R5-B7-CREATION-TRANSITION"]`, with unit-level
-treatment, consistent with the accepted unit-level malformed-record testing. The positive
+matches the payload. Reaching the old behaviour through an honest CLI record is argued, not shown: the
+rewrite only fired when `produced` and the artifact differed, and in that case a metadata operation
+that changed the state is recorded, so on the capture paths this code constructs the rewrite
+coincided with a real transition. That is a reading of the capture code, not an impossibility
+result; the reachability claim is stronger than the evidence, and no experiment establishes it in
+general. What the evidence does establish is the unit-level treatment: an admitted record cannot
+publish a state that no recorded chain reaches. The construction attempt is declared in
+`SKIPPED["R5-B7-CREATION-TRANSITION"]`, and the harness executes no trial for it — the entry is a
+documented skip with no executed result entry (`counts.skipped: 0` in both committed records), not a
+trial that ran and was counted. The positive
 end-to-end path is unchanged: `metadata_preserving_program_reuses_and_replays_mode_and_times` still
 reuses (now through the recorded transition), and the campaign's create-then-chmod records still
 hit.
@@ -891,8 +898,13 @@ hit.
 
 The original acceptance evidence is the amended 111-record campaign (`matrix_v2.json`, 109 distinct
 specifications), the 14 minimal trials and the 6 umask trials. All three were executed on
-`143a45a` / `d7a137cb`, from a clean tree (`worktree_clean: true`), with the evidence directory
-outside the repository and copied in afterwards.
+`143a45a` / `d7a137cb`, with the evidence directory outside the repository and copied in
+afterwards. The campaign record carries `worktree_clean: true` and the three corpora records carry
+`git_status_clean: true`. That statement does **not** extend to every differential run in this
+round: `r5-repro-reviewed.json` and `r5-repro-corrected.json` both report `git_status_clean: false`,
+and `minimal.json` and `umask.json` carry no clean-tree field at all. Their binary, driver and
+kernel hashes are recorded, but a claim that all differential runs used a clean tree is not
+supported by these records.
 
 **Measurement boundary.** Every figure in this section, and every campaign figure elsewhere in this
 document, describes the binary `d7a137cb` built from `143a45a`. That is an **earlier binary**, not
@@ -958,9 +970,12 @@ documented cost of the retired-inode rule. `CONTRACT-01` is counted as a control
 unverified equivalence rather than a native verified positive, per the R3 accounting convention
 (the decision itself is unchanged: a hit with matching observations).
 
-`R5-B7-PREPUBLICATION-PERMISSION` and the 14 minimal trials are executed on both binaries; the six
-umask trials are sound on the corrected binary, including `R-UMASK-BITS-07111`, whose two trials are
-sound hits (equal stdout and identical 0666 on both sides) rather than refusals.
+`R5-B7-PREPUBLICATION-PERMISSION` is executed on both binaries: 2/2 reproduced on `28a73e2a`, 2/2
+sound on `d7a137cb`. The 14 minimal trials are **not** a paired run in this round: `minimal.json`
+records one binary (`d7a137cb`) and one set of 14 results, and no separately verified reviewed-binary
+minimal run exists, so neither a reviewed-binary minimal count nor "both binaries" is claimed for
+them. The six umask trials are sound on the corrected binary, including `R-UMASK-BITS-07111`, whose
+two trials are sound hits (equal stdout and identical 0666 on both sides) rather than refusals.
 
 ### 11.4 Verification
 
@@ -1402,3 +1417,96 @@ current head, so it is not a measurement of it. The current revision adds strict
 history checks, content-based standard-input identity and descriptor-target identity refusals.
 Independent review identified remaining admission and descriptor-coverage gaps, and merge
 approval remains withheld.”
+
+## 14. Revision 7, retrospective review of `975ba6b` (R5-B1 restored; R5-B2 and R5-B3 already closed)
+
+The review of `975ba6b` is retrospective: PR #79 was merged at
+`f395a9815d11a30a2edfc4cc9fe134cdbd9a6a92` (merge commit `3fe2d399`), so the review neither accepts
+nor rejects what landed afterwards. This round works on a new branch off current `main` (`ed18578`).
+It does not rewrite `main`, force-push, merge, re-run a campaign or re-run a corpus.
+
+### 14.1 R5-B1 — the backup plan is bound to the validation boundary
+
+The restore validated every output, staged the contents, synchronized the staged parents and only
+then planned the backup, and namespace collision handling re-planned the whole set. Both planning
+paths read the live destination themselves, so a `chmod`/`chown` in that window became the new
+comparison baseline without any check against the permission authorization that had been granted.
+The committed regression changes the destination after the backup exists; the earlier window was
+unprotected.
+
+`ValidatedDestination::capture` now records, inside the validation loop, the presence of each
+destination and its device, inode, mode with special bits, UID and GID. `BackupPlan::plan` and
+`resequence` take that capture instead of sampling on their own, compare the live destination with
+it, and refuse a difference:
+
+- “the destination's permission state changed after it was validated and before it was backed up
+  (validated 0644 … now 0600 …)”;
+- “the destination appeared after it was validated as absent and before it was backed up”;
+- “the destination validated as inode X:Y was removed before it was backed up”;
+- “the destination no longer names the inode this restore validated (X:Y)”.
+
+`RestoreBackup` takes its identity and permission state from the capture, not from the planning
+read, so the prepublication checkpoint compares against the validation boundary as well. The chain
+is: validation capture, plan comparison, resequencing comparison, prepublication comparison. It is
+not a filesystem atomicity guarantee, and the documented external-writer race after the
+prepublication comparison is unchanged.
+
+Regressions:
+
+| Test | What it establishes |
+| --- | --- |
+| `permission_artifact_tests::a_permission_change_between_validation_and_planning_is_refused` | the unchanged destination plans against the validated mode; a 0644 → 0600 change is refused by the plan, and the destination keeps its mode and content |
+| `permission_artifact_tests::a_permission_change_before_planning_is_refused_by_the_restore` | the same window through `Cache::restore_outputs` itself: refused, destination untouched |
+| `permission_artifact_tests::a_permission_change_between_planning_and_resequencing_is_refused` | the second sampling cannot re-baseline either |
+| `linux_integration::a_permission_mutation_between_validation_and_backup_planning_is_refused` | a real reuse paused at the new `before-planning` boundary, mode changed in place; refusal reason, unchanged inode, mutated mode delivered, no backup namespace left |
+
+### 14.2 R5-B2 — already enforced on `main` by `962d51a` and `25a7bcc`
+
+No code changed in this round. `creation_transition_is_established` requires every named occurrence
+to be strictly greater than the creation and than its predecessor, and then requires the payload to
+equal the lifetime's metadata history rebuilt from the manifest alone, so a reordered, repeated,
+omitted (prematurely terminated) or unrecognised occurrence is refused. `walk_metadata_history`
+requires continuity from `produced` and a terminal state equal to the artifact's, so a chain that
+stops at an intermediate state which happens to match the artifact is refused. The capture path no
+longer stops at the first matching state: `establish_creation_transitions` walks the whole history
+and refuses a discontinuity. Negative regressions: `a_reversed_metadata_chain_is_rejected`,
+`a_duplicated_metadata_occurrence_is_rejected` (one occurrence used twice),
+`an_omitted_later_metadata_mutation_is_rejected` (premature termination),
+`an_unexplained_intermediate_state_is_rejected`,
+`a_metadata_occurrence_before_the_creation_is_rejected`, and the positive control
+`a_chain_that_returns_to_the_creation_mode_is_accepted`.
+
+### 14.3 R5-B3 — already enforced on `main` by `25a7bcc`
+
+No code changed in this round. `admit_permission_manifest` calls
+`guard_creation_transitions_are_established` before `artifact_correspondence`; it walks
+`compile_permission_guards(manifest)` — the payloads enforcement consumes — and re-establishes every
+`Creation` transition, so the check no longer depends on which obligation anchors the artifact.
+Regressions: `a_reversed_transition_is_refused_when_the_artifact_anchors_a_later_occurrence`
+(a metadata-anchored artifact with a contradictory payload) and
+`a_fabricated_transition_state_is_refused_without_a_creation_artifact_anchor`. As in the review,
+this round demonstrates no executed production divergence for this finding; the repair is on the
+admission path.
+
+### 14.4 Documentation qualifications (review section 9)
+
+| Overstated claim | Where | Correction |
+| --- | --- | --- |
+| the CLI regression asserts inode survival | §11.1 | it asserts the refusal reason, the delivered 0600 and backup cleanup; `mutated_inode_survived` comes from the Python differential |
+| an honest CLI record cannot expose the defect | §11.2 | stated as a reading of the capture code, not an impossibility result; the general reachability claim is not established |
+| the construction attempt is recorded with unit-level treatment | §11.2 | it is a `SKIPPED` declaration that no harness executes (`counts.skipped: 0`), not a counted trial |
+| all differential runs used a clean tree | §11.3 | the campaign is `worktree_clean: true` and the corpora are `git_status_clean: true`; `r5-repro-{reviewed,corrected}.json` are `git_status_clean: false`, and the minimal and umask records carry no such field |
+| the counterexample and the 14 minimal trials ran on both binaries | §11.3 | only the counterexample did (2/2 reviewed, 2/2 corrected); the minimal record covers one binary |
+
+### 14.5 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 418 passed, 0 failed, 1 ignored, 28 suites; `linux_integration` 98 passed |
+| `cargo test -p tracejit-cache --lib` | 56 passed, 0 failed |
+
+The campaign, the differential corpora and the counterexample are not re-run: their counts belong
+to `143a45a`/`d7a137cb` and are unchanged. The `before-planning` boundary and the thread-local
+`fault::arm_before_planning` arm exist for tests only; both are inert in production.
