@@ -427,7 +427,7 @@ the window is narrowed and demonstrated, not closed.
 | # | Difference | Status |
 | --- | --- | --- |
 | 1 | Nothing: stdout bytes, stderr bytes, exit status/termination, output content and recorded deletions | proven equal by construction — the bytes are the record |
-| 2 | Stream **interleaving**: stdout is written in full before stderr starts; a real execution keeps program order | **proven** — `crates/tracejit-cli/src/main.rs:586-589` for the replay side, executed for the native side (`appendix.md` Appendix B) |
+| 2 | Stream **interleaving**: stdout is written in full before stderr starts; a real execution keeps program order | **proven, wrapper-level** — `crates/tracejit-cli/src/main.rs:586-589`; executed for all three arms (plan 3): direct `A1 B1 A2 B2`, cold `A1 A2 B1 B2`, reuse `A1 A2 B1 B2` |
 | 3 | The supervisor's report text on stderr, which names the decision (`HIT` vs `MISS`, and the `reuse conditional` sentence) | proven; both arms add text, but not the same text |
 | 4 | Inode number and `ctime` of restored files | documented exclusion (`docs/research/EXECUTION_EQUIVALENCE.md`) |
 | 5 | `atime`/`mtime` of restored files: the **recorded** times, not "now" | proven and deliberately kept; a stale archive is reproduced on Lua 5.4.6 and zlib 1.3.1 (`docs/OUTPUT_RESTORE_SEMANTICS.md` §2) |
@@ -445,19 +445,20 @@ the window is narrowed and demonstrated, not closed.
 
 ### Proven, with the evidence
 
-- **Stream interleaving** (row 2) is proven, not suspected. The native side was executed: a program
-  that writes `A1`→fd1, `B1`→fd2, `A2`→fd1, `B2`→fd2 with both descriptors on one regular file
-  leaves `A1 B1 A2 B2` (`appendix.md` Appendix B). The replay side writes all of stdout and then all
-  of stderr (`crates/tracejit-cli/src/main.rs:586-589`), so it leaves `A1 A2 B1 B2`. A consumer that
-  merges the streams (`> log 2>&1`, `|&`) therefore sees a different sequence from a replay. The
-  same reordering applies to the cold arm under TraceJIT, so the difference is against a **direct**
-  execution, not against another TraceJIT run. Rank 3 in `risk-table.md`.
+- **Stream interleaving** (row 2) is proven, and it is a **wrapper** property. Executed on a built
+  binary: a direct execution of the alternating fixture leaves `A1 B1 A2 B2`; a cold run under
+  TraceJIT and a reuse run both leave `A1 A2 B1 B2`. The supervisor writes all of stdout and then all
+  of stderr (`crates/tracejit-cli/src/main.rs:586-589`), so the order is fixed for every run it
+  performs. A consumer that merges the streams (`> log 2>&1`, `|&`) therefore sees a different
+  sequence from **any** TraceJIT run, cold or warm; reuse adds nothing. Rank 3 in `risk-table.md`,
+  with that qualification.
 - Row 5 is proven and remains a real limitation: a replayed run can leave an archive older than its
   members.
 
 ### Suspected risk
 
-- No suspected risk is left in this section. The one candidate, interleaving, is proven above.
+- No suspected risk is left in this section. The one candidate, interleaving, is proven above and is
+  attributable to the wrapper rather than to replay.
 
 ### Unsupported
 

@@ -30,13 +30,23 @@ Shared conventions:
 
 ---
 
-## Results at head `d0ffd96`
+## Results
 
-| Plan | Status | Reason |
+Binary: a release build of `main` at `ed18578` with no source change,
+`SHA-256 8e1904ee35eced9f4b557ec987f6cb822ea9306933fd812594cffd10968dc268`, built with
+`cargo 1.100.1` (rustup, minimal profile, installed under `$HOME`; `CARGO_TARGET_DIR` outside the
+repository). Host: this workspace, `linux x86_64`, `cc 13.3.0`, ext4 on the workspace volume.
+`tracejit doctor --json` reports `supported: true`, `ptrace: true`, `seccomp: true`,
+`landlock_abi: 8`.
+
+| Plan | Status | Result |
 | --- | --- | --- |
-| 1 | **NOT RUN** | Needs a built `tracejit`. This host has no toolchain and no binary. |
-| 2 | **NOT RUN — approved, blocked** | Same blocker. See "Plan 2 result" below for the exact commands and why a deterministic substitute is a production change. |
-| 3 | **PARTLY RUN** | The native half was executed outside the repository (`appendix.md` Appendix B). The two TraceJIT arms were not run. |
+| 1 | **RUN** | **Gap confirmed.** Arm R was `Reused` and delivered the pre-mutation observation. |
+| 2 | **RUN, 500 trials** | **No gap found in 500 trials.** 318 reuses matched the oracle exactly; 33 reuses ended with a foreign inode written after publication; 146 refusals; 3 aborted runs. |
+| 3 | **RUN** | **Gap confirmed, but it is a wrapper difference, not a replay difference.** Both TraceJIT arms reorder; the direct execution does not. |
+
+All three ran outside the repository, under `$HOME/tj-t2-run/`. Nothing was written into the
+repository except these Markdown files.
 
 Commands tried for the toolchain question (all read-only):
 
@@ -48,8 +58,10 @@ find / -name tracejit -type f -not -path '*/chats/*' 2>/dev/null   # no output
 cc --version         # cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0  (a C compiler is present)
 ```
 
-Installing a toolchain or downloading a prebuilt binary needs network access and adds tooling to
-the host, which the task forbids. So no plan was executed against the product.
+The toolchain install (`sh rustup-init.sh -y --profile minimal --default-toolchain stable
+--no-modify-path`, `RUSTUP_HOME=$HOME/.rustup`, `CARGO_HOME=$HOME/.cargo`) and the build
+(`cargo build --release -p tracejit-cli --locked`) both succeeded in one command window each; the
+build took 1 m 08 s.
 
 ---
 
@@ -111,9 +123,24 @@ for both arms and the oracle.
 Arm D is the harness self-check: without it, an Arm R "refusal" could mean the pause hook never
 fired. A run whose `<marker>.paused` file never appears is `SKIP`, never `PASS`.
 
-**Plan 1 result.** Not run. The plan needs a built binary and this host has none (see "Results" at
-the top). The existing measurement in `docs/TOCTOU_CORRECTNESS_BOUNDARY.md` §2 row 4 stands as the
-current evidence for R-1.
+**Plan 1 result — Gap confirmed.** One run each, fixture `mut_demo` (reads `input.txt`, prints
+`len=<n> h=<checksum>`, writes `out.txt` = `done`). Pre-state `input.txt` = 32 × `A`; the mutation
+is `TOCTOU-MUTATED\n` (15 bytes, the fixed bytes the hook writes).
+
+| Arm | Decision | Delivered stdout | Correct for the file on disk? |
+| --- | --- | --- | --- |
+| Oracle for `A` | — | `len=32 h=90a8c200` | yes |
+| Oracle for the mutation | — | `len=15 h=a340ba67` | yes |
+| D, mutate before the guard pass | `Deoptimized`, retraced | `len=15 h=a340ba67` | yes — detected |
+| R, pause inside the restore, then mutate | **`Reused`** | **`len=32 h=90a8c200`** | **no** — the file on disk was the mutation |
+
+Arm R is the gap: the cached bytes describe `input.txt` = 32 × `A`, the workspace held the 15-byte
+mutation when the cached bytes were exposed, and `out.txt` was restored to `done` in both arms.
+Arm D shows the same harness detects a mutation that lands before the guard pass, so Arm R is not a
+harness artefact.
+
+Exact command: see `README.md` "Follow-up executed". Driver: `/tmp/tj-t2/plan1.py`, root
+`$HOME/tj-t2-run/plan1`.
 
 ---
 
@@ -179,12 +206,48 @@ Arm G cannot be made deterministic with the current hooks: the boundary list
 would be a production change. Recording `N` and the writer's attempt rate is therefore part of the
 result, and the verdict must be phrased as "no gap found in N attempts", never "the gap is closed".
 
-**Plan 2 result.** Not run. The owner approved the bounded race (500 trials, verdict written as "no
-gap found in N trials"), and it is still blocked at step 0: there is no binary to race. The plan's
-first action is `cargo build --release -p tracejit-cli`, and `cargo` is not installed. A deterministic
-substitute is explicitly a production change — the only way to pause between
-`crates/tracejit-cache/src/lib.rs:797` and the rename is a new named boundary — so the plan stops
-here, as the owner's instruction required. Nothing was weakened to obtain a result.
+**Plan 2 result — no gap found in 500 trials.** Fixture `create_demo` (creates `out.txt` with
+`O_CREAT|O_EXCL|O_WRONLY`, mode 0600, writes 16 × `R`, prints `ok`; on `EEXIST` prints `exists` and
+exits 1). Oracle from an absent pre-state: exit 0, stdout `ok`, `out.txt` = 16 × `R`, mode 0600.
+
+- **Arm C (checkpoint control), 1 run.** Pause at `TRACEJIT_TEST_RESTORE_PAUSE_AT=after-all-backups`,
+  then place a 0644 file of 16 × `X` at `out.txt`. Observed: the hit was refused, the run retraced
+  (`Ineligible`, reason `failed filesystem effect is not guardable: …/out.txt (errno 17)`), and the
+  foreign file survived with mode 0644 and content `XXXX`. **The checkpoint refusal works.**
+- **Arm G, 500 trials.** A writer thread creates a fresh 0644 inode of 16 × `X` and `rename`s it onto
+  `out.txt` in a tight loop, starting 0–19 ms after each reusing run begins (25 trials per delay).
+  Per trial: delete `out.txt`, start the writer, run the reusing command, stop the writer, read the
+  decision and the final path state.
+
+| Outcome | Trials |
+| --- | --- |
+| `Reused`, delivered observation equal to the oracle tuple | **318** |
+| `Reused`, but a foreign inode was at the path when measured | 33 |
+| Refused before publication (`Ineligible`/`Deoptimized`) | 146 |
+| Aborted with an error and no report | 3 |
+| **Total** | **500** |
+
+No trial produced a `Reused` decision with a delivered observation that differed from the oracle.
+That is the plan's gap criterion, so the verdict is **"no gap found in 500 trials"**.
+
+Two honesty notes, both required by the plan:
+
+1. **The 33 foreign-at-exit trials are not gaps.** The writer keeps writing until the run exits, so a
+   foreign inode at the path when the trial measures it can have arrived *after* the restore
+   published. The delivered stdout and exit status were the oracle's in all 33. The statistical form
+   cannot attribute a destroyed foreign inode to the window, which is why it cannot decide R-2 on its
+   own. This is the limitation the design note exists to remove.
+2. **A construction that never reaches the code under test proves nothing.** A first sweep of 500
+   trials with the writer starting at t = 0 produced **0 reuses and 500 refusals** — the writer
+   always won before the precondition. That sweep is disclosed and not counted; the 500 trials above
+   are the informative sweep.
+3. **Incidental, not investigated:** 3 of 500 runs aborted with
+   `cache I/O failed at …/.tracejit-restore-backup.<pid>.0.d/0: No such file or directory (os error 2)`
+   and exit 1, with no JSON report. The writer touches only `out.txt` and its own temp name, so the
+   trigger is not obvious. This is recorded as an observation, not a defect claim.
+
+Exact command: see `README.md` "Follow-up executed". Driver: `/tmp/tj-t2/plan2.py`, root
+`$HOME/tj-t2-run/plan2c`.
 
 ---
 
@@ -241,20 +304,26 @@ The three-arm split is the point of this plan: it separates "the replay reordere
 reorders everything". Only the third row is a replay-specific finding, and the current code predicts
 it, because a cold run under the supervisor is itself a capture-then-write of two separate pipes.
 
-**Plan 3 result — partly run, and the answer is already visible.** The two TraceJIT arms could not
-be run (no binary), but the question does not need them for the native side. Executed outside the
-repository (`/tmp/tj-t2-q6`, `cc -O2 -Wall -Wextra -Werror duo.c -o duo`, `./duo > merged.log 2>&1`,
-`od -c merged.log`), a direct execution of the alternating fixture leaves
+**Plan 3 result — gap confirmed, but it is a wrapper difference, not a replay difference.** Fixture
+`duo`: four unbuffered writes, `A1`→fd1, `B1`→fd2, `A2`→fd1, `B2`→fd2, with both descriptors
+redirected to one file. Three arms, one run each.
 
-```
-A1 \n B1 \n A2 \n B2 \n
-```
+| Arm | Merged child bytes | Decision |
+| --- | --- | --- |
+| A, direct execution | `A1 B1 A2 B2` | — |
+| B1, cold run under TraceJIT | `A1 A2 B1 B2` | `MISS`, `GUARDED` |
+| B2, reuse run under TraceJIT | `A1 A2 B1 B2` | `HIT`, 33/33 guards passed |
 
-The replay path writes all of `report.stdout` and then all of `report.stderr`
-(`crates/tracejit-cli/src/main.rs:586-589`), with no branch between them, so it can only leave
-`A1 A2 B1 B2`. **Gap confirmed for the direct-execution comparison.** The cold arm under TraceJIT has
-the same ordering as the reuse arm, which is why the third row and not the second is the finding.
-Full detail: `appendix.md` Appendix B.
+This falls in the plan's *third* row, not the finding row: `merged(B2)` differs from `merged(A)`,
+**and** `merged(B1)` differs from `merged(A)` by the same amount. The reordering is a property of the
+supervisor writing two separate captured streams (`crates/tracejit-cli/src/main.rs:586-589`), not of
+reuse. A replay and a cold run are identical here. Rank 3 therefore drops: the effect is real, and it
+is not a replay-specific risk.
+
+Recorded in `--json` mode the per-stream bytes are equal in all arms: stdout `A1\nA2\n` and stderr
+`B1\nB2\n` everywhere. Only the interleaving differs, and it differs for both TraceJIT arms.
+
+Fixture and measurement: `/tmp/tj-t2/duo.c`, `$HOME/tj-t2-run/plan3`.
 
 ---
 

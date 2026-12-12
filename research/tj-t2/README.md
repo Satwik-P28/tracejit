@@ -21,6 +21,7 @@ It starts from `main` at the commit above, which is not the TJ-E001 head.
 | `risk-table.md` | The three highest-value risks with the file and line that grounds each, plus the coverage table for TJ-R001, TJ-Q001, TJ-Q002 and P0-F1. |
 | `test-plans.md` | One differential test per ranked risk: setup, two arms, observation, and what counts as a gap and as no gap. Carries the run status of each plan. |
 | `appendix.md` | Appendix A: writes through an inherited regular-file descriptor (Q1), proven by code reading. Appendix B: merged-stream ordering, proven by execution outside the repository (Q6). |
+| `design-plan2-deterministic-pause.md` | Design note only: the smallest change that would make the R-2 window reproducible on demand, its required regression tests, and why it needs separate approval. |
 
 ## Method
 
@@ -83,10 +84,43 @@ Documents read for merged evidence: `docs/TOCTOU_CORRECTNESS_BOUNDARY.md`,
 `research/tj-q001/qualification-report.md`, `research/tj-q002/decision.md`, and the P0-F1 sections
 of `PROJECT_STATE.md`.
 
+## Follow-up executed (all three plans ran)
+
+A Rust toolchain was installed under `$HOME` with rustup, and a release binary was built with the
+build directory outside the repository. Nothing was written into the repository except Markdown.
+
+```bash
+# toolchain (no root, no system package manager)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o rustup-init.sh
+sh rustup-init.sh -y --profile minimal --default-toolchain stable --no-modify-path
+
+# build (1 m 08 s; CARGO_TARGET_DIR is outside the repository)
+export PATH="$HOME/.cargo/bin:$PATH" CARGO_TARGET_DIR="$HOME/tj-t2-build"
+cargo build --release -p tracejit-cli --locked
+sha256sum "$HOME/tj-t2-build/release/tracejit"   # 8e1904ee35eced9f4b557ec987f6cb822ea9306933fd812594cffd10968dc268
+
+# plan 1 (fixture mut_demo, one run per arm, ext4 workspace under $HOME)
+T2ROOT="$HOME/tj-t2-run/plan1" BIN="$HOME/tj-t2-build/release/tracejit" python3 /tmp/tj-t2/plan1.py
+
+# plan 2 (fixture create_demo, 500 trials)
+T2ROOT="$HOME/tj-t2-run/plan2c" BIN="$HOME/tj-t2-build/release/tracejit" TRIALS=500 python3 /tmp/tj-t2/plan2.py
+
+# plan 3 (fixture duo, merged streams, three arms)
+TRACEJIT_CACHE_DIR="$HOME/tj-t2-run/plan3/cache" "$BIN" run --admission always -- /tmp/tj-t2/duo > cold.log 2>&1 < /dev/null
+TRACEJIT_CACHE_DIR="$HOME/tj-t2-run/plan3/cache" "$BIN" run --admission always -- /tmp/tj-t2/duo > warm.log 2>&1 < /dev/null
+```
+
+Results are in `test-plans.md`. Summary: plan 1 **confirmed the gap** (Arm R `Reused` with the
+pre-mutation observation), plan 2 **found no gap in 500 trials** (318 exact matches, 146 refusals,
+33 foreign-at-exit, 3 aborted), plan 3 **confirmed a wrapper-level reordering** that is identical for
+a cold run and a reuse run.
+
 ## What this document does not do
 
-- It does not run any of the three tests in `test-plans.md` against TraceJIT. Plan 3 was measured
-  only on its native side, without TraceJIT.
+- It does not decide the R-2 inode-loss question. The 500-trial race cannot attribute a destroyed
+  foreign inode to the window without an ordering record; `design-plan2-deterministic-pause.md`
+  says what that record needs.
+- It does not propose or contain any production change.
 - It does not propose a production change. Each test is designed to be runnable with the current
   binary and the current hooks.
 - It does not rename, weaken or extend any existing claim.

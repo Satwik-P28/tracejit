@@ -7,9 +7,16 @@ Ranking rule: a risk scores high when it can change an observable result, is rea
 hostile actor, and has not already been measured. A risk that is real but already measured and
 documented scores lower, because re-measuring it adds nothing.
 
-Status after the follow-up at head `d0ffd96`: R-1 confirmed, R-2 still suspected, R-3 proven. R-3
-became proven without running TraceJIT (native ordering executed, replay ordering read from code);
-R-2 did not move because the approved race needs a built binary and this host has no toolchain.
+Status after the executed plans (binary `SHA-256 8e1904ee…`, built from `ed18578`): **R-1 confirmed,
+R-2 still suspected, R-3 proven but wrapper-level.**
+
+- R-1 was **re-confirmed by execution**: Arm R was `Reused` and delivered the pre-mutation
+  observation while the file on disk held the mutation (plan 1).
+- R-2's race **ran 500 trials and found no gap** in the delivered observation. That does not clear it:
+  the statistical form cannot attribute a destroyed foreign inode to the window. The design note is
+  how that attribution would be obtained.
+- R-3's effect is real but belongs to the wrapper, not to reuse: the cold arm reorders exactly as the
+  reuse arm does. Its rank drops.
 
 ## Ranked risks
 
@@ -17,8 +24,8 @@ R-2 did not move because the approved race needs a built binary and this host ha
 
 | | |
 | --- | --- |
-| Status | **Confirmed, proven defect**, measured by the Phase AE experiment. Unchanged by this follow-up. |
-| Test status | Plan 1 **not run** — no Rust toolchain on this host, so no binary. See `test-plans.md` "Results". |
+| Status | **Confirmed, proven defect.** Measured by the Phase AE experiment, and **re-confirmed by execution** on a binary built from `ed18578`. |
+| Test status | Plan 1 **RUN — gap confirmed.** Arm R (`Reused`) delivered `len=32 h=90a8c200` while `input.txt` held the 15-byte mutation whose oracle is `len=15 h=a340ba67`. Arm D, the same mutation before the guard pass, was `Deoptimized`. See `test-plans.md` "Plan 1 result". |
 | Grounding | `crates/tracejit-core/src/lib.rs:663` — `let guards = validate_all(&candidate.guards, options.guard_mode);` and `crates/tracejit-core/src/lib.rs:697` — `let restore = cache.restore_outputs(&candidate.outputs);`. Nothing validates again between those two statements. |
 | Reachable without an attacker | Yes. Any concurrent writer — a build job, an editor, a second tool in the same pipeline. |
 | Observable consequence | Cached stdout/stderr and restored files describe an input state that no longer exists; the run reports success (`Reused`). |
@@ -34,7 +41,7 @@ conditional on it being described honestly.
 | | |
 | --- | --- |
 | Status | **Still suspected.** Both code facts are proven; the reachable interleaving is not, because the race was not run (no toolchain). Nothing in this follow-up moved it. |
-| Test status | Plan 2 **not run**. The owner approved the 500-trial race, but it needs a built binary and this host has no `cargo`/`rustc` and no prebuilt `tracejit`. A deterministic version would need a new pause boundary, i.e. a production change. See `test-plans.md` "Results" for the exact commands tried. |
+| Test status | Plan 2 **RUN — no gap found in 500 trials.** 318 reuses matched the oracle exactly, 33 ended with a foreign inode written after publication, 146 refused, 3 aborted. Arm C showed the checkpoint refusal works: a foreign destination present at `after-all-backups` was refused and survived. The inode-loss question is still not decided. See `test-plans.md` "Plan 2 result". |
 | Grounding 1 | `crates/tracejit-guards/src/permission.rs:543-548` — a created path's permission obligation is **not** validated against its live state (the comment gives the reason: the artifact restore establishes the final metadata, and the pre-state at guard time is whatever the previous run left). So a created output has no guard-level live check. |
 | Grounding 2 | `crates/tracejit-cache/src/lib.rs:797` — `verify_destination_before_publication(output, plan.backups[index].as_ref())` is the only live check that looks at that path, and it runs inside the apply loop, after the backups and before the rename (`PROJECT_STATE.md`, P0-F1 R4-B7). Nothing observes the destination between that statement and the `rename`. |
 | Grounding 3 | `crates/tracejit-cache/src/lib.rs:2241-2245` — the named pause boundaries are `before-intent`, `after-intent`, `after-first-backup`, `after-all-backups`, `cleanup-after-first-backup`, `before-intent-removal`. There is deliberately no per-output pre-rename point, so the gap cannot be paused in deterministically. |
@@ -46,12 +53,12 @@ conditional on it being described honestly.
 
 | | |
 | --- | --- |
-| Status | **Proven.** Both halves are now established: the native ordering by execution, the replay ordering by code reading. See `appendix.md` Appendix B. |
+| Status | **Proven, wrapper-level.** All three arms were executed on a built binary: the direct run leaves `A1 B1 A2 B2`, and **both** TraceJIT arms (cold and reuse) leave `A1 A2 B1 B2`. The reordering is not replay-specific, so its rank drops below R-2. |
 | Grounding | `crates/tracejit-cli/src/main.rs:586-589` — `io::stdout().write_all(&report.stdout)?; io::stdout().flush()?; io::stderr().write_all(&report.stderr)?; io::stderr().flush()?;`. All of stdout is emitted before any of stderr, in both arms. Native side: a direct execution of an alternating fixture leaves `A1 B1 A2 B2`; the replay can only leave `A1 A2 B1 B2`. |
 | Observable consequence | A consumer that merges the streams (`> log 2>&1`, `|&`, a log collector that reads one pipe) receives a different byte sequence from a replay than from the real execution, even though each stream is byte-identical. Tools that parse such a log can then differ. |
 | Why it is still not a broken promise | The same ordering applies to the `Executed` arm of the supervisor, so a run *under TraceJIT* has the same reordering. The divergence is against a direct execution, and `Obs(E)` is defined per stream, not across streams. |
-| Already measured | Yes, as of this follow-up: `appendix.md` Appendix B, executed outside the repository. No test **inside** the repository compares a merged-stream byte sequence; plan 3 would add one. |
-| Why it ranks third | The blast radius is log content, not workspace state, and the contract never promised cross-stream order. |
+| Already measured | Yes: `appendix.md` Appendix B and plan 3. No test **inside** the repository compares a merged-stream byte sequence; plan 3 would add one. |
+| Why it ranks third | The blast radius is log content, not workspace state, the contract never promised cross-stream order, and plan 3 showed the cold arm is affected identically. |
 
 Deliberately not in the top three: recorded-mtime replay (proven, reproduced, documented in
 `docs/OUTPUT_RESTORE_SEMANTICS.md` §2 — already answered); inode identity of restored files
