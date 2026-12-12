@@ -32,6 +32,7 @@ CORRECTNESS FAILURE.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
@@ -1399,7 +1400,9 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         # ``dataclasses.replace`` and the token is an ordinary constructor field,
         # so a copied or replaced context that keeps the token would otherwise
         # carry its authorisation to new contents. The snapshot stays
-        # authoritative and the supplied context must still equal it.
+        # authoritative, and the effective authorisation fields checked below
+        # must still equal it. This is not a comparison of every field of the
+        # context object; only the fields this boundary enforces.
         if (authenticated.scope != authorized.scope
                 or authenticated.environment_fingerprint
                 != authorized.environment_fingerprint
@@ -1407,7 +1410,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
                 or authenticated.runtime_identity_sha256
                 != authorized.runtime_identity_sha256
                 or authenticated.path != authorized.path
-                or authenticated.expected_trials != authorized.expected_trials
+                or authenticated.expected_trials != authorized.scheduled_trials
                 or _schedule_binding(authenticated.schedule)
                 != authorized.schedule):
             raise VerificationError(
@@ -1430,12 +1433,47 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         if _population_digest(population) != authorized.population_digest:
             raise VerificationError(
                 "the verified population is not the authenticated population")
+        if _population_binding(population) != authorized.population_binding:
+            # R23-B1: the declared data and manifest can stay identical while a
+            # derived classification changes, because ``Population`` reads family
+            # and contract attribution from ``self._by_id``. The classification
+            # reconstructed at the grant boundary is authoritative.
+            raise VerificationError(
+                "the verified population classification is not the authenticated "
+                "population")
+        # R23-B1: score against the trusted reconstruction, never against the
+        # caller's derived state.
+        population = authorized.population
         if not isinstance(schedule, (list, tuple)):
             raise VerificationError(
                 "production verification requires the authenticated schedule")
         if _schedule_binding(schedule) != authorized.schedule:
             raise VerificationError(
                 "the verified schedule is not the authenticated schedule")
+        # R23-B1: the per-workload trial count and the repetition count come from
+        # the authenticated schedule. The header's expected_trials counts
+        # scheduled entries, so it is never compared with the per-workload count.
+        # ``authorized.schedule`` is the immutable binding: one tuple of
+        # (workload, n, trial, arms) per scheduled entry.
+        schedule_ns = {entry[1] for entry in authorized.schedule}
+        if len(schedule_ns) != 1:
+            raise VerificationError(
+                "the authenticated schedule does not name one repetition count")
+        authorized_n = schedule_ns.pop()
+        per_workload: Dict[Tuple[str, int], int] = {}
+        for entry in authorized.schedule:
+            key = (entry[0], entry[1])
+            per_workload[key] = per_workload.get(key, 0) + 1
+        if len(set(per_workload.values())) != 1:
+            raise VerificationError(
+                "the authenticated schedule does not name one per-workload trial "
+                "count")
+        authorized_trials = next(iter(per_workload.values()))
+        if n is not None and n != authorized_n:
+            raise VerificationError(
+                "the verified repetition count is not the authenticated schedule")
+        n = authorized_n
+        expected_trials = authorized_trials
         # R22-B2: host-probe coverage is mandatory and derived from the
         # authenticated schedule, not from the caller's argument. A caller
         # cannot omit it or weaken it, and break-even inherits this boundary
@@ -3062,13 +3100,14 @@ class AuthenticatedRunContext:
 
 @dataclass(frozen=True)
 class _AuthorizedSnapshot:
-    """The immutable authorisation state the grant boundary retains.
+    """The authorisation state the grant boundary retains.
 
     R22-B1: ``_AUTHORIZED_CONTEXTS`` maps each context token to one of these.
     A secondary verification reads these values rather than the caller's
     context fields, so copying or replacing a context cannot move its
-    authorisation to new contents. Every field is an immutable value; the
-    population is retained as its digest.
+    authorisation to new contents. The value fields are immutable; the
+    population is the trusted reconstruction built by the grant boundary, and
+    its effective binding is retained beside it.
     """
 
     scope: str
@@ -3076,9 +3115,11 @@ class _AuthorizedSnapshot:
     binary_sha256: str
     runtime_identity_sha256: str
     path: str
+    population: Population
     population_digest: str
+    population_binding: tuple
     schedule: tuple
-    expected_trials: int
+    scheduled_trials: int
 
 
 _AUTHORIZED_CONTEXTS: Dict[object, _AuthorizedSnapshot] = {}
@@ -3090,6 +3131,24 @@ def _population_digest(population: Population) -> str:
         "data": population.data,
         "manifest": population.manifest if population.manifest is not None else {},
     })
+
+
+def _population_binding(population: Population) -> tuple:
+    """Every effective population value this verifier consumes.
+
+    R23-B1: ``Population`` derives ``self.specs`` and ``self._by_id`` when it is
+    constructed, and family and contract attribution is read from that derived
+    state. The declared data and manifest do not describe it, so it is bound
+    here as well.
+    """
+    ids = tuple(population.ids)
+    return (ids,
+            tuple((spec.id, spec.family, spec.contract, bool(spec.pilot),
+                   spec.stratum) for spec in population.specs),
+            tuple((item, population.family_of(item),
+                   population.contract_of(item)) for item in ids),
+            tuple(population.scope_ids("pilot")),
+            tuple(population.scope_ids("full")))
 
 
 def _schedule_binding(entries) -> tuple:
@@ -3132,6 +3191,12 @@ def authenticate_run_bundle(output_dir, population: Population = None, *,
                                    or population.manifest != committed.manifest):
         raise VerificationError("the supplied population is not the committed population")
     population = committed
+    # R23-B1: reconstruct the population from the authenticated declared data,
+    # so verification consumes derived state this boundary built itself and not
+    # derived state a caller can change under an unchanged data and manifest.
+    trusted_population = Population(copy.deepcopy(committed.data),
+                                    copy.deepcopy(committed.manifest))
+    population = trusted_population
     root = Path(output_dir)
     try:
         header = json.loads((root / "run-header.json").read_text())
@@ -3257,9 +3322,11 @@ def authenticate_run_bundle(output_dir, population: Population = None, *,
         binary_sha256=context.binary_sha256,
         runtime_identity_sha256=context.runtime_identity_sha256,
         path=context.path,
+        population=trusted_population,
         population_digest=_population_digest(context.population),
+        population_binding=_population_binding(trusted_population),
         schedule=_schedule_binding(context.schedule),
-        expected_trials=context.expected_trials)
+        scheduled_trials=len(schedule))
     return context
 
 

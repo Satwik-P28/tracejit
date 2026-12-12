@@ -98,13 +98,37 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.24: trusted population reconstruction
+
+- **R23-B1, effective population binding.** `Population` derives `self.specs` and `self._by_id`
+  from the declared data, and family and contract attribution is read from that derived state, so a
+  digest of `data` and `manifest` alone did not cover what production verification consumes.
+  `authenticate_run_bundle` now reconstructs the population from a deep copy of the authenticated
+  declared data and manifest, and the snapshot retains that trusted reconstruction, its declared
+  digest and its effective binding (ids, specification tuples, family and contract attribution, and
+  the pilot and full scope sets). `verify(production=True)` refuses a population whose effective
+  binding differs from the snapshot, then scores against the trusted reconstruction, never the
+  caller's derived state. No new object from the caller enters the snapshot.
+- **Trial counts.** The repetition count and the per-workload trial count are derived from the
+  authenticated schedule. The header's `expected_trials` counts scheduled entries, so it is no
+  longer read as a per-workload count and is never compared with one.
+- **Wording.** The context comparison is described as what it is: the effective authorisation fields
+  that the boundary enforces (scope, environment fingerprint, binary digest, runtime identity
+  digest, PATH, scheduled entry count and schedule binding), not every field of the context object.
+- **Tests.** One new Stage D control: a population whose declared data and manifest are unchanged but
+  whose `_by_id` family and contract change is refused before scoring with `the verified population
+  classification is not the authenticated population`. Seal: `verifier_sha256` and `tests_sha256`
+  only. No scientific parameter changed, no approval was issued, no execution ran and corpus
+  ownership qualification was not run.
+
 ## Revision 1.3.23: retained authorisation and mandatory host-probe coverage
 
 - **R22-B1, retained authorisation.** `authenticate_run_bundle` now retains what it authorised as one
   immutable `_AuthorizedSnapshot` (scope, environment fingerprint, binary digest, runtime identity
   digest, PATH, population digest, schedule binding, trial count), keyed by a per-run token that only
   identifies the snapshot. A secondary verification reads the snapshot, not the fields of the caller's
-  object, and also requires the supplied context to equal it. `dataclasses.replace(context, ...)` or a
+  object, and also requires the effective authorisation fields it enforces to equal it.
+  `dataclasses.replace(context, ...)` or a
   copied token therefore yields `the authenticated run context was modified after authentication`
   before any evidence is scored. The population is retained as a digest, so mutable population data
   cannot be changed under an existing authorisation. No new signature scheme and no duplicated

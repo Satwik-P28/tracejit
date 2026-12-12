@@ -19,6 +19,7 @@ Categories (independent review, Stage D):
 8. correctness precedence             test_correctness_precedence
 """
 
+import copy
 import dataclasses
 import hashlib
 import json
@@ -34,7 +35,7 @@ if str(STUDY_ROOT) not in sys.path:
 if str(STUDY_ROOT / "corpus") not in sys.path:
     sys.path.insert(0, str(STUDY_ROOT / "corpus"))
 
-from harness import evidence, grant as grants, verifier  # noqa: E402
+from harness import evidence, grant as grants, registry, verifier  # noqa: E402
 from tests import test_pilot_bundle_integration as baseline  # noqa: E402
 
 CONTRACT = "allocator-entropy-v1"
@@ -1418,7 +1419,8 @@ class TestStageDAdversarial(unittest.TestCase):
         with baseline.approval_boundaries(self.pin, self.approved, self.artifacts,
                                           self.grant, production=False):
             return verifier.verify(
-                data["records"], baseline.POPULATION, scope="pilot", n=5,
+                data["records"], data.get("population", baseline.POPULATION),
+                scope="pilot", n=5,
                 expected_trials=10, controls=data["controls"],
                 host_stability=data["host"],
                 expected_environment=data["header"]["environment_fingerprint"],
@@ -1628,6 +1630,30 @@ class TestStageDAdversarial(unittest.TestCase):
                 expected_path=data["path"],
                 contexts_by_n={5: replaced})
         self.assertIn("modified after authentication", str(caught.exception))
+
+    def test_secondary_verification_rejects_a_reclassified_population(self):
+        """R23-B1: unchanged declared data cannot move a derived classification."""
+        target = self.copy()
+        population = registry.Population(copy.deepcopy(baseline.POPULATION.data),
+                                         copy.deepcopy(baseline.POPULATION.manifest))
+        workload = population.pilot_ids[0]
+        original = population._by_id[workload]
+        family = "reclassified-family"
+        contract = ("compiler-runtime-v1"
+                    if original.contract != "compiler-runtime-v1"
+                    else "allocator-entropy-v1")
+        population._by_id[workload] = dataclasses.replace(
+            original, family=family, contract=contract)
+        # The declared inputs are unchanged; only the derived classification moved.
+        self.assertEqual(population.data, baseline.POPULATION.data)
+        self.assertEqual(population.manifest, baseline.POPULATION.manifest)
+        self.assertEqual(population.family_of(workload), family)
+        self.assertNotEqual(population.family_of(workload),
+                            baseline.POPULATION.family_of(workload))
+        with self.assertRaises(verifier.VerificationError) as caught:
+            self._secondary(target, population=population)
+        self.assertIn("classification is not the authenticated population",
+                      str(caught.exception))
 
     def test_insufficient_host_probe_coverage_is_refused(self):
         """R22-B2: the authenticated schedule fixes the mandatory probe count."""
