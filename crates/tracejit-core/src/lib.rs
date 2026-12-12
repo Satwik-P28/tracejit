@@ -3118,6 +3118,38 @@ fn artifact_correspondence(
                         output.path.display()
                     ));
                 }
+                // Terminal correspondence, independent of the anchor type. The artifact restores the
+                // state the execution ended at, so an occurrence that a later recorded mutation
+                // supersedes cannot establish it. Comparing the artifact with the named occurrence
+                // alone let an intermediate anchor stand for the final state: the occurrence
+                // matched the artifact, a later one changed it, and both the guard check and this
+                // correspondence passed.
+                let anchor_sequence = match &permission.final_lifetime {
+                    tracejit_effects::LifetimeId::Created { sequence } => *sequence,
+                    tracejit_effects::LifetimeId::External { first_sequence, .. } => {
+                        *first_sequence
+                    }
+                };
+                let steps = relevant_metadata_history(
+                    &manifest.entries,
+                    &output.path,
+                    permission.final_lifetime,
+                    anchor_sequence,
+                )?;
+                // The terminal state is the last metadata occurrence the lifetime records. When the
+                // anchored occurrence is itself the last one (an external lifetime whose first
+                // occurrence is the anchor, or the final metadata operation), the history adds
+                // nothing and the anchor's own state is the terminal state.
+                let terminal = steps
+                    .iter()
+                    .max_by_key(|step| step.sequence)
+                    .map_or(observed, |step| &step.observed);
+                if !observed.same_permissions(terminal) {
+                    return Err(format!(
+                        "file artifact metadata is anchored to an intermediate metadata state that a later recorded occurrence supersedes: {}; retracing",
+                        output.path.display()
+                    ));
+                }
             }
             (expectation, kind) => {
                 return Err(format!(
@@ -4505,6 +4537,33 @@ mod permission_admission_tests {
         let reason = admit_permission_manifest(&candidate)
             .expect_err("a reversed creation transition must be refused at admission");
         assert!(reason.contains("strictly"), "{reason}");
+    }
+
+    /// PR87-B2: the anchor's own observed state matches the artifact, so only terminal
+    /// correspondence can reject it. The lifetime ends at 0640 (occurrence 5) while the artifact is
+    /// anchored to occurrence 4, whose observed state is 0600.
+    #[test]
+    fn an_artifact_anchored_to_an_intermediate_metadata_state_is_refused() {
+        let candidate = creation_candidate(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+            Some((vec![4, 5], 0o640)),
+            Some((4, 0o600)),
+        );
+        let reason = admit_permission_manifest(&candidate)
+            .expect_err("an intermediate metadata anchor must not stand for the terminal state");
+        assert!(reason.contains("intermediate"), "{reason}");
+    }
+
+    /// The same record accepted when the artifact is anchored to the terminal occurrence, so the
+    /// new check rejects the shape, not the history.
+    #[test]
+    fn an_artifact_anchored_to_the_terminal_metadata_state_is_accepted() {
+        let candidate = creation_candidate(
+            &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+            Some((vec![4, 5], 0o640)),
+            Some((5, 0o640)),
+        );
+        assert!(admit_permission_manifest(&candidate).is_ok());
     }
 
     /// R6-B1: a transition whose final state the recorded operations never reach is refused even
