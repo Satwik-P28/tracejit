@@ -98,6 +98,30 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.19: registered retry evidence and one production boundary
+
+- **R18-B1, registered retry authorization.** `_local_invocation_validity` accepts only retry 0 and
+  retry 1. Retry 1 requires a failed attempt at retry 0 whose identity appears in the fault
+  records, which are now passed into local reconstruction. The accepted process and observation
+  attempts stay bound to the accepted retry. The positive case is produced by `execute_trial` and
+  the runner's infrastructure-fault path, so the failed attempt, the fault record and the accepted
+  attempts are the producer's own.
+- **R18-B2, one production verification boundary.** `verify(production=True)` now requires the
+  original attempts, the fault records, the final status and the schedule, and it calls the one
+  complete reconciliation boundary (`_reconcile_attempts`) before it derives anything. A
+  correctness-specific validator is not a substitute for that boundary. `verify_break_even`
+  requires the same reconciled evidence at every populated N and refuses to form an estimate when
+  a repetition is not admissible.
+- **Stage D.** New direct entry-point cases: unregistered retry two; retry one without its fault
+  record; producer-shaped authorized retry with incorrect reuse; complete secondary verification;
+  missing native attempts; missing raw control attempts; contradictory attempt duration;
+  break-even with incomplete evidence; break-even with complete evidence. The out-of-range index
+  case now moves the fresh side with the TraceJIT side, so the index range is the only defect.
+- Seal: `verifier_sha256` and `tests_sha256` are resealed because those files changed. The other 31
+  registered hashes and the non-hash protocol content are unchanged. No population id, family,
+  contract, count, demand weight, pilot membership, seed, trial count, repetition count, threshold
+  or decision rule changed, and no approval was issued.
+
 ## Revision 1.3.18: reference stream, invocation and secondary evidence binding
 
 - **R17-B1, reference stream binding.** `_control_correctness_evidence` now compares the direct

@@ -27,8 +27,9 @@ from harness.grant import ClearanceError  # noqa: E402
 from harness.model import PRODUCTION_COMPONENTS  # noqa: E402
 from harness.runner import Sandbox, TrialPlan, execute_trial  # noqa: E402
 from harness.verifier import (VerificationError, _check_observation,  # noqa: E402
-                              _reconcile_attempts, _reconstruct_host, verify,
-                              verify_break_even, verify_run_bundle)
+                              _local_correctness_findings, _reconcile_attempts,
+                              _reconstruct_host, verify, verify_break_even,
+                              verify_run_bundle)
 from tests import helpers as H  # noqa: E402
 from tests.helpers import POPULATION, controls as control_rows  # noqa: E402
 from tests.helpers import host_stability  # noqa: E402
@@ -68,6 +69,37 @@ class RetryAdapter(FakeAdapter):
             classification="PROVEN", eligible_for_reuse=True, stdout=b"",
             stderr=b"", exit_code=0, runtime_ns=1000, baseline_runtime_ns=0,
             contract=self.contract)
+
+
+class RetryReuseInvoker:
+    """One transient host fault, then a controlled report that reuses wrongly."""
+
+    def __init__(self):
+        self.failed = False
+
+    def run(self, argv, *, cwd, env, timeout_s):
+        if argv and argv[0] == "fake-tracejit" and not self.failed:
+            self.failed = True
+            raise InfrastructureFault("transient host fault")
+        if argv and argv[0] == "fake-tracejit":
+            payload = {
+                "kind": "Reused",
+                "cache_decision": {"decision": "Reused", "reason": "synthetic"},
+                "classification": "PROVEN", "eligible_for_reuse": True,
+                "stdout_bytes": list(b"wrong\n"), "stderr_bytes": [],
+                "exit_code": 0, "execution_id": "synthetic-execution",
+            }
+            return ProcessResult(stdout=json.dumps(payload, sort_keys=True).encode(),
+                                 stderr=b"", exit_status=0, duration_ns=1000)
+        return ProcessResult(stdout=b"", stderr=b"", exit_status=0, duration_ns=1000)
+
+
+class RetryReuseAdapter(FakeAdapter):
+    """The production report parser, so the retained bytes are the report."""
+
+    def parse_report(self, payload):
+        from harness.adapter import parse_report as parse_engine_report
+        return parse_engine_report(payload)
 
 
 class TestRegression133(unittest.TestCase):
@@ -399,13 +431,19 @@ class TestRegression133(unittest.TestCase):
             baseline_total=100, controlled_total=50, eligible_baseline=100,
             guard_total=0, conditional=[1.0, 3.0], strata={})
         self.assertEqual(row["s_cond"], 2.0)
-        result = verify_break_even(
-            {}, POPULATION, controls=control_rows(),
-            host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
-            blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
-            expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
-            expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
-            attempts_by_n={})
+        # R18-B2: break-even consumes only reconciled run evidence. Summary
+        # records alone are refused before any estimate is formed.
+        with self.assertRaises(VerificationError):
+            verify_break_even(
+                {5: pilot_rows()}, POPULATION, controls=control_rows(),
+                host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
+                blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
+                expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
+                expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
+                attempts_by_n={5: []})
+        result = reporting.break_even(
+            {n: {"complete": False, "s_net": None}
+             for n in reporting.REPETITIONS})
         self.assertEqual(result["status"], "NOT AVAILABLE AT THIS AGGREGATION LEVEL")
 
     def test_15_secondary_production_verification_requires_attempts(self):
@@ -424,17 +462,18 @@ class TestRegression133(unittest.TestCase):
                    expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
                    expected_runtime_identity_sha256=(
                        H.fixture_runtime_identity_sha256()))
-        # R17-B3: an explicitly empty attempt collection is not evidence either.
-        report = verify(
-            pilot_rows(), POPULATION, scope="pilot", n=5, controls=control_rows(),
-            host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
-            require_blobs=True, blobs=evidence.BlobStore(tempfile.mkdtemp()),
-            require_manifests=True, production=True, attempts=[],
-            expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
-            expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256())
-        self.assertFalse(report.ok)
-        self.assertTrue(any("no original attempt records" in problem
-                            for problem in report.problems), report.problems)
+        # R17-B3/R18-B2: an explicitly empty attempt collection is not evidence,
+        # and a production call without the reconciled run evidence is refused.
+        with self.assertRaises(VerificationError):
+            verify(
+                pilot_rows(), POPULATION, scope="pilot", n=5,
+                controls=control_rows(), host_stability=host_stability(),
+                expected_environment=H.ENVIRONMENT, require_blobs=True,
+                blobs=evidence.BlobStore(tempfile.mkdtemp()),
+                require_manifests=True, production=True, attempts=[],
+                expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
+                expected_runtime_identity_sha256=(
+                    H.fixture_runtime_identity_sha256()))
         with self.assertRaises(VerificationError):
             verify_break_even(
                 {5: pilot_rows()}, POPULATION, controls=control_rows(),
@@ -443,6 +482,38 @@ class TestRegression133(unittest.TestCase):
                 expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
                 expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
                 attempts_by_n={5: []})
+
+    def test_16_producer_shaped_retry_establishes_incorrect_reuse(self):
+        """R18-B1: the runner's own retry path authorizes the local finding.
+
+        The retry is produced by ``execute_trial`` and the runner's
+        infrastructure-fault path, so the failed retry-zero attempt, its fault
+        record and the accepted retry-one attempts are the producer's own.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            input_root = root / "inputs"
+            build_input(input_root, "E001-001")
+            attempts, faults = [], []
+            plan = TrialPlan("E001-001", 5, 0, ("native", "fresh", "tracejit"))
+            record = execute_trial(
+                plan, grant=H.make_grant(["E001-001"], repetitions=(5,)),
+                population=POPULATION, input_root=input_root,
+                environment_pin={"fingerprint": "e" * 64,
+                                 "base_env": {"PATH": os.environ.get("PATH", "")}},
+                sandbox=Sandbox(root / "work"), invoker=RetryReuseInvoker(),
+                adapter_factory=RetryReuseAdapter,
+                instrumentation=FakeInstrumentation(),
+                approved_procedures=frozenset({"synthetic-g1"}),
+                raw_sink=attempts.append, fault_sink=faults.append)
+            self.assertEqual(record.retries, 1)
+            self.assertTrue(any(fault.get("reattempted") is True for fault in faults))
+            self.assertTrue(any(item.get("retry") == 0 and item.get("failed")
+                                for item in attempts))
+            hits, excluded = _local_correctness_findings(
+                [record.to_dict()], attempts, None, [plan], faults)
+            self.assertIn(("E001-001", 0), hits, excluded)
+            self.assertEqual(excluded, [])
 
 
 if __name__ == "__main__":

@@ -1356,7 +1356,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
            production: bool = False,
            expected_binary_sha256: Optional[str] = None,
            expected_runtime_identity_sha256: Optional[str] = None,
-           attempts=None, schedule=None) -> VerificationReport:
+           attempts=None, schedule=None, faults=None, status=None,
+           contract_references=None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if production and (not _is_sha(expected_binary_sha256)
@@ -1373,6 +1374,13 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         # attempt evidence is what the local correctness validator rebuilds.
         raise VerificationError(
             "production verification requires the original attempt evidence")
+    if production and (faults is None or status is None or schedule is None):
+        # R18-B2: economic admissibility is derived only from evidence that
+        # passed the complete bundle reconciliation. A correctness-specific
+        # validator is not a substitute for that boundary.
+        raise VerificationError(
+            "production verification requires the complete run evidence: "
+            "attempts, faults, final status and schedule")
     if n is None:
         n = PILOT_REPETITIONS if scope == "pilot" else FULL_N
     if scope == "pilot" and n != PILOT_REPETITIONS:
@@ -1546,6 +1554,13 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         excluded.append("%s: trial %d excluded from the economic sample: %s"
                         % (workload, trial, ", ".join(sorted(reasons))))
 
+    if production:
+        # R18-B2: reuse the one complete reconciliation boundary. It covers all
+        # three arms, the control attempt groups, the attempt durations, the
+        # faults, the final status and the schedule.
+        problems.extend(_reconcile_attempts(
+            records, attempts, faults, status, schedule, controls=controls,
+            contract_references=contract_references))
     if attempts is not None and (production or established_incorrect):
         # R16-B3/R17-B3: the local validator is the only source of an
         # established incorrect hit. A production-marked secondary verification
@@ -1554,7 +1569,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         if production and not attempts:
             problems.append("production evidence has no original attempt records")
         local_hits, local_excluded = _local_correctness_findings(
-            records, attempts, blobs, schedule)
+            records, attempts, blobs, schedule, faults)
         if production:
             for reason in local_excluded:
                 problems.append("original attempt evidence is not complete: %s"
@@ -2565,7 +2580,7 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs, 
 
 
 def _local_invocation_validity(record, arm, invocation, grouped, blobs,
-                               registered=None):
+                               registered=None, fault_attempts=None):
     """B12.1: rebuild one invocation from its original bytes, locally.
 
     Returns ``(valid, reason)``. The rules are the reconciliation rules the
@@ -2647,10 +2662,23 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs,
                         ("delivered_stderr_sha256", "stderr_sha256")):
         if attempt.get(field) != observation.get(name):
             return False, "its attempt %s contradicts the delivered observation" % field
-    # R17-B2: select the process attempt at the accepted retry. A registered
-    # retry legitimately retains a failed attempt at retry 0 beside the accepted
-    # process attempt at retry 1.
+    # R17-B2/R18-B1: select the process attempt at the accepted retry. A
+    # registered retry legitimately retains a failed attempt at retry 0 beside
+    # the accepted process attempt at retry 1, and only retry 0 and retry 1 are
+    # registered. Retry 1 needs its failed attempt and the fault record that
+    # names it; the local path does not accept an unregistered retry.
     accepted_retry = invocation.get("retry")
+    if isinstance(accepted_retry, bool) or not isinstance(accepted_retry, int) \
+            or accepted_retry not in (0, 1):
+        return False, "its accepted retry is not registered"
+    if accepted_retry == 1:
+        supporting = [item for item in candidates
+                      if item.get("retry") == 0 and item.get("failed")]
+        if not supporting:
+            return False, "its retry 1 has no failed attempt at retry 0"
+        if fault_attempts is None or not any(
+                item.get("attempt_id") in fault_attempts for item in supporting):
+            return False, "its failed attempt at retry 0 has no fault record"
     processes = [item for item in candidates if item.get("phase") == "process"
                  and item.get("retry") == accepted_retry]
     if len(processes) != 1:
@@ -2714,7 +2742,7 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs,
     return True, ""
 
 
-def _local_correctness_findings(records, attempts, blobs, schedule=None):
+def _local_correctness_findings(records, attempts, blobs, schedule=None, faults=None):
     """B12.1: established incorrect reuse and explicit exclusions.
 
     Correctness is reconstructed at the individual invocation boundary from the
@@ -2726,6 +2754,10 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None):
     registered = None
     if schedule is not None:
         registered = {(plan.workload_id, plan.n, plan.trial) for plan in schedule}
+    fault_attempts = None
+    if faults is not None:
+        fault_attempts = {fault.get("attempt_id") for fault in faults
+                          if isinstance(fault, Mapping) and "abort" not in fault}
     grouped: Dict[tuple, List[Mapping]] = {}
     for attempt in attempts:
         if not isinstance(attempt, Mapping):
@@ -2748,8 +2780,9 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None):
                 # An unusable invocation makes no correctness claim. It is
                 # counted as unusable by the structural verification.
                 continue
-            valid, reason = _local_invocation_validity(record, "tracejit", invocation,
-                                                       grouped, blobs, registered)
+            valid, reason = _local_invocation_validity(
+                record, "tracejit", invocation, grouped, blobs, registered,
+                fault_attempts)
             if not valid:
                 excluded.append("trial %s: %s" % (coordinate, reason))
                 continue
@@ -2760,7 +2793,8 @@ def _local_correctness_findings(records, attempts, blobs, schedule=None):
                                 % coordinate)
                 continue
             fresh_valid, fresh_reason = _local_invocation_validity(
-                record, "fresh", fresh, grouped, blobs, registered)
+                record, "fresh", fresh, grouped, blobs, registered,
+                fault_attempts)
             if not fresh_valid:
                 excluded.append("trial %s: the fresh reference %s"
                                 % (coordinate, fresh_reason))
@@ -2960,7 +2994,7 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         # evidence. A valid incorrect reuse survives an unrelated defect, and
         # every unsupported observation is reported with its coordinate.
         local_hits, local_excluded = _local_correctness_findings(
-            records, attempts, blobs, schedule)
+            records, attempts, blobs, schedule, faults)
         try:
             early = verify(
                 records, population,
@@ -2973,7 +3007,9 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 expected_host_samples=len(schedule) + 1, production=True,
                 expected_binary_sha256=header["binary_sha256"],
                 expected_runtime_identity_sha256=expected_runtime_identity_sha256,
-                attempts=attempts, schedule=schedule)
+                attempts=attempts, schedule=schedule, faults=faults,
+                status=status,
+                contract_references=(references if controlled else None))
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
         control_problems: List[str] = []
@@ -3018,7 +3054,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         expected_host_samples=len(schedule) + 1, production=True,
         expected_binary_sha256=header["binary_sha256"],
         expected_runtime_identity_sha256=expected_runtime_identity_sha256,
-        attempts=attempts, schedule=schedule)
+        attempts=attempts, schedule=schedule, faults=faults, status=status,
+        contract_references=(references if controlled else None))
 
 
 def verify_break_even(records_by_n, population: Population, *, controls,
@@ -3026,7 +3063,9 @@ def verify_break_even(records_by_n, population: Population, *, controls,
                       scope: str = "full",
                       expected_binary_sha256: Optional[str] = None,
                       expected_runtime_identity_sha256: Optional[str] = None,
-                      attempts_by_n=None) -> dict:
+                      attempts_by_n=None, faults_by_n=None, status_by_n=None,
+                      schedule_by_n=None,
+                      contract_references_by_n=None) -> dict:
     """Sustained break-even reconstructed from raw evidence at every N.
 
     R15-B4: this is a production verification entry point, so it requires the
@@ -3043,6 +3082,11 @@ def verify_break_even(records_by_n, population: Population, *, controls,
         raise VerificationError(
             "production break-even verification requires the original attempt "
             "evidence at every repetition")
+    if not isinstance(faults_by_n, Mapping) or not isinstance(status_by_n, Mapping) \
+            or not isinstance(schedule_by_n, Mapping):
+        raise VerificationError(
+            "production break-even verification requires the reconciled run "
+            "evidence at every repetition")
     estimates = {}
     for n in REPETITIONS:
         records = records_by_n.get(n)
@@ -3053,6 +3097,10 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             raise VerificationError(
                 "production break-even verification has no original attempt "
                 "evidence at N=%d" % n)
+        if n not in faults_by_n or n not in status_by_n or n not in schedule_by_n:
+            raise VerificationError(
+                "production break-even verification has no reconciled run "
+                "evidence at N=%d" % n)
         report = verify(
             records, population, scope=scope, n=n, controls=controls,
             host_stability=host_stability,
@@ -3060,7 +3108,15 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             require_blobs=True, require_manifests=True, production=True,
             expected_binary_sha256=expected_binary_sha256,
             expected_runtime_identity_sha256=expected_runtime_identity_sha256,
-            attempts=attempts_by_n[n])
+            attempts=attempts_by_n[n], faults=faults_by_n[n],
+            status=status_by_n[n], schedule=schedule_by_n[n],
+            contract_references=(contract_references_by_n or {}).get(n))
+        if not report.ok:
+            # R18-B2: no admissible estimate is derived from evidence that did
+            # not pass the complete reconciliation.
+            raise VerificationError(
+                "production break-even verification has inadmissible evidence "
+                "at N=%d: %s" % (n, "; ".join(report.problems[:3])))
         estimates[n] = {
             "complete": bool(report.ok and report.coverage_complete
                              and report.totals.get("admissible")

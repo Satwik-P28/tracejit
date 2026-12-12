@@ -33,7 +33,7 @@ if str(STUDY_ROOT) not in sys.path:
 if str(STUDY_ROOT / "corpus") not in sys.path:
     sys.path.insert(0, str(STUDY_ROOT / "corpus"))
 
-from harness import evidence, verifier  # noqa: E402
+from harness import evidence, grant as grants, verifier  # noqa: E402
 from tests import test_pilot_bundle_integration as baseline  # noqa: E402
 
 CONTRACT = "allocator-entropy-v1"
@@ -1077,13 +1077,15 @@ class TestStageDAdversarial(unittest.TestCase):
         self._rewrite_invocation(target, record, invocation, b"index-outside\n")
         old = invocation["index"]
         invocation["index"] = record["n"]
+        # The fresh side moves with it, so the index range is the only defect.
+        fresh = next(item for item in record["fresh"] if item["index"] == old)
+        fresh["index"] = invocation["index"]
         _write_jsonl(target / "trials.jsonl", records)
         rows = _load_jsonl(target / "raw-attempts.jsonl")
         for row in rows:
             if (row.get("workload_id"), row.get("n"), row.get("trial"),
-                    row.get("arm"), row.get("index")) == (
-                        record["workload_id"], record["n"], record["trial"],
-                        "tracejit", old):
+                    row.get("index")) == (record["workload_id"], record["n"],
+                                          record["trial"], old):
                 row["index"] = invocation["index"]
         _write_jsonl(target / "raw-attempts.jsonl", rows)
         message = self.rejection(target)
@@ -1116,12 +1118,40 @@ class TestStageDAdversarial(unittest.TestCase):
         self.assertNotIn("established incorrect hit", message)
         self.assertIn("pre-state is not the invocation pre-state", message)
 
-    def test_local_incorrect_reuse_after_a_recorded_retry(self):
-        """R17-B2: a valid incorrect reuse at an accepted retry is established."""
+    def test_local_unregistered_retry_two(self):
+        """R18-B1: an accepted retry outside {0, 1} establishes nothing."""
         target = self.copy()
         records = _load_jsonl(target / "trials.jsonl")
         record, invocation = self._reused_invocation(records)
-        self._rewrite_invocation(target, record, invocation, b"retry-hit\n")
+        self._rewrite_invocation(target, record, invocation, b"retry-two\n")
+        old_id = invocation["attempt_id"]
+        prefix = old_id[:-len(":0:observation")]
+        invocation["retry"] = 2
+        invocation["attempt_id"] = prefix + ":2:observation"
+        _write_jsonl(target / "trials.jsonl", records)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) != coordinate:
+                continue
+            row["retry"] = 2
+            if row.get("attempt_id") == old_id:
+                row["attempt_id"] = invocation["attempt_id"]
+            elif row.get("phase") == "process":
+                row["attempt_id"] = prefix + ":2:process"
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("accepted retry is not registered", message)
+
+    def test_local_retry_one_without_fault_record(self):
+        """R18-B1: retry one without its fault record establishes nothing."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"retry-no-fault\n")
         old_id = invocation["attempt_id"]
         prefix = old_id[:-len(":0:observation")]
         invocation["retry"] = 1
@@ -1145,30 +1175,23 @@ class TestStageDAdversarial(unittest.TestCase):
                 row["attempt_id"] = invocation["attempt_id"]
                 row["retry"] = 1
         self.assertIsNotNone(accepted)
+        # The producer's fault path retains a failed, unobserved process attempt
+        # at retry 0. Only the fault record is missing here.
         failed = dict(accepted)
         failed.update({
             "attempt_id": prefix + ":0:process", "retry": 0,
-            "failed": True, "timed_out": True, "failure": "synthetic timeout",
+            "failed": True, "timed_out": False,
+            "failure": "transient host fault", "process_observed": False,
             "stdout_hex": "", "stderr_hex": "",
             "stdout_sha256": empty, "stderr_sha256": empty,
             "delivered_stdout_sha256": empty, "delivered_stderr_sha256": empty,
             "diagnostics_hex": "", "diagnostics_sha256": empty,
-            "process_observed": True,
         })
         rows.append(failed)
         _write_jsonl(path, rows)
-        faults_path = target / "faults.jsonl"
-        faults = _load_jsonl(faults_path)
-        faults.append({"workload_id": record["workload_id"], "n": record["n"],
-                       "trial": record["trial"], "arm": "tracejit",
-                       "index": invocation["index"], "retry": 0,
-                       "attempt_id": prefix + ":0:process",
-                       "reason": "synthetic timeout"})
-        _write_jsonl(faults_path, faults)
-        report = self.verify(target)
-        self.assertEqual(report.decision.state, "CORRECTNESS FAILURE",
-                         report.decision.reason)
-        self.assertIn(record["workload_id"], report.incorrect_hits)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("has no fault record", message)
 
     # R17-B3: secondary production verification needs complete attempt evidence.
     def test_incomplete_original_attempt_collection(self):
@@ -1189,6 +1212,125 @@ class TestStageDAdversarial(unittest.TestCase):
         _write_jsonl(target / "raw-attempts.jsonl", remaining)
         message = self.rejection(target)
         self.assertIn("0 process attempts at its accepted retry", message)
+
+    # R18-B2: the secondary production entry point reconciles the whole bundle.
+    def _evidence(self, target):
+        header = _load_json(target / "run-header.json")
+        references = None
+        path = target / "contract-reference.json"
+        if path.exists():
+            references = _load_json(path)
+        return {
+            "records": _load_jsonl(target / "trials.jsonl"),
+            "attempts": _load_jsonl(target / "raw-attempts.jsonl"),
+            "faults": _load_jsonl(target / "faults.jsonl"),
+            "status": _load_json(target / "run.json"),
+            "controls": _load_json(target / "controls.json"),
+            "host": _load_json(target / "host-stability.json"),
+            "header": header,
+            "references": references,
+            "schedule": grants.build_schedule(self.grant),
+            "blobs": evidence.BlobStore(target / "blobs"),
+        }
+
+    def _secondary(self, target, **overrides):
+        data = self._evidence(target)
+        data.update(overrides)
+        return verifier.verify(
+            data["records"], baseline.POPULATION, scope="pilot", n=5,
+            expected_trials=10, controls=data["controls"],
+            host_stability=data["host"],
+            expected_environment=data["header"]["environment_fingerprint"],
+            blobs=data["blobs"], require_blobs=True, require_manifests=True,
+            expected_host_samples=len(data["schedule"]) + 1, production=True,
+            expected_binary_sha256=data["header"]["binary_sha256"],
+            expected_runtime_identity_sha256=self.approved["runtime_identity_sha256"],
+            attempts=data["attempts"], faults=data["faults"],
+            status=data["status"], schedule=data["schedule"],
+            contract_references=data["references"])
+
+    def test_secondary_verification_with_complete_evidence(self):
+        """R18-B2: the direct production entry point accepts the full bundle."""
+        target = self.copy()
+        report = self._secondary(target)
+        self.assertTrue(report.ok, report.problems)
+
+    def test_secondary_verification_without_native_attempts(self):
+        """R18-B2: economic admissibility needs the native arm's attempts."""
+        target = self.copy()
+        data = self._evidence(target)
+        attempts = [row for row in data["attempts"]
+                    if not (row.get("scope", "trial") == "trial"
+                            and row.get("arm") == "native")]
+        report = self._secondary(target, attempts=attempts)
+        self.assertFalse(report.ok)
+        self.assertTrue(any("native" in problem for problem in report.problems),
+                        report.problems)
+
+    def test_secondary_verification_without_raw_control_attempts(self):
+        """R18-B2: a control summary without its raw attempts is not evidence."""
+        target = self.copy()
+        data = self._evidence(target)
+        attempts = [row for row in data["attempts"]
+                    if row.get("scope") != "control"]
+        report = self._secondary(target, attempts=attempts)
+        self.assertFalse(report.ok)
+        self.assertTrue(any("control" in problem for problem in report.problems),
+                        report.problems)
+
+    def test_secondary_verification_with_contradictory_attempt_duration(self):
+        """R18-B2: a timing summary must match its original attempt duration."""
+        target = self.copy()
+        data = self._evidence(target)
+        row = next(item for item in data["attempts"]
+                   if item.get("scope", "trial") == "trial"
+                   and item.get("phase") == "observation")
+        row["duration_ns"] = int(row.get("duration_ns") or 0) + 1
+        report = self._secondary(target, attempts=data["attempts"])
+        self.assertFalse(report.ok)
+        self.assertTrue(any("duration" in problem for problem in report.problems),
+                        report.problems)
+
+    def test_break_even_with_incomplete_evidence(self):
+        """R18-B2: break-even derives no estimate from incomplete evidence."""
+        target = self.copy()
+        data = self._evidence(target)
+        attempts = [row for row in data["attempts"]
+                    if not (row.get("scope", "trial") == "trial"
+                            and row.get("arm") == "native")]
+        with self.assertRaises(verifier.VerificationError):
+            verifier.verify_break_even(
+                {5: data["records"]}, baseline.POPULATION,
+                controls=data["controls"], host_stability=data["host"],
+                expected_environment=data["header"]["environment_fingerprint"],
+                blobs=data["blobs"], scope="pilot",
+                expected_binary_sha256=data["header"]["binary_sha256"],
+                expected_runtime_identity_sha256=(
+                    self.approved["runtime_identity_sha256"]),
+                attempts_by_n={5: attempts}, faults_by_n={5: data["faults"]},
+                status_by_n={5: data["status"]},
+                schedule_by_n={5: data["schedule"]},
+                contract_references_by_n={5: data["references"]})
+
+    def test_break_even_with_complete_evidence(self):
+        """R18-B2: break-even consumes the same reconciled bundle evidence."""
+        target = self.copy()
+        data = self._evidence(target)
+        result = verifier.verify_break_even(
+            {5: data["records"]}, baseline.POPULATION,
+            controls=data["controls"], host_stability=data["host"],
+            expected_environment=data["header"]["environment_fingerprint"],
+            blobs=data["blobs"], scope="pilot",
+            expected_binary_sha256=data["header"]["binary_sha256"],
+            expected_runtime_identity_sha256=self.approved["runtime_identity_sha256"],
+            attempts_by_n={5: data["attempts"]}, faults_by_n={5: data["faults"]},
+            status_by_n={5: data["status"]},
+            schedule_by_n={5: data["schedule"]},
+            contract_references_by_n={5: data["references"]})
+        self.assertIn("status", result)
+        # Only N=5 is populated, so the aggregate stays unavailable; the N=5
+        # estimate itself was admissible, or the helper would have refused.
+        self.assertEqual(result["status"], "NOT AVAILABLE AT THIS AGGREGATION LEVEL")
 
 
 if __name__ == "__main__":
