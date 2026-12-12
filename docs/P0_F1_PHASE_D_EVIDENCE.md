@@ -1628,6 +1628,10 @@ the destination state each permission check decided against
 - `tracejit_core::authorized_destinations` turns those observations into one
   `AuthorizedDestination` per output. An output the guard pass did not observe, or one it observed
   in a state the restore cannot serve, is a refusal naming the path.
+- One destination can be inspected by several guards under different predicates, so every
+  observation of that path contributes to the authorization. All of them must agree on presence,
+  device, inode, mode, UID, GID and link count; a disagreement is a refusal, not a choice between
+  observations (§17.1). The link count is part of the authorized state and of the cache comparison.
 - `Cache::restore_outputs_authorized` validates and retains as before, then requires the retained
   state to equal the authorized state. A difference refuses: “the destination's permission state
   changed after the permission guards authorized reuse and before the restore validated it
@@ -1683,3 +1687,89 @@ boundary hook.
 
 The campaign, the differential corpora and the counterexample are not re-run: their counts belong
 to `143a45a`/`d7a137cb` and are unchanged.
+
+## 17. Revision 10, review of `7e8f28a` (PR87-R9-B1)
+
+The review of `7e8f28a` accepted the guard-to-cache bridge: the production path carries the guard
+pass's own observations, the cache compares presence, device, inode, mode, UID and GID, a
+disagreement refuses before anything is staged, and the artifact's final permissions are not
+treated as a universal pre-state. It found one defect inside the handoff and one conservative
+refusal. Both are corrected here. The cache retention, the planning, resequencing and
+prepublication comparisons are unchanged.
+
+### 17.1 PR87-R9-B1 — all observations of one destination must agree
+
+The defect is real. `authorized_destinations` selected the last observation of each path:
+
+```rust
+let state = observed
+    .iter()
+    .rev()
+    .find(|(path, _)| path == &output.path)
+    .map(|(_, state)| *state);
+```
+
+That assumed earlier observations agree with the last one, and nothing enforced it. Different
+guards inspect one destination under different predicates: an existing-write guard requires
+permission equality, while a metadata guard compares identity only, and `same_identity` leaves
+the mode out. A permission guard that observed 0644 and passed could therefore be followed, after
+a concurrent `chmod` to 0600, by a metadata guard that observed 0600 and passed its identity
+comparison. The collector discarded 0644, kept 0600, and the cache accepted 0600 as the baseline.
+The retained state was then not the state every applicable predicate passed.
+
+The policy is now explicit. `authorized_destinations` collects every observation of the output's
+path and requires exact agreement through `same_observation`: presence, device, inode, mode, UID,
+GID and link count. Identical repeats authorize the destination. Any disagreement refuses with
+“the permission guards observed conflicting destination states for ⟨path⟩ (⟨first⟩ then ⟨other⟩);
+retracing”. Neither the first nor the last observation is selected. No second guard pass and no
+new sampling was added.
+
+The link count is now carried: `PathState::Regular` has `nlink`, `AuthorizedDestination` keeps it,
+`DestinationState` compares it, and a destination whose link count changed after the guard pass is
+refused with the permission-change reason. The cache still requires a single link on its own, so
+this closes a completeness gap in the handoff rather than a live hole.
+
+### 17.2 Regression and controls
+
+| Test | Crate | Kind |
+| --- | --- | --- |
+| `authorized_destination_tests::conflicting_observations_of_one_destination_are_refused` | core | conflicting 0644 then 0600, same inode → refusal |
+| `authorized_destination_tests::repeated_identical_observations_authorize_the_destination` | core | positive control, 0644 twice → authorized |
+| `authorized_destination_tests::observations_that_differ_only_in_link_count_are_refused` | core | 1 link then 2 links → refusal |
+| `permission_artifact_tests::an_authorized_link_count_that_differs_is_refused` | cache | authorized 2 links against 1 → permission-change refusal, output untouched |
+
+With the agreement check removed, the first test fails and the destination is authorized from the
+last observation, which reproduces PR87-R9-B1.
+
+### 17.3 The rename source observation
+
+The second point is real as well. `PermissionExpectation::Rename` inspects the source and uses it,
+but only the destination was recorded, so a rename source that becomes an output with no separate
+destination observation could be refused as unobserved. The rename check now records the source
+as it inspected it. This can only admit an authorization the guard already granted for that exact
+state. It does not weaken the missing-observation refusal, which still has no fallback to fresh
+metadata.
+
+Coverage: `permission::tests::a_rename_observation_records_both_endpoints` (guards) checks that a
+successful rename validation records both endpoints, and
+`authorized_destination_tests::a_deleted_output_is_authorized_by_the_observation_for_its_path`
+(core) checks that a deleted output is authorized by the observation for its path, and that no
+observation is still refused.
+
+### 17.4 Collector scope
+
+The observer is nesting-safe: a nested pass restores the outer collector instead of discarding it.
+A panicking pass leaves its collection installed; the next call replaces it and the record is
+dropped, so a stale collection is never read as a decision. The collector stays private to the
+guard pass, and no path was found where it is entered concurrently on one thread.
+
+### 17.5 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 428 passed, 0 failed, 1 ignored, 28 suites |
+| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed |
+
+No campaign, corpus, counterexample or optimisation was run.

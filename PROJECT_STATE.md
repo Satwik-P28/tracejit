@@ -774,6 +774,17 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   against the observed pre-state, never the artifact's final mode. Regression:
   `linux_integration::a_permission_mutation_after_guard_acceptance_is_refused`
   (`TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH`); with the comparison disabled the test fails.
+- **Authorization policy (review of `7e8f28a`, PR87-R9-B1):** an output can be inspected by several
+  guards under different predicates, so `authorized_destinations` requires every observation of the
+  destination to agree on presence, device, inode, mode, UID, GID and link count. Identical repeats
+  authorize it; any disagreement refuses (“conflicting destination states”) instead of selecting the
+  first or the last observation. The link count is carried into `AuthorizedDestination` and compared
+  by the cache. Regressions: `authorized_destination_tests::*` (conflict, identical-repeat control,
+  link-count, deleted output) and `permission_artifact_tests::an_authorized_link_count_that_differs_is_refused`.
+  The rename check now also records the source it inspected, so a rename source that becomes an
+  output is not refused for lack of an observation
+  (`permission::tests::a_rename_observation_records_both_endpoints`); the missing-observation
+  refusal is unchanged.
 - **Qualification:** presence and the retained permission state come from the validated metadata,
   but the ACL, capability and immutable/append-only probes still run through the pathname. The
   code contract in `validate_destination_inspection` and `docs/P0_F1_PHASE_D_EVIDENCE.md` §16.3 say
