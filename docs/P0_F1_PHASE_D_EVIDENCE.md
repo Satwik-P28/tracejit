@@ -1738,8 +1738,11 @@ this closes a completeness gap in the handoff rather than a live hole.
 | `authorized_destination_tests::observations_that_differ_only_in_link_count_are_refused` | core | 1 link then 2 links → refusal |
 | `permission_artifact_tests::an_authorized_link_count_that_differs_is_refused` | cache | authorized 2 links against 1 → permission-change refusal, output untouched |
 
-With the agreement check removed, the first test fails and the destination is authorized from the
-last observation, which reproduces PR87-R9-B1.
+With the comparison disabled (`if false && !same_observation(..)`), the first test fails and the
+destination is authorized from the first observation. The historical implementation authorized it
+from the last observation. Both select one of two conflicting states and both violate the rule, and
+the regression catches either, so its result does not depend on which observation an implementation
+keeps.
 
 ### 17.3 The rename source observation
 
@@ -1758,10 +1761,13 @@ observation is still refused.
 
 ### 17.4 Collector scope
 
-The observer is nesting-safe: a nested pass restores the outer collector instead of discarding it.
-A panicking pass leaves its collection installed; the next call replaces it and the record is
-dropped, so a stale collection is never read as a decision. The collector stays private to the
-guard pass, and no path was found where it is entered concurrently on one thread.
+The observer is nesting-safe on a normal return: a nested pass restores the outer collector instead
+of discarding it. It is **not unwind-safe**. If a nested pass panics and an outer scope catches that
+panic, the outer scope can return the inner collector's observations, because the restoration does
+not run during unwinding. While a panic propagates out of the pass, the installed collection is
+replaced by the next call. An RAII drop guard that restores the previous collector during unwinding
+is the future improvement; it is not part of this PR. The collector stays private to the guard
+pass, and no path was found where it is entered concurrently on one thread.
 
 ### 17.5 Verification
 
