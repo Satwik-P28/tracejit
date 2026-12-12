@@ -1,56 +1,66 @@
-# TJ-T2-002 — the 3-in-500 abort: a `link(2)` versus `rename(2)` race
+# TJ-T2-002 — the abort at the backup link: a `link(2)` versus `rename(2)` race
 
-Status: characterised. Not fixed. No production file changed.
-Base: `460b6c9` (PR #84 head at the time of this run; untouched by this branch).
-Binary: `tracejit` release build from `ed18578`, `SHA-256 8e1904ee…68dc268`, toolchain in `$HOME`.
+Status: characterised. Documentation only. No production file is changed on this branch.
+Revision 2, after independent review. All raw material is in [`tj-t2-002/`](tj-t2-002/README.md).
+Base: `460b6c9` (PR #84 head at the time of the run; untouched by this branch).
+Binary: `tracejit 0.3.0-beta.1`, release build from `ed18578`, SHA-256 `8e1904ee…68dc268`.
 
 ## 1. Short answer
 
 The abort is **not** in the backup-cleanup path. It is in the step that **creates** the backup:
-`fs::hard_link(destination, backup)` inside `Cache::restore_outputs`. When another process
-renames a file over the destination while the restore resolves its name, `linkat(2)` returns
-`ENOENT`. That is a known kernel behaviour, not a TraceJIT bug:
+`fs::hard_link(destination, backup)` inside `Cache::restore_outputs`. Another process that renames a
+file over the destination while the restore resolves its name makes `linkat(2)` return `ENOENT`.
+
+That error is expected kernel behaviour, not a TraceJIT bug:
 
 * `vfs_link()` refuses an inode whose link count reached zero:
   `if (inode->i_nlink == 0 && !(inode->i_state & I_LINKABLE)) error = -ENOENT;`
   ([fs/namei.c](https://github.com/torvalds/linux/blob/master/fs/namei.c)).
 * `rename(2)` over an existing target unlinks that target. A concurrent `link(2)` that already
-  resolved the old inode then sees `i_nlink == 0` and fails, although the name is never absent.
-  This race is reported upstream as "vfs: fix link vs. rename race"
+  resolved the old inode then finds `i_nlink == 0` and fails, although the name is still there. The
+  same race is reported upstream as "vfs: fix link vs. rename race"
   ([linux-fsdevel, 2022-02-18](https://www.spinics.net/lists/linux-fsdevel/msg212378.html)).
 
-The **defect in TraceJIT** is not that the race exists. It is the **classification of the error**:
-the race is turned into a fatal `CacheError::Io`, which aborts the user's command with exit 1 and
-no report. The same file contains the rule for the harmless case — a refused cache entry must
-retrace, not abort (`crates/tracejit-core/src/lib.rs:781-804`) — and every other destination
-checkpoint in the same function already maps this condition to `OutputPrecondition`
-(`crates/tracejit-cache/src/lib.rs:4001-4008`). The hard-link step is the one place that does not.
+The **defect in TraceJIT is the classification of the error**: the race becomes a fatal
+`CacheError::Io`, which aborts the user's command with exit 1 and no report. The core already holds
+the rule for this class of failure — a refused cache entry must retrace, not abort
+(`crates/tracejit-core/src/lib.rs:783-804`) — and the restore already classifies a failed
+reinspection of a backed-up destination as a refusal (`crates/tracejit-cache/src/lib.rs:4001-4007`,
+which maps **any** error from that reinspection, not only `NotFound`, to `OutputPrecondition`). The
+hard-link step is the one place that does not use that policy.
+
+This is an availability and error-handling defect. It is not an established observation-equivalence
+violation: in every observed abort the workspace kept the foreign writer's file and the restore
+published nothing.
 
 ## 2. Reproduction
 
-Command (harness outside the repository, same schedule as plan 2):
+Harness outside the repository, same schedule as plan 2. The driver is retained at
+[`tj-t2-002/reproducers/probe_abort.py`](tj-t2-002/reproducers/probe_abort.py): plan2.py plus a
+0.5 ms sampler of the workspace, a full on-disk dump at the moment of failure, and an optional
+external syscall trace. The fixture is
+[`tj-t2-002/reproducers/create_demo.c`](tj-t2-002/reproducers/create_demo.c) (creates `out.txt`,
+mode 0600, 16 bytes), run with `--admission always --json` from a scratch directory on the ext4
+workspace under `$HOME`.
 
 ```bash
-T2ROOT=$HOME/tj-t2-run/p2rep BIN=$HOME/tj-t2-build/release/tracejit TRIALS=500 \
-  python3 /tmp/tj-t2/probe_abort.py
+cc -O2 -o /tmp/tj-t2/create_demo tj-t2-002/reproducers/create_demo.c
+T2ROOT=$HOME/tj-t2-run/p2ev BIN=$HOME/tj-t2-build/release/tracejit TRIALS=500 \
+  python3 tj-t2-002/reproducers/probe_abort.py
 ```
 
-`probe_abort.py` is plan2.py with three additions: a 0.5 ms sampler of the workspace, a full
-on-disk dump at the moment of failure, and an optional external syscall trace. The fixture is
-`/tmp/tj-t2/create_demo` (creates `out.txt`, mode 0600, 16 bytes), run with `--admission always
---json` from a scratch directory on the ext4 workspace under `$HOME`.
-
-Three sweeps of 500 trials, identical parameters, no seed (the harness has none — the trial index
-only sets the delay of the competing writer, `(i % 20)` ms):
+Four sweeps of 500 trials. The harness has **no seed**: the trial index only sets the delay of the
+competing writer, `(i % 20)` ms.
 
 | Sweep | reused clean | foreign inode at exit | refused | aborted | abort trial indices |
 | --- | --- | --- | --- | --- | --- |
-| original (PR #84 run) | 318 | 33 | 146 | 3 | not recorded |
+| original (PR #84 run, no dumps kept) | 318 | 33 | 146 | 3 | not recorded |
 | A | 233 | 49 | 215 | 3 | 44, 86, 304 |
 | B | 284 | 37 | 176 | 3 | 4, 211, 445 |
+| C (full transcript: `tj-t2-002/sweep-c.out`) | 214 | 65 | 217 | 4 | 70, 165, 185, 407 |
 
-Rate: 9 aborts in 1500 trials, 0.6 % per sweep. The abort indices differ between sweeps with
-identical inputs and identical trial count.
+Ten aborts in three sweeps with dumps, 1500 trials. The abort indices differ in every sweep with
+identical parameters and identical trial count.
 
 ### Exact failure record
 
@@ -68,13 +78,16 @@ tracejit: cache I/O failed at <work>/.tracejit-restore-backup.19495.0.d/0:
 | files left behind | none: the private namespace directory is gone, `restore-intent.v3.<pid>.json` is gone |
 | workspace | untouched by the restore: `out.txt` is the writer's own inode, mode `0644`, 16 × `X` |
 
-The dump at the moment of failure (`$HOME/tj-t2-run/p2rep/dumps/abort-4.json`) is the same in all
-nine cases: one `out.txt`, no `.tracejit-restore-backup.*` entry, no intent.
+The dump at the moment of failure is the same in all eleven retained records
+([`tj-t2-002/dumps/`](tj-t2-002/dumps/)): one `out.txt`, no `.tracejit-restore-backup.*` entry, no
+restore intent.
 
 ### Syscall trace
 
-`LD_PRELOAD` shim, built with `cc`, logging `linkat`/`unlink`/`rename` for paths that contain
-`restore-backup` or `out.txt`, in the supervisor only. One abort in 20 trials at index 4:
+`LD_PRELOAD` shim ([`tj-t2-002/reproducers/linkspy.c`](tj-t2-002/reproducers/linkspy.c)), built with
+the system `cc`, logging `linkat`/`unlink`/`rename` for paths that contain `restore-backup` or
+`out.txt`, in the supervisor only. One abort in 20 trials at index 4
+([`tj-t2-002/traces/syscall-trace-abort.txt`](tj-t2-002/traces/syscall-trace-abort.txt)):
 
 ```
 [19495/19495] linkat(<work>/out.txt -> <work>/.tracejit-restore-backup.19495.0.d/0) = -1 errno=2 No such file or directory
@@ -85,59 +98,77 @@ nine cases: one `out.txt`, no `.tracejit-restore-backup.*` entry, no intent.
 Line 1 is the failure. Lines 2 and 3 are the cleanup that follows it. The namespace directory
 existed throughout: line 3 unlinks the ownership token inside it and succeeds.
 
+What this trace establishes: the failing operation is
+`linkat(<destination>, <namespace>/0)` and it returned `ENOENT` before any destination was changed.
+It does not show the kernel's inode state; see §3.
+
 ### The kernel side, measured without TraceJIT
 
-A 40-line C program with two threads — one renames `tmp` onto `out.txt` in a loop, the other calls
-`linkat("out.txt", backup)` in a loop and counts `ENOENT`:
+Two programs with two threads each — one renames `tmp` onto `out.txt` in a loop, the other calls
+`linkat("out.txt", backup)` in a loop
+([`renlink.c`](tj-t2-002/reproducers/renlink.c), and
+[`renlink2.c`](tj-t2-002/reproducers/renlink2.c), which also `stat`s the source before each link):
 
-```
-renames=153880 links=319960 enoent=92812 other=0          # 8 s, 22.5 % ENOENT
-renames=76379  links=204199 enoent=44641 statmiss=23      # 5 s, 21.9 % ENOENT, 0.01 % stat misses
-```
+| Program | renames | successful links | `ENOENT` | of successful links | of all attempts | `stat` misses |
+| --- | --- | --- | --- | --- | --- | --- |
+| `renlink` (8 s) | 153,880 | 319,960 | 92,812 | **29.01 %** | 22.48 % of 412,772 | — |
+| `renlink2` (5 s) | 76,379 | 204,199 | 44,641 | **21.86 %** | 17.94 % of 248,840 | 23 (0.009 %) |
 
-The name is never absent to `stat`; only `linkat` fails. That is the `i_nlink == 0` check in
-`vfs_link`, reached through a dentry resolved just before the rename replaced it.
+So `linkat` fails on roughly a quarter of attempts while `stat` on the same name fails in about one
+attempt in ten thousand. The name is present to `stat` almost always; `linkat` is the call that
+fails. That is consistent with the `i_nlink == 0` check in `vfs_link` being reached through a dentry
+resolved just before the rename replaced it. The exact kernel state during each abort was **not**
+observed; the race is the strongly supported explanation, not a measurement of the abort itself.
 
 ## 3. Determinism
 
-**Not deterministic under a fixed seed.** The harness has no random seed: the delay of the
-competing writer is fixed by the trial index. The abort depends on the interleaving between that
-writer's `rename` and the supervisor's `linkat`, which the harness cannot control. Evidence:
+**Not deterministic under a fixed seed.** The harness has no random seed: the delay of the competing
+writer is fixed by the trial index. The abort depends on the interleaving between that writer's
+`rename` and the supervisor's `linkat`, which the harness cannot control.
 
-* two sweeps with identical parameters aborted at different indices (44, 86, 304 versus 4, 211, 445);
-* the number of aborts (3 per 500) is the only stable part, and it is a rate, not a schedule;
-* the C program above reproduces the same race on demand, without TraceJIT, at ~22 % per attempt.
-
-A deterministic version of the abort would need a fault-injection hook at the link step. None
-exists; adding one is a production change and is out of scope for this task.
+Observed frequency: **10 aborts in 1500 trials, 0.67 %**. A Wilson 95 % interval for that count is
+about **0.36 % to 1.22 %**, but the interval assumes independent trials and that has not been
+established for this repeated schedule: the same suite, the same fixture and the same writer run
+again and again on one host. Treat the figure as a description of these runs, not as a validated
+real-world rate. Three aborts per sweep (four in the last one) is the same observed count, not a
+stable underlying rate. The shim run (1 abort in 20 trials) is a separate observation with extra
+tracing overhead and is not part of this figure.
 
 ## 4. Classification
 
-**A tool defect.** Not a harness artefact, and not an observation-boundary gap.
+**A tool defect** — availability and error handling. Not a harness artefact, and not an
+observation-boundary gap.
 
 Evidence for "tool defect":
 
 * The failing call is in the tool: `fs::hard_link` at `crates/tracejit-cache/src/lib.rs:748`, whose
   error is returned unchanged as a fatal I/O error at `:751`.
-* The tool has a correct, tested handling for exactly this situation and does not use it:
+* The tool already has the correct handling for this situation and does not use it:
   `crates/tracejit-core/src/lib.rs:783-804` consumes `CacheError::OutputPrecondition` by recording
   a refusal and retracing, with the comment *"Refusing the cache entry is correct, but aborting the
   command is not, because the identical command line succeeds when simply executed again."*
-* The same restore already treats a vanished destination as a refusal one checkpoint later:
-  `crates/tracejit-cache/src/lib.rs:4001-4008` maps `NotFound` with a planned backup to
-  `OutputPrecondition`.
-* The abort is not fail-safe in the useful sense: it protects nothing (nothing was mutated) and it
-  costs the user their command. Every other refusal in the same sweep let the command run.
+* The same restore already treats a destination that changed under it as a refusal:
+  `crates/tracejit-cache/src/lib.rs:4001-4007` maps **any** reinspection error for a destination that
+  was backed up to `OutputPrecondition`.
+* The abort protects nothing (nothing was mutated) and it costs the user their command. Every other
+  refusal in the same sweeps let the command run.
 
 Evidence against "harness artefact": the tool's own test harness is the only writer here, but the
 condition — some process renaming a file over a destination while a hit restores it — is what a
 build system does to its own outputs. The tool documents a concurrent writer as a handled case
 (`crates/tracejit-cache/src/lib.rs:818-821`, "a writer racing the restore can still change the
-published inode's mode or replace the name"). The harness triggers it; it does not cause the defect.
+published inode's mode or replace the name"). The harness triggers the race; it does not cause the
+defect.
 
-Evidence against "observation-boundary gap": no observer can see a state the tool should not
-expose. The run exits 1 with no report, the workspace keeps the writer's file, and no backup link
-or intent survives. Nothing is published and nothing is leaked.
+Evidence against "observation-boundary gap": in every observed abort the run exited 1 with no
+report, the workspace kept the writer's file, and no backup link or intent survived. Nothing was
+published and nothing was leaked.
+
+Scope of that safety statement, and its limit: it covers the aborts observed here and the verified
+prepublication control flow of this function. It does **not** establish that the whole restore path
+is free of externally observable state changes. Creating a backup is itself observable — the
+destination's link count rises while the link exists — and a cleanup that fails leaves the namespace
+and a link behind, which is why the repair keeps that case fatal.
 
 ## 5. The code path
 
@@ -161,63 +192,36 @@ for (index, output) in outputs.iter().enumerate() {
 Order of events, with the line that establishes each step:
 
 1. `crates/tracejit-cache/src/lib.rs:1801` — `BackupPlan::plan_with_sequence` calls
-   `fs::symlink_metadata(&output.path)` and finds the destination. It records `(dev, ino)` and
-   plans one link at `<namespace>/<index>`.
+   `fs::symlink_metadata(&output.path)` and finds the destination. It records `(dev, ino)` and plans
+   one link at `<namespace>/<index>`.
 2. `:733` — `write_restore_intent`, then `:738` — `install_backup_namespace` creates the `0700`
    directory and its ownership token.
 3. `:748` — `fs::hard_link`. A foreign `rename` lands on the destination in between. `linkat`
-   returns `ENOENT`, because the dentry the kernel resolved now points at an inode with
-   `i_nlink == 0`.
+   returns `ENOENT`, because the inode the kernel resolved has `i_nlink == 0`.
 4. `:749-750` — cleanup removes the (empty) namespace and clears the intent. This is why nothing is
    left behind and why the failure looks like a cleanup failure from the outside.
 5. `:751` — `io_error(&backup.path, source)` builds `CacheError::Io { path: <namespace>/0 }`. The
    CLI prints it and exits 1. No refusal, no retrace.
 
-That is the whole mechanism. The message names the backup path, which is why the earlier report
-placed the abort in cleanup.
+## 6. The repair (implemented separately, not on this branch)
 
-## 6. Suggested patch (not applied, not committed)
-
-Small, and it reuses an existing path. In `crates/tracejit-cache/src/lib.rs:748-752`:
-
-```rust
-if let Err(source) = fs::hard_link(&output.path, &backup.path) {
-    remove_backup_namespace(&plan);
-    let _ = self.clear_restore_intent();
-    return Err(if source.kind() == io::ErrorKind::NotFound {
-        // `linkat` cannot link an inode whose link count already reached zero. A foreign
-        // rename over the destination does exactly that, so the plan's destination is gone
-        // even though the name stayed. Refuse the record; do not abort the command.
-        CacheError::OutputPrecondition {
-            path: output.path.clone(),
-            reason: "the destination was replaced or removed between planning and the backup link"
-                .into(),
-        }
-    } else {
-        io_error(&backup.path, source)
-    });
-}
-```
-
-Why it is safe: the `OutputPrecondition` arm in `crates/tracejit-core/src/lib.rs:783-804` already
-refuses the record and retraces, and it keeps a refused *deletion* fatal. The workspace is
-untouched at this point, so a retrace starts from the caller's own state. The refusal is
-conservative: the record is not reused, the command runs.
-
-What it does not do: it does not make the reuse window smaller, and it does not catch the same
-race at the *later* checkpoints — those already map `NotFound` to `OutputPrecondition`
-(`:4001-4008`).
-
-Required tests if this is accepted: a unit test that injects `ENOENT` from the link step (a fault
-hook would be needed) and asserts `OutputPrecondition` plus an untouched workspace, and a regression
-that the existing fatal-`Io` mapping still applies to a non-`NotFound` link error (`EPERM`,
-`EMLINK`). Neither exists today; the abort is not covered by any test.
+A production repair is authorised and is on `fix/backup-link-enoent-refusal` with its own draft PR.
+It is confined to the backup-link failure branch and it maps `NotFound` to
+`CacheError::OutputPrecondition` carrying the **destination** path, because the core reads that path
+to tell a refused replacement from a refused deletion. `PermissionDenied`, `EMLINK` and every other
+link error stay fatal `CacheError::Io`. Because the refusal now reports a harmless outcome, the
+cleanup before it is checked rather than best-effort: `remove_backup_namespace_checked` reports the
+first failure to remove a planned link or a namespace directory, and any such failure keeps the
+outcome fatal (`CacheError::RestorationRollback`) instead of reporting a refusal over a transaction
+that is still on disk. A deterministic test-only fault at the link operation and the regression
+matrix are part of that PR, not of this document.
 
 ## 7. Bounds of this task
 
-* Nine aborts observed, all with the same signature. Nothing else was run.
+* Eleven abort records are retained (ten from the three full sweeps, one from the shim run). All
+  have the same signature. Nothing else was run.
 * The competing writer is a Python thread doing `os.replace`, i.e. `rename(2)`. No other trigger
   was tested.
-* The `LD_PRELOAD` shim, the C race program and the probe live in `/tmp/tj-t2` and are not in the
-  repository; the repository holds only Markdown.
+* The shim imposes its own timing overhead; the shim run's abort rate is therefore not comparable
+  with the sweeps.
 * No admission rule, guard, or guarantee was changed or weakened. No test was made to pass.

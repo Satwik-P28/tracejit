@@ -1,0 +1,29 @@
+## environment
+Linux jqiowzcxnv 7.0.0-38-generic #38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+
+kernel: 7.0.0-38-generic
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo: cargo 1.100.1 (3acc79c0c 2026-11-05)
+cc: cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+python: Python 3.12.3
+
+## filesystem of the harness root
+type=ext2/ext3 magic=0xef53 block=4096
+type=overlayfs magic=0x794c7630
+
+## digests
+8e1904ee35eced9f4b557ec987f6cb822ea9306933fd812594cffd10968dc268  /workspace/homes/9ae2b3765eec56684f19c748/tj-t2-build/release/tracejit
+ea54c4fb975687d0b918ccbf70a7eafdab80c942653ee1e32fa99a200ea9d0a7  /tmp/tj-t2/probe_abort.py
+078aebfc5cb60e147353055450e77a93321486f002860a09e71eb932aa2b90c3  /tmp/tj-t2/linkspy.c
+b8fdd4525320cce3b305fb66e75c831ef7fb2ea87f585748c93924fb5c64adfd  /tmp/tj-t2/renlink.c
+0eaad2213f15db03b2b2ac1d75384adb3b26a19945026064927279ddca86b3c5  /tmp/tj-t2/renlink2.c
+4b4799fa73a18faef72ad2bcae585eaa34235579d38aa08315b97deb7ecd722e  /tmp/tj-t2/create_demo.c
+736d62b197fdc255074a3288f38245cb9123fc7b11e987467e44e17e2579713d  /tmp/tj-t2/plan2.py
+
+## cpu
+2
+pid_max: 32768
