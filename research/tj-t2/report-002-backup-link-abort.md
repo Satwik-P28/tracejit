@@ -43,10 +43,13 @@ external syscall trace. The fixture is
 mode 0600, 16 bytes), run with `--admission always --json` from a scratch directory on the ext4
 workspace under `$HOME`.
 
+Run from the repository root; the exact commands are in
+[`tj-t2-002/README.md`](tj-t2-002/README.md#reproduction), which builds every helper from a committed
+source into a scratch directory outside the checkout. One sweep:
+
 ```bash
-cc -O2 -o /tmp/tj-t2/create_demo tj-t2-002/reproducers/create_demo.c
 T2ROOT=$HOME/tj-t2-run/p2ev BIN=$HOME/tj-t2-build/release/tracejit TRIALS=500 \
-  python3 tj-t2-002/reproducers/probe_abort.py
+  python3 research/tj-t2/tj-t2-002/reproducers/probe_abort.py
 ```
 
 Four sweeps of 500 trials. The harness has **no seed**: the trial index only sets the delay of the
@@ -59,8 +62,10 @@ competing writer, `(i % 20)` ms.
 | B | 284 | 37 | 176 | 3 | 4, 211, 445 |
 | C (full transcript: `tj-t2-002/sweep-c.out`) | 214 | 65 | 217 | 4 | 70, 165, 185, 407 |
 
-Ten aborts in three sweeps with dumps, 1500 trials. The abort indices differ in every sweep with
-identical parameters and identical trial count.
+Ten aborts in three sweeps with dumps, 1500 trials. Across all four sweeps the total is 13 aborts in
+2000 trials; the original sweep's three aborts are not in the 10-in-1500 subset because its dumps
+were not kept. The abort indices differ in every sweep with identical parameters and identical trial
+count.
 
 ### Exact failure record
 
@@ -126,13 +131,16 @@ observed; the race is the strongly supported explanation, not a measurement of t
 writer is fixed by the trial index. The abort depends on the interleaving between that writer's
 `rename` and the supervisor's `linkat`, which the harness cannot control.
 
-Observed frequency: **10 aborts in 1500 trials, 0.67 %**. A Wilson 95 % interval for that count is
-about **0.36 % to 1.22 %**, but the interval assumes independent trials and that has not been
+Observed frequency, in the three sweeps whose dumps were kept: **10 aborts in 1500 trials,
+0.67 %**. Across **all four** historical full sweeps the total is **13 aborts in 2000 trials
+(0.65 %)**: the original PR #84 sweep contributed 3 aborts but kept no dumps, so it is reported
+separately and is not part of the 10-in-1500 subset. A Wilson 95 % interval for the retained count
+is about **0.36 % to 1.22 %**, but the interval assumes independent trials and that has not been
 established for this repeated schedule: the same suite, the same fixture and the same writer run
 again and again on one host. Treat the figure as a description of these runs, not as a validated
 real-world rate. Three aborts per sweep (four in the last one) is the same observed count, not a
 stable underlying rate. The shim run (1 abort in 20 trials) is a separate observation with extra
-tracing overhead and is not part of this figure.
+tracing overhead and is not part of either figure.
 
 ## 4. Classification
 
@@ -210,16 +218,37 @@ It is confined to the backup-link failure branch and it maps `NotFound` to
 `CacheError::OutputPrecondition` carrying the **destination** path, because the core reads that path
 to tell a refused replacement from a refused deletion. `PermissionDenied`, `EMLINK` and every other
 link error stay fatal `CacheError::Io`. Because the refusal now reports a harmless outcome, the
-cleanup before it is checked rather than best-effort: `remove_backup_namespace_checked` reports the
-first failure to remove a planned link or a namespace directory, and any such failure keeps the
-outcome fatal (`CacheError::RestorationRollback`) instead of reporting a refusal over a transaction
-that is still on disk. A deterministic test-only fault at the link operation and the regression
+cleanup before it is checked rather than best-effort: every planned link is attempted, the first
+failure is kept, a namespace that still holds a link keeps its ownership token, and the restore
+intent is cleared only after the cleanup is complete. Any incomplete cleanup keeps the outcome fatal
+(`CacheError::RestorationRollback`) instead of reporting a refusal over a transaction that is still
+on disk, and it keeps the intent so recovery can still name the surviving links. A deterministic
+test-only fault at the link operation, a test-only fault at the cleanup removal, and the regression
 matrix are part of that PR, not of this document.
+
+### Post-repair observation
+
+The repaired build was swept once with the same harness: **500 trials, no tool abort**
+([`tj-t2-002/patched-sweep/`](tj-t2-002/patched-sweep/), binary SHA-256 `219dd14e…9356f`, source
+commit `59dc47b`, branch head `dd6b3e37`).
+
+What that one sweep does and does not say:
+
+* It is **one observation of no abort in 500 trials**. Assuming independence, which is *not*
+established here, the one-sided 95 % upper bound is about **0.60 %**. It is not proof that aborts
+are eliminated, and it says nothing about a rate on another host or another workload.
+* Refusals in that sweep (255) are higher than in the historical sweeps (146 to 217), but the runs
+differ in environment and timing, no controlled comparison was made, and the rise is **not
+established as caused** by the repair. The mechanical reason a refusal should now appear where an
+abort did is the mapping itself, not this count.
+* The deterministic regression matrix in the repair PR is the principal evidence for the mapping
+correction. This sweep supplements it.
 
 ## 7. Bounds of this task
 
-* Eleven abort records are retained (ten from the three full sweeps, one from the shim run). All
-  have the same signature. Nothing else was run.
+* Eleven abort records are retained (ten from the three full sweeps that kept dumps, one from the
+  shim run). All have the same signature. The original sweep's three aborts were recorded as counts
+  only. Nothing else was run against the unpatched build.
 * The competing writer is a Python thread doing `os.replace`, i.e. `rename(2)`. No other trigger
   was tested.
 * The shim imposes its own timing overhead; the shim run's abort rate is therefore not comparable

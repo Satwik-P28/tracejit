@@ -16,12 +16,17 @@ directory is production code.
 | `traces/syscall-trace-abort.txt` | The three syscalls of one abort, in order, from the shim. |
 | `dumps/*.json` | One record per observed abort: exit status, full stderr, the work-directory listing with inode numbers and modes, restore-intent files, the sampler's event list, and how many inodes the competing writer created. |
 | `sweep-c.out` | One complete 500-trial sweep, unfiltered: oracle, cold record, every abort line, `STATS`, `ABORT_TRIALS` and the full per-trial `SCHEDULE`. |
+| `patched-sweep/` | One complete 500-trial sweep of the repaired build, with its binary SHA-256 and source commit. Zero aborts; it is one observation, not a rate. |
 | `environment.txt` | Kernel, distribution, toolchain, compiler, Python, filesystem type, CPU count, `pid_max`, and the SHA-256 of every input and of the binary under test. |
 
 Sweeps A and B were run before the full-output capture was added: only their printed `STATS` line,
 their `ABORT_TRIALS` line and the per-abort dumps were retained, and those are reproduced in the
 report. Sweep C is the one with a complete transcript. All three used the same driver and the same
 parameters.
+
+`patched-sweep/` is a fourth and separate run: the same driver and parameters against the **repaired**
+build, not the build described just below. Its binary SHA-256 and source commit are recorded in that
+directory.
 
 ## The binary under test
 
@@ -34,23 +39,44 @@ CARGO_TARGET_DIR outside the repository
 
 ## Reproduction
 
-```bash
-# fixture
-cc -O2 -Wall -Wextra -o /tmp/tj-t2/create_demo /tmp/tj-t2/create_demo.c
+Work from the **root of a checkout of this repository** (the directory that contains `crates/`). Every
+helper is built from a committed source in `reproducers/`. Build products go to a scratch directory
+outside the checkout; the commands below use `$HOME/tj-t2-artifacts`.
 
-# one 500-trial sweep (expect ~3-4 aborts)
+```bash
+cd "$(git rev-parse --show-toplevel)"          # working directory for every command below
+export TJ_T2_ARTIFACTS=$HOME/tj-t2-artifacts
+mkdir -p "$TJ_T2_ARTIFACTS"
+
+# the traced fixture
+cc -O2 -Wall -Wextra -o "$TJ_T2_ARTIFACTS/create_demo" \
+  research/tj-t2/tj-t2-002/reproducers/create_demo.c
+
+# one 500-trial sweep
 T2ROOT=$HOME/tj-t2-run/p2ev BIN=$HOME/tj-t2-build/release/tracejit TRIALS=500 \
   python3 research/tj-t2/tj-t2-002/reproducers/probe_abort.py
 
-# one abort, with the syscall trace (expect ~1 abort in 20 trials)
-cc -O1 -shared -fPIC -o /tmp/tj-t2/linkspy.so linkspy.c -ldl
-LINKSPY_LOG=$HOME/spy.log LD_PRELOAD=/tmp/tj-t2/linkspy.so \
+# one run with the syscall trace
+cc -O1 -shared -fPIC -o "$TJ_T2_ARTIFACTS/linkspy.so" \
+  research/tj-t2/tj-t2-002/reproducers/linkspy.c -ldl
+LINKSPY_LOG=$HOME/spy.log LD_PRELOAD="$TJ_T2_ARTIFACTS/linkspy.so" \
   T2ROOT=$HOME/tj-t2-run/p2spy BIN=$HOME/tj-t2-build/release/tracejit TRIALS=20 \
   python3 research/tj-t2/tj-t2-002/reproducers/probe_abort.py
 
 # the kernel side, without TraceJIT
-cc -O2 -pthread -o /tmp/tj-t2/renlink renlink.c && mkdir -p /tmp/tj-t2/rl && /tmp/tj-t2/renlink /tmp/tj-t2/rl 8
+cc -O2 -pthread -o "$TJ_T2_ARTIFACTS/renlink" \
+  research/tj-t2/tj-t2-002/reproducers/renlink.c
+mkdir -p "$TJ_T2_ARTIFACTS/rl" && "$TJ_T2_ARTIFACTS/renlink" "$TJ_T2_ARTIFACTS/rl" 8
 ```
+
+`BIN` is the release binary you want to sweep. The historical sweeps used the unpatched build
+recorded above; `patched-sweep/` used the repaired build recorded there.
+
+Observed counts are history, not an expected yield. The retained sweeps produced 3 aborts (sweeps A
+and B) and 4 (sweep C) in 500 trials, and the original sweep produced 3; the shim run produced 1
+abort in 20 trials. A new run may produce none, and a run with no abort has not failed. The abort is
+an interleaving, not a seeded outcome: the harness sets the writer's delay from the trial index and
+nothing else, so the same command on the same host can differ.
 
 The harness root must be a filesystem the tool accepts for outputs. `/tmp` is overlayfs here and
 outputs are refused there (`output filesystem type 0x794c7630 is outside the supported allowlist`);
