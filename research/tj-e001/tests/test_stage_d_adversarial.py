@@ -19,6 +19,7 @@ Categories (independent review, Stage D):
 8. correctness precedence             test_correctness_precedence
 """
 
+import dataclasses
 import hashlib
 import json
 import pathlib
@@ -1499,8 +1500,10 @@ class TestStageDAdversarial(unittest.TestCase):
         """R21-B2: a consistent caller mapping is not an authorized context."""
         target = self.copy()
         header = self._evidence(target)["header"]
-        with self.assertRaises(verifier.VerificationError):
+        with self.assertRaises(verifier.VerificationError) as caught:
             self._secondary(target, authenticated=dict(header))
+        self.assertIn("requires the authenticated run context",
+                      str(caught.exception))
 
     def test_authenticated_context_rejects_a_substituted_header(self):
         """R21-B2: a coherent header substitution is still not authorized."""
@@ -1565,7 +1568,7 @@ class TestStageDAdversarial(unittest.TestCase):
         """R21-B2: break-even needs the authenticated contract evidence."""
         target = self.copy()
         data = self._evidence(target)
-        with self.assertRaises(verifier.VerificationError):
+        with self.assertRaises(verifier.VerificationError) as caught:
             verifier.verify_break_even(
                 {5: data["records"]}, baseline.POPULATION,
                 controls=data["controls"], host_stability=data["host"],
@@ -1580,6 +1583,86 @@ class TestStageDAdversarial(unittest.TestCase):
                 schedule_by_n={5: data["schedule"]},
                 expected_path=data["path"],
                 contexts_by_n={5: self._context(target)})
+        self.assertIn("controlled-contract reference evidence",
+                      str(caught.exception))
+
+    def test_authenticated_context_rejects_a_replaced_authorisation_field(self):
+        """R22-B1: a copied context cannot carry its token to new contents."""
+        target = self.copy()
+        context = self._context(target)
+        replaced = dataclasses.replace(context, path="/usr/local/bin:/bin")
+        self.assertIs(replaced.token, context.token)
+        self.assertNotEqual(replaced.path, context.path)
+        with self.assertRaises(verifier.VerificationError) as caught:
+            self._secondary(target, authenticated=replaced)
+        self.assertIn("modified after authentication", str(caught.exception))
+
+    def test_authenticated_context_rejects_a_replaced_schedule(self):
+        """R22-B1: an ordinary copy cannot shorten the authenticated schedule.
+
+        The replacement keeps the authorisation token and differs only in one
+        authorised field, so the refusal must come from the retained snapshot,
+        before any economic admissibility is calculated.
+        """
+        target = self.copy()
+        data = self._evidence(target)
+        context = self._context(target)
+        schedule = list(data["schedule"])
+        self.assertGreater(len(schedule), 2)
+        replaced = dataclasses.replace(context, schedule=tuple(schedule[:-1]))
+        self.assertIs(replaced.token, context.token)
+        with self.assertRaises(verifier.VerificationError) as caught:
+            verifier.verify_break_even(
+                {5: data["records"]}, baseline.POPULATION,
+                controls=data["controls"], host_stability=data["host"],
+                expected_environment=data["header"]["environment_fingerprint"],
+                blobs=data["blobs"], scope="pilot",
+                expected_binary_sha256=data["header"]["binary_sha256"],
+                expected_runtime_identity_sha256=(
+                    self.approved["runtime_identity_sha256"]),
+                attempts_by_n={5: data["attempts"]},
+                faults_by_n={5: data["faults"]},
+                status_by_n={5: data["status"]},
+                schedule_by_n={5: data["schedule"]},
+                contract_references_by_n={5: data["references"]},
+                expected_path=data["path"],
+                contexts_by_n={5: replaced})
+        self.assertIn("modified after authentication", str(caught.exception))
+
+    def test_insufficient_host_probe_coverage_is_refused(self):
+        """R22-B2: the authenticated schedule fixes the mandatory probe count."""
+        target = self.copy()
+        data = self._evidence(target)
+        required = len(data["schedule"]) + 1
+        short = {"timings_ns": list(data["host"]["timings_ns"])[:2]}
+        self.assertEqual(len(short["timings_ns"]), 2)
+        self.assertGreater(required, 2)
+        # The secondary production entry point applies the mandatory count even
+        # though the caller supplies the full count and two positive timings.
+        report = self._secondary(target, host=short)
+        self.assertFalse(report.ok, report.totals)
+        self.assertTrue(any("probe timings" in problem for problem in report.problems),
+                        report.problems)
+        # Break-even never passes the count, so it inherits the same boundary.
+        with self.assertRaises(verifier.VerificationError) as caught:
+            verifier.verify_break_even(
+                {5: data["records"]}, baseline.POPULATION,
+                controls=data["controls"], host_stability=short,
+                expected_environment=data["header"]["environment_fingerprint"],
+                blobs=data["blobs"], scope="pilot",
+                expected_binary_sha256=data["header"]["binary_sha256"],
+                expected_runtime_identity_sha256=(
+                    self.approved["runtime_identity_sha256"]),
+                attempts_by_n={5: data["attempts"]},
+                faults_by_n={5: data["faults"]},
+                status_by_n={5: data["status"]},
+                schedule_by_n={5: data["schedule"]},
+                contract_references_by_n={5: data["references"]},
+                expected_path=data["path"],
+                contexts_by_n={5: self._context(target)})
+        message = str(caught.exception)
+        self.assertIn("inadmissible evidence", message)
+        self.assertIn("probe timings", message)
 
     def test_break_even_with_complete_evidence(self):
         """R18-B2: break-even consumes the same reconciled bundle evidence."""

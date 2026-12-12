@@ -1393,41 +1393,61 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         # R21-B2: the secondary boundary accepts only the context the primary
         # grant boundary authenticated. A caller-supplied header that agrees
         # with the evidence is consistent, not authorized.
-        if not isinstance(authenticated, AuthenticatedRunContext) \
-                or authenticated.token is not _CONTEXT_TOKEN:
+        authorized = _authorized_snapshot(authenticated)
+        # R22-B1: the authority is the snapshot the grant boundary retained, not
+        # the fields of the caller's object. A frozen dataclass still permits
+        # ``dataclasses.replace`` and the token is an ordinary constructor field,
+        # so a copied or replaced context that keeps the token would otherwise
+        # carry its authorisation to new contents. The snapshot stays
+        # authoritative and the supplied context must still equal it.
+        if (authenticated.scope != authorized.scope
+                or authenticated.environment_fingerprint
+                != authorized.environment_fingerprint
+                or authenticated.binary_sha256 != authorized.binary_sha256
+                or authenticated.runtime_identity_sha256
+                != authorized.runtime_identity_sha256
+                or authenticated.path != authorized.path
+                or authenticated.expected_trials != authorized.expected_trials
+                or _schedule_binding(authenticated.schedule)
+                != authorized.schedule):
             raise VerificationError(
-                "production verification requires the authenticated run context "
-                "from the grant boundary")
-        if authenticated.scope != scope:
+                "the authenticated run context was modified after authentication")
+        if authorized.scope != scope:
             raise VerificationError(
                 "the authenticated context scope does not match the verified scope")
-        if authenticated.environment_fingerprint != expected_environment:
+        if authorized.environment_fingerprint != expected_environment:
             raise VerificationError(
                 "the verified environment is not the authenticated environment")
-        if authenticated.binary_sha256 != expected_binary_sha256:
+        if authorized.binary_sha256 != expected_binary_sha256:
             raise VerificationError(
                 "the verified engine digest is not the authenticated binary")
-        if authenticated.runtime_identity_sha256 != expected_runtime_identity_sha256:
+        if authorized.runtime_identity_sha256 != expected_runtime_identity_sha256:
             raise VerificationError(
                 "the verified runtime identity is not the authenticated identity")
-        if authenticated.path != expected_path:
+        if authorized.path != expected_path:
             raise VerificationError(
                 "the verified PATH is not the authenticated environment PATH")
-        if population.data != authenticated.population.data \
-                or population.manifest != authenticated.population.manifest:
+        if _population_digest(population) != authorized.population_digest:
             raise VerificationError(
                 "the verified population is not the authenticated population")
         if not isinstance(schedule, (list, tuple)):
             raise VerificationError(
                 "production verification requires the authenticated schedule")
-        supplied_schedule = [(entry.workload_id, entry.n, entry.trial,
-                              tuple(entry.arms)) for entry in schedule]
-        authenticated_schedule = [(entry.workload_id, entry.n, entry.trial,
-                                   tuple(entry.arms))
-                                  for entry in authenticated.schedule]
-        if supplied_schedule != authenticated_schedule:
+        if _schedule_binding(schedule) != authorized.schedule:
             raise VerificationError(
                 "the verified schedule is not the authenticated schedule")
+        # R22-B2: host-probe coverage is mandatory and derived from the
+        # authenticated schedule, not from the caller's argument. A caller
+        # cannot omit it or weaken it, and break-even inherits this boundary
+        # because it verifies through this entry point.
+        required_host_samples = len(authorized.schedule) + 1
+        if expected_host_samples is None:
+            expected_host_samples = required_host_samples
+        elif expected_host_samples != required_host_samples:
+            raise VerificationError(
+                "production verification requires %d host probe timings from the "
+                "authenticated schedule, not %d"
+                % (required_host_samples, expected_host_samples))
         for attempt in attempts:
             if not isinstance(attempt, Mapping) \
                     or attempt.get("scope", "trial") != "trial":
@@ -3040,7 +3060,56 @@ class AuthenticatedRunContext:
     token: object = field(default=None, repr=False, compare=False)
 
 
-_CONTEXT_TOKEN = object()
+@dataclass(frozen=True)
+class _AuthorizedSnapshot:
+    """The immutable authorisation state the grant boundary retains.
+
+    R22-B1: ``_AUTHORIZED_CONTEXTS`` maps each context token to one of these.
+    A secondary verification reads these values rather than the caller's
+    context fields, so copying or replacing a context cannot move its
+    authorisation to new contents. Every field is an immutable value; the
+    population is retained as its digest.
+    """
+
+    scope: str
+    environment_fingerprint: str
+    binary_sha256: str
+    runtime_identity_sha256: str
+    path: str
+    population_digest: str
+    schedule: tuple
+    expected_trials: int
+
+
+_AUTHORIZED_CONTEXTS: Dict[object, _AuthorizedSnapshot] = {}
+
+
+def _population_digest(population: Population) -> str:
+    """A digest of the population and its manifest, safe to retain."""
+    return canonical_sha256({
+        "data": population.data,
+        "manifest": population.manifest if population.manifest is not None else {},
+    })
+
+
+def _schedule_binding(entries) -> tuple:
+    """The immutable schedule binding used by the authenticated state."""
+    return tuple((entry.workload_id, entry.n, entry.trial, tuple(entry.arms))
+                 for entry in entries)
+
+
+def _authorized_snapshot(authenticated) -> _AuthorizedSnapshot:
+    """The retained snapshot for an authenticated context, or a refusal."""
+    if not isinstance(authenticated, AuthenticatedRunContext):
+        raise VerificationError(
+            "production verification requires the authenticated run context "
+            "from the grant boundary")
+    snapshot = _AUTHORIZED_CONTEXTS.get(authenticated.token)
+    if snapshot is None:
+        raise VerificationError(
+            "production verification requires the authenticated run context "
+            "from the grant boundary")
+    return snapshot
 
 
 def authenticate_run_bundle(output_dir, population: Population = None, *,
@@ -3171,7 +3240,7 @@ def authenticate_run_bundle(output_dir, population: Population = None, *,
     if approved.get("host_fingerprint") != host_fingerprint:
         raise VerificationError(
             "the recorded host fingerprint is not the approved fingerprint")
-    return AuthenticatedRunContext(
+    context = AuthenticatedRunContext(
         header=header, population=population, grant=issued,
         schedule=tuple(schedule), scope=header["scope"],
         expected_trials=header["expected_trials"], environment=environment,
@@ -3179,7 +3248,19 @@ def authenticate_run_bundle(output_dir, population: Population = None, *,
         binary_sha256=header["binary_sha256"],
         runtime_identity_sha256=expected_runtime_identity_sha256,
         environment_fingerprint=header["environment_fingerprint"],
-        path=environment["path"], token=_CONTEXT_TOKEN)
+        path=environment["path"], token=object())
+    # R22-B1: retain the authorisation here, once, as immutable values. The
+    # token identifies this snapshot; it is not itself the authorisation.
+    _AUTHORIZED_CONTEXTS[context.token] = _AuthorizedSnapshot(
+        scope=context.scope,
+        environment_fingerprint=context.environment_fingerprint,
+        binary_sha256=context.binary_sha256,
+        runtime_identity_sha256=context.runtime_identity_sha256,
+        path=context.path,
+        population_digest=_population_digest(context.population),
+        schedule=_schedule_binding(context.schedule),
+        expected_trials=context.expected_trials)
+    return context
 
 
 def verify_run_bundle(output_dir, population: Population = None, *, grant_path,

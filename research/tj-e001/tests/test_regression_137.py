@@ -65,6 +65,11 @@ def _report_bytes(invocation):
 def _attempts(records):
     """Both durable attempts the producer writes: process, then observation."""
     rows = []
+    # The producer retains the execution identity of every attempt. This fixture
+    # must carry it too, because production verification binds the approved PATH
+    # to the identity the original attempt recorded.
+    identity = {"cwd": "/tmp/tj-e001-attempt",
+                "environment": {"PATH": _environment()["path"]}}
     for record in records:
         for arm in ("native", "fresh", "tracejit"):
             for invocation in record[arm]:
@@ -88,7 +93,7 @@ def _attempts(records):
                     "exit_status": observation.get("exit_status", 0),
                     "prestate_sha256": invocation.get("prestate_sha256"),
                     "diagnostics_sha256": hashlib.sha256(b"").hexdigest(),
-                    "diagnostics_hex": "",
+                    "diagnostics_hex": "", "identity": dict(identity),
                 }
                 rows.append({"attempt_id": prefix + ":process", "phase": "process",
                              "report": None, **base})

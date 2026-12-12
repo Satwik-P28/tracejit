@@ -98,6 +98,32 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.23: retained authorisation and mandatory host-probe coverage
+
+- **R22-B1, retained authorisation.** `authenticate_run_bundle` now retains what it authorised as one
+  immutable `_AuthorizedSnapshot` (scope, environment fingerprint, binary digest, runtime identity
+  digest, PATH, population digest, schedule binding, trial count), keyed by a per-run token that only
+  identifies the snapshot. A secondary verification reads the snapshot, not the fields of the caller's
+  object, and also requires the supplied context to equal it. `dataclasses.replace(context, ...)` or a
+  copied token therefore yields `the authenticated run context was modified after authentication`
+  before any evidence is scored. The population is retained as a digest, so mutable population data
+  cannot be changed under an existing authorisation. No new signature scheme and no duplicated
+  authentication.
+- **R22-B2, mandatory host-probe coverage.** The shared production boundary now derives the required
+  host-probe count from the authenticated schedule (`len(schedule) + 1`). A missing count is filled
+  from the schedule instead of staying optional; a different count is refused. `verify_break_even`
+  calls the same boundary, so it can no longer omit the count.
+- **Assertions.** The caller-mapping control asserts `requires the authenticated run context`; the
+  break-even control asserts `controlled-contract reference evidence`.
+- **Stale fixture repaired.** `tests/test_regression_137.py` built its durable attempts without the
+  execution identity that revision 1.3.22 began to bind. The fixture now records the approved PATH in
+  that identity; no verifier check was weakened and the test passes again.
+- **Tests.** Three new Stage D controls: a context field replaced by `dataclasses.replace` (refused); a
+  shortened authenticated schedule replaced by copying, refused inside break-even before any estimate;
+  two positive host timings with otherwise complete evidence, refused by both the secondary entry point
+  and break-even. Seal: `verifier_sha256` and `tests_sha256` only. No scientific parameter changed, no
+  approval was issued, no experimental workload ran and corpus ownership qualification was not run.
+
 ## Revision 1.3.22: contradictory retry evidence and the authenticated context
 
 - **R21-B1, contradictory fault evidence.** `_retry_authorization` now inspects a fault record that
