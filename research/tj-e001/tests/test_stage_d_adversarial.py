@@ -1307,6 +1307,30 @@ class TestStageDAdversarial(unittest.TestCase):
         message = self._assert_not_established(target, record)
         self.assertIn("duplicate fault records", message)
 
+    def test_local_retry_with_two_failed_attempts(self):
+        """R20-B1: two failed attempts make the retry support ambiguous."""
+        target, record, prefix, _ = self._retry_one_baseline()
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        failed = next(row for row in rows
+                      if row.get("attempt_id") == prefix + ":0:process")
+        competing = dict(failed)
+        competing["attempt_id"] = prefix + ":0b:process"
+        rows.append(competing)
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self._assert_not_established(target, record)
+        self.assertIn("failed process attempts at retry 0", message)
+
+    def test_local_retry_with_a_foreign_fault_record(self):
+        """R20-B1: an unexplained fault record makes authorization ambiguous."""
+        target, record, prefix, fault = self._retry_one_baseline()
+        foreign = dict(fault)
+        foreign["attempt_id"] = prefix + ":1:process"
+        foreign["retry"] = 1
+        foreign["reattempted"] = False
+        _write_jsonl(target / "faults.jsonl", [fault, foreign])
+        message = self._assert_not_established(target, record)
+        self.assertIn("duplicate fault records", message)
+
     # R17-B3: secondary production verification needs complete attempt evidence.
     def test_incomplete_original_attempt_collection(self):
         """R17-B3: a missing original attempt refuses production verification."""
@@ -1342,6 +1366,7 @@ class TestStageDAdversarial(unittest.TestCase):
             "controls": _load_json(target / "controls.json"),
             "host": _load_json(target / "host-stability.json"),
             "header": header,
+            "run_header": header,
             "references": references,
             "path": (header.get("environment") or {}).get("path"),
             "schedule": grants.build_schedule(self.grant),
@@ -1362,7 +1387,8 @@ class TestStageDAdversarial(unittest.TestCase):
             expected_runtime_identity_sha256=self.approved["runtime_identity_sha256"],
             attempts=data["attempts"], faults=data["faults"],
             status=data["status"], schedule=data["schedule"],
-            contract_references=data["references"], expected_path=data["path"])
+            contract_references=data["references"], expected_path=data["path"],
+            run_header=data["run_header"])
 
     def test_secondary_verification_with_complete_evidence(self):
         """R18-B2: the direct production entry point accepts the full bundle."""
@@ -1427,6 +1453,39 @@ class TestStageDAdversarial(unittest.TestCase):
         with self.assertRaises(verifier.VerificationError):
             self._secondary(target, blobs=None)
 
+    def test_secondary_verification_without_run_header(self):
+        """R20-B2: the secondary boundary needs an authenticated context."""
+        target = self.copy()
+        with self.assertRaises(verifier.VerificationError):
+            self._secondary(target, run_header=None)
+
+    def test_secondary_verification_with_tampered_schedule_context(self):
+        """R20-B2: the context schedule must be the header's schedule."""
+        target = self.copy()
+        header = dict(self._evidence(target)["header"])
+        header["schedule_sha256"] = "0" * 64
+        with self.assertRaises(verifier.VerificationError):
+            self._secondary(target, run_header=header)
+
+    def test_secondary_verification_with_attempts_from_another_path(self):
+        """R20-B2: the approved PATH must be the one the attempts retain."""
+        target = self.copy()
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        changed = 0
+        for row in rows:
+            if row.get("scope", "trial") != "trial":
+                continue
+            identity = row.get("identity") or {}
+            environment = dict(identity.get("environment") or {})
+            environment["PATH"] = "/usr/local/bin:/bin"
+            row["identity"] = dict(identity, environment=environment)
+            changed += 1
+        self.assertGreater(changed, 0)
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        with self.assertRaises(verifier.VerificationError) as caught:
+            self._secondary(target, attempts=rows)
+        self.assertIn("does not retain the approved PATH", str(caught.exception))
+
     def test_break_even_with_incomplete_evidence(self):
         """R18-B2: break-even derives no estimate from incomplete evidence."""
         target = self.copy()
@@ -1447,7 +1506,7 @@ class TestStageDAdversarial(unittest.TestCase):
                 status_by_n={5: data["status"]},
                 schedule_by_n={5: data["schedule"]},
                 contract_references_by_n={5: data["references"]},
-                expected_path=data["path"])
+                expected_path=data["path"], run_header_by_n={5: data["header"]})
 
     def test_break_even_with_complete_evidence(self):
         """R18-B2: break-even consumes the same reconciled bundle evidence."""
@@ -1464,11 +1523,18 @@ class TestStageDAdversarial(unittest.TestCase):
             status_by_n={5: data["status"]},
             schedule_by_n={5: data["schedule"]},
             contract_references_by_n={5: data["references"]},
-            expected_path=data["path"])
-        self.assertIn("status", result)
-        # Only N=5 is populated, so the aggregate stays unavailable; the N=5
-        # estimate itself was admissible, or the helper would have refused.
+            expected_path=data["path"], run_header_by_n={5: data["header"]})
+        # R20: assert the measured economics, not an aggregate label. The N=5
+        # repetition is admissible and its measured net ratio is a real gain.
+        estimate = result["estimates"][5]
+        self.assertTrue(estimate["complete"], estimate)
+        self.assertTrue(estimate["admissible"], estimate)
+        self.assertIsInstance(estimate["s_net"], float)
+        self.assertGreater(estimate["s_net"], 1.0, estimate)
+        # Only N=5 is populated, so the aggregate itself stays unavailable.
         self.assertEqual(result["status"], "NOT AVAILABLE AT THIS AGGREGATION LEVEL")
+        self.assertIsNone(result["value"])
+        self.assertIsNone(result["first"])
 
 
 if __name__ == "__main__":

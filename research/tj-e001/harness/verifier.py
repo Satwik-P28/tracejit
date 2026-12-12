@@ -1357,7 +1357,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
            expected_binary_sha256: Optional[str] = None,
            expected_runtime_identity_sha256: Optional[str] = None,
            attempts=None, schedule=None, faults=None, status=None,
-           contract_references=None, expected_path=None) -> VerificationReport:
+           contract_references=None, expected_path=None,
+           run_header=None) -> VerificationReport:
     if scope not in ("pilot", "full"):
         raise VerificationError("unknown scope: %r" % (scope,))
     if production and (not _is_sha(expected_binary_sha256)
@@ -1388,6 +1389,78 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         raise VerificationError(
             "production verification requires the original blob store and "
             "manifest verification")
+    if production:
+        # R20-B2: the secondary production boundary authenticates the context it
+        # is given. The caller's environment fingerprint, PATH, engine digest and
+        # schedule must all agree with the run header the primary boundary
+        # authenticated, and the original attempts must retain that PATH. A
+        # context that only the caller asserts is not authentication.
+        if not isinstance(run_header, Mapping):
+            raise VerificationError(
+                "production verification requires the authenticated run header")
+        if run_header.get("study") != "TJ-E001":
+            raise VerificationError("the run header is not a TJ-E001 header")
+        if run_header.get("grant_test_mode") is not False:
+            raise VerificationError(
+                "a test-mode run header cannot authorise production verification")
+        if run_header.get("scope") != scope:
+            raise VerificationError(
+                "the run header scope does not match the verified scope")
+        recorded_environment = run_header.get("environment")
+        frozen_environment = run_header.get("frozen_environment")
+        if not isinstance(recorded_environment, Mapping) \
+                or not isinstance(frozen_environment, Mapping):
+            raise VerificationError("the run header has no recorded environment")
+        recomputed_environment = hashlib.sha256(json.dumps(
+            dict(recorded_environment), sort_keys=True,
+            separators=(",", ":")).encode()).hexdigest()
+        if recomputed_environment != run_header.get("environment_fingerprint"):
+            raise VerificationError(
+                "the run header environment fingerprint does not reconstruct "
+                "the recorded environment")
+        if expected_environment != recomputed_environment:
+            raise VerificationError(
+                "the verified environment is not the run header environment")
+        if frozen_environment.get("PATH") != recorded_environment.get("path"):
+            raise VerificationError(
+                "the run header PATH is not the approved environment PATH")
+        if run_header.get("binary_sha256") != expected_binary_sha256:
+            raise VerificationError(
+                "the verified engine digest is not the run header binary")
+        if not isinstance(expected_path, str) or not expected_path \
+                or recorded_environment.get("path") != expected_path:
+            raise VerificationError(
+                "the verified PATH is not the run header environment PATH")
+        if not isinstance(schedule, (list, tuple)) \
+                or len(schedule) != run_header.get("expected_trials"):
+            raise VerificationError(
+                "the verified schedule length is not the run header trial count")
+        entries = [[entry.workload_id, entry.n, entry.trial, list(entry.arms)]
+                   for entry in schedule]
+        recomputed_schedule = hashlib.sha256(json.dumps(
+            entries, separators=(",", ":")).encode()).hexdigest()
+        if recomputed_schedule != run_header.get("schedule_sha256"):
+            raise VerificationError(
+                "the verified schedule is not the schedule the run header records")
+        for attempt in attempts:
+            if not isinstance(attempt, Mapping) \
+                    or attempt.get("scope", "trial") != "trial":
+                continue
+            identity = attempt.get("identity")
+            retained = (identity.get("environment")
+                        if isinstance(identity, Mapping) else None)
+            coordinate = (attempt.get("workload_id"), attempt.get("n"),
+                          attempt.get("trial"), attempt.get("arm"),
+                          attempt.get("index"))
+            if not isinstance(retained, Mapping) \
+                    or not isinstance(identity.get("cwd"), str):
+                raise VerificationError(
+                    "original attempt %r retains no execution identity"
+                    % (coordinate,))
+            if retained.get("PATH") != expected_path:
+                raise VerificationError(
+                    "original attempt %r does not retain the approved PATH"
+                    % (coordinate,))
     if n is None:
         n = PILOT_REPETITIONS if scope == "pilot" else FULL_N
     if scope == "pilot" and n != PILOT_REPETITIONS:
@@ -1879,31 +1952,37 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
 
 
 def _retry_authorization(key, candidates, faults):
-    """R19-B1: validate the fault record that authorizes a retry.
+    """R20-B1: exactly one fault record authorizes exactly one retry.
 
-    The producer records one failure reason and one ``reattempted`` marker for
-    the failed retry-zero attempt. A bare attempt identity in a fault set is not
-    authorization: the record must name the failed retry-zero process attempt,
-    carry retry zero, authorize the reattempt and give a reason. Duplicate
-    records for one attempt are refused.
+    An authorization is unambiguous only when the evidence has one failed
+    retry-zero process attempt and one fault record for it. The record must
+    name that attempt, carry retry zero, authorize the reattempt and give a
+    reason. A second failed attempt, a second record, or an unexplained
+    record makes the authorization ambiguous, and ambiguity authorizes
+    nothing.
 
     Returns ``(problems, authorized_attempt_ids)``.
     """
     problems: List[str] = []
     supported = [item for item in candidates
-                 if item.get("retry") == 0 and item.get("phase") == "process"
-                 and item.get("failed")]
+                 if isinstance(item, Mapping) and item.get("retry") == 0
+                 and item.get("phase") == "process"
+                 and item.get("failed") is True]
     if not supported:
         problems.append("%r retry 1 has no failed process attempt at retry 0" % (key,))
         return problems, set()
-    by_id = {}
-    for item in supported:
-        attempt_id = item.get("attempt_id")
-        if isinstance(attempt_id, str) and attempt_id:
-            by_id[attempt_id] = item
-        else:
-            problems.append(
-                "%r failed attempt at retry 0 has no valid identity" % (key,))
+    if len(supported) > 1:
+        # R20-B1: two failed attempts make the retry support ambiguous. Picking
+        # the one the fault happens to name would hide the other attempt.
+        problems.append("%r retry 1 has %d failed process attempts at retry 0"
+                        % (key, len(supported)))
+        return problems, set()
+    failed = supported[0]
+    attempt_id = failed.get("attempt_id")
+    if not isinstance(attempt_id, str) or not attempt_id:
+        problems.append(
+            "%r failed attempt at retry 0 has no valid identity" % (key,))
+        return problems, set()
     located = []
     for fault in faults or ():
         if not isinstance(fault, Mapping) or "abort" in fault:
@@ -1912,40 +1991,38 @@ def _retry_authorization(key, candidates, faults):
                 fault.get("arm"), fault.get("index")) != key:
             continue
         located.append(fault)
-    authorized = set()
-    for fault in located:
-        attempt_id = fault.get("attempt_id")
-        if not isinstance(attempt_id, str) or not attempt_id:
-            problems.append("%r fault record has no attempt identity" % (key,))
-            continue
-        if attempt_id not in by_id:
-            if fault.get("retry") == 0:
-                problems.append(
-                    "%r fault record names no failed retry-0 process attempt"
-                    % (key,))
-            continue
-        if fault.get("retry") != 0:
-            problems.append(
-                "%r fault record does not name the retry-zero attempt" % (key,))
-            continue
-        if fault.get("reattempted") is not True:
-            problems.append(
-                "%r fault record does not authorize the reattempt" % (key,))
-            continue
-        reason = fault.get("reason")
-        if not isinstance(reason, str) or not reason.strip():
-            problems.append("%r fault record has no failure reason" % (key,))
-            continue
-        if attempt_id in authorized:
-            problems.append("%r has duplicate fault records for %r"
-                            % (key, attempt_id))
-            authorized.discard(attempt_id)
-            continue
-        authorized.add(attempt_id)
-    if not authorized:
+    if not located:
         problems.append(
             "%r failed attempt at retry 0 has no fault record" % (key,))
-    return problems, authorized
+        return problems, set()
+    if len(located) > 1:
+        # R20-B1: two records are not authorization, whether they name the same
+        # attempt or competing attempts.
+        problems.append("%r has duplicate fault records for one failed attempt"
+                        % (key,))
+        return problems, set()
+    fault = located[0]
+    named = fault.get("attempt_id")
+    if not isinstance(named, str) or not named:
+        problems.append("%r fault record has no attempt identity" % (key,))
+        return problems, set()
+    if named != attempt_id:
+        problems.append(
+            "%r fault record names no failed retry-0 process attempt" % (key,))
+        return problems, set()
+    if fault.get("retry") != 0:
+        problems.append(
+            "%r fault record does not name the retry-zero attempt" % (key,))
+        return problems, set()
+    if fault.get("reattempted") is not True:
+        problems.append(
+            "%r fault record does not authorize the reattempt" % (key,))
+        return problems, set()
+    reason = fault.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        problems.append("%r fault record has no failure reason" % (key,))
+        return problems, set()
+    return problems, {attempt_id}
 
 
 def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
@@ -2777,14 +2854,11 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs,
             or accepted_retry not in (0, 1):
         return False, "its accepted retry is not registered"
     if accepted_retry == 1:
-        authorization, authorized = _retry_authorization(key, candidates, faults)
-        supporting = [item for item in candidates
-                      if item.get("retry") == 0 and item.get("phase") == "process"
-                      and item.get("failed")]
-        if authorization or not any(item.get("attempt_id") in authorized
-                                    for item in supporting):
-            return False, (authorization[0] if authorization else
-                           "its failed attempt at retry 0 has no fault record")
+        # R20-B1: one validated helper decides authorization at both entry
+        # points. The local path has no second membership rule of its own.
+        authorization, _ = _retry_authorization(key, candidates, faults)
+        if authorization:
+            return False, authorization[0]
     processes = [item for item in candidates if item.get("phase") == "process"
                  and item.get("retry") == accepted_retry]
     if len(processes) != 1:
@@ -3112,7 +3186,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
                 attempts=attempts, schedule=schedule, faults=faults,
                 status=status,
                 contract_references=(references if controlled else None),
-                expected_path=(header.get("environment") or {}).get("path"))
+                expected_path=(header.get("environment") or {}).get("path"),
+                run_header=header)
         except Exception:  # noqa: BLE001 - the defect is reported below
             early = None
         control_problems: List[str] = []
@@ -3159,7 +3234,8 @@ def verify_run_bundle(output_dir, population: Population = None, *, grant_path,
         expected_runtime_identity_sha256=expected_runtime_identity_sha256,
         attempts=attempts, schedule=schedule, faults=faults, status=status,
         contract_references=(references if controlled else None),
-        expected_path=(header.get("environment") or {}).get("path"))
+        expected_path=(header.get("environment") or {}).get("path"),
+        run_header=header)
 
 
 def verify_break_even(records_by_n, population: Population, *, controls,
@@ -3170,7 +3246,7 @@ def verify_break_even(records_by_n, population: Population, *, controls,
                       attempts_by_n=None, faults_by_n=None, status_by_n=None,
                       schedule_by_n=None,
                       contract_references_by_n=None,
-                      expected_path=None) -> dict:
+                      expected_path=None, run_header_by_n=None) -> dict:
     """Sustained break-even reconstructed from raw evidence at every N.
 
     R15-B4: this is a production verification entry point, so it requires the
@@ -3192,6 +3268,12 @@ def verify_break_even(records_by_n, population: Population, *, controls,
         raise VerificationError(
             "production break-even verification requires the reconciled run "
             "evidence at every repetition")
+    # R20-B2: every repetition carries its own authenticated context. One shared
+    # caller-supplied environment or PATH cannot describe several runs.
+    if not isinstance(run_header_by_n, Mapping):
+        raise VerificationError(
+            "production break-even verification requires the authenticated run "
+            "header at every repetition")
     estimates = {}
     for n in REPETITIONS:
         records = records_by_n.get(n)
@@ -3206,6 +3288,10 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             raise VerificationError(
                 "production break-even verification has no reconciled run "
                 "evidence at N=%d" % n)
+        if n not in run_header_by_n:
+            raise VerificationError(
+                "production break-even verification has no authenticated run "
+                "header at N=%d" % n)
         report = verify(
             records, population, scope=scope, n=n, controls=controls,
             host_stability=host_stability,
@@ -3216,7 +3302,7 @@ def verify_break_even(records_by_n, population: Population, *, controls,
             attempts=attempts_by_n[n], faults=faults_by_n[n],
             status=status_by_n[n], schedule=schedule_by_n[n],
             contract_references=(contract_references_by_n or {}).get(n),
-            expected_path=expected_path)
+            expected_path=expected_path, run_header=run_header_by_n[n])
         if not report.ok:
             # R18-B2: no admissible estimate is derived from evidence that did
             # not pass the complete reconciliation.
@@ -3229,8 +3315,14 @@ def verify_break_even(records_by_n, population: Population, *, controls,
                              and report.totals.get("s_net") is not None
                              and not report.incorrect_hits),
             "s_net": report.totals.get("s_net"),
+            "admissible": bool(report.totals.get("admissible")),
         }
-    return reporting.break_even(estimates)
+    result = reporting.break_even(estimates)
+    # Break-even regression: the measured per-repetition estimates stay
+    # visible, so a caller can check actual economic admissibility rather than
+    # an aggregate label.
+    result["estimates"] = {n: dict(value) for n, value in estimates.items()}
+    return result
 
 
 def verify_file(path, population: Population, *, scope: str = "full",
@@ -3240,7 +3332,7 @@ def verify_file(path, population: Population, *, scope: str = "full",
                 blobs=None, require_blobs: bool = False,
                 require_manifests: bool = False,
                 expected_host_samples: Optional[int] = None,
-                production: bool = False) -> VerificationReport:
+                production: bool = False, run_header=None) -> VerificationReport:
     return verify(load_records(path), population, scope=scope, n=n,
                   expected_trials=expected_trials, controls=controls,
                   host_stability=host_stability,
@@ -3248,4 +3340,4 @@ def verify_file(path, population: Population, *, scope: str = "full",
                   require_blobs=require_blobs,
                   require_manifests=require_manifests,
                   expected_host_samples=expected_host_samples,
-                  production=production)
+                  production=production, run_header=run_header)

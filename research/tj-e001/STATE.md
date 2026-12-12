@@ -98,6 +98,33 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.21: unambiguous retry authorization and an authenticated secondary context
+
+- **R20-B1, unambiguous retry authorization.** `_retry_authorization` requires exactly one failed
+  retry-zero process attempt with a valid identity and exactly one fault record for that invocation.
+  The record must name that attempt, carry retry zero, set `reattempted` to true and give a failure
+  reason. A second failed attempt, a second record, or an unexplained record makes the support
+  ambiguous, and ambiguity authorizes nothing. The reconciler and the local validator call this one
+  helper; the local validator no longer keeps a membership rule of its own.
+- **R20-B2, authenticated secondary production context.** `verify(production=True)` now requires the
+  authenticated run header. The recorded environment must reconstruct its fingerprint and equal the
+  verified environment; the frozen `PATH` must equal the recorded `PATH` and the verified `PATH`; the
+  header binary digest must equal the verified engine digest; the schedule length and its
+  reconstructed digest must equal the header trial count and schedule digest; and every original
+  trial attempt must retain an execution identity whose `PATH` is the approved `PATH`.
+  `verify_break_even` requires a header at every populated N, and `verify_run_bundle` passes the
+  header it authenticated from the grant.
+- **Break-even regression.** `verify_break_even` now returns the measured per-N estimates beside the
+  aggregate. The complete-evidence Stage D case asserts the N=5 estimate is complete, admissible and
+  has a measured `S_net` above 1.0 (3.696 on the synthetic baseline), not an aggregate status string.
+- **Tests.** Five new Stage D cases: two failed retry attempts; an unexplained fault record; a
+  secondary call without a run header; a tampered schedule context; attempts that retain another
+  `PATH`. The strengthened break-even case asserts the measured admissibility.
+- Seal: `verifier_sha256` and `tests_sha256` are resealed because those files changed. The other 31
+  registered hashes and the non-hash protocol content are unchanged. No scientific parameter changed,
+  no approval was issued and no experimental workload ran. Corpus ownership qualification tests were
+  not run because the owner has not authorised them.
+
 ## Revision 1.3.20: validated retry authorization and one production evidence policy
 
 - **R19-B1, the fault record must authorize the retry.** `_retry_authorization` replaces bare
