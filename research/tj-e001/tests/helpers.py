@@ -415,7 +415,10 @@ def controls(*, pass_all: bool = True) -> list:
         for phase in (("cold", "cold-reference", "premutation", "reference",
                        "delivered") if miss else
                       ("cold", "cold-reference", "reference", "delivered")):
+            # The delivered attempt is an engine report; the reference attempt is
+            # a direct execution, so its retained bytes are the process stream.
             retained_report = (delivered_report_bytes if phase == "delivered"
+                               else reference_stdout if phase == "reference"
                                else cold_report_bytes)
             attempts.append(
                 {"attempt_id": "control:%s:%s" % (kind, phase), "phase": phase,

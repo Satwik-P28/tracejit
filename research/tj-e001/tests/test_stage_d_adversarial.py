@@ -939,6 +939,17 @@ class TestStageDAdversarial(unittest.TestCase):
         fresh["reference_prestate_sha256"] = other["reuse_prestate_sha256"]
         fresh["reference_prestate_manifest"] = dict(other["reuse_prestate_manifest"])
         _write_jsonl(target / "trials.jsonl", records)
+        # The fresh attempts describe the substituted pre-state, so only the
+        # reference comparison remains inconsistent.
+        path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(path)
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) == (
+                        record["workload_id"], record["n"], record["trial"],
+                        "fresh", invocation["index"]):
+                row["prestate_sha256"] = other["reuse_prestate_sha256"]
+        _write_jsonl(path, rows)
         message = self.rejection(target)
         self.assertNotIn("established incorrect hit", message)
         self.assertIn("its reference pre-state is not the fresh pre-state", message)
@@ -1020,6 +1031,164 @@ class TestStageDAdversarial(unittest.TestCase):
         _write_jsonl(target / "raw-attempts.jsonl", rows)
         message = self.rejection(target)
         self.assertIn("retained environment PATH is not the approved PATH", message)
+
+    # R17-B1: the original direct-reference bytes and the delivered reference
+    # digest must be the same bytes.
+    def test_control_reference_digests_agree_with_substituted_observation(self):
+        """R17-B1: a coordinated reference substitution establishes nothing.
+
+        The observation, manifest, blob and delivered digests are changed in
+        both attempt copies. The original direct process bytes stay unchanged,
+        so they are the only remaining contradiction.
+        """
+        target = self.copy()
+        replacement = b"coordinated-reference\n"
+        control = self._substitute_reference(target, "forced_hit_readonly",
+                                             replacement)
+        digest = hashlib.sha256(replacement).hexdigest()
+        for attempt in control["attempts"]:
+            if attempt.get("phase") == "reference":
+                attempt["delivered_stdout_sha256"] = digest
+        path = target / "controls.json"
+        controls = _load_json(path)
+        claimed = next(item for item in controls if item["kind"] == control["kind"])
+        for attempt in claimed["attempts"]:
+            if attempt.get("phase") == "reference":
+                attempt["delivered_stdout_sha256"] = digest
+        _write_json(path, controls)
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        for row in rows:
+            if row.get("scope") == "control" \
+                    and row.get("control") == claimed["kind"] \
+                    and row.get("phase") == "reference":
+                row["delivered_stdout_sha256"] = digest
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("original reference bytes are not the reference observation",
+                      message)
+
+    # R17-B2: the invocation coordinate and its supporting attempts.
+    def test_local_out_of_range_invocation_index(self):
+        """R17-B2: an invocation index at the repetition count establishes nothing."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"index-outside\n")
+        old = invocation["index"]
+        invocation["index"] = record["n"]
+        _write_jsonl(target / "trials.jsonl", records)
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) == (
+                        record["workload_id"], record["n"], record["trial"],
+                        "tracejit", old):
+                row["index"] = invocation["index"]
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("outside the registered repetition count", message)
+
+    def test_local_process_prestate_contradicts_the_invocation(self):
+        """R17-B2: a supporting pre-state that is not the invocation's is no support."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation,
+                                 b"prestate-contradicted\n")
+        _write_jsonl(target / "trials.jsonl", records)
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        changed = False
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) == coordinate \
+                    and row.get("phase") in ("process", "observation"):
+                # Both supporting copies agree with each other and disagree with
+                # the invocation they support.
+                row["prestate_sha256"] = "0" * 64
+                changed = True
+        self.assertTrue(changed)
+        _write_jsonl(target / "raw-attempts.jsonl", rows)
+        message = self.rejection(target)
+        self.assertNotIn("established incorrect hit", message)
+        self.assertIn("pre-state is not the invocation pre-state", message)
+
+    def test_local_incorrect_reuse_after_a_recorded_retry(self):
+        """R17-B2: a valid incorrect reuse at an accepted retry is established."""
+        target = self.copy()
+        records = _load_jsonl(target / "trials.jsonl")
+        record, invocation = self._reused_invocation(records)
+        self._rewrite_invocation(target, record, invocation, b"retry-hit\n")
+        old_id = invocation["attempt_id"]
+        prefix = old_id[:-len(":0:observation")]
+        invocation["retry"] = 1
+        invocation["attempt_id"] = prefix + ":1:observation"
+        _write_jsonl(target / "trials.jsonl", records)
+        empty = hashlib.sha256(b"").hexdigest()
+        coordinate = (record["workload_id"], record["n"], record["trial"],
+                      "tracejit", invocation["index"])
+        path = target / "raw-attempts.jsonl"
+        rows = _load_jsonl(path)
+        accepted = None
+        for row in rows:
+            if (row.get("workload_id"), row.get("n"), row.get("trial"),
+                    row.get("arm"), row.get("index")) != coordinate:
+                continue
+            if row.get("phase") == "process":
+                accepted = dict(row)
+                row["attempt_id"] = prefix + ":1:process"
+                row["retry"] = 1
+            elif row.get("attempt_id") == old_id:
+                row["attempt_id"] = invocation["attempt_id"]
+                row["retry"] = 1
+        self.assertIsNotNone(accepted)
+        failed = dict(accepted)
+        failed.update({
+            "attempt_id": prefix + ":0:process", "retry": 0,
+            "failed": True, "timed_out": True, "failure": "synthetic timeout",
+            "stdout_hex": "", "stderr_hex": "",
+            "stdout_sha256": empty, "stderr_sha256": empty,
+            "delivered_stdout_sha256": empty, "delivered_stderr_sha256": empty,
+            "diagnostics_hex": "", "diagnostics_sha256": empty,
+            "process_observed": True,
+        })
+        rows.append(failed)
+        _write_jsonl(path, rows)
+        faults_path = target / "faults.jsonl"
+        faults = _load_jsonl(faults_path)
+        faults.append({"workload_id": record["workload_id"], "n": record["n"],
+                       "trial": record["trial"], "arm": "tracejit",
+                       "index": invocation["index"], "retry": 0,
+                       "attempt_id": prefix + ":0:process",
+                       "reason": "synthetic timeout"})
+        _write_jsonl(faults_path, faults)
+        report = self.verify(target)
+        self.assertEqual(report.decision.state, "CORRECTNESS FAILURE",
+                         report.decision.reason)
+        self.assertIn(record["workload_id"], report.incorrect_hits)
+
+    # R17-B3: secondary production verification needs complete attempt evidence.
+    def test_incomplete_original_attempt_collection(self):
+        """R17-B3: a missing original attempt refuses production verification."""
+        target = self.copy()
+        rows = _load_jsonl(target / "raw-attempts.jsonl")
+        victim = next(row for row in rows
+                      if row.get("scope", "trial") == "trial"
+                      and row.get("arm") == "tracejit"
+                      and row.get("phase") == "process")
+        coordinate = (victim.get("workload_id"), victim.get("n"),
+                      victim.get("trial"), victim.get("arm"), victim.get("index"))
+        remaining = [row for row in rows if not (
+            (row.get("workload_id"), row.get("n"), row.get("trial"),
+             row.get("arm"), row.get("index")) == coordinate
+            and row.get("phase") == "process")]
+        self.assertEqual(len(remaining), len(rows) - 1)
+        _write_jsonl(target / "raw-attempts.jsonl", remaining)
+        message = self.rejection(target)
+        self.assertIn("0 process attempts at its accepted retry", message)
 
 
 if __name__ == "__main__":

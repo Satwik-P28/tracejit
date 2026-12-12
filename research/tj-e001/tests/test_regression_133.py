@@ -400,12 +400,12 @@ class TestRegression133(unittest.TestCase):
             guard_total=0, conditional=[1.0, 3.0], strata={})
         self.assertEqual(row["s_cond"], 2.0)
         result = verify_break_even(
-            {5: pilot_rows()}, POPULATION, controls=control_rows(),
+            {}, POPULATION, controls=control_rows(),
             host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
             blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
             expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
             expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
-            attempts_by_n={5: []})
+            attempts_by_n={})
         self.assertEqual(result["status"], "NOT AVAILABLE AT THIS AGGREGATION LEVEL")
 
     def test_15_secondary_production_verification_requires_attempts(self):
@@ -424,6 +424,17 @@ class TestRegression133(unittest.TestCase):
                    expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
                    expected_runtime_identity_sha256=(
                        H.fixture_runtime_identity_sha256()))
+        # R17-B3: an explicitly empty attempt collection is not evidence either.
+        report = verify(
+            pilot_rows(), POPULATION, scope="pilot", n=5, controls=control_rows(),
+            host_stability=host_stability(), expected_environment=H.ENVIRONMENT,
+            require_blobs=True, blobs=evidence.BlobStore(tempfile.mkdtemp()),
+            require_manifests=True, production=True, attempts=[],
+            expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
+            expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256())
+        self.assertFalse(report.ok)
+        self.assertTrue(any("no original attempt records" in problem
+                            for problem in report.problems), report.problems)
         with self.assertRaises(VerificationError):
             verify_break_even(
                 {5: pilot_rows()}, POPULATION, controls=control_rows(),
@@ -431,7 +442,7 @@ class TestRegression133(unittest.TestCase):
                 blobs=evidence.BlobStore(tempfile.mkdtemp()), scope="pilot",
                 expected_binary_sha256=H.FIXTURE_ENGINE_SHA,
                 expected_runtime_identity_sha256=H.fixture_runtime_identity_sha256(),
-                attempts_by_n={})
+                attempts_by_n={5: []})
 
 
 if __name__ == "__main__":

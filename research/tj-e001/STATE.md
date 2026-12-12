@@ -98,6 +98,34 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.18: reference stream, invocation and secondary evidence binding
+
+- **R17-B1, reference stream binding.** `_control_correctness_evidence` now compares the direct
+  reference attempt's own `stdout_sha256` and `stderr_sha256` with the reference observation it
+  explains. A substituted observation, manifest, blob and delivered digest is refused because the
+  unchanged process bytes are the original stream. Raw copies must also carry the same registered
+  phase, not only the same attempt identity.
+- **R17-B2, complete invocation binding.** `_local_invocation_validity` requires a non-negative
+  integer index inside the registered repetition count, so a trial registered at N cannot
+  establish invocation N. It selects the process attempt at the accepted retry, so a failed
+  retry-0 attempt may sit beside the accepted retry-1 attempt. It requires both accepted attempts
+  to describe an observed process, binds their pre-state digests to each other and to the
+  invocation pre-state, and still accepts a valid incorrect reuse after a recorded retry.
+- **R17-B3, secondary verification.** `verify(production=True)` rejects an empty attempt
+  collection, reconciles the complete original attempt evidence before it returns a report, and
+  turns every local exclusion into an evidence problem. `verify_break_even` refuses an empty
+  attempt collection at any repetition that has records. Complete authenticated attempt evidence
+  passes every existing gate.
+- **Stage D.** Five new cases: a coordinated reference substitution that also moves the delivered
+  digests; an invocation index at the repetition count; supporting pre-states that disagree with
+  the invocation; a valid incorrect reuse after a recorded retry that carries its fault record;
+  and an incomplete original attempt collection. `tests/test_regression_133.py` now also asserts
+  that an explicitly empty attempt collection is refused.
+- Seal: `verifier_sha256` and `tests_sha256` are resealed because those files changed. The other 31
+  registered hashes and the non-hash protocol content are unchanged. No population id, family,
+  contract, count, demand weight, pilot membership, seed, trial count, repetition count, threshold
+  or decision rule changed, and no approval was issued.
+
 ## Revision 1.3.17: correctness evidence and evidence boundaries
 
 - **R16-B1, control reference reconstruction.** `_control_correctness_evidence` selects exactly one

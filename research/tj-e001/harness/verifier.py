@@ -732,6 +732,15 @@ def _control_correctness_evidence(item, kind: str, delivered, reference,
             reasons.append("its reference attempt error stream is not the observation")
         if reference_attempt.get("exit_status") != reference.get("exit_status"):
             reasons.append("its reference attempt exit is not the observation")
+        # R17-B1: the original direct-reference process bytes and the digest the
+        # reference attempt delivered must be the same bytes. A substituted
+        # delivered digest with unchanged process bytes is contradictory.
+        if reference_attempt.get("stdout_sha256") != reference.get("stdout_sha256"):
+            reasons.append("its original reference bytes are not the reference "
+                           "observation")
+        if reference_attempt.get("stderr_sha256") != reference.get("stderr_sha256"):
+            reasons.append("its original reference error bytes are not the "
+                           "reference observation")
     try:
         parsed = parse_report(bytes.fromhex(attempt.get("stdout_hex") or ""))
     except (ValueError, AdapterError):
@@ -753,9 +762,12 @@ def _control_correctness_evidence(item, kind: str, delivered, reference,
                 reasons.append("its raw attempt %r is not exactly one"
                                % (embedded.get("attempt_id"),))
                 continue
-            for name in ("stdout_hex", "stderr_hex", "stdout_sha256", "stderr_sha256",
-                         "delivered_stdout_sha256", "delivered_stderr_sha256",
-                         "diagnostics_hex", "diagnostics_sha256", "exit_status"):
+            # R17-B1: the raw copy must be the same registered phase, not only
+            # a row that shares the attempt identity.
+            for name in ("phase", "stdout_hex", "stderr_hex", "stdout_sha256",
+                         "stderr_sha256", "delivered_stdout_sha256",
+                         "delivered_stderr_sha256", "diagnostics_hex",
+                         "diagnostics_sha256", "exit_status"):
                 if matches[0].get(name) != embedded.get(name):
                     reasons.append("its raw attempt %r disagrees with the embedded "
                                    "attempt on %s"
@@ -1534,22 +1546,28 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         excluded.append("%s: trial %d excluded from the economic sample: %s"
                         % (workload, trial, ", ".join(sorted(reasons))))
 
-    if established_incorrect and attempts is not None:
-        # R16-B3: an incorrect hit counted during structural verification is
-        # established only when the same local validator accepts the
-        # invocation's own evidence. A missing manifest, a corrupt blob, a
-        # mismatched fresh reference or an unsupported attempt identity cannot
-        # establish a failure, even when no other structural check failed.
+    if attempts is not None and (production or established_incorrect):
+        # R16-B3/R17-B3: the local validator is the only source of an
+        # established incorrect hit. A production-marked secondary verification
+        # also reconciles the complete original attempt evidence first, so it
+        # cannot derive admissible results from missing or incomplete attempts.
+        if production and not attempts:
+            problems.append("production evidence has no original attempt records")
         local_hits, local_excluded = _local_correctness_findings(
             records, attempts, blobs, schedule)
-        verified = {hit[0] for hit in local_hits}
-        unsupported = established_incorrect - verified
-        if unsupported:
-            problems.append(
-                "incorrect-hit claim(s) without supporting local evidence: %s"
-                % ", ".join(sorted(unsupported)))
-            problems.extend(local_excluded)
-        established_incorrect = established_incorrect & verified
+        if production:
+            for reason in local_excluded:
+                problems.append("original attempt evidence is not complete: %s"
+                                % reason)
+        if established_incorrect:
+            verified = {hit[0] for hit in local_hits}
+            unsupported = established_incorrect - verified
+            if unsupported:
+                problems.append(
+                    "incorrect-hit claim(s) without supporting local evidence: %s"
+                    % ", ".join(sorted(unsupported)))
+                problems.extend(local_excluded)
+            established_incorrect = established_incorrect & verified
     incorrect = sorted(established_incorrect)
     correctness = (Decision(CORRECTNESS_FAILURE,
                             "established incorrect hit(s): %s" % ", ".join(incorrect))
@@ -2560,6 +2578,15 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs,
     coordinate = (record.get("workload_id"), record.get("n"), record.get("trial"))
     if registered is not None and coordinate not in registered:
         return False, "is not in the authenticated registered schedule"
+    # R17-B2: the invocation index must fall inside the registered repetition
+    # count. A trial registered at N cannot establish invocation N.
+    index = invocation.get("index")
+    repetitions = record.get("n")
+    if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+        return False, "its invocation index is not a non-negative integer"
+    if isinstance(repetitions, bool) or not isinstance(repetitions, int) \
+            or index >= repetitions:
+        return False, "its invocation index is outside the registered repetition count"
     key = (record.get("workload_id"), record.get("n"), record.get("trial"), arm,
            invocation.get("index"))
     candidates = grouped.get(key, [])
@@ -2620,20 +2647,35 @@ def _local_invocation_validity(record, arm, invocation, grouped, blobs,
                         ("delivered_stderr_sha256", "stderr_sha256")):
         if attempt.get(field) != observation.get(name):
             return False, "its attempt %s contradicts the delivered observation" % field
-    processes = [item for item in candidates if item.get("phase") == "process"]
+    # R17-B2: select the process attempt at the accepted retry. A registered
+    # retry legitimately retains a failed attempt at retry 0 beside the accepted
+    # process attempt at retry 1.
+    accepted_retry = invocation.get("retry")
+    processes = [item for item in candidates if item.get("phase") == "process"
+                 and item.get("retry") == accepted_retry]
     if len(processes) != 1:
-        return False, "has %d process attempts, expected one" % len(processes)
+        return False, ("has %d process attempts at its accepted retry, expected one"
+                       % len(processes))
     process = processes[0]
-    if process.get("retry") != invocation.get("retry"):
-        return False, "its process attempt is at another retry"
+    # An accepted supporting attempt must describe an observed process, not
+    # only carry populated byte fields.
+    for embedded, label in ((process, "process"), (attempt, "observation")):
+        if embedded.get("process_observed") is not True:
+            return False, "its %s attempt was not observed" % label
     integrity = []
     _attempt_byte_problems(process, "its process attempt", integrity)
     if integrity:
         return False, integrity[0]
     for name in ("stdout_sha256", "stderr_sha256", "stdout_hex", "stderr_hex",
-                 "exit_status", "diagnostics_sha256", "diagnostics_hex"):
+                 "exit_status", "diagnostics_sha256", "diagnostics_hex",
+                 "prestate_sha256"):
         if process.get(name) != attempt.get(name):
             return False, "its process and observation attempts disagree on %s" % name
+    # The supporting attempts must describe the invocation's own pre-state.
+    for embedded, label in ((process, "process"), (attempt, "observation")):
+        if embedded.get("prestate_sha256") != prestate:
+            return False, ("its %s attempt pre-state is not the invocation pre-state"
+                           % label)
     if arm == "tracejit":
         raw = attempt.get("stdout_hex")
         if not isinstance(raw, str) or not raw:
@@ -3007,7 +3049,7 @@ def verify_break_even(records_by_n, population: Population, *, controls,
         if records is None:
             estimates[n] = {"complete": False, "s_net": None}
             continue
-        if n not in attempts_by_n:
+        if n not in attempts_by_n or not attempts_by_n[n]:
             raise VerificationError(
                 "production break-even verification has no original attempt "
                 "evidence at N=%d" % n)
