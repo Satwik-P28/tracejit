@@ -26,8 +26,11 @@ The transcript is copied in unchanged, as produced.
 - One sweep of 500 trials with no abort is **one observation**. Assuming independence, which is not
   established here, the one-sided 95 % upper bound is about 0.60 %. It is not a measured rate and not
   proof that aborts are eliminated.
-- The `error` field counts tool aborts with no report; it does not mean all 500 commands exited 0.
-  Refused runs exit 1 by design.
+- The `error` field counts tool aborts with no report. It does not measure every unsuccessful
+  command. A refused run can still execute the underlying command and return that command's exit
+  status, including a nonzero one: the retained transcript contains refused runs whose command
+  exited zero. The record separates a tool failure (an abort with no report) from a command failure
+  (the command's own non-zero exit status).
 - The refusal count (255) is higher than in the historical sweeps (146 to 217). The runs differ in
   environment and timing and no controlled comparison was made, so the rise is **not** established as
   caused by the repair.

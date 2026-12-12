@@ -40,16 +40,24 @@ CARGO_TARGET_DIR outside the repository
 ## Reproduction
 
 Work from the **root of a checkout of this repository** (the directory that contains `crates/`). Every
-helper is built from a committed source in `reproducers/`. Build products go to a scratch directory
-outside the checkout; the commands below use `$HOME/tj-t2-artifacts`.
+helper is built from a committed source in `reproducers/`. Build products go to scratch paths outside
+the checkout; the commands below use `/tmp/tj-t2` for the traced fixture and
+`$HOME/tj-t2-artifacts` for the shim and the link-race program.
+
+The fixture path is not free: the preserved historical driver
+`reproducers/probe_abort.py` has `FIX = "/tmp/tj-t2/create_demo"` on line 2, and its digest is
+recorded in `environment.txt`. That file is kept unchanged on purpose, so the sequence below builds
+the fixture at exactly that path. Only the fixture lives on `/tmp`; the harness root (`T2ROOT`) must
+stay on a filesystem the tool accepts for outputs, as the note at the end of this section says.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"          # working directory for every command below
 export TJ_T2_ARTIFACTS=$HOME/tj-t2-artifacts
 mkdir -p "$TJ_T2_ARTIFACTS"
 
-# the traced fixture
-cc -O2 -Wall -Wextra -o "$TJ_T2_ARTIFACTS/create_demo" \
+# the traced fixture, at the path probe_abort.py expects
+mkdir -p /tmp/tj-t2
+cc -O2 -Wall -Wextra -o /tmp/tj-t2/create_demo \
   research/tj-t2/tj-t2-002/reproducers/create_demo.c
 
 # one 500-trial sweep
