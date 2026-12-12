@@ -1441,8 +1441,8 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             raise VerificationError(
                 "the verified population classification is not the authenticated "
                 "population")
-        # R23-B1: score against the trusted reconstruction, never against the
-        # caller's derived state.
+        # R23-B1/R24-B1: score against the snapshot's private reconstruction,
+        # never against the caller's argument or the context the caller holds.
         population = authorized.population
         if not isinstance(schedule, (list, tuple)):
             raise VerificationError(
@@ -3107,7 +3107,8 @@ class _AuthorizedSnapshot:
     context fields, so copying or replacing a context cannot move its
     authorisation to new contents. The value fields are immutable; the
     population is the trusted reconstruction built by the grant boundary, and
-    its effective binding is retained beside it.
+    its effective binding is retained beside it. R24-B1: that reconstruction is
+    private to this snapshot and is not the object the returned context holds.
     """
 
     scope: str
@@ -3194,9 +3195,15 @@ def authenticate_run_bundle(output_dir, population: Population = None, *,
     # R23-B1: reconstruct the population from the authenticated declared data,
     # so verification consumes derived state this boundary built itself and not
     # derived state a caller can change under an unchanged data and manifest.
+    # R24-B1: the returned context gets its own reconstruction. The one the
+    # verification consumes is private to the snapshot and shares no mutable
+    # object with the context, so mutating ``context.population`` cannot reach
+    # the authenticated attribution.
+    context_population = Population(copy.deepcopy(committed.data),
+                                    copy.deepcopy(committed.manifest))
     trusted_population = Population(copy.deepcopy(committed.data),
                                     copy.deepcopy(committed.manifest))
-    population = trusted_population
+    population = context_population
     root = Path(output_dir)
     try:
         header = json.loads((root / "run-header.json").read_text())
@@ -3323,7 +3330,7 @@ def authenticate_run_bundle(output_dir, population: Population = None, *,
         runtime_identity_sha256=context.runtime_identity_sha256,
         path=context.path,
         population=trusted_population,
-        population_digest=_population_digest(context.population),
+        population_digest=_population_digest(trusted_population),
         population_binding=_population_binding(trusted_population),
         schedule=_schedule_binding(context.schedule),
         scheduled_trials=len(schedule))

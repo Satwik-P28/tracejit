@@ -98,6 +98,24 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.25: a private trusted population
+
+- **R24-B1, unaliased trusted population.** The reconstruction retained by the snapshot was the same
+  mutable object the returned context carried, so a caller could change the family attribution
+  through `context.population`, pass an unchanged population argument that satisfied both retained
+  bindings, and have the mutated object consumed as the trusted one. The grant boundary now builds
+  two reconstructions from the authenticated declared data and manifest: one for the returned
+  context and a private one for the snapshot. Production verification consumes the private one, so a
+  caller-visible mutation cannot reach the attribution used for scoring. The binding is unchanged.
+- **Tests.** One new Stage D control: an authenticated context whose returned population has only
+  its `_by_id` family changed, followed by a call with the clean population. The secondary entry
+  point accepts it and its totals equal the unmutated run, and break-even returns the same estimates
+  for the mutated context as for a clean one. The R23-B1 regression is unchanged.
+- **Documentation.** The token-copy wording now says that copying an unchanged token does not itself
+  cause a refusal; the refusal applies when a checked authorisation field changes. Seal:
+  `verifier_sha256` and `tests_sha256` only. No scientific parameter changed, no approval was
+  issued, no execution ran and corpus ownership qualification was not run.
+
 ## Revision 1.3.24: trusted population reconstruction
 
 - **R23-B1, effective population binding.** `Population` derives `self.specs` and `self._by_id`
@@ -107,8 +125,8 @@ no measurement. Nothing here is independently reviewed yet.
   declared data and manifest, and the snapshot retains that trusted reconstruction, its declared
   digest and its effective binding (ids, specification tuples, family and contract attribution, and
   the pilot and full scope sets). `verify(production=True)` refuses a population whose effective
-  binding differs from the snapshot, then scores against the trusted reconstruction, never the
-  caller's derived state. No new object from the caller enters the snapshot.
+  binding differs from the snapshot, then scores against the trusted reconstruction. In this revision
+  that reconstruction was the same object the context returned, which revision 1.3.25 corrects.
 - **Trial counts.** The repetition count and the per-workload trial count are derived from the
   authenticated schedule. The header's `expected_trials` counts scheduled entries, so it is no
   longer read as a per-workload count and is never compared with one.
@@ -128,11 +146,11 @@ no measurement. Nothing here is independently reviewed yet.
   digest, PATH, population digest, schedule binding, trial count), keyed by a per-run token that only
   identifies the snapshot. A secondary verification reads the snapshot, not the fields of the caller's
   object, and also requires the effective authorisation fields it enforces to equal it.
-  `dataclasses.replace(context, ...)` or a
-  copied token therefore yields `the authenticated run context was modified after authentication`
-  before any evidence is scored. The population is retained as a digest, so mutable population data
-  cannot be changed under an existing authorisation. No new signature scheme and no duplicated
-  authentication.
+  Changing a checked authorisation field, for example with `dataclasses.replace(context, ...)`,
+  yields `the authenticated run context was modified after authentication` before any evidence is
+  scored; copying an unchanged token does not itself cause that refusal. The population is retained
+  as a digest, so mutable population data cannot be changed under an existing authorisation. No new
+  signature scheme and no duplicated authentication.
 - **R22-B2, mandatory host-probe coverage.** The shared production boundary now derives the required
   host-probe count from the authenticated schedule (`len(schedule) + 1`). A missing count is filled
   from the schedule instead of staying optional; a different count is refused. `verify_break_even`

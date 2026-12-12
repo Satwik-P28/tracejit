@@ -28,6 +28,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 STUDY_ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(STUDY_ROOT) not in sys.path:
@@ -1654,6 +1655,71 @@ class TestStageDAdversarial(unittest.TestCase):
             self._secondary(target, population=population)
         self.assertIn("classification is not the authenticated population",
                       str(caught.exception))
+
+    def test_mutated_context_population_does_not_change_scoring(self):
+        """R24-B1: the context population is not the one verification consumes.
+
+        The context is authenticated, then only the family attribution of its
+        returned population is changed. The clean population still satisfies
+        both retained bindings, so the authenticated attribution must stay
+        authoritative on the secondary entry point and in break-even.
+        """
+        target = self.copy()
+        data = self._evidence(target)
+        context = self._context(target)
+        workload = baseline.POPULATION.pilot_ids[0]
+        original = context.population._by_id[workload]
+        family = "reclassified-family"
+        self.assertNotEqual(original.family, family)
+        context.population._by_id[workload] = dataclasses.replace(
+            original, family=family)
+        self.assertEqual(context.population.family_of(workload), family)
+        self.assertNotEqual(context.population.family_of(workload),
+                            baseline.POPULATION.family_of(workload))
+        # The family attribution reaches the economic strata. Capture the names
+        # the verifier builds them from, so the control observes the consumed
+        # attribution and not only the aggregate totals.
+        with mock.patch.object(verifier.reporting, "aggregate",
+                               wraps=verifier.reporting.aggregate) as aggregate:
+            clean = self._secondary(target)
+            clean_names = list(aggregate.call_args.kwargs["strata_names"])
+            mutated = self._secondary(target, authenticated=context)
+            mutated_names = list(aggregate.call_args.kwargs["strata_names"])
+        self.assertTrue(clean.ok, clean.problems)
+        self.assertTrue(mutated.ok, mutated.problems)
+        self.assertEqual(mutated.totals, clean.totals)
+        self.assertEqual(mutated_names, clean_names)
+        self.assertNotIn("family:%s" % family, mutated_names)
+        self.assertIn("family:%s" % baseline.POPULATION.family_of(workload),
+                      mutated_names)
+
+        def break_even(authenticated_context):
+            return verifier.verify_break_even(
+                {5: data["records"]}, baseline.POPULATION,
+                controls=data["controls"], host_stability=data["host"],
+                expected_environment=data["header"]["environment_fingerprint"],
+                blobs=data["blobs"], scope="pilot",
+                expected_binary_sha256=data["header"]["binary_sha256"],
+                expected_runtime_identity_sha256=(
+                    self.approved["runtime_identity_sha256"]),
+                attempts_by_n={5: data["attempts"]},
+                faults_by_n={5: data["faults"]},
+                status_by_n={5: data["status"]},
+                schedule_by_n={5: data["schedule"]},
+                contract_references_by_n={5: data["references"]},
+                expected_path=data["path"],
+                contexts_by_n={5: authenticated_context})
+
+        with mock.patch.object(verifier.reporting, "aggregate",
+                               wraps=verifier.reporting.aggregate) as aggregate:
+            clean_break_even = break_even(self._context(target))
+            clean_names = list(aggregate.call_args.kwargs["strata_names"])
+            mutated_break_even = break_even(context)
+            mutated_names = list(aggregate.call_args.kwargs["strata_names"])
+        self.assertEqual(mutated_break_even["estimates"],
+                         clean_break_even["estimates"])
+        self.assertEqual(mutated_names, clean_names)
+        self.assertNotIn("family:%s" % family, mutated_names)
 
     def test_insufficient_host_probe_coverage_is_refused(self):
         """R22-B2: the authenticated schedule fixes the mandatory probe count."""
