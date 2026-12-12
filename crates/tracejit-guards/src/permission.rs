@@ -211,11 +211,15 @@ thread_local! {
 pub fn observe_destinations<T>(
     pass: impl FnOnce() -> T,
 ) -> (T, Vec<(std::path::PathBuf, PathState)>) {
-    DESTINATION_OBSERVER.with(|slot| *slot.borrow_mut() = Some(Vec::new()));
+    // Nesting restores the outer collector instead of discarding it. A panicking pass leaves the
+    // last collection installed; the next call replaces it, and the record is dropped, so a stale
+    // collection is never read as a decision.
+    let previous = DESTINATION_OBSERVER.with(|slot| slot.replace(Some(Vec::new())));
     let outcome = pass();
     let observed = DESTINATION_OBSERVER
         .with(|slot| slot.borrow_mut().take())
         .unwrap_or_default();
+    DESTINATION_OBSERVER.with(|slot| *slot.borrow_mut() = previous);
     (outcome, observed)
 }
 
@@ -764,6 +768,10 @@ pub fn validate_permission(
             }
             let actual_source = probe_path_state(source_path);
             let actual_destination = probe_path_state(destination_path);
+            // Both endpoints are inspected by this check, so both are recorded. A rename source
+            // that becomes an output (a rename onto itself later in the record, or a deleted
+            // source) then has the state its guard actually decided against.
+            record_destination(source_path, actual_source);
             record_destination(destination_path, actual_destination);
             // Source side: a recorded external file must still carry the metadata the rename moves
             // (mode, owner, group, link count). Its inode may differ only when its bytes are the
@@ -2024,6 +2032,44 @@ mod tests {
         std::fs::set_permissions(&destination_path, std::fs::Permissions::from_mode(0o700))
             .unwrap();
         assert!(validate_permission(&id, &expectation).is_err());
+    }
+
+    /// The rename check inspects both endpoints, so both are part of the authorization. A source
+    /// that becomes an output must not be refused for lack of an observation.
+    #[test]
+    fn a_rename_observation_records_both_endpoints() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = tempfile::tempdir().unwrap();
+        let source_path = directory.path().join("src.bin");
+        let destination_path = directory.path().join("dst.bin");
+        std::fs::write(&source_path, b"payload").unwrap();
+        std::fs::set_permissions(&source_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let source = probe_path_state(&source_path);
+        let id = ObligationId {
+            effect_sequence: 3,
+            process: ProcessIdentity {
+                pid: 1,
+                start_time: 0,
+            },
+            lifetime: None,
+            operation: ObligationKind::RenameSource,
+            path: source_path.clone(),
+        };
+        let expectation = PermissionExpectation::Rename {
+            source,
+            source_path: source_path.clone(),
+            source_parent: probe_parent(&source_path).unwrap(),
+            destination: PathState::Absent,
+            destination_path: destination_path.clone(),
+            destination_parent: probe_parent(&destination_path).unwrap(),
+            credential: credential_identity(0).unwrap(),
+            internal_source: None,
+        };
+        let (outcome, observed) = observe_destinations(|| validate_permission(&id, &expectation));
+        assert!(outcome.is_ok(), "{outcome:?}");
+        let paths: Vec<&Path> = observed.iter().map(|(path, _)| path.as_path()).collect();
+        assert!(paths.contains(&source_path.as_path()), "{paths:?}");
+        assert!(paths.contains(&destination_path.as_path()), "{paths:?}");
     }
 
     #[test]

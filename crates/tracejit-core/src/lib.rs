@@ -1235,6 +1235,13 @@ fn execute_and_store(
 /// against has no authorization to bind, so the restore is refused instead of guessing. The state
 /// is the observed pre-state, never the artifact's final metadata, because a creation, a write
 /// pre-state and a metadata transition legitimately authorize different pre-states.
+///
+/// Every observation of one destination contributes to its authorization, and different guards
+/// inspect the same path under different predicates: an existing-write guard requires permission
+/// equality, while a metadata guard compares identity without the mode. Taking the last
+/// observation would let a later, weaker check replace an earlier, stricter one. All observations
+/// of a destination must therefore agree exactly, link count included; a disagreement is a refusal
+/// rather than a choice between them.
 fn authorized_destinations(
     outputs: &[tracejit_cache::OutputArtifact],
     observed: &[(PathBuf, tracejit_effects::PathState)],
@@ -1242,47 +1249,99 @@ fn authorized_destinations(
     use tracejit_effects::PathState;
     let mut authorized = Vec::with_capacity(outputs.len());
     for output in outputs {
-        let state = observed
+        let mut states = observed
             .iter()
-            .rev()
-            .find(|(path, _)| path == &output.path)
+            .filter(|(path, _)| path == &output.path)
             .map(|(_, state)| *state);
-        match state {
-            Some(PathState::Regular {
+        let Some(first) = states.next() else {
+            return Err(format!(
+                "the permission guards observed no destination state for {}; retracing",
+                output.path.display()
+            ));
+        };
+        for other in states {
+            if !same_observation(&first, &other) {
+                return Err(format!(
+                    "the permission guards observed conflicting destination states for {} ({first:?} then {other:?}); retracing",
+                    output.path.display()
+                ));
+            }
+        }
+        match first {
+            PathState::Regular {
                 dev,
                 ino,
                 mode,
                 uid,
                 gid,
-                ..
-            }) => authorized.push(tracejit_cache::AuthorizedDestination::observed(
+                nlink,
+            } => authorized.push(tracejit_cache::AuthorizedDestination::observed(
                 output.path.clone(),
                 dev,
                 ino,
                 mode,
                 uid,
                 gid,
+                nlink,
             )),
-            Some(PathState::Absent) => {
-                authorized.push(tracejit_cache::AuthorizedDestination::absent(
-                    output.path.clone(),
-                ))
-            }
-            Some(other) => {
+            PathState::Absent => authorized.push(tracejit_cache::AuthorizedDestination::absent(
+                output.path.clone(),
+            )),
+            other => {
                 return Err(format!(
                     "the permission guards observed an unsupported destination state for {} ({other:?}); retracing",
-                    output.path.display()
-                ))
-            }
-            None => {
-                return Err(format!(
-                    "the permission guards observed no destination state for {}; retracing",
                     output.path.display()
                 ))
             }
         }
     }
     Ok(authorized)
+}
+
+/// Exact agreement between two observations of one destination, link count included.
+fn same_observation(
+    left: &tracejit_effects::PathState,
+    right: &tracejit_effects::PathState,
+) -> bool {
+    use tracejit_effects::PathState;
+    match (left, right) {
+        (PathState::Absent, PathState::Absent) => true,
+        (
+            PathState::Regular {
+                dev: ld,
+                ino: li,
+                mode: lm,
+                uid: lu,
+                gid: lg,
+                nlink: ln,
+            },
+            PathState::Regular {
+                dev: rd,
+                ino: ri,
+                mode: rm,
+                uid: ru,
+                gid: rg,
+                nlink: rn,
+            },
+        ) => (ld, li, lm, lu, lg, ln) == (rd, ri, rm, ru, rg, rn),
+        (
+            PathState::Directory {
+                dev: ld,
+                ino: li,
+                mode: lm,
+                uid: lu,
+                gid: lg,
+            },
+            PathState::Directory {
+                dev: rd,
+                ino: ri,
+                mode: rm,
+                uid: ru,
+                gid: rg,
+            },
+        ) => (ld, li, lm, lu, lg) == (rd, ri, rm, ru, rg),
+        _ => false,
+    }
 }
 
 fn store_outcome(
@@ -3258,6 +3317,93 @@ fn artifact_correspondence(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod authorized_destination_tests {
+    use super::*;
+    use tracejit_cache::{OutputArtifact, OutputKind};
+    use tracejit_effects::PathState;
+
+    fn output(path: &str, kind: OutputKind) -> OutputArtifact {
+        OutputArtifact {
+            path: PathBuf::from(path),
+            kind,
+            content: None,
+            unix_mode: None,
+            unix_file_type: Some(0o100000),
+            permission: None,
+            unix_uid: None,
+            unix_gid: None,
+            unix_accessed_ns: None,
+            unix_modified_ns: None,
+            artifact_version: 3,
+            allows_create: true,
+        }
+    }
+
+    fn regular(mode: u32, nlink: u64) -> PathState {
+        PathState::Regular {
+            dev: 1,
+            ino: 2,
+            mode,
+            uid: 3,
+            gid: 4,
+            nlink,
+        }
+    }
+
+    /// PR87-R9-B1: one destination can be inspected by several guards under different predicates.
+    /// A later observation must not replace an earlier one, so disagreement is a refusal.
+    #[test]
+    fn conflicting_observations_of_one_destination_are_refused() {
+        let outputs = [output("out.bin", OutputKind::File)];
+        let observed = [
+            (PathBuf::from("out.bin"), regular(0o644, 1)),
+            (PathBuf::from("out.bin"), regular(0o600, 1)),
+        ];
+        let reason = authorized_destinations(&outputs, &observed)
+            .expect_err("two different observations of one destination must be refused");
+        assert!(reason.contains("conflicting"), "{reason}");
+    }
+
+    #[test]
+    fn repeated_identical_observations_authorize_the_destination() {
+        let outputs = [output("out.bin", OutputKind::File)];
+        let observed = [
+            (PathBuf::from("out.bin"), regular(0o644, 1)),
+            (PathBuf::from("out.bin"), regular(0o644, 1)),
+        ];
+        let authorized = authorized_destinations(&outputs, &observed)
+            .expect("identical observations agree and authorize the destination");
+        assert_eq!(authorized.len(), 1);
+    }
+
+    /// The observed link count is part of the state, not an extra the conversion may drop.
+    #[test]
+    fn observations_that_differ_only_in_link_count_are_refused() {
+        let outputs = [output("out.bin", OutputKind::File)];
+        let observed = [
+            (PathBuf::from("out.bin"), regular(0o644, 1)),
+            (PathBuf::from("out.bin"), regular(0o644, 2)),
+        ];
+        let reason = authorized_destinations(&outputs, &observed)
+            .expect_err("a link-count difference is a disagreement");
+        assert!(reason.contains("conflicting"), "{reason}");
+    }
+
+    /// A rename source that becomes a deleted output is authorized by the source observation the
+    /// rename guard recorded, and an output with no observation at all is still refused.
+    #[test]
+    fn a_deleted_output_is_authorized_by_the_observation_for_its_path() {
+        let outputs = [output("gone.bin", OutputKind::Deleted)];
+        let observed = [(PathBuf::from("gone.bin"), regular(0o644, 1))];
+        assert!(authorized_destinations(&outputs, &observed).is_ok());
+
+        let reason = authorized_destinations(&outputs, &[])
+            .expect_err("an output with no guard observation must be refused");
+        assert!(reason.contains("observed no destination state"), "{reason}");
+    }
 }
 
 #[cfg(test)]

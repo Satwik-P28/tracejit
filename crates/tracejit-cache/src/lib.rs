@@ -1604,8 +1604,8 @@ fn verify_authorized_destinations(
 fn describe_destination_state(state: Option<DestinationState>) -> String {
     match state {
         Some(state) => format!(
-            "{:04o} uid {} gid {} inode {}:{}",
-            state.mode, state.uid, state.gid, state.device, state.inode
+            "{:04o} uid {} gid {} inode {}:{}, {} link(s)",
+            state.mode, state.uid, state.gid, state.device, state.inode, state.nlink
         ),
         None => "absent".to_owned(),
     }
@@ -1896,6 +1896,7 @@ struct DestinationState {
     mode: u32,
     uid: u32,
     gid: u32,
+    nlink: u64,
 }
 
 /// A destination state that the production permission guards authorized.
@@ -1911,7 +1912,16 @@ pub struct AuthorizedDestination {
 
 impl AuthorizedDestination {
     /// The state a permission guard observed and admitted.
-    pub fn observed(path: PathBuf, device: u64, inode: u64, mode: u32, uid: u32, gid: u32) -> Self {
+    #[allow(clippy::too_many_arguments)]
+    pub fn observed(
+        path: PathBuf,
+        device: u64,
+        inode: u64,
+        mode: u32,
+        uid: u32,
+        gid: u32,
+        nlink: u64,
+    ) -> Self {
         Self {
             path,
             state: Some(DestinationState {
@@ -1920,6 +1930,7 @@ impl AuthorizedDestination {
                 mode,
                 uid,
                 gid,
+                nlink,
             }),
         }
     }
@@ -2023,6 +2034,7 @@ fn destination_state(metadata: &fs::Metadata) -> DestinationState {
         mode,
         uid,
         gid,
+        nlink: link_count(metadata),
     }
 }
 
@@ -4958,6 +4970,37 @@ mod permission_artifact_tests {
                 .contains("changed after it was validated and before it was backed up"),
             "{refusal}"
         );
+    }
+
+    /// PR87-R9-B1: the authorization carries the observed link count, so a destination whose link
+    /// count changed after the guard pass is refused like any other permission change.
+    #[test]
+    fn an_authorized_link_count_that_differs_is_refused() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"previous").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let outputs = [artifact_for(&cache, &path, 0o644, 0o100000)];
+        let metadata = fs::symlink_metadata(&path).unwrap();
+        let identity = file_identity(&metadata);
+        let authorized = [AuthorizedDestination::observed(
+            path.clone(),
+            identity.0,
+            identity.1,
+            0o644,
+            unsafe { libc::geteuid() },
+            unsafe { libc::getegid() },
+            2,
+        )];
+        let refusal = cache
+            .restore_outputs_authorized(&outputs, &authorized)
+            .expect_err("an authorized link count that no longer holds must be refused");
+        assert!(
+            format!("{refusal}").contains("after the permission guards authorized reuse"),
+            "{refusal}"
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"previous");
     }
 
     fn artifact_for(cache: &Cache, path: &Path, mode: u32, file_type: u32) -> OutputArtifact {
