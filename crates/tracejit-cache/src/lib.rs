@@ -4576,6 +4576,67 @@ mod tj_adv_001_permission_state_tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
+    /// The worker test the soft-failure test selects in its child process.
+    const WORKER_TEST: &str = "tj_adv_001_permission_state_tests::restore_worker";
+
+    /// Owns the worker process and its pause handshake.
+    ///
+    /// Every exit path runs `Drop`: a panic in the witness assertions still writes the release
+    /// marker, kills the worker and reaps it, so the fixture directory is never removed under a
+    /// live worker and no process outlives a failed assertion. `wait_with_deadline` gives the worker
+    /// its own bound; a worker that exceeds it is killed and reaped, and the result is reported as
+    /// a failure after that cleanup, never instead of it.
+    struct WorkerGuard {
+        child: Option<std::process::Child>,
+        resume: PathBuf,
+        released: bool,
+    }
+
+    impl WorkerGuard {
+        /// Release the pause handshake. The result is returned, not discarded.
+        fn release(&mut self) -> std::io::Result<()> {
+            self.released = true;
+            fs::write(&self.resume, b"resume\n")
+        }
+
+        /// Wait for the worker up to `timeout`, killing and reaping it on expiry.
+        fn wait_with_deadline(&mut self, timeout: Duration) -> Option<std::process::ExitStatus> {
+            let deadline = Instant::now() + timeout;
+            loop {
+                let observed = { self.child.as_mut()?.try_wait() };
+                match observed {
+                    Ok(Some(status)) => {
+                        self.child = None;
+                        return Some(status);
+                    }
+                    Ok(None) if Instant::now() < deadline => {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    _ => {
+                        self.terminate();
+                        return None;
+                    }
+                }
+            }
+        }
+
+        fn terminate(&mut self) {
+            if let Some(mut child) = self.child.take() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+
+    impl Drop for WorkerGuard {
+        fn drop(&mut self) {
+            if !self.released {
+                let _ = fs::write(&self.resume, b"resume\n");
+            }
+            self.terminate();
+        }
+    }
+
     /// A file artifact publishing `bytes` with `mode` at `path`.
     fn artifact(cache: &Cache, path: &Path, bytes: &[u8], mode: u32) -> OutputArtifact {
         OutputArtifact {
@@ -4645,6 +4706,12 @@ mod tj_adv_001_permission_state_tests {
     /// transaction state may stay behind, because the next execution starts from the workspace this
     /// attempt returned.
     ///
+    /// The restore that fails on the second output runs in a child process, not on a thread of the
+    /// test binary. The three fault hooks are placed in the child's environment before it starts,
+    /// so the test process never mutates its own environment and no other test thread can observe
+    /// the injected configuration. The child is itself the `restore_worker` test below, selected
+    /// with `--exact` and `--ignored`.
+    ///
     /// Caught mutations: (1) check the armed fault against the second destination during
     /// prevalidation instead of in the apply loop. The pause marker is then never written and the
     /// first output is never published, so the test fails at its witness, even though every
@@ -4671,33 +4738,66 @@ mod tj_adv_001_permission_state_tests {
         // The apply loop publishes each output in turn, so the first destination is replaced before
         // the second one is considered. That intermediate state is the witness this test needs: it
         // cannot be reconstructed afterwards, because a successful rollback puts the original inode
-        // back. The restore therefore stops at the per-output pause handshake, which the cache
-        // writes as `<marker>.paused` and releases on `<marker>.resume`, and this thread inspects
-        // the workspace in that window. The fault is set through the environment, not the
-        // thread-local arm, because the restore runs on another thread.
+        // back. The worker stops at the per-output pause handshake, which the cache writes as
+        // `<marker>.paused` and releases on `<marker>.resume`.
         let marker = directory.path().join("restore-pause");
         let ready = PathBuf::from(format!("{}.paused", marker.display()));
         let resume = PathBuf::from(format!("{}.resume", marker.display()));
-        std::env::set_var("TRACEJIT_TEST_RESTORE_FAIL_PATH", &second);
-        std::env::set_var("TRACEJIT_TEST_RESTORE_PAUSE_PATH", &second);
-        std::env::set_var("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker);
-        let restore_thread = {
-            let root = root.clone();
-            let artifacts = artifacts.clone();
-            std::thread::spawn(move || {
-                let cache = Cache::open(&root).expect("a cache for the paused restore");
-                cache.restore_outputs(&artifacts)
-            })
+        let spec = directory.path().join("worker-spec.json");
+        let outcome = directory.path().join("worker-result.json");
+        fs::write(&spec, serde_json::to_vec(&artifacts).unwrap()).unwrap();
+
+        // The environment-dependent worker runs in its own process. The hooks are established in
+        // the child's environment before it starts, so this test never mutates the environment of
+        // the test process and no other test thread can observe the injected configuration.
+        let child = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+            .arg("--exact")
+            .arg(WORKER_TEST)
+            .arg("--ignored")
+            .arg("--nocapture")
+            .env("TRACEJIT_TEST_RESTORE_FAIL_PATH", &second)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_PATH", &second)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+            .env("TJ_ADV_001_ROOT", &root)
+            .env("TJ_ADV_001_SPEC", &spec)
+            .env("TJ_ADV_001_RESULT", &outcome)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("the restore worker must start");
+        let mut worker = WorkerGuard {
+            child: Some(child),
+            resume,
+            released: false,
         };
-        let deadline = Instant::now() + Duration::from_secs(20);
-        while !ready.exists() && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(5));
+
+        // Wait for the worker's own pause marker. The bound is generous because the worker itself
+        // waits up to 60 s for the release, so a slow controller does not fail a correct restore.
+        // A worker that exits without pausing ends the wait early, so an early refusal is reported
+        // as an unverified witness instead of a timeout.
+        let deadline = Instant::now() + Duration::from_secs(45);
+        loop {
+            if ready.exists() || Instant::now() >= deadline {
+                break;
+            }
+            let exited = matches!(
+                worker.child.as_mut().map(std::process::Child::try_wait),
+                Some(Ok(Some(_)))
+            );
+            if exited {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(2));
         }
-        let reached = ready.exists();
-        // Independent witness: in this window the first destination must already be the published
-        // staged output. An early refusal, or a fault checked during prevalidation, never writes
-        // the marker and never publishes the first output.
-        if reached {
+        // The witness is only valid while the worker is still paused in the apply loop. A worker
+        // that has already finished cannot be observed, and that is reported, not guessed.
+        let paused = ready.exists()
+            && matches!(
+                worker.child.as_mut().map(std::process::Child::try_wait),
+                Some(Ok(None))
+            );
+        if paused {
+            // Independent witness: the first destination is already the published staged output.
             assert_eq!(
                 fs::read(&first).unwrap(),
                 b"cached-one",
@@ -4714,38 +4814,41 @@ mod tj_adv_001_permission_state_tests {
                 "the published first output must be the staged inode, not the pre-attempt one"
             );
         }
-        // Release the handshake even when the marker never appeared, so the restore thread cannot
-        // outlive the test for the hook's whole bound.
-        let _ = fs::write(&resume, b"resume\n");
-        let refused = restore_thread
-            .join()
-            .expect("the restore thread must not panic");
-        std::env::remove_var("TRACEJIT_TEST_RESTORE_FAIL_PATH");
-        std::env::remove_var("TRACEJIT_TEST_RESTORE_PAUSE_PATH");
-        std::env::remove_var("TRACEJIT_TEST_RESTORE_PAUSE_MARKER");
+
+        // Release, then bound the worker with its own deadline. Neither result is discarded: a
+        // failed release is reported, and a worker that outlives the deadline is killed and reaped
+        // before the failure is reported.
+        let released = worker.release();
+        let status = worker.wait_with_deadline(Duration::from_secs(30));
         assert!(
-            reached,
-            "the restore never reached the second output in the apply loop; an early refusal cannot stand for it"
+            released.is_ok(),
+            "the pause handshake could not be released: {released:?}"
         );
-        // The refusal itself is checked as well, so this test cannot pass on an unrelated
-        // precondition failure that happened to name the second destination. It must carry the
-        // exact injected reason.
-        match &refused {
-            Err(CacheError::OutputPrecondition { path, reason }) => {
-                assert_eq!(
-                    path, &second,
-                    "the refusal must name the second destination, not refuse before the apply loop"
-                );
-                assert_eq!(
-                    reason.as_str(),
-                    "injected restoration failure",
-                    "the refusal must be exactly the injected restoration failure"
-                );
-            }
-            other => {
-                panic!("the injected second-output failure must refuse the restore: {other:?}")
-            }
-        }
+        let status = status.expect("the worker exceeded its deadline and was killed");
+        assert!(status.success(), "the worker exited with {status}");
+        assert!(
+            paused,
+            "the worker never paused at the second output while this test could observe it, so the apply-loop witness is unverified"
+        );
+
+        // The refusal itself is checked through the worker's own report, so this test cannot pass on
+        // an unrelated precondition failure that happened to name the second destination. It must
+        // carry the exact injected reason.
+        let reported: serde_json::Value = serde_json::from_slice(
+            &fs::read(&outcome).expect("the worker must report its refusal"),
+        )
+        .expect("the worker report must be JSON");
+        assert_eq!(reported["outcome"], serde_json::json!("refused"));
+        assert_eq!(
+            reported["path"],
+            serde_json::json!(second.display().to_string()),
+            "the refusal must name the second destination, not refuse before the apply loop"
+        );
+        assert_eq!(
+            reported["reason"],
+            serde_json::json!("injected restoration failure"),
+            "the refusal must be exactly the injected restoration failure"
+        );
 
         // 1. The permission state of the workspace is the one the attempt started from. The first
         //    output was applied and rolled back; the second was never applied. The rollback restores
@@ -4794,6 +4897,41 @@ mod tj_adv_001_permission_state_tests {
         assert_eq!(fs::read(&second).unwrap(), b"cached-two");
         assert_eq!(identity_of(&first).4, 1, "a restored output has one link");
         assert_eq!(identity_of(&second).4, 1, "a restored output has one link");
+    }
+
+    /// Worker for `a_soft_failed_two_output_restore_leaves_no_restored_permission_state`.
+    ///
+    /// It runs in its own process so the fault hooks are placed in the child's environment before
+    /// it starts. `#[ignore]` keeps it out of an ordinary run; the parent selects it with `--exact`
+    /// and `--ignored`. It reports the outcome as JSON instead of failing on the expected refusal,
+    /// so a controlled refusal is not read as a harness failure.
+    #[test]
+    #[ignore = "spawned by a_soft_failed_two_output_restore_leaves_no_restored_permission_state"]
+    fn restore_worker() {
+        let Ok(root) = std::env::var("TJ_ADV_001_ROOT") else {
+            return;
+        };
+        let spec = fs::read(std::env::var("TJ_ADV_001_SPEC").expect("the spec path"))
+            .expect("the spec bytes");
+        let artifacts: Vec<OutputArtifact> = serde_json::from_slice(&spec).expect("the artifacts");
+        let cache = Cache::open(&root).expect("the worker cache");
+        let report = match cache.restore_outputs(&artifacts) {
+            Err(CacheError::OutputPrecondition { path, reason }) => serde_json::json!({
+                "outcome": "refused",
+                "path": path.display().to_string(),
+                "reason": reason,
+            }),
+            Err(other) => serde_json::json!({
+                "outcome": "other",
+                "detail": format!("{other}"),
+            }),
+            Ok(()) => serde_json::json!({ "outcome": "restored" }),
+        };
+        fs::write(
+            std::env::var("TJ_ADV_001_RESULT").expect("the result path"),
+            serde_json::to_vec(&report).expect("the report bytes"),
+        )
+        .expect("the worker must record its result");
     }
 
     /// A completed restore must not leave its private backup namespace or its restore intent behind
