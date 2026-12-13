@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/dev/shm/tj-r002-tmpfs/research/tj-restore-001/measure.py", line 248, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/dev/shm/tj-r002-tmpfs/research/tj-restore-001/measure.py", line 185, in main
+    session = run_session(name, elide, args.hits, workload, input_bytes)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/tj-r002-tmpfs/research/tj-restore-001/measure.py", line 107, in run_session
+    cold = invoke(work, workload, extra, env)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/tj-r002-tmpfs/research/tj-restore-001/measure.py", line 81, in invoke
+    raise RuntimeError(
+RuntimeError: /dev/shm/tj-r002-tmpfs/target/release/tracejit run --admission always --json -- /dev/shm/tj-r002-tmpfs/.tjrestore001/workload input.bin output.bin exited 1: tracejit: could not start target: Permission denied (os error 13)
+

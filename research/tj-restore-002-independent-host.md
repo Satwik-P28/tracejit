@@ -1,5 +1,7 @@
 # TJ-RESTORE-002 — independent-host check of the restore elision
 
+**This is a repeat, not an independent host: the host label `7qtrjvknsy`, kernel and CPU count are the same as TJ-RESTORE-001's, and what is new is only a fresh checkout, a fresh build on a newer compiler and a rerun of the harness — and they reproduce the effect with the same sign.**
+
 | field | value |
 | --- | --- |
 | branch | `research/tj-restore-002-independent-host` |
@@ -193,7 +195,49 @@ sign and a ratio well above 1 reappear, the effect is host-independent; if the p
 collapses toward 1 while the hit totals stay similar, the effect is tied to this host's write and
 page-cache behaviour.
 
-## 8. Reproduce
+## 8. A second filesystem: only one is usable on this host
+
+The question is whether the effect depends on keeping the fixture (input, output and cache) on the
+ext4 workspace volume. `df -h`, `mount` and `stat -f` show these mounts here:
+
+| mount | type (`stat -f` magic) | writable | executable | free |
+| --- | --- | --- | --- | --- |
+| `/workspace` | ext4 (`0xef53`) on `/dev/vdc` | yes | yes | 9.2 GB |
+| `/tmp` | overlayfs (`0x794c7630`) | yes | yes | — |
+| `/dev/shm` | tmpfs (`0x01021994`) | yes | **no** (`noexec`) | 2.0 GB |
+| `/run` | tmpfs (`0x01021994`) | **no** (not root) | — | 2.0 GB |
+| `/.agent37` | ext4 (`0xef53`) | **no** (read-only) | — | 36 MB |
+
+`measure.py` does not take the fixture path from `TMPDIR`: it gives the traced child a fixed
+seven-entry environment with no `TMPDIR` in it, and it puts `input.bin`, `output.bin` and the
+cache under `<checkout>/.tjrestore001/`. To put the fixture on another filesystem without editing
+the script, I copied the committed tree there with `git archive HEAD | tar -x -C <dir>` and
+symlinked `target/` to the one built binary. That moves `ROOT`, and with it the fixture; the
+script file itself is byte-identical to the one the ext4 runs used.
+
+| fixture filesystem | outcome |
+| --- | --- |
+| ext4 `/workspace` (two runs, §3) | runs; off 33.431 ms → on 7.268 ms, ratio 4.599, spread 4.287–4.670 |
+| overlayfs `/tmp` (with `TMPDIR=/tmp`) | **refused at the first hit**, exit 1 |
+| tmpfs `/dev/shm` (with `TMPDIR=/dev/shm`) | **cannot start the workload**, exit 1 |
+| tmpfs `/run` | **cannot write the fixture**, `mkdir: Permission denied` |
+
+* **Overlayfs.** The cold run executes, but the hit is `Ineligible` / `Unknown` with
+  `output filesystem type 0x794c7630 is outside the supported allowlist` (the allowlist is
+  ext2/3/4, XFS, btrfs and tmpfs). `measure.py` stops with `off-1: hit 0 was not reused`.
+  Fail-closed, not a slow path: the off arm needs the same reuse.
+* **tmpfs `/dev/shm`.** `tracejit: could not start target: Permission denied (os error 13)`,
+  because that mount is `noexec`. tmpfs *is* allowlisted; the mount option blocks it here.
+* **tmpfs `/run`** is allowlisted and executable but root-only; this user cannot create the
+  fixture there.
+
+**So there is no second usable filesystem on this host, and no side-by-side ratio to report.** All
+numbers above still come from ext4 only. What this does show is that the harness cannot run on
+overlayfs or on a `noexec` tmpfs, so the effect's dependence on the fixture filesystem is not
+measured here, and cannot be measured on this host without a writable, executable tmpfs or an XFS
+or btrfs mount. Logs: `research/tj-restore-002/second-fs-overlay.log` and `second-fs-shm.log`.
+
+## 9. Reproduce
 
 ```bash
 rustup toolchain install stable --profile minimal      # if the VM has no Rust
@@ -205,4 +249,5 @@ python3 research/tj-restore-002/verify.py
 ```
 
 Evidence in this branch: `research/tj-restore-002/session-run1.json`,
-`session-run2.json`, `correctness.json`.
+`session-run2.json`, `correctness.json`, and the two failed second-filesystem attempts
+`second-fs-overlay.log` and `second-fs-shm.log`.

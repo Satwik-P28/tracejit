@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/tmp/tj-r002-overlay/research/tj-restore-001/measure.py", line 248, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/tmp/tj-r002-overlay/research/tj-restore-001/measure.py", line 185, in main
+    session = run_session(name, elide, args.hits, workload, input_bytes)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tj-r002-overlay/research/tj-restore-001/measure.py", line 119, in run_session
+    raise RuntimeError(f"{name}: hit {index} was not reused: {result['report']}")
+RuntimeError: off-1: hit 0 was not reused: {'baseline_runtime_ns': 75151141, 'cache_decision': 'Ineligible', 'classification': 'Unknown', 'contract': None, 'decision_reason': 'permission completeness: output paths {"/tmp/tj-r002-overlay/.tjrestore001/off-1/work/output.bin"} but recorded filesystem obligations {}', 'dependency_count': 7, 'effect_counts': {'controls': 1, 'reads': 17, 'unknown': 0, 'writes': 257}, 'eligible_for_reuse': False, 'execution_id': 'ab13d08364e6a810', 'exit_code': 0, 'guards': None, 'irreversible_effect_count': 0, 'kind': 'Executed', 'output_count': 1, 'process_count': 1, 'reasons': ['all observed dependencies are guardable or captured outputs', 'output filesystem type 0x794c7630 is outside the supported allowlist', 'permission completeness: output paths {"/tmp/tj-r002-overlay/.tjrestore001/off-1/work/output.bin"} but recorded filesystem obligations {}'], 'reuse_assumption': None, 'runtime_ns': 75151141, 'stderr_bytes': [], 'stdout_bytes': [], 'termination': {'Exited': {'code': 0}}}
