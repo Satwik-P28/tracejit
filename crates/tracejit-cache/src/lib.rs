@@ -4565,6 +4565,10 @@ mod permission_artifact_tests {
 /// execution cache are out of scope here; the permission guards and the admission gate are
 /// covered by the `tracejit-core` tests in the same change.
 ///
+/// What is inspected, and what is not. The tests check bytes, mode, device, inode, ownership, link
+/// count and named transaction residue. They do not establish preservation of timestamps,
+/// arbitrary extended attributes, or every possible filesystem side effect.
+///
 /// Each test names the mutation that makes it fail in its own doc comment. The mutation is applied
 /// by hand and reverted; it is never committed.
 #[cfg(test)]
@@ -4641,9 +4645,12 @@ mod tj_adv_001_permission_state_tests {
     /// transaction state may stay behind, because the next execution starts from the workspace this
     /// attempt returned.
     ///
-    /// Caught mutation: skip `rollback_restoration(&applied, error)` in the injected-failure arm of
-    /// `restore_outputs`. The first destination then keeps the cached bytes and the cached mode
-    /// (`cached-one`, `0600`), and the leftover checks fail with the restore that produced them.
+    /// Caught mutations: (1) check the armed fault against the second destination during
+    /// prevalidation instead of in the apply loop. The pause marker is then never written and the
+    /// first output is never published, so the test fails at its witness, even though every
+    /// post-return assertion would still pass. (2) Skip `rollback_restoration(&applied, error)` in
+    /// the injected-failure arm of `restore_outputs`: the first destination then keeps the cached
+    /// bytes and the cached mode (`cached-one`, `0600`), and the post-rollback assertions fail.
     #[test]
     fn a_soft_failed_two_output_restore_leaves_no_restored_permission_state() {
         let directory = tempfile::tempdir().unwrap();
@@ -4661,22 +4668,78 @@ mod tj_adv_001_permission_state_tests {
         ];
 
         let before = (identity_of(&first), identity_of(&second));
-        fault::arm(second.clone());
-        let refused = cache.restore_outputs(&artifacts);
-        fault::disarm();
-        // The refusal itself is checked, so this test cannot pass on an unrelated precondition
-        // failure that refused the record before the apply loop reached the second destination. It
-        // must name the second path and it must be the injected failure, which is raised inside the
-        // apply loop after the first destination was replaced and rolled back.
+        // The apply loop publishes each output in turn, so the first destination is replaced before
+        // the second one is considered. That intermediate state is the witness this test needs: it
+        // cannot be reconstructed afterwards, because a successful rollback puts the original inode
+        // back. The restore therefore stops at the per-output pause handshake, which the cache
+        // writes as `<marker>.paused` and releases on `<marker>.resume`, and this thread inspects
+        // the workspace in that window. The fault is set through the environment, not the
+        // thread-local arm, because the restore runs on another thread.
+        let marker = directory.path().join("restore-pause");
+        let ready = PathBuf::from(format!("{}.paused", marker.display()));
+        let resume = PathBuf::from(format!("{}.resume", marker.display()));
+        std::env::set_var("TRACEJIT_TEST_RESTORE_FAIL_PATH", &second);
+        std::env::set_var("TRACEJIT_TEST_RESTORE_PAUSE_PATH", &second);
+        std::env::set_var("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker);
+        let restore_thread = {
+            let root = root.clone();
+            let artifacts = artifacts.clone();
+            std::thread::spawn(move || {
+                let cache = Cache::open(&root).expect("a cache for the paused restore");
+                cache.restore_outputs(&artifacts)
+            })
+        };
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !ready.exists() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let reached = ready.exists();
+        // Independent witness: in this window the first destination must already be the published
+        // staged output. An early refusal, or a fault checked during prevalidation, never writes
+        // the marker and never publishes the first output.
+        if reached {
+            assert_eq!(
+                fs::read(&first).unwrap(),
+                b"cached-one",
+                "the first output must be published before the second output is reached"
+            );
+            assert_eq!(
+                mode_of(&first),
+                0o600,
+                "the published first output must carry its recorded mode"
+            );
+            assert_ne!(
+                identity_of(&first),
+                before.0,
+                "the published first output must be the staged inode, not the pre-attempt one"
+            );
+        }
+        // Release the handshake even when the marker never appeared, so the restore thread cannot
+        // outlive the test for the hook's whole bound.
+        let _ = fs::write(&resume, b"resume\n");
+        let refused = restore_thread
+            .join()
+            .expect("the restore thread must not panic");
+        std::env::remove_var("TRACEJIT_TEST_RESTORE_FAIL_PATH");
+        std::env::remove_var("TRACEJIT_TEST_RESTORE_PAUSE_PATH");
+        std::env::remove_var("TRACEJIT_TEST_RESTORE_PAUSE_MARKER");
+        assert!(
+            reached,
+            "the restore never reached the second output in the apply loop; an early refusal cannot stand for it"
+        );
+        // The refusal itself is checked as well, so this test cannot pass on an unrelated
+        // precondition failure that happened to name the second destination. It must carry the
+        // exact injected reason.
         match &refused {
             Err(CacheError::OutputPrecondition { path, reason }) => {
                 assert_eq!(
                     path, &second,
                     "the refusal must name the second destination, not refuse before the apply loop"
                 );
-                assert!(
-                    reason.contains("injected restoration failure"),
-                    "the refusal must be the injected restoration failure: {reason}"
+                assert_eq!(
+                    reason.as_str(),
+                    "injected restoration failure",
+                    "the refusal must be exactly the injected restoration failure"
                 );
             }
             other => {
@@ -4750,17 +4813,20 @@ mod tj_adv_001_permission_state_tests {
         fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
         let artifacts = [artifact(&cache, &path, b"cached", 0o600)];
 
+        // Every cleanup assertion is made after each successful restore, not only after the last
+        // one, so a residue from the first restore cannot be excused by the second.
         cache.restore_outputs(&artifacts).unwrap();
         assert_eq!(mode_of(&path), 0o600);
         assert_eq!(fs::read(&path).unwrap(), b"cached");
+        assert_eq!(identity_of(&path).4, 1, "a restored output has one link");
         assert!(
             backup_namespaces(directory.path()).is_empty(),
-            "a private backup namespace survived: {:?}",
+            "a private backup namespace survived the first restore: {:?}",
             backup_namespaces(directory.path())
         );
         assert!(
             restore_intents(&root).is_empty(),
-            "a restore intent survived: {:?}",
+            "a restore intent survived the first restore: {:?}",
             restore_intents(&root)
         );
 
@@ -4772,5 +4838,15 @@ mod tj_adv_001_permission_state_tests {
         assert_eq!(mode_of(&path), 0o600);
         assert_eq!(fs::read(&path).unwrap(), b"cached");
         assert_eq!(identity_of(&path).4, 1, "a restored output has one link");
+        assert!(
+            backup_namespaces(directory.path()).is_empty(),
+            "a private backup namespace survived the second restore: {:?}",
+            backup_namespaces(directory.path())
+        );
+        assert!(
+            restore_intents(&root).is_empty(),
+            "a restore intent survived the second restore: {:?}",
+            restore_intents(&root)
+        );
     }
 }

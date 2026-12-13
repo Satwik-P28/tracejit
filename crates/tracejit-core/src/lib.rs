@@ -4597,16 +4597,19 @@ mod permission_admission_tests {
         assert!(reason.contains("names no metadata occurrence"), "{reason}");
     }
 
-    /// TJ-ADV-001, Property B: admission binding.
+    /// TJ-ADV-001, Property B as tested here: admission-gate correspondence.
     ///
-    /// The property: a reused observation must be bound to the exact admission decision that
-    /// authorised it. A record may not reach reuse through a shortcut, so the guard vector the
-    /// cache would run must be exactly the vector the manifest compiles to, and an output artifact
-    /// must be anchored to the occurrence that establishes the state it restores.
+    /// Property B tests admission-gate correspondence for selected malformed stored execution
+    /// records. It establishes regression coverage for omitted, additional and substituted compiled
+    /// permission guards, and for acceptance of a terminal metadata artifact. Refusal of the
+    /// intermediate metadata artifact remains pending activation following PR #87. These tests do
+    /// not establish end-to-end reuse authorization, runtime observation binding or
+    /// last-observation-wins resistance.
     ///
-    /// These tests drive `admit_permission_manifest`, the gate `execute` runs for each candidate
-    /// before any guard is validated, any stream object is loaded and any destination is
-    /// touched. A refusal here is a refusal that happens before reuse, not after it.
+    /// The tests drive `admit_permission_manifest`, the gate `execute` runs for each candidate
+    /// before any guard is validated, any stream object is loaded and any destination is touched. A
+    /// refusal here is a refusal that happens before reuse; it is not evidence about a reuse path
+    /// that these tests do not exercise.
     ///
     /// Each test names the mutation that makes it fail. The mutation is applied by hand and
     /// reverted; it is never committed.
