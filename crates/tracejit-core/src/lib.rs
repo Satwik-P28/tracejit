@@ -4610,6 +4610,18 @@ mod permission_admission_tests {
     ///
     /// Each test names the mutation that makes it fail. The mutation is applied by hand and
     /// reverted; it is never committed.
+    ///
+    /// Defect attribution. `an_artifact_anchored_to_an_intermediate_metadata_occurrence_is_refused`
+    /// reproduces, at this branch's base `ed18578`, the defect that PR #87 records as **PR87-B2**:
+    /// an output artifact anchored to a non-terminal metadata occurrence of its lifetime. It was
+    /// found here independently from the admission gate, not inherited from #87. The accepted
+    /// correction is in #87 (`fix/r5-b1-b2-b3-admission-binding`, head `9b09872`), which adds the
+    /// terminal-correspondence check to `artifact_correspondence` plus the tests
+    /// `an_artifact_anchored_to_an_intermediate_metadata_state_is_refused` and
+    /// `an_artifact_anchored_to_the_terminal_metadata_state_is_accepted`. This PR implements no
+    /// production fix for the defect. The reproduction is ignored on this base because the gate still
+    /// admits the record; after #87 merges it must be un-ignored, and its diagnostic is then the
+    /// `intermediate` wording that #87 produces.
     mod tj_adv_001_admission_binding {
         use super::*;
 
@@ -4670,6 +4682,43 @@ mod permission_admission_tests {
             assert!(reason.contains("permission guards expected"), "{reason}");
         }
 
+        /// A same-length guard substitution: the guard count is unchanged, so only a payload
+        /// comparison can see it. A record admitted with one payload must not be served with another.
+        ///
+        /// Caught mutation: replace the payload comparison in `permission_guard_correspondence`
+        /// (`stored.iter().zip(&expected).any(|(stored, expected)| *stored != expected)`) so only
+        /// the lengths are compared. The substituted candidate is then admitted and the assertion
+        /// fails.
+        #[test]
+        fn a_permission_guard_with_a_different_payload_of_the_same_length_is_refused() {
+            let mut candidate = admitted_record();
+            let guard_count = candidate.guards.len();
+            let mut substituted = false;
+            for guard in &mut candidate.guards {
+                if let tracejit_guards::Guard::Permission {
+                    expected: tracejit_effects::PermissionExpectation::Creation { umask, .. },
+                    ..
+                } = guard
+                {
+                    *umask ^= 0o002;
+                    substituted = true;
+                    break;
+                }
+            }
+            assert!(
+                substituted,
+                "the admitted record must compile a creation permission guard"
+            );
+            assert_eq!(
+                candidate.guards.len(),
+                guard_count,
+                "the substitution must keep the guard count, so only the payload comparison can see it"
+            );
+            let reason = admit_permission_manifest(&candidate)
+                .expect_err("a same-length guard substitution must be refused");
+            assert!(reason.contains("permission guards expected"), "{reason}");
+        }
+
         /// The metadata anchor: an artifact must be anchored to the occurrence that establishes the
         /// state it restores, not to any earlier occurrence of the same lifetime. Here the lifetime
         /// is created at `0644`, moved to `0600` at sequence 4 and to `0640` at sequence 5, and the
@@ -4677,10 +4726,15 @@ mod permission_admission_tests {
         /// `0600` and names occurrence 4 is bound to an intermediate admission decision, so the
         /// record contradicts itself and must be refused.
         ///
-        /// Caught mutation: none needed yet. This test fails on the unmodified tree (see the
-        /// ignored defect test below); the mutation named there is the one that would make it pass.
+        /// This is the PR87-B2 reproduction on this base (`ed18578`), found independently; see the
+        /// attribution in the module comment. It is ignored here because the gate still admits the
+        /// record, and it must be un-ignored once #87 lands.
+        ///
+        /// Caught mutation: apply the terminal-correspondence check that #87 adds at `9b09872`.
+        /// The test then passes, and with the gate on this base it fails. The diagnostic asserted
+        /// here is the one #87 produces.
         #[test]
-        #[ignore = "FAILS on main: defect TJ-ADV-001-B1 (intermediate metadata anchor is admitted)"]
+        #[ignore = "fails on this base (ed18578); PR #87 at 9b09872 adds the terminal-correspondence check this test requires"]
         fn an_artifact_anchored_to_an_intermediate_metadata_occurrence_is_refused() {
             let candidate = creation_candidate(
                 &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
@@ -4690,32 +4744,27 @@ mod permission_admission_tests {
             let reason = admit_permission_manifest(&candidate).expect_err(
                 "an artifact bound to an intermediate metadata occurrence must be refused",
             );
-            assert!(
-                reason.contains("artifact") || reason.contains("terminal"),
-                "{reason}"
-            );
+            assert!(reason.contains("intermediate"), "{reason}");
         }
 
-        /// The same record, without the ignored marker, so the defect is visible in the report and
-        /// the exact behaviour is pinned: the gate admits a candidate whose artifact publishes
-        /// `0600` while its own creation transition declares the terminal state `0640`.
+        /// Positive control for the test above: the same history with the artifact anchored at the
+        /// terminal occurrence is accepted. Without it the negative oracle cannot tell a targeted
+        /// terminal-state check from a verifier that rejects every metadata-anchored artifact.
         ///
-        /// Caught mutation: make `artifact_correspondence` reject an artifact anchor whose
-        /// expectation is `Metadata` when a later metadata occurrence of the same lifetime exists
-        /// (the fix). This test then fails, which is the intended post-fix state; invert it to
-        /// `is_err` when the fix lands.
+        /// Caught mutation: make the `PermissionExpectation::Metadata` arm of
+        /// `artifact_correspondence` return an error for every such anchor. The negative oracle still
+        /// passes and this control fails.
         #[test]
-        fn defect_an_intermediate_metadata_anchor_is_admitted_today() {
+        fn an_artifact_anchored_to_the_terminal_metadata_state_is_accepted() {
             let candidate = creation_candidate(
                 &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
                 Some((vec![4, 5], 0o640)),
-                Some((4, 0o600)),
+                Some((5, 0o640)),
             );
             assert_eq!(
                 admit_permission_manifest(&candidate),
                 Ok(()),
-                "this pins the current (unsound) behaviour: an artifact anchored to occurrence 4 \
-                 publishes 0600 while the record's own transition ends at 0640"
+                "the same history with its terminal artifact state must be admitted"
             );
         }
     }

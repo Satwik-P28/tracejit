@@ -4548,12 +4548,22 @@ mod permission_artifact_tests {
     }
 }
 
-/// TJ-ADV-001, Property A: permission-state restoration across reuse attempts.
+/// TJ-ADV-001, Property A as tested here: restore-attempt cleanup.
 ///
-/// The property: after a restore attempt, whether it succeeded, was refused or failed part-way, no
-/// permission state of the attempt survives into the next execution. A restore is the one step that
-/// mutates the user's workspace, so a leftover mode, a leftover private backup namespace or a
-/// leftover restore intent is a stale permission that the next run can observe.
+/// The property these tests establish: after a **successful** restore, and after the recoverable
+/// injected soft failure that exercises the rollback path of `restore_outputs`, no permission
+/// state, private backup namespace or restore intent of that attempt survives, and the next
+/// `Cache::restore_outputs` of the same record succeeds.
+///
+/// Scope, stated so the evidence is not read as more than it is. These tests call
+/// `Cache::restore_outputs` directly. They do not run candidate lookup, admission, guard validation
+/// or the production reporting path that returns `Reused`, so a successful second restore is not
+/// evidence of a successful second execution-level cache hit. A rollback that itself fails is not
+/// covered: `rollback_restoration` deliberately returns `RestorationRollback` and keeps the private
+/// backup, because that link is then the only copy of the caller's previous bytes, so a universal
+/// no-residue claim would contradict the recovery design. Stored admission observations and the
+/// execution cache are out of scope here; the permission guards and the admission gate are
+/// covered by the `tracejit-core` tests in the same change.
 ///
 /// Each test names the mutation that makes it fail in its own doc comment. The mutation is applied
 /// by hand and reverted; it is never committed.
@@ -4612,6 +4622,20 @@ mod tj_adv_001_permission_state_tests {
             & 0o7777
     }
 
+    /// Device, inode, UID, GID and link count. A rollback restores the same inode, so these must be
+    /// the pre-attempt values; a completed restore publishes a newly staged inode by design.
+    fn identity_of(path: &Path) -> (u64, u64, u32, u32, u64) {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = fs::metadata(path).expect("inspected path");
+        (
+            metadata.dev(),
+            metadata.ino(),
+            metadata.uid(),
+            metadata.gid(),
+            metadata.nlink(),
+        )
+    }
+
     /// A restore that fails on the second of two outputs has already replaced the first one. The
     /// rollback must put the first destination back exactly, including its permission state, and no
     /// transaction state may stay behind, because the next execution starts from the workspace this
@@ -4636,20 +4660,47 @@ mod tj_adv_001_permission_state_tests {
             artifact(&cache, &second, b"cached-two", 0o640),
         ];
 
+        let before = (identity_of(&first), identity_of(&second));
         fault::arm(second.clone());
         let refused = cache.restore_outputs(&artifacts);
         fault::disarm();
-        assert!(
-            matches!(refused, Err(CacheError::OutputPrecondition { .. })),
-            "the injected failure must refuse the restore: {refused:?}"
-        );
+        // The refusal itself is checked, so this test cannot pass on an unrelated precondition
+        // failure that refused the record before the apply loop reached the second destination. It
+        // must name the second path and it must be the injected failure, which is raised inside the
+        // apply loop after the first destination was replaced and rolled back.
+        match &refused {
+            Err(CacheError::OutputPrecondition { path, reason }) => {
+                assert_eq!(
+                    path, &second,
+                    "the refusal must name the second destination, not refuse before the apply loop"
+                );
+                assert!(
+                    reason.contains("injected restoration failure"),
+                    "the refusal must be the injected restoration failure: {reason}"
+                );
+            }
+            other => {
+                panic!("the injected second-output failure must refuse the restore: {other:?}")
+            }
+        }
 
         // 1. The permission state of the workspace is the one the attempt started from. The first
-        //    output was applied and rolled back; the second was never applied.
+        //    output was applied and rolled back; the second was never applied. The rollback restores
+        //    the original inode, so its device, inode, UID, GID and link count are unchanged too.
         assert_eq!(mode_of(&first), 0o644);
         assert_eq!(fs::read(&first).unwrap(), b"original-one");
         assert_eq!(mode_of(&second), 0o644);
         assert_eq!(fs::read(&second).unwrap(), b"original-two");
+        assert_eq!(
+            identity_of(&first),
+            before.0,
+            "the rolled-back first destination must keep its device, inode, uid, gid and link count"
+        );
+        assert_eq!(
+            identity_of(&second),
+            before.1,
+            "the never-applied second destination must keep its device, inode, uid, gid and link count"
+        );
 
         // 2. No observation or transaction marker of the attempt survives: no private backup
         //    namespace in the workspace and no restore intent in the cache root.
@@ -4664,9 +4715,10 @@ mod tj_adv_001_permission_state_tests {
             restore_intents(&root)
         );
 
-        // 3. The next execution is not poisoned by the failed attempt: a freshly opened cache
-        //    reports no interrupted restore, and the same record restores with the recorded
-        //    permission state rather than the state the failed attempt left.
+        // 3. The failed attempt does not poison the next restore: a freshly opened cache reports no
+        //    interrupted restore, and the same record restores with the recorded permission state
+        //    rather than the state the failed attempt left. This is a successful restore, not an
+        //    execution-level cache hit.
         let cache = Cache::open(&root).unwrap();
         assert!(
             !cache.has_interrupted_restore(),
@@ -4677,11 +4729,13 @@ mod tj_adv_001_permission_state_tests {
         assert_eq!(fs::read(&first).unwrap(), b"cached-one");
         assert_eq!(mode_of(&second), 0o640);
         assert_eq!(fs::read(&second).unwrap(), b"cached-two");
+        assert_eq!(identity_of(&first).4, 1, "a restored output has one link");
+        assert_eq!(identity_of(&second).4, 1, "a restored output has one link");
     }
 
     /// A completed restore must not leave its private backup namespace or its restore intent behind
     /// either. The namespace is created `0700`, so a leftover one is a permission state the next
-    /// execution can observe, and the intent forces the next hit to be refused.
+    /// run can observe, and the intent forces the next restore to be refused.
     ///
     /// Caught mutation: skip `remove_backup_directories(&plan)` in `restore_outputs`. The completed
     /// restore then leaves `.tracejit-restore-backup.<sequence>.d` in the destination directory, and
@@ -4710,11 +4764,13 @@ mod tj_adv_001_permission_state_tests {
             restore_intents(&root)
         );
 
-        // The next execution is served again rather than refused by state this one left.
+        // The next restore of the same record succeeds rather than being refused by state this one
+        // left. This is a restore, not an execution-level cache hit.
         let cache = Cache::open(&root).unwrap();
         assert!(!cache.has_interrupted_restore());
         cache.restore_outputs(&artifacts).unwrap();
         assert_eq!(mode_of(&path), 0o600);
         assert_eq!(fs::read(&path).unwrap(), b"cached");
+        assert_eq!(identity_of(&path).4, 1, "a restored output has one link");
     }
 }
