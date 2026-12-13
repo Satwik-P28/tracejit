@@ -12,24 +12,163 @@
 #![cfg(target_os = "linux")]
 
 use std::fs;
-use std::os::unix::process::ExitStatusExt;
+use std::fs::File;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 mod support;
+
+/// How long one `tracejit` invocation may take before the test fails.
+///
+/// The four traced runs of the signal test take under a second together, so this limit can only be
+/// reached by a hang. It exists because the failure this file once had was a hang, not a wrong
+/// assertion: `Command::output` waited forever for a child that never exited.
+const DEADLINE: Duration = Duration::from_secs(60);
+
+/// The deadline for re-running one whole test in a child process.
+const NESTED_DEADLINE: Duration = Duration::from_secs(120);
 
 fn binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
 }
 
+/// Gives the child the default action for the signals this file asserts on.
+///
+/// A shell starts a background job with `SIGINT` and `SIGQUIT` ignored, and `nohup` adds `SIGHUP`;
+/// `execve` keeps an ignored disposition. The fixture asks the kernel to kill it with `SIGINT`,
+/// which only happens when that signal is not ignored, so the test states the precondition instead
+/// of inheriting it from whatever started the suite. Without this reset the same test passed from a
+/// terminal and hung when the suite ran as a background job (TJ-INFRA-001).
+fn restore_default_dispositions() {
+    // SAFETY: `signal` with `SIG_DFL` writes one disposition and touches no memory owned by Rust.
+    // It is async-signal-safe, so it is valid between `fork` and `exec`.
+    unsafe {
+        for signal in [libc::SIGHUP, libc::SIGINT, libc::SIGQUIT] {
+            libc::signal(signal, libc::SIG_DFL);
+        }
+    }
+}
+
 fn run(root: &Path, arguments: &[&str]) -> Output {
-    support::isolated(Command::new(binary()))
+    let mut command = support::isolated(Command::new(binary()));
+    command
         .args(arguments)
         .current_dir(root)
         .env("TRACEJIT_CACHE_DIR", root.join("cache"))
-        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
-        .output()
-        .expect("tracejit runs")
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0");
+    // SAFETY: the closure runs between `fork` and `exec`. It sets signal dispositions and
+    // allocates nothing, so it cannot deadlock on a lock another thread held at `fork`.
+    unsafe {
+        command.pre_exec(|| {
+            restore_default_dispositions();
+            Ok(())
+        });
+    }
+    bounded_output(command, DEADLINE)
+        .unwrap_or_else(|hang| panic!("tracejit {arguments:?} did not complete: {hang}"))
+}
+
+/// Runs one child with its output in files and its own process group, and fails at `deadline`.
+///
+/// Output goes to files rather than pipes on purpose: reading a pipe would itself block until the
+/// child exits, which is the failure this helper has to report. The process group lets the deadline
+/// kill the traced program as well as the wrapper.
+fn bounded_output(mut command: Command, deadline: Duration) -> Result<Output, String> {
+    let capture = tempdir("capture");
+    let stdout_path = capture.join("stdout");
+    let stderr_path = capture.join("stderr");
+    let stdout = File::create(&stdout_path).map_err(|error| error.to_string())?;
+    let stderr = File::create(&stderr_path).map_err(|error| error.to_string())?;
+    // Match `Command::output`: an unset standard input is a null device, so an inherited pipe
+    // cannot change the identity the test exercises.
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(stdout))
+        .stderr(Stdio::from(stderr));
+    command.process_group(0);
+    let mut child = command.spawn().map_err(|error| error.to_string())?;
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {}
+            Err(error) => return Err(format!("could not wait for the child: {error}")),
+        }
+        if started.elapsed() >= deadline {
+            let state = process_tree(child.id());
+            // SAFETY: the negated process-group id names the group `process_group(0)` created for
+            // this child, and SIGKILL needs no cleanup.
+            unsafe {
+                libc::kill(-(child.id() as i32), libc::SIGKILL);
+            }
+            let _ = child.wait();
+            return Err(format!(
+                "no exit within {deadline:?}; the run was killed. Process state at the deadline:\n{state}"
+            ));
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
+    Ok(Output {
+        status,
+        stdout: fs::read(&stdout_path).map_err(|error| error.to_string())?,
+        stderr: fs::read(&stderr_path).map_err(|error| error.to_string())?,
+    })
+}
+
+/// One line per process in the tree below `root`, so a hang says where it hung.
+fn process_tree(root: u32) -> String {
+    let mut report = Vec::new();
+    let mut pending = vec![root];
+    while let Some(pid) = pending.pop() {
+        report.push(process_state(pid));
+        if let Ok(children) = fs::read_to_string(format!("/proc/{pid}/task/{pid}/children")) {
+            pending.extend(
+                children
+                    .split_whitespace()
+                    .filter_map(|child| child.parse::<u32>().ok()),
+            );
+        }
+    }
+    report.join("\n")
+}
+
+fn process_state(pid: u32) -> String {
+    let status = fs::read_to_string(format!("/proc/{pid}/status"))
+        .unwrap_or_else(|error| format!("<{error}>"));
+    let fields = status
+        .lines()
+        .filter(|line| {
+            [
+                "Name:",
+                "State:",
+                "Tgid:",
+                "Pid:",
+                "PPid:",
+                "TracerPid:",
+                "SigIgn:",
+                "Threads:",
+            ]
+            .iter()
+            .any(|field| line.starts_with(field))
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut line = format!("pid {pid}: {fields}");
+    if let Ok(entries) = fs::read_dir(format!("/proc/{pid}/task")) {
+        let mut tids = entries
+            .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse::<u32>().ok())
+            .collect::<Vec<_>>();
+        tids.sort_unstable();
+        for tid in tids {
+            let wchan =
+                fs::read_to_string(format!("/proc/{pid}/task/{tid}/wchan")).unwrap_or_default();
+            line.push_str(&format!(" thread {tid} wchan={}", wchan.trim()));
+        }
+    }
+    line
 }
 
 fn json(output: &Output) -> serde_json::Value {
@@ -316,6 +455,80 @@ fn a_signal_terminated_execution_is_never_reused() {
     assert!(
         reasons.contains("died by signal 15"),
         "the refusal must name the termination: {report}"
+    );
+}
+
+/// The precondition this file needs is set where the child is created, not inherited.
+///
+/// The probe starts with `SIGINT` and `SIGQUIT` ignored, as a background job does, and then applies
+/// the same reset `run` applies. If the reset is removed, the printed mask still has both bits set
+/// and this test fails.
+#[test]
+fn the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner() {
+    let mut command = Command::new("sh");
+    command.args(["-c", "grep '^SigIgn:' /proc/self/status"]);
+    // SAFETY: the closure runs between `fork` and `exec`. It sets signal dispositions and
+    // allocates nothing.
+    unsafe {
+        command.pre_exec(|| {
+            libc::signal(libc::SIGINT, libc::SIG_IGN);
+            libc::signal(libc::SIGQUIT, libc::SIG_IGN);
+            restore_default_dispositions();
+            Ok(())
+        });
+    }
+    let output = bounded_output(command, DEADLINE).expect("the probe finishes");
+    let report = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "probe failed: {report}");
+    let mask = report
+        .split_whitespace()
+        .last()
+        .expect("the probe prints a mask");
+    let mask = u64::from_str_radix(mask, 16).expect("SigIgn is a hexadecimal mask");
+    assert_eq!(
+        mask & 0b110,
+        0,
+        "SIGINT and SIGQUIT must be default here: {report}"
+    );
+}
+
+/// The recorded failure, reproduced inside the suite rather than from a terminal.
+///
+/// When the run started as a background job, `SIGINT` and `SIGQUIT` were ignored, `execve` carried
+/// that to the traced fixture, the fixture's self-directed `SIGINT` was dropped, and it never left
+/// `pause()`; the tracer waited on `waitpid` and the test waited on the tracer. The real test is
+/// re-run here in a child that starts with `SIGINT` ignored, and it must finish and pass.
+#[test]
+fn an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case() {
+    let mut command = Command::new(std::env::current_exe().expect("the test binary is known"));
+    command.args([
+        "signal_termination_is_numeric_and_never_zero",
+        "--exact",
+        "--test-threads=1",
+    ]);
+    // SAFETY: the closure runs between `fork` and `exec`. It sets signal dispositions and
+    // allocates nothing.
+    unsafe {
+        command.pre_exec(|| {
+            libc::signal(libc::SIGINT, libc::SIG_IGN);
+            libc::signal(libc::SIGQUIT, libc::SIG_IGN);
+            Ok(())
+        });
+    }
+    let output = bounded_output(command, NESTED_DEADLINE)
+        .unwrap_or_else(|hang| panic!("the nested signal test did not finish: {hang}"));
+    let report = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.status.success(),
+        "the nested signal test failed: {report}"
+    );
+    assert!(
+        report.contains("1 passed"),
+        "the nested signal test must run and pass: {report}"
     );
 }
 
