@@ -23,37 +23,60 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 
 ## Test infrastructure: the signal-termination hang (TJ-INFRA-001)
 
-- **Cause, proven.** `phase13_signal_semantics::signal_termination_is_numeric_and_never_zero` asks
-  the kernel to kill its fixture with `SIGINT`. That only happens while `SIGINT` has its default
-  action. A shell starts a background job with `SIGINT` and `SIGQUIT` ignored, and `nohup` adds
-  `SIGHUP`; `execve` keeps an ignored disposition, so it reached the test binary, `tracejit` and
-  the traced fixture. The fixture's self-directed `tgkill(SIGINT)` was then dropped and it stayed
-  in its `pause()` loop; `tracejit` waited in `waitpid` because no child state ever changed, and
-  the test waited for `tracejit`'s pipes. Nothing failed and nothing finished. Reproduced 3/3 under
-  load and through `cargo test ... &` from a non-interactive shell, with `/proc` evidence: tracee
-  `SigIgn=0x6` and `wchan=__do_sys_pause`, tracer `wchan=do_wait`. A foreground run inherits
-  default dispositions, which is why the same test passed alone in 0.6 s and hung when the recorded
-  full runs were started in the background.
+- **Root cause supported for the reproduced background-launch failures.**
+  `phase13_signal_semantics::signal_termination_is_numeric_and_never_zero` asks the kernel to kill
+  its fixture with `SIGINT`, and that takes effect only while `SIGINT` has its default action. In
+  the reproduced failures the disposition was ignored before the test started: `bash` and `dash`
+  set `SIGINT` and `SIGQUIT` to `SIG_IGN` for an asynchronous command when job control is off,
+  `nohup` adds `SIGHUP`, and `execve` keeps an ignored disposition (only caught handlers are reset).
+  So it reached the test binary, `tracejit` and the traced fixture, the fixture's self-directed
+  `tgkill(SIGINT)` did nothing, and it stayed in its `pause()` loop. `tracejit` waited in `waitpid`
+  because no child state ever changed, and its reader threads waited for pipes that never closed.
+  Nothing failed and nothing finished.
+- **What was observed.** In every replica the tracee showed `State: S`, a `SigIgn` mask with the
+  `SIGINT` bit set, and `wchan=__do_sys_pause`; the tracer showed `wchan=do_wait`. The condition was
+  reproduced 3/3 under load and 1/1 through `cargo test ... &` from a non-interactive shell, and did
+  not appear in the foreground single-test or full-workspace runs. The foreground runs observed
+  here inherited default dispositions, which is the difference between them and the reproduced
+  failures. The launch conditions of the earlier recorded full runs are not documented, so tying
+  those records to this mechanism is an inference, not an observation.
+- **Other causes were not needed to explain the observed replicas.** The foreground runs of the same
+  file and of the whole workspace passed without them, and the `/proc` state showed no shared
+  handler, no disposition installed by a test thread, no unreleased lock, library-side pipe or
+  harness/background-thread deadlock.
 - **Fix, test side only.** `run()` in `phase13_signal_semantics.rs` sets `SIGHUP`, `SIGINT` and
-  `SIGQUIT` back to `SIG_DFL` in the child it creates, so the test states its precondition instead
-  of inheriting it from the launcher. No engine code, admission rule or existing assertion changed.
-- **Bound.** The same helper runs each `tracejit` invocation with a 60 s deadline, its output in
-  files (a pipe read would block exactly like the hang) and its own process group. At the deadline
-  it kills the group and fails with the process tree (state, `SigIgn`, per-thread `wchan`), so a
-  future hang fails within a minute instead of blocking CI.
-- **Regression tests.** `the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner`
-  and `an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case`; the second re-runs
-  the real test in a child that starts with `SIGINT` ignored. With the reset removed both fail
-  loudly, the nested one at its deadline after 60 s, not by hanging.
-- **Verification.** `cargo test --workspace` (no skip) 416 passed / 0 failed / 1 ignored, so the
-  previously skipped test is part of the normal command again. `cargo fmt --all -- --check` clean,
-  strict Clippy `-D warnings` exit 0. `cargo test ... &` from a non-interactive shell, which hung
-  3/3 before, now passes.
+  `SIGQUIT` to `SIG_DFL` and clears the signal mask in the child it creates, and the spawn fails if
+  that setup fails. Only `SIGINT` is demonstrated to be necessary; the other two are normalised
+  because the same launchers change them together. No engine code, admission rule or existing
+  assertion changed.
+- **Bound, and what it covers.** One invocation gets a 60 s execution deadline (from a successful
+  spawn to the first observed exit), then a bounded kill and reap of at most 5 s, then a best-effort
+  process-tree snapshot. That is not a bound on the whole test: fixture compilation, the spawn call
+  itself and fixture setup are outside it.
+- **Containment.** A top-level invocation gets its own process group; a nested test run gets a group
+  of its own and its inner helpers keep that group, so the outer kill reaches the `tracejit` and
+  fixture the nested run starts. Observed during a nested run: one process group for the inner test
+  binary, `tracejit` and the fixture, separate from the outer test binary's group. A group kill
+  reaches the descendants that stayed in the group, and only when the kill succeeds; a child that
+  leaves the group is out of reach.
+- **Regression tests and demonstration.** `the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner`,
+  `an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case`,
+  `a_stalled_nested_worker_is_killed_by_the_outer_deadline` and
+  `a_panicking_owner_still_kills_its_child`. The stalled-worker test reaches its 1 s deadline, the
+  failure names the deadline, and both the stalled process and the worker it started are gone. With
+  the signal setup removed the two signal regressions fail loudly: one on the inherited mask bits,
+  the other at its 60 s deadline, not by hanging.
+- **Observed results.** The unfiltered `cargo test --workspace` run recorded for this round passed
+  with 418 passed, 0 failed, 1 ignored; `cargo fmt --all -- --check` and strict Clippy
+  `-D warnings` were clean. The previously skipped test ran and passed in the unfiltered runs
+  observed here, and `cargo test ... &` from a non-interactive shell, which hung 3/3 before, passed.
+  These are observations about the runs made, not a guarantee for every host or launcher.
 - **Residual risk, not fixed here.** The tracer cannot tell "the traced program is still running"
   from "the traced program will never report again": a command that ignores every signal and spins
-  keeps `tracejit` alive by design, and only the test deadline bounds it. The workspace has no
-  general per-test time limit, so any future test that assumes a default signal disposition must
-  state it the same way.
+  keeps `tracejit` alive by design, and only the test deadline bounds it. The process snapshot
+  follows `/proc/<pid>/task/<tid>/children` for every thread while a process exists, so it is
+  evidence and not an authoritative inventory. The workspace has no general per-test time limit, so
+  a future test that assumes a default signal disposition must state it the same way.
 
 ## Current state (public research beta, v0.3.0-beta.1)
 
