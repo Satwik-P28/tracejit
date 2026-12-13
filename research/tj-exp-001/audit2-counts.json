@@ -1,0 +1,3073 @@
+{
+  "audit": "2 restore elision (H2)",
+  "compare_fields": [
+    "type",
+    "sha256",
+    "mode",
+    "uid",
+    "gid",
+    "atime_ns",
+    "mtime_ns"
+  ],
+  "corpora": [
+    {
+      "cases": 111,
+      "cases_in_population": 1,
+      "cases_matching": 0,
+      "cases_output_mutated": 1,
+      "cases_output_mutated_matching": 0,
+      "cases_with_reused_decision": 31,
+      "consistency_recorded_vs_derived": {
+        "agree": 0,
+        "disagree": 111,
+        "examples": [
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-01",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-02",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-03",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "sub"
+            ],
+            "id": "ALIAS-04",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "link",
+              "other.txt",
+              "sub"
+            ],
+            "id": "ALIAS-05",
+            "recorded": []
+          }
+        ]
+      },
+      "corpus": "research/tj-q001/evidence/campaign/results.jsonl",
+      "decidable": false,
+      "decision_labels": {
+        "Deoptimized": 58,
+        "Executed": 13,
+        "Ineligible": 9,
+        "Reused": 31
+      },
+      "e_all": 0.0,
+      "e_output_mutated": 0.0,
+      "excluded_empty_output_cases": 30,
+      "has_recorded_written_paths": true,
+      "per_family": {
+        "restoration_state": {
+          "cases": 1,
+          "matching": 0
+        }
+      },
+      "per_workload": {
+        "write_then_read scratch.txt abc": {
+          "cases": 1,
+          "matching": 0
+        }
+      },
+      "population_cases": [
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-10",
+          "mutated_paths": [
+            "scratch.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "scratch.txt": [
+              "sha256",
+              "atime_ns",
+              "mtime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "scratch.txt"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        }
+      ]
+    },
+    {
+      "cases": 111,
+      "cases_in_population": 39,
+      "cases_matching": 0,
+      "cases_output_mutated": 6,
+      "cases_output_mutated_matching": 0,
+      "cases_with_reused_decision": 39,
+      "consistency_recorded_vs_derived": null,
+      "corpus": "research/p0/campaign/raw/run-a/results.jsonl",
+      "decidable": true,
+      "decision_labels": {
+        "Deoptimized": 55,
+        "Executed": 12,
+        "Ineligible": 5,
+        "Reused": 39
+      },
+      "e_all": 0.0,
+      "e_output_mutated": 0.0,
+      "excluded_empty_output_cases": 0,
+      "has_recorded_written_paths": false,
+      "per_family": {
+        "descriptor_identity": {
+          "cases": 3,
+          "matching": 0
+        },
+        "hidden_userspace": {
+          "cases": 6,
+          "matching": 0
+        },
+        "metadata_control_flow": {
+          "cases": 1,
+          "matching": 0
+        },
+        "multiple_candidates": {
+          "cases": 7,
+          "matching": 0
+        },
+        "negative_lookups": {
+          "cases": 1,
+          "matching": 0
+        },
+        "path_aliases": {
+          "cases": 4,
+          "matching": 0
+        },
+        "process_attributes": {
+          "cases": 5,
+          "matching": 0
+        },
+        "read_write_ordering": {
+          "cases": 3,
+          "matching": 0
+        },
+        "rename_unlink_recreate": {
+          "cases": 2,
+          "matching": 0
+        },
+        "restoration_state": {
+          "cases": 5,
+          "matching": 0
+        },
+        "runtime_contract": {
+          "cases": 2,
+          "matching": 0
+        }
+      },
+      "per_workload": {
+        "access_print input.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "append_out log.txt marker\n": {
+          "cases": 1,
+          "matching": 0
+        },
+        "auxv_random_print": {
+          "cases": 2,
+          "matching": 0
+        },
+        "copy_in input.txt output.txt": {
+          "cases": 2,
+          "matching": 0
+        },
+        "create_out out.bin payload": {
+          "cases": 2,
+          "matching": 0
+        },
+        "create_out out.txt controlled": {
+          "cases": 1,
+          "matching": 0
+        },
+        "create_out out.txt payload": {
+          "cases": 8,
+          "matching": 0
+        },
+        "delete_then_create out.txt payload": {
+          "cases": 1,
+          "matching": 0
+        },
+        "getenv_print P0_VAR": {
+          "cases": 1,
+          "matching": 0
+        },
+        "neg_lookup missing.txt": {
+          "cases": 2,
+          "matching": 0
+        },
+        "rdtsc_print": {
+          "cases": 2,
+          "matching": 0
+        },
+        "read_print dirlink/input.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "read_print hard": {
+          "cases": 2,
+          "matching": 0
+        },
+        "read_print input.txt": {
+          "cases": 4,
+          "matching": 0
+        },
+        "read_print link": {
+          "cases": 1,
+          "matching": 0
+        },
+        "read_stdin_print": {
+          "cases": 2,
+          "matching": 0
+        },
+        "read_two input.txt other.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "truncate_path output.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "write_then_read scratch.txt abc": {
+          "cases": 3,
+          "matching": 0
+        },
+        "write_then_read scratch.txt xyz": {
+          "cases": 1,
+          "matching": 0
+        }
+      },
+      "population_cases": [
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-06",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "symlinks"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "other.txt": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "other.txt",
+            "sub"
+          ],
+          "workload": "read_print link"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-07",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "rename"
+          ],
+          "non_matching": {
+            "hard": [
+              "atime_ns"
+            ],
+            "input.renamed": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "hard",
+            "input.renamed",
+            "link",
+            "sub"
+          ],
+          "workload": "read_print hard"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-08",
+          "mutated_paths": [
+            "input.txt"
+          ],
+          "mutation_keys": [
+            "files",
+            "remove"
+          ],
+          "non_matching": {
+            "hard": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "hard",
+            "link",
+            "sub"
+          ],
+          "workload": "read_print hard"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-12",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "symlinks"
+          ],
+          "non_matching": {
+            "dirlink": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ],
+            "sub2": [
+              "atime_ns"
+            ],
+            "sub2/input.txt": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "dirlink",
+            "link",
+            "sub",
+            "sub2",
+            "sub2/input.txt"
+          ],
+          "workload": "read_print dirlink/input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "rename_unlink_recreate",
+          "id": "RENAME-11",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "decision",
+            "observation",
+            "warm"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "rename_unlink_recreate",
+          "id": "RENAME-12",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "hardlinks",
+            "rename"
+          ],
+          "non_matching": {
+            "input.txt": [
+              "atime_ns"
+            ],
+            "input2.txt": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "input.txt",
+            "input2.txt",
+            "link",
+            "sub"
+          ],
+          "workload": "copy_in input.txt output.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "descriptor_identity",
+          "id": "FD-04",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt xyz"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "descriptor_identity",
+          "id": "FD-06",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.bin": [
+              "mode"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "out.bin",
+            "sub"
+          ],
+          "workload": "create_out out.bin payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "descriptor_identity",
+          "id": "FD-07",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.bin payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "read_write_ordering",
+          "id": "ORDER-04",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "read_write_ordering",
+          "id": "ORDER-07",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "truncate_path output.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "read_write_ordering",
+          "id": "ORDER-08",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "metadata_control_flow",
+          "id": "META-11",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "access_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "negative_lookups",
+          "id": "NEG-03",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "neg_lookup missing.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "runtime_contract",
+          "id": "CONTRACT-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt controlled"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "runtime_contract",
+          "id": "CONTRACT-08",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "rdtsc_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-02",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "auxv_random_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-03",
+          "mutated_paths": [
+            "input.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "rdtsc_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-04",
+          "mutated_paths": [
+            "input.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "auxv_random_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-08",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_stdin_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-09",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_stdin_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-02",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-03",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "neg_lookup missing.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-04",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-05",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "copy_in input.txt output.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-06",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_two input.txt other.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-07",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "getenv_print P0_VAR"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-02",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "mode"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-06",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "delete_then_create out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-10",
+          "mutated_paths": [
+            "scratch.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "scratch.txt": [
+              "sha256",
+              "atime_ns",
+              "mtime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "scratch.txt",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-01",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-04",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-05",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-08",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "log.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "log.txt",
+            "sub"
+          ],
+          "workload": "append_out log.txt marker\n"
+        }
+      ]
+    },
+    {
+      "cases": 111,
+      "cases_in_population": 39,
+      "cases_matching": 0,
+      "cases_output_mutated": 6,
+      "cases_output_mutated_matching": 0,
+      "cases_with_reused_decision": 39,
+      "consistency_recorded_vs_derived": null,
+      "corpus": "research/p0/campaign/raw/run-b/results.jsonl",
+      "decidable": true,
+      "decision_labels": {
+        "Deoptimized": 55,
+        "Executed": 12,
+        "Ineligible": 5,
+        "Reused": 39
+      },
+      "e_all": 0.0,
+      "e_output_mutated": 0.0,
+      "excluded_empty_output_cases": 0,
+      "has_recorded_written_paths": false,
+      "per_family": {
+        "descriptor_identity": {
+          "cases": 3,
+          "matching": 0
+        },
+        "hidden_userspace": {
+          "cases": 6,
+          "matching": 0
+        },
+        "metadata_control_flow": {
+          "cases": 1,
+          "matching": 0
+        },
+        "multiple_candidates": {
+          "cases": 7,
+          "matching": 0
+        },
+        "negative_lookups": {
+          "cases": 1,
+          "matching": 0
+        },
+        "path_aliases": {
+          "cases": 4,
+          "matching": 0
+        },
+        "process_attributes": {
+          "cases": 5,
+          "matching": 0
+        },
+        "read_write_ordering": {
+          "cases": 3,
+          "matching": 0
+        },
+        "rename_unlink_recreate": {
+          "cases": 2,
+          "matching": 0
+        },
+        "restoration_state": {
+          "cases": 5,
+          "matching": 0
+        },
+        "runtime_contract": {
+          "cases": 2,
+          "matching": 0
+        }
+      },
+      "per_workload": {
+        "access_print input.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "append_out log.txt marker\n": {
+          "cases": 1,
+          "matching": 0
+        },
+        "auxv_random_print": {
+          "cases": 2,
+          "matching": 0
+        },
+        "copy_in input.txt output.txt": {
+          "cases": 2,
+          "matching": 0
+        },
+        "create_out out.bin payload": {
+          "cases": 2,
+          "matching": 0
+        },
+        "create_out out.txt controlled": {
+          "cases": 1,
+          "matching": 0
+        },
+        "create_out out.txt payload": {
+          "cases": 8,
+          "matching": 0
+        },
+        "delete_then_create out.txt payload": {
+          "cases": 1,
+          "matching": 0
+        },
+        "getenv_print P0_VAR": {
+          "cases": 1,
+          "matching": 0
+        },
+        "neg_lookup missing.txt": {
+          "cases": 2,
+          "matching": 0
+        },
+        "rdtsc_print": {
+          "cases": 2,
+          "matching": 0
+        },
+        "read_print dirlink/input.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "read_print hard": {
+          "cases": 2,
+          "matching": 0
+        },
+        "read_print input.txt": {
+          "cases": 4,
+          "matching": 0
+        },
+        "read_print link": {
+          "cases": 1,
+          "matching": 0
+        },
+        "read_stdin_print": {
+          "cases": 2,
+          "matching": 0
+        },
+        "read_two input.txt other.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "truncate_path output.txt": {
+          "cases": 1,
+          "matching": 0
+        },
+        "write_then_read scratch.txt abc": {
+          "cases": 3,
+          "matching": 0
+        },
+        "write_then_read scratch.txt xyz": {
+          "cases": 1,
+          "matching": 0
+        }
+      },
+      "population_cases": [
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-06",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "symlinks"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "other.txt": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "other.txt",
+            "sub"
+          ],
+          "workload": "read_print link"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-07",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "rename"
+          ],
+          "non_matching": {
+            "hard": [
+              "atime_ns"
+            ],
+            "input.renamed": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "hard",
+            "input.renamed",
+            "link",
+            "sub"
+          ],
+          "workload": "read_print hard"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-08",
+          "mutated_paths": [
+            "input.txt"
+          ],
+          "mutation_keys": [
+            "files",
+            "remove"
+          ],
+          "non_matching": {
+            "hard": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "hard",
+            "link",
+            "sub"
+          ],
+          "workload": "read_print hard"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "path_aliases",
+          "id": "ALIAS-12",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "symlinks"
+          ],
+          "non_matching": {
+            "dirlink": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ],
+            "sub2": [
+              "atime_ns"
+            ],
+            "sub2/input.txt": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "dirlink",
+            "link",
+            "sub",
+            "sub2",
+            "sub2/input.txt"
+          ],
+          "workload": "read_print dirlink/input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "rename_unlink_recreate",
+          "id": "RENAME-11",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "decision",
+            "observation",
+            "warm"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "rename_unlink_recreate",
+          "id": "RENAME-12",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "hardlinks",
+            "rename"
+          ],
+          "non_matching": {
+            "input.txt": [
+              "atime_ns"
+            ],
+            "input2.txt": [
+              "atime_ns"
+            ],
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "input.txt",
+            "input2.txt",
+            "link",
+            "sub"
+          ],
+          "workload": "copy_in input.txt output.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "descriptor_identity",
+          "id": "FD-04",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt xyz"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "descriptor_identity",
+          "id": "FD-06",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.bin": [
+              "mode"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "out.bin",
+            "sub"
+          ],
+          "workload": "create_out out.bin payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "descriptor_identity",
+          "id": "FD-07",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.bin payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "read_write_ordering",
+          "id": "ORDER-04",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "read_write_ordering",
+          "id": "ORDER-07",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "truncate_path output.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "read_write_ordering",
+          "id": "ORDER-08",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "metadata_control_flow",
+          "id": "META-11",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "access_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "negative_lookups",
+          "id": "NEG-03",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "neg_lookup missing.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "runtime_contract",
+          "id": "CONTRACT-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt controlled"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "runtime_contract",
+          "id": "CONTRACT-08",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "rdtsc_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-02",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "auxv_random_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-03",
+          "mutated_paths": [
+            "input.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "rdtsc_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-04",
+          "mutated_paths": [
+            "input.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "auxv_random_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-08",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_stdin_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "hidden_userspace",
+          "id": "HIDDEN-09",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_stdin_print"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-02",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_print input.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-03",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "neg_lookup missing.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-04",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-05",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "copy_in input.txt output.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-06",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "read_two input.txt other.txt"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "multiple_candidates",
+          "id": "CANDIDATE-07",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "getenv_print P0_VAR"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-01",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-02",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "mode"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-06",
+          "mutated_paths": [],
+          "mutation_keys": [],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "delete_then_create out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "restoration_state",
+          "id": "RESTORE-10",
+          "mutated_paths": [
+            "scratch.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "scratch.txt": [
+              "sha256",
+              "atime_ns",
+              "mtime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "scratch.txt",
+            "sub"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-01",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-04",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "out.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "out.txt",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-05",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "link",
+            "sub"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "derived",
+          "family": "process_attributes",
+          "id": "PROC-08",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "link": [
+              "atime_ns"
+            ],
+            "log.txt": [
+              "missing"
+            ],
+            "sub": [
+              "atime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "link",
+            "log.txt",
+            "sub"
+          ],
+          "workload": "append_out log.txt marker\n"
+        }
+      ]
+    },
+    {
+      "cases": 111,
+      "cases_in_population": 8,
+      "cases_matching": 0,
+      "cases_output_mutated": 6,
+      "cases_output_mutated_matching": 0,
+      "cases_with_reused_decision": 39,
+      "consistency_recorded_vs_derived": {
+        "agree": 0,
+        "disagree": 111,
+        "examples": [
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-01",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-02",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-03",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "sub"
+            ],
+            "id": "ALIAS-04",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "link",
+              "other.txt",
+              "sub"
+            ],
+            "id": "ALIAS-05",
+            "recorded": []
+          }
+        ]
+      },
+      "corpus": "research/p0/campaign/raw/run-c/results.jsonl",
+      "decidable": false,
+      "decision_labels": {
+        "Deoptimized": 55,
+        "Executed": 12,
+        "Ineligible": 5,
+        "Reused": 39
+      },
+      "e_all": 0.0,
+      "e_output_mutated": 0.0,
+      "excluded_empty_output_cases": 31,
+      "has_recorded_written_paths": true,
+      "per_family": {
+        "descriptor_identity": {
+          "cases": 1,
+          "matching": 0
+        },
+        "process_attributes": {
+          "cases": 4,
+          "matching": 0
+        },
+        "restoration_state": {
+          "cases": 3,
+          "matching": 0
+        }
+      },
+      "per_workload": {
+        "append_out log.txt marker\n": {
+          "cases": 1,
+          "matching": 0
+        },
+        "create_out out.bin payload": {
+          "cases": 1,
+          "matching": 0
+        },
+        "create_out out.txt payload": {
+          "cases": 5,
+          "matching": 0
+        },
+        "write_then_read scratch.txt abc": {
+          "cases": 1,
+          "matching": 0
+        }
+      },
+      "population_cases": [
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "descriptor_identity",
+          "id": "FD-06",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "out.bin": [
+              "mode"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "out.bin"
+          ],
+          "workload": "create_out out.bin payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-02",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "mode"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-10",
+          "mutated_paths": [
+            "scratch.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "scratch.txt": [
+              "sha256",
+              "atime_ns",
+              "mtime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "scratch.txt"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-01",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-04",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-08",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "log.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "log.txt"
+          ],
+          "workload": "append_out log.txt marker\n"
+        }
+      ]
+    },
+    {
+      "cases": 111,
+      "cases_in_population": 8,
+      "cases_matching": 0,
+      "cases_output_mutated": 6,
+      "cases_output_mutated_matching": 0,
+      "cases_with_reused_decision": 39,
+      "consistency_recorded_vs_derived": {
+        "agree": 0,
+        "disagree": 111,
+        "examples": [
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-01",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-02",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "link",
+              "sub"
+            ],
+            "id": "ALIAS-03",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "input.txt",
+              "sub"
+            ],
+            "id": "ALIAS-04",
+            "recorded": []
+          },
+          {
+            "derived": [
+              "link",
+              "other.txt",
+              "sub"
+            ],
+            "id": "ALIAS-05",
+            "recorded": []
+          }
+        ]
+      },
+      "corpus": "research/p0/campaign/raw/run-d/results.jsonl",
+      "decidable": false,
+      "decision_labels": {
+        "Deoptimized": 55,
+        "Executed": 12,
+        "Ineligible": 5,
+        "Reused": 39
+      },
+      "e_all": 0.0,
+      "e_output_mutated": 0.0,
+      "excluded_empty_output_cases": 31,
+      "has_recorded_written_paths": true,
+      "per_family": {
+        "descriptor_identity": {
+          "cases": 1,
+          "matching": 0
+        },
+        "process_attributes": {
+          "cases": 4,
+          "matching": 0
+        },
+        "restoration_state": {
+          "cases": 3,
+          "matching": 0
+        }
+      },
+      "per_workload": {
+        "append_out log.txt marker\n": {
+          "cases": 1,
+          "matching": 0
+        },
+        "create_out out.bin payload": {
+          "cases": 1,
+          "matching": 0
+        },
+        "create_out out.txt payload": {
+          "cases": 5,
+          "matching": 0
+        },
+        "write_then_read scratch.txt abc": {
+          "cases": 1,
+          "matching": 0
+        }
+      },
+      "population_cases": [
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "descriptor_identity",
+          "id": "FD-06",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "out.bin": [
+              "mode"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "out.bin"
+          ],
+          "workload": "create_out out.bin payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-02",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "chmod"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "mode"
+            ]
+          },
+          "output_mutated": false,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "restoration_state",
+          "id": "RESTORE-10",
+          "mutated_paths": [
+            "scratch.txt"
+          ],
+          "mutation_keys": [
+            "files"
+          ],
+          "non_matching": {
+            "scratch.txt": [
+              "sha256",
+              "atime_ns",
+              "mtime_ns"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "scratch.txt"
+          ],
+          "workload": "write_then_read scratch.txt abc"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-01",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-03",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-04",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "out.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "out.txt"
+          ],
+          "workload": "create_out out.txt payload"
+        },
+        {
+          "all_match": false,
+          "derivation": "recorded",
+          "family": "process_attributes",
+          "id": "PROC-08",
+          "mutated_paths": [],
+          "mutation_keys": [
+            "remove",
+            "umask"
+          ],
+          "non_matching": {
+            "log.txt": [
+              "missing"
+            ]
+          },
+          "output_mutated": true,
+          "outputs": [
+            "log.txt"
+          ],
+          "workload": "append_out log.txt marker\n"
+        }
+      ]
+    }
+  ],
+  "pooled": {
+    "cases_in_population": 95,
+    "cases_matching": 0,
+    "cases_output_mutated": 25,
+    "cases_output_mutated_matching": 0,
+    "corpus": "pooled (all corpora)",
+    "decidable": true,
+    "e_all": 0.0,
+    "e_output_mutated": 0.0,
+    "per_family": {
+      "descriptor_identity": {
+        "cases": 8,
+        "matching": 0
+      },
+      "hidden_userspace": {
+        "cases": 12,
+        "matching": 0
+      },
+      "metadata_control_flow": {
+        "cases": 2,
+        "matching": 0
+      },
+      "multiple_candidates": {
+        "cases": 14,
+        "matching": 0
+      },
+      "negative_lookups": {
+        "cases": 2,
+        "matching": 0
+      },
+      "path_aliases": {
+        "cases": 8,
+        "matching": 0
+      },
+      "process_attributes": {
+        "cases": 18,
+        "matching": 0
+      },
+      "read_write_ordering": {
+        "cases": 6,
+        "matching": 0
+      },
+      "rename_unlink_recreate": {
+        "cases": 4,
+        "matching": 0
+      },
+      "restoration_state": {
+        "cases": 17,
+        "matching": 0
+      },
+      "runtime_contract": {
+        "cases": 4,
+        "matching": 0
+      }
+    },
+    "per_workload": {
+      "access_print input.txt": {
+        "cases": 2,
+        "matching": 0
+      },
+      "append_out log.txt marker\n": {
+        "cases": 4,
+        "matching": 0
+      },
+      "auxv_random_print": {
+        "cases": 4,
+        "matching": 0
+      },
+      "copy_in input.txt output.txt": {
+        "cases": 4,
+        "matching": 0
+      },
+      "create_out out.bin payload": {
+        "cases": 6,
+        "matching": 0
+      },
+      "create_out out.txt controlled": {
+        "cases": 2,
+        "matching": 0
+      },
+      "create_out out.txt payload": {
+        "cases": 26,
+        "matching": 0
+      },
+      "delete_then_create out.txt payload": {
+        "cases": 2,
+        "matching": 0
+      },
+      "getenv_print P0_VAR": {
+        "cases": 2,
+        "matching": 0
+      },
+      "neg_lookup missing.txt": {
+        "cases": 4,
+        "matching": 0
+      },
+      "rdtsc_print": {
+        "cases": 4,
+        "matching": 0
+      },
+      "read_print dirlink/input.txt": {
+        "cases": 2,
+        "matching": 0
+      },
+      "read_print hard": {
+        "cases": 4,
+        "matching": 0
+      },
+      "read_print input.txt": {
+        "cases": 8,
+        "matching": 0
+      },
+      "read_print link": {
+        "cases": 2,
+        "matching": 0
+      },
+      "read_stdin_print": {
+        "cases": 4,
+        "matching": 0
+      },
+      "read_two input.txt other.txt": {
+        "cases": 2,
+        "matching": 0
+      },
+      "truncate_path output.txt": {
+        "cases": 2,
+        "matching": 0
+      },
+      "write_then_read scratch.txt abc": {
+        "cases": 9,
+        "matching": 0
+      },
+      "write_then_read scratch.txt xyz": {
+        "cases": 2,
+        "matching": 0
+      }
+    }
+  },
+  "population_rule": "runs.decision.raw.cache_decision == Reused, with a non-empty output-path set",
+  "protocol": "research/tj-exp-001-protocol.md",
+  "verdict_input": {
+    "break_even": 0.1,
+    "e_output_mutated": 0.0,
+    "e_pooled": 0.0
+  }
+}

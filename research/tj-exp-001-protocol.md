@@ -93,6 +93,20 @@ set is *derived* from the two snapshots: every path whose entry in `cached_works
 derivation is run on B as a consistency check; the agreement count between derived and recorded
 `written_paths` is reported, so the C population cannot be read as if it were measured the same way.
 
+### Amendment 1 (made after the first run, before the reported run)
+
+The first derivation above was circular and is withdrawn. It chose the output paths by comparing
+`pre_decision_state` with `cached_workspace`, so a path that already matched could never enter the
+population and `e` was forced to 0 by construction. The run that used it is not reported as a count.
+
+The replacement derivation for C uses only the native oracle: the output-path set is every path whose
+entry in `oracle_workspace` is absent from `prestate`, or whose
+`(type, sha256, mode, uid, gid, atime_ns, mtime_ns)` differ between them, minus paths absent from
+`cached_workspace`. These are the paths the command's own effects touch, independent of the cache
+decision and of the post-hit state, so the comparison against `cached_workspace` stays independent.
+B keeps its recorded `written_paths`; the oracle derivation is still computed for B and the agreement
+count is reported.
+
 **Match rule per output path** `p` in `written_paths`: `pre_decision_state[p]` exists,
 `cached_workspace[p]` exists, and for every field in
 `(type, sha256, mode, uid, gid, atime_ns, mtime_ns)` the two values are equal. A missing path is a

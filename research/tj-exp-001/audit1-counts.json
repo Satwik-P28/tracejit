@@ -1,0 +1,69 @@
+{
+  "audit": "1 key equivalence (H1)",
+  "corpora": [
+    {
+      "classifications": [
+        "Guarded"
+      ],
+      "conversion_opportunities": 0,
+      "corpus": "benchmarks/results/phasex/record-compiler.json.gz",
+      "decisions": [],
+      "degenerate": true,
+      "differing_components_of_opportunities": {},
+      "group_sizes": [
+        1
+      ],
+      "groups": 1,
+      "groups_with_multiple_records": 0,
+      "max_group_size": 1,
+      "opportunities": [],
+      "pairs_total": 0,
+      "pairs_with_equal_fixed_guards": 0,
+      "records": 1
+    },
+    {
+      "classifications": [
+        "None"
+      ],
+      "conversion_opportunities": 0,
+      "corpus": "explain dumps (all)",
+      "decisions": [
+        "None"
+      ],
+      "degenerate": false,
+      "differing_components_of_opportunities": {},
+      "group_sizes": [
+        6,
+        6,
+        1,
+        1,
+        1
+      ],
+      "groups": 5,
+      "groups_with_multiple_records": 2,
+      "max_group_size": 6,
+      "opportunities": [],
+      "pairs_total": 30,
+      "pairs_with_equal_fixed_guards": 0,
+      "records": 15
+    }
+  ],
+  "demotable": {
+    "explain": [
+      "EnvironmentValue",
+      "RuntimeIdentity",
+      "WorkingDirectory",
+      "filesystem statistics"
+    ],
+    "record": [
+      "EnvironmentValue",
+      "FilesystemContext",
+      "RuntimeIdentity",
+      "WorkingDirectory"
+    ]
+  },
+  "pairing_rule": "same (executable hash, argv, contract); equal multiset of non-demotable guard entries; differing demotable entries",
+  "protocol": "research/tj-exp-001-protocol.md",
+  "total_conversion_opportunities": 0,
+  "total_records": 16
+}
