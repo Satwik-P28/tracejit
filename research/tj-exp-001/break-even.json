@@ -1,0 +1,254 @@
+{
+  "benchmark": {
+    "baseline_median_ms": 1.374281,
+    "cached_median_ms": 4.430003,
+    "command": [
+      "/agent/repos/tracejit-final-adv/benchmarks/workloads/c-etl/etl"
+    ],
+    "file": "benchmarks/results/final_stab_pr3/mandate_s4/harness_etl/latest.json"
+  },
+  "formula": "p* = V / (M - R), R = H - V; a workload admits H1 only if 0 <= p* < 1",
+  "missing_inputs": [],
+  "per_workload": [
+    {
+      "H_ms": 10.828934,
+      "R_ms": 7.395417,
+      "V_ms": 3.433517,
+      "admissible_always": true,
+      "admissible_auto": true,
+      "cold_ms": 364.236706,
+      "direct_ms": 334.753094,
+      "file": "benchmarks/results/phaseaa1/raw/c-numeric-integration__compiler-runtime-v1.json",
+      "p_star_always": 0.009621972304892106,
+      "p_star_auto": 0.01048857943844708,
+      "restore_ms": 2.917117,
+      "restore_share_of_hit": 0.2693817323108627,
+      "workload": "c-numeric-integration"
+    },
+    {
+      "H_ms": 12.039337,
+      "R_ms": 4.157738,
+      "V_ms": 7.881599,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 40.705393,
+      "direct_ms": 3.055527,
+      "file": "benchmarks/results/phaseaa1/raw/cut-columns__compiler-runtime-v1.json",
+      "p_star_always": 0.21565265952083656,
+      "p_star_auto": null,
+      "restore_ms": 2.784638,
+      "restore_share_of_hit": 0.2312949625049951,
+      "workload": "cut-columns"
+    },
+    {
+      "H_ms": 63.768539,
+      "R_ms": 13.962486999999996,
+      "V_ms": 49.806052,
+      "admissible_always": true,
+      "admissible_auto": true,
+      "cold_ms": 735.422491,
+      "direct_ms": 470.267503,
+      "file": "benchmarks/results/phaseaa1/raw/gcc-cc-heavy-tu__compiler-runtime-v1.json",
+      "p_star_always": 0.06903508402941211,
+      "p_star_auto": 0.1091507878580936,
+      "restore_ms": 3.969443,
+      "restore_share_of_hit": 0.062247670438239144,
+      "workload": "gcc-cc-heavy-tu"
+    },
+    {
+      "H_ms": 60.038025,
+      "R_ms": 12.195108999999995,
+      "V_ms": 47.842916,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 167.078938,
+      "direct_ms": 13.300905,
+      "file": "benchmarks/results/phaseaa1/raw/gcc-cpp-preprocess__compiler-runtime-v1.json",
+      "p_star_always": 0.30889548837277264,
+      "p_star_auto": 43.26558967476802,
+      "restore_ms": 3.177516,
+      "restore_share_of_hit": 0.052925058744020974,
+      "workload": "gcc-cpp-preprocess"
+    },
+    {
+      "H_ms": 60.894293,
+      "R_ms": 12.283254,
+      "V_ms": 48.611039,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 163.590418,
+      "direct_ms": 20.928889,
+      "file": "benchmarks/results/phaseaa1/raw/gcc-fanalyzer__compiler-runtime-v1.json",
+      "p_star_always": 0.32127387570359855,
+      "p_star_auto": 5.6226106006094385,
+      "restore_ms": 3.533614,
+      "restore_share_of_hit": 0.058028656314311755,
+      "workload": "gcc-fanalyzer"
+    },
+    {
+      "H_ms": 70.686856,
+      "R_ms": 18.288757000000004,
+      "V_ms": 52.398099,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 297.217302,
+      "direct_ms": 60.001401,
+      "file": "benchmarks/results/phaseaa1/raw/gcc-noopt-compile__compiler-runtime-v1.json",
+      "p_star_always": 0.18785491818343655,
+      "p_star_auto": 1.2561682496079607,
+      "restore_ms": 6.162351,
+      "restore_share_of_hit": 0.08717817354898343,
+      "workload": "gcc-noopt-compile"
+    },
+    {
+      "H_ms": 59.686515,
+      "R_ms": 11.441965000000003,
+      "V_ms": 48.24455,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 219.089645,
+      "direct_ms": 23.988203,
+      "file": "benchmarks/results/phaseaa1/raw/gcc-syntax-only__compiler-runtime-v1.json",
+      "p_star_always": 0.23233849759361627,
+      "p_star_auto": 3.8453399337713834,
+      "restore_ms": 2.980537,
+      "restore_share_of_hit": 0.04993652251266471,
+      "workload": "gcc-syntax-only"
+    },
+    {
+      "H_ms": 8.162016,
+      "R_ms": 6.848459999999999,
+      "V_ms": 1.313556,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 31.774804,
+      "direct_ms": 6.280418,
+      "file": "benchmarks/results/phaseaa1/raw/gzip-6-stdout__compiler-runtime-v1.json",
+      "p_star_always": 0.05269749948087052,
+      "p_star_auto": null,
+      "restore_ms": 1.690985,
+      "restore_share_of_hit": 0.20717736892454022,
+      "workload": "gzip-6-stdout"
+    },
+    {
+      "H_ms": 14.969117,
+      "R_ms": 8.890874,
+      "V_ms": 6.078243,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 45.53343,
+      "direct_ms": 3.523375,
+      "file": "benchmarks/results/phaseaa1/raw/objdump-disassemble__compiler-runtime-v1.json",
+      "p_star_always": 0.16587933985827844,
+      "p_star_auto": null,
+      "restore_ms": 1.872225,
+      "restore_share_of_hit": 0.12507250761684874,
+      "workload": "objdump-disassemble"
+    },
+    {
+      "H_ms": 14.579135,
+      "R_ms": 8.213922,
+      "V_ms": 6.365213,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 40.148257,
+      "direct_ms": 2.222663,
+      "file": "benchmarks/results/phaseaa1/raw/readelf-header__compiler-runtime-v1.json",
+      "p_star_always": 0.19932192106082683,
+      "p_star_auto": null,
+      "restore_ms": 2.042806,
+      "restore_share_of_hit": 0.14011846381832668,
+      "workload": "readelf-header"
+    },
+    {
+      "H_ms": 14.754459,
+      "R_ms": 9.604868,
+      "V_ms": 5.149591,
+      "admissible_always": true,
+      "admissible_auto": false,
+      "cold_ms": 64.189715,
+      "direct_ms": 10.250247,
+      "file": "benchmarks/results/phaseaa1/raw/sed-substitute-file__compiler-runtime-v1.json",
+      "p_star_always": 0.09434103570904942,
+      "p_star_auto": 7.979173477909877,
+      "restore_ms": 1.965419,
+      "restore_share_of_hit": 0.13320847616303655,
+      "workload": "sed-substitute-file"
+    },
+    {
+      "H_ms": 68.909143,
+      "R_ms": 9.094208000000002,
+      "V_ms": 59.814935,
+      "admissible_always": true,
+      "admissible_auto": true,
+      "cold_ms": 333.556196,
+      "direct_ms": 87.494937,
+      "file": "benchmarks/results/phaseaa1/raw/zlib-compile-adler32__compiler-runtime-v1.json",
+      "p_star_always": 0.18435113268183512,
+      "p_star_auto": 0.7629385053294595,
+      "restore_ms": 3.826275,
+      "restore_share_of_hit": 0.0555263762313805,
+      "workload": "zlib-compile-adler32"
+    }
+  ],
+  "per_workload_summary": {
+    "admissible_always": 12,
+    "admissible_auto": 3,
+    "p_star_always_below_1": 12,
+    "p_star_auto_below_1": 3,
+    "restore_ms_ge_5": [
+      {
+        "restore_ms": 6.162351,
+        "workload": "gcc-noopt-compile"
+      },
+      {
+        "restore_ms": 3.969443,
+        "workload": "gcc-cc-heavy-tu"
+      },
+      {
+        "restore_ms": 3.826275,
+        "workload": "zlib-compile-adler32"
+      },
+      {
+        "restore_ms": 3.533614,
+        "workload": "gcc-fanalyzer"
+      },
+      {
+        "restore_ms": 3.177516,
+        "workload": "gcc-cpp-preprocess"
+      }
+    ],
+    "workloads": 12
+  },
+  "protocol": "research/tj-exp-001-protocol.md",
+  "record_baseline": {
+    "baseline_ms": 753.481766,
+    "baseline_runtime_ns": 753481766,
+    "has_hit_timing": false,
+    "note": "the record stores the direct runtime only; no hit or validation timing",
+    "record": "benchmarks/results/phasex/record-compiler.json.gz"
+  },
+  "rows": [
+    {
+      "H_ms": 4.430003,
+      "M_ms": 1.374281,
+      "M_source": "baseline.median_ns of benchmarks/results/final_stab_pr3/mandate_s4/harness_etl/latest.json",
+      "R_ms": 4.0000515000000005,
+      "V_ms": 0.4299515,
+      "V_plus_R_vs_M": 3.0557220000000003,
+      "admissible": false,
+      "denominator_ms": -2.6257705000000007,
+      "p_star": null,
+      "workload": "/agent/repos/tracejit-final-adv/benchmarks/workloads/c-etl/etl"
+    }
+  ],
+  "warm_hit": {
+    "cas_restore_ms": 1.16304,
+    "file": "benchmarks/results/final_stab_pr4/warm_hit_phase_breakdown.json",
+    "guard_validation_ms": 0.4299515,
+    "n": 40,
+    "record_decode_ms": 0.13433050000000002,
+    "sqlite_query_ms": 0.17316900000000002,
+    "warm_wall_ms_median": 4.618783500063728
+  }
+}

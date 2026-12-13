@@ -10,6 +10,7 @@
       "decisions": [],
       "degenerate": true,
       "differing_components_of_opportunities": {},
+      "fixed_mismatch_by_kind": {},
       "group_sizes": [
         1
       ],
@@ -32,6 +33,10 @@
       ],
       "degenerate": false,
       "differing_components_of_opportunities": {},
+      "fixed_mismatch_by_kind": {
+        "FileHash": 18,
+        "FileMetadata": 30
+      },
       "group_sizes": [
         6,
         6,
