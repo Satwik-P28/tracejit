@@ -74,16 +74,20 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   `a_stalled_nested_worker_is_killed_by_the_outer_deadline`,
   `a_panicking_owner_still_kills_its_child`,
   `the_containment_decision_is_verified_and_contains_a_stalled_grandchild` and
-  `nested_containment_is_established_and_a_stray_marker_is_rejected`. Each negative test takes
-  ownership of a process as soon as its pid is known and before it asserts the outcome. Ownership
-  records the start time from `/proc/<pid>/stat`, so a reused pid is left alone instead of being
-  signalled, and a cleanup the guard cannot establish is reported and fails the test. This reduces
-  the chance of a surviving worker; it is not a proof for every path, because no guard can exist
-  before the process it owns.
-  Observed with `scripts/signal-harness-mutations.sh`, which keeps each mutation diff, the selected
-  test, the exit status, the failing assertion and the restore check: forcing the containment choice
-  to either value, forcing the traced-run helper to create a group, and removing the group kill all
-  make the regressions fail. With the signal setup removed the two signal regressions fail loudly:
+  `nested_containment_is_established_and_a_stray_marker_is_rejected`. Each negative test spawns the
+  child first, takes ownership of each process it starts as soon as its pid appears, and only then
+  makes a blocking call or an assertion. Ownership is a pidfd opened while the process exists, and
+  termination goes through that handle, so the kernel refuses a signal to a process that merely
+  reused the number. When no pidfd can be opened, the guard refuses to terminate and reports that
+  instead of falling back to a number. A process whose number cannot be read is recorded as an
+  obligation the test could not establish, and that record survives a later passing assertion. This
+  is not a guarantee for every path: no guard can exist before the process it owns.
+  Observed with the gate `scripts/signal-harness-mutations.sh`. It requires the named test to report
+  FAILED with its own assertion text, keeps the applied diff, the exit status, the failing assertion
+  and a byte comparison with the original, restores the source after every case, and exits nonzero
+  for any case it cannot apply or does not detect. Forcing the containment choice to either value,
+  forcing the traced-run helper to create a group, and removing the group kill are all detected, and
+  the source is restored. With the signal setup removed the two signal regressions fail loudly:
   one on the inherited mask bits, the other at its 60 s deadline, not by hanging.
 - **Observed results.** The unfiltered `cargo test --workspace` run recorded for this round passed
   with 420 passed, 0 failed, 1 ignored; `cargo fmt --all -- --check` and strict Clippy
@@ -91,9 +95,12 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   cannot inherit harness state. The previously skipped test ran and passed in the unfiltered runs
   observed here, and `cargo test ... &` from a non-interactive shell, which hung 3/3 before, passed.
   These are observations about the runs made, not a guarantee for every host or launcher.
-- **Residual risk, not fixed here.** The tracer cannot tell "the traced program is still running"
-  from "the traced program will never report again": a command that ignores every signal and spins
-  keeps `tracejit` alive by design, and only the test deadline bounds it. The process snapshot
+- **Residual risk, not fixed here.** Two follow-ups are recorded and not started: a general
+  per-test watchdog for the workspace, so a stalled test fails through an independent boundary, and
+  a research task on making the engine's signal dispositions transparent to the traced program. The
+  tracer cannot tell "the traced program is still running" from "the traced program will never
+  report again": a command that ignores every signal and spins keeps `tracejit` alive by design, and
+  only the test deadline bounds it. The process snapshot
   follows `/proc/<pid>/task/<tid>/children` for every thread while a process exists, so it is
   evidence and not an authoritative inventory. The workspace has no general per-test time limit, so
   a future test that assumes a default signal disposition must state it the same way.

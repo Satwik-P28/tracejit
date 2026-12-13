@@ -15,6 +15,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::fs::File;
 use std::io;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -169,6 +170,36 @@ fn run_contained(
     arguments: &[&str],
     deadline: Duration,
 ) -> (Result<Output, String>, ObservedGroup) {
+    match spawn_contained(program, root, arguments) {
+        Ok(mut owner) => {
+            let observed = owner.observed();
+            (owner.finish(deadline), observed)
+        }
+        // No child existed, so no group was observed. This is not the requested containment
+        // (INFRA89-B5).
+        Err(error) => (
+            Err(error),
+            ObservedGroup::Unobservable("the child did not start".to_string()),
+        ),
+    }
+}
+
+/// Spawns a traced-run child with the containment this process was given, and returns the owner
+/// without waiting for it.
+///
+/// Kept as one function so that a test which must take ownership of the processes first runs the
+/// same containment decision as every other traced run (INFRA89-B6).
+fn spawn_contained(program: &Path, root: &Path, arguments: &[&str]) -> Result<Supervised, String> {
+    let command = contained_command(program, root, arguments);
+    let decision = containment();
+    Supervised::spawn(command, decision)
+}
+
+/// The command every traced-run helper builds, before any containment decision is applied.
+///
+/// Kept separate so a test can spawn it, take ownership of the processes it starts, and only then
+/// block on it (INFRA89-B6).
+fn contained_command(program: &Path, root: &Path, arguments: &[&str]) -> Command {
     let mut command = support::isolated(Command::new(program));
     command
         .args(arguments)
@@ -182,7 +213,7 @@ fn run_contained(
     unsafe {
         command.pre_exec(establish_signal_preconditions);
     }
-    bounded_output_reporting(command, containment(), deadline)
+    command
 }
 
 fn run(root: &Path, arguments: &[&str]) -> Output {
@@ -240,6 +271,8 @@ struct Supervised {
     observed: ObservedGroup,
     stdout: PathBuf,
     stderr: PathBuf,
+    /// The capture directory this owner created, removed when the owner is dropped.
+    capture: PathBuf,
 }
 
 impl Supervised {
@@ -283,6 +316,7 @@ impl Supervised {
             observed,
             stdout,
             stderr,
+            capture,
         })
     }
 
@@ -403,9 +437,25 @@ impl Supervised {
 
 impl Drop for Supervised {
     fn drop(&mut self) {
-        if self.child.is_none() {
-            return;
+        if self.child.is_some() {
+            self.finish_cleanup();
         }
+        // The capture directory is this owner's own temporary state, so it goes when the owner
+        // does. Output has already been read by `finish` at this point.
+        if let Err(error) = fs::remove_dir_all(&self.capture) {
+            if error.kind() != io::ErrorKind::NotFound {
+                eprintln!(
+                    "phase13 signal test: could not remove the capture directory {}: {error}",
+                    self.capture.display()
+                );
+            }
+        }
+    }
+}
+
+impl Supervised {
+    /// The destructor body: one budget, at most two attempts, and a report for either outcome.
+    fn finish_cleanup(&mut self) {
         // One budget covers the whole destructor, not one budget per attempt.
         let started = Instant::now();
         let first = self.clean_up(
@@ -418,20 +468,32 @@ impl Drop for Supervised {
             return;
         }
         let remaining = CLEANUP_LIMIT.saturating_sub(started.elapsed());
-        let report = if remaining.is_zero() {
+        if remaining.is_zero() {
             // The first attempt used the whole budget, so a second one is not possible.
-            format!(
+            let report = format!(
                 "{first}\nthe {CLEANUP_LIMIT:?} cleanup budget is used up, so no second attempt \
                  was made"
-            )
-        } else {
-            // The first attempt did not confirm the reap; try once more inside the same budget.
-            let second = self.clean_up(
-                "a second cleanup attempt after an unconfirmed reap",
-                remaining,
             );
-            format!("{first}\n{second}")
-        };
+            eprintln!("phase13 signal test: {report}");
+            if !std::thread::panicking() {
+                panic!("a child could not be cleaned up: {report}");
+            }
+            return;
+        }
+        // The first attempt did not confirm the reap; try once more inside the same budget, and
+        // report a success as clearly as a failure.
+        let second = self.clean_up(
+            "a second cleanup attempt after an unconfirmed reap",
+            remaining,
+        );
+        if self.child.is_none() {
+            eprintln!(
+                "phase13 signal test: the second cleanup attempt reaped the child\n{first}\n\
+                 {second}"
+            );
+            return;
+        }
+        let report = format!("{first}\n{second}");
         eprintln!("phase13 signal test: {report}");
         // A destructor cannot fail the test, but it must not stay quiet about a child it could not
         // clean up. While the thread is already unwinding, a second panic would abort.
@@ -494,25 +556,6 @@ fn observe_group(pid: u32, parent_group: u32) -> ObservedGroup {
         Ok(group) if group == parent_group => ObservedGroup::Parent(group),
         Ok(group) => ObservedGroup::Other(group),
     }
-}
-
-/// A process start time from `/proc/<pid>/stat` field 22, or `None` when the process is gone.
-///
-/// Linux reuses process ids, so the start time is what tells this test's own process from a stranger
-/// that later received the same number (INFRA89-B6).
-fn start_time(pid: u32) -> Result<Option<u64>, String> {
-    let fields = match stat_fields_after_command(pid) {
-        Ok(fields) => fields,
-        Err(why) if why.contains("No such file") => return Ok(None),
-        Err(why) => return Err(why),
-    };
-    // Field 22 of the whole line is index 19 after the state field.
-    fields
-        .get(19)
-        .ok_or_else(|| format!("/proc/{pid}/stat is too short to name a start time"))?
-        .parse::<u64>()
-        .map(Some)
-        .map_err(|_| format!("/proc/{pid}/stat has no numeric start time"))
 }
 
 fn read_output(path: &Path) -> Result<Vec<u8>, String> {
@@ -992,20 +1035,35 @@ fn an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case() {
 }
 
 /// Reads a pid a probe wrote, waiting briefly for the file to appear.
-fn read_pid(path: &Path) -> u32 {
+fn read_pid(path: &Path) -> Result<u32, String> {
     let started = Instant::now();
     loop {
         if let Ok(text) = fs::read_to_string(path) {
             if let Ok(pid) = text.trim().parse::<u32>() {
-                return pid;
+                return Ok(pid);
             }
         }
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "no pid was written to {}",
-            path.display()
-        );
+        if started.elapsed() >= Duration::from_secs(10) {
+            return Err(format!("no pid was written to {}", path.display()));
+        }
         thread::sleep(POLL);
+    }
+}
+
+/// Reads a pid and takes ownership of it at once, reporting when that cannot be done.
+///
+/// The guard is passed in so the diagnostic outlives the panic: a process whose number is unknown is
+/// a cleanup obligation the test could not establish (INFRA89-B6).
+fn pid_or_report(path: &Path, guard: &mut KillOnDrop, label: &str) -> u32 {
+    match read_pid(path) {
+        Ok(pid) => {
+            guard.add(pid);
+            pid
+        }
+        Err(why) => {
+            guard.record_unestablished(format!("{label}: {why}"));
+            panic!("{label} was not identified, so its cleanup is not established: {why}");
+        }
     }
 }
 
@@ -1072,39 +1130,125 @@ fn assert_not_running(pid: u32, label: &str, within: Duration, context: &str) ->
     }
 }
 
-/// A process this test started, identified by more than its number.
+/// A handle the kernel will not let us use on another process.
 ///
-/// Linux reuses process ids. A bare number can name an unrelated process by the time cleanup runs,
-/// so the start time from `/proc/<pid>/stat` is kept with it: a reused number has a different start
-/// time, and the guard then leaves that process alone instead of killing a stranger (INFRA89-B6).
-#[derive(Clone, Copy)]
-struct OwnedProcess {
-    pid: u32,
-    start: u64,
+/// A number can name a different process later, and a start-time check does not make the following
+/// `kill` atomic with it. A pidfd is bound to one process when it is opened, and the kernel then
+/// refuses to signal through it once that process has exited, so no signal can reach a stranger
+/// (INFRA89-B6).
+enum ProcessHandle {
+    /// A descriptor bound to the process when the guard took ownership of it.
+    Pidfd(OwnedFd),
+    /// The process was already gone when ownership was taken.
+    Gone,
+    /// No pidfd is available, so no safe termination is possible and none is attempted.
+    Unavailable(String),
+}
+
+impl ProcessHandle {
+    /// Opens a handle for `pid`, or records why one cannot be opened.
+    fn open(pid: u32) -> Self {
+        // SAFETY: `pidfd_open` takes a pid and flags and returns a new descriptor or -1. It borrows
+        // nothing, and the descriptor is owned from here on.
+        let fd = unsafe {
+            libc::syscall(
+                libc::SYS_pidfd_open as libc::c_long,
+                pid as libc::c_long,
+                0 as libc::c_long,
+            )
+        };
+        if fd >= 0 {
+            // SAFETY: the call returned a fresh descriptor that nothing else owns.
+            return Self::Pidfd(unsafe { OwnedFd::from_raw_fd(fd as libc::c_int) });
+        }
+        let error = io::Error::last_os_error();
+        if error.raw_os_error() == Some(libc::ESRCH) {
+            Self::Gone
+        } else {
+            Self::Unavailable(error.to_string())
+        }
+    }
+
+    /// Sends `SIGKILL` through the handle. `Ok(false)` means the process had already exited.
+    fn terminate(&self) -> Result<bool, String> {
+        let fd = match self {
+            Self::Pidfd(fd) => fd,
+            Self::Gone => return Ok(false),
+            Self::Unavailable(why) => {
+                return Err(format!(
+                    "no pidfd was available, so termination was refused: {why}"
+                ))
+            }
+        };
+        // SAFETY: `pidfd_send_signal` reads a descriptor this guard owns. The kernel applies the
+        // identity check, so no process that merely reused the number can be signalled.
+        let sent = unsafe {
+            libc::syscall(
+                libc::SYS_pidfd_send_signal as libc::c_long,
+                fd.as_raw_fd() as libc::c_long,
+                libc::SIGKILL as libc::c_long,
+                std::ptr::null::<libc::siginfo_t>(),
+                0 as libc::c_long,
+            )
+        };
+        if sent < 0 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::ESRCH) {
+                // The handle is exact, so an exited process is the outcome the test wants.
+                return Ok(false);
+            }
+            return Err(format!("the pidfd could not be signalled: {error}"));
+        }
+        Ok(true)
+    }
+
+    /// Waits until the handle reports exit, within `within`.
+    fn wait_exit(&self, pid: u32, within: Duration) -> Result<(), String> {
+        let Self::Pidfd(fd) = self else {
+            // Without a descriptor only observation is possible. Nothing is signalled with a
+            // number, so this cannot terminate the wrong process.
+            return wait_not_running(pid, within).map(|_| ());
+        };
+        let started = Instant::now();
+        loop {
+            let mut polled = libc::pollfd {
+                fd: fd.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            // SAFETY: `poll` reads one `pollfd` this frame owns and writes its `revents` field.
+            let ready = unsafe { libc::poll(&mut polled, 1, 0) };
+            if ready > 0 {
+                return Ok(());
+            }
+            if ready < 0 {
+                let error = io::Error::last_os_error();
+                if error.kind() != io::ErrorKind::Interrupted {
+                    return Err(format!("polling the pidfd failed: {error}"));
+                }
+            }
+            if started.elapsed() >= within {
+                return Err(format!("the process did not exit within {within:?}"));
+            }
+            thread::sleep(POLL);
+        }
+    }
 }
 
 /// Kills owned processes on every path, including a failed assertion.
 ///
 /// The cleanup regressions deliberately start processes that must not survive. The guard is created
-/// as soon as each pid is known and before any assertion about the outcome, so an assertion that
-/// fails first cannot leave a process running. It signals a process only while its recorded start
-/// time still matches, and it reports any cleanup it could not establish instead of discarding the
-/// result (INFRA89-B6).
+/// before the first fallible operation on the processes it owns, so an assertion that fails first
+/// cannot leave one running. Ownership is a pidfd opened while the process exists, so termination
+/// cannot reach a process that merely reused the number; when no handle can be opened, the guard
+/// refuses to terminate and reports that (INFRA89-B6).
 struct KillOnDrop {
-    owned: Vec<OwnedProcess>,
-    /// Why a process could not be identified, which means its cleanup is not established.
+    owned: Vec<(u32, ProcessHandle)>,
+    /// Why ownership could not be taken. This stays a failure even if a later assertion passes.
     unestablished: Vec<String>,
 }
 
 impl KillOnDrop {
-    fn new(pids: &[u32]) -> Self {
-        let mut guard = Self::empty();
-        for pid in pids {
-            guard.add(*pid);
-        }
-        guard
-    }
-
     fn empty() -> Self {
         Self {
             owned: Vec::new(),
@@ -1112,49 +1256,39 @@ impl KillOnDrop {
         }
     }
 
-    /// Takes responsibility for `pid`, as soon as its number is known.
+    /// Takes ownership of `pid` as soon as its number is known.
     fn add(&mut self, pid: u32) {
-        match start_time(pid) {
-            Ok(Some(start)) => self.owned.push(OwnedProcess { pid, start }),
-            // The process is gone: there is nothing to kill.
-            Ok(None) => {}
-            Err(why) => self.unestablished.push(format!("pid {pid}: {why}")),
-        }
+        self.owned.push((pid, ProcessHandle::open(pid)));
     }
 
-    /// Gives up the obligation to kill, for a case that has already confirmed the exit.
+    /// Records an obligation the guard could not take on.
+    fn record_unestablished(&mut self, why: String) {
+        self.unestablished.push(why);
+    }
+
+    /// Gives up the obligation to kill a process that is already confirmed gone.
+    ///
+    /// The diagnostics are kept: a failure to establish cleanup is still a failure (INFRA89-B6).
     fn disarm(mut self) {
         self.owned.clear();
-        self.unestablished.clear();
     }
 }
 
 impl Drop for KillOnDrop {
     fn drop(&mut self) {
         let mut notes = std::mem::take(&mut self.unestablished);
-        for process in &self.owned {
-            match start_time(process.pid) {
-                // The number now names another process, so this test's process already exited.
-                Ok(Some(start)) if start != process.start => continue,
-                // The process is gone, so again there is nothing to kill.
-                Ok(None) => continue,
+        for (pid, handle) in &self.owned {
+            match handle.terminate() {
+                Ok(true) => {}
+                // It had already exited; the handle checked that, not a number.
+                Ok(false) => continue,
                 Err(why) => {
-                    notes.push(format!("pid {}: {why}", process.pid));
+                    notes.push(format!("pid {pid}: {why}"));
                     continue;
                 }
-                Ok(Some(_)) => {}
             }
-            // SAFETY: the identity was re-checked at this moment, so `process.pid` still names the
-            // process this guard owns; `SIGKILL` needs no cleanup of its own.
-            if unsafe { libc::kill(process.pid as i32, libc::SIGKILL) } != 0 {
-                let error = io::Error::last_os_error();
-                // ESRCH means it exited between the check and the signal, which is the aim.
-                if error.raw_os_error() != Some(libc::ESRCH) {
-                    notes.push(format!("could not kill pid {}: {error}", process.pid));
-                }
-            }
-            if let Err(why) = wait_not_running(process.pid, Duration::from_secs(5)) {
-                notes.push(format!("pid {} was not confirmed gone: {why}", process.pid));
+            if let Err(why) = handle.wait_exit(*pid, Duration::from_secs(5)) {
+                notes.push(format!("pid {pid}: {why}"));
             }
         }
         if notes.is_empty() {
@@ -1189,15 +1323,17 @@ fn a_stalled_nested_worker_is_killed_by_the_outer_deadline() {
     let mut command = Command::new("sh");
     command.arg("-c").arg(&script);
     let started = Instant::now();
-    // Run first, take ownership of each pid as soon as it is known, and assert last: an assertion
-    // that failed before the guard existed would leave these processes running (INFRA89-B6).
-    let result = bounded_output(command, Containment::NewGroup, Duration::from_secs(1));
+    // Supervise the child first, then take ownership of each process it starts as soon as its pid
+    // exists, before the blocking deadline call can let it exit and give its number away. The guard
+    // therefore exists before every assertion (INFRA89-B6).
+    let mut owner = Supervised::spawn(command, Containment::NewGroup).expect("the child starts");
+    let mut guard = KillOnDrop::empty();
+    let middle_pid = pid_or_report(&middle, &mut guard, "the stalled middle process");
+    let worker_pid = pid_or_report(&worker, &mut guard, "the worker started by the child");
+    let error = owner
+        .finish(Duration::from_secs(1))
+        .expect_err("a stalled worker must not finish");
     let elapsed = started.elapsed();
-    let middle_pid = read_pid(&middle);
-    let mut guard = KillOnDrop::new(&[middle_pid]);
-    let worker_pid = read_pid(&worker);
-    guard.add(worker_pid);
-    let error = result.expect_err("a stalled worker must not finish");
     assert!(
         error.contains("no exit within"),
         "the failure must name the deadline: {error}"
@@ -1237,20 +1373,19 @@ fn a_panicking_owner_still_kills_its_child() {
         worker.display(),
         middle.display()
     );
+    let mut command = Command::new("sh");
+    command.arg("-c").arg(&script);
+    let owner = Supervised::spawn(command, Containment::NewGroup).expect("the child starts");
+    // Own both processes, and hold the guard, before the assertion and the unwind that follow.
+    let mut guard = KillOnDrop::empty();
+    let middle_pid = pid_or_report(&middle, &mut guard, "the middle process");
+    let worker_pid = pid_or_report(&worker, &mut guard, "the worker");
+    // The owner dies inside the panic, so the owner's cleanup and this guard protect them.
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut command = Command::new("sh");
-        command.arg("-c").arg(&script);
-        let _owner = Supervised::spawn(command, Containment::NewGroup).expect("the child starts");
-        // Fail only once both processes are really running and have written their pids, so the
-        // unwind has something to clean up and the assertions below have pids to look for.
-        read_pid(&middle);
-        read_pid(&worker);
+        let _owner = owner;
         panic!("deliberate failure while the child runs");
     }));
     assert!(outcome.is_err(), "the deliberate panic is expected");
-    let middle_pid = read_pid(&middle);
-    let worker_pid = read_pid(&worker);
-    let guard = KillOnDrop::new(&[middle_pid, worker_pid]);
     assert_reaped(
         middle_pid,
         "the middle process",
@@ -1279,16 +1414,16 @@ fn the_containment_decision_is_verified_and_contains_a_stalled_grandchild() {
         "sh -c 'echo $$ > {}; exec sleep 300' & exec sleep 300",
         worker.display()
     );
-    let (result, group) = run_contained(
-        Path::new("sh"),
-        &root,
-        &["-c", &script],
-        Duration::from_secs(1),
-    );
-    // Own the worker before the first assertion, so a failing assertion cannot leave it running.
-    let worker_pid = read_pid(&worker);
-    let guard = KillOnDrop::new(&[worker_pid]);
-    let error = result.expect_err("a stalled child must not finish");
+    // Spawn through the same helper the traced runs use, take ownership of the successor, and only
+    // then block: the identity is taken while the process exists (INFRA89-B6).
+    let mut owner =
+        spawn_contained(Path::new("sh"), &root, &["-c", &script]).expect("the child starts");
+    let group = owner.observed();
+    let mut guard = KillOnDrop::empty();
+    let worker_pid = pid_or_report(&worker, &mut guard, "the stalled grandchild");
+    let error = owner
+        .finish(Duration::from_secs(1))
+        .expect_err("a stalled child must not finish");
     assert!(
         error.contains("no exit within"),
         "the failure must name the deadline: {error}"
