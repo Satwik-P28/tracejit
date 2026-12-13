@@ -31,16 +31,21 @@ def entry_matches(pre, post, fields=COMPARE_FIELDS):
     return (not diff), diff
 
 
+ORACLE_CHANGE_FIELDS = ("type", "sha256", "mode", "uid", "gid")
+
+
 def oracle_output_paths(prestate, oracle, cached):
-    """Output paths from the native oracle only (protocol amendment 1).
+    """Output paths from the native oracle only (protocol amendments 1 and 3).
 
     Independent of the cache decision and of the post-hit state: a path counts when
-    the native run created or changed it, and it still exists after the hit.
+    the native run created it or changed its type, content, mode or owner, and it
+    still exists after the hit. Timestamps are excluded, because a read changes atime
+    and would otherwise make every input look like an output.
     """
     paths = []
     for path, native in oracle.items():
         pre = prestate.get(path)
-        if pre is None or any(pre.get(f) != native.get(f) for f in COMPARE_FIELDS):
+        if pre is None or any(pre.get(f) != native.get(f) for f in ORACLE_CHANGE_FIELDS):
             if path in cached:
                 paths.append(path)
     return sorted(paths)

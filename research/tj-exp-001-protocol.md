@@ -147,6 +147,17 @@ Three match rules are therefore computed on the same population and all three ar
 condition under which an elision is sound; `strict` and `content_only` bracket it. This amendment can
 only raise `e` relative to §4, so a kill under `content_owner` also kills under `strict`.
 
+### Amendment 3 (made before the final run)
+
+The amendment-1 derivation used all seven compared fields to decide which paths the native run
+touched. That includes `atime_ns`, which a native run changes on every input it *reads*, so read-only
+workloads entered the population with phantom outputs and inflated `e`. The primary run is withdrawn.
+
+The derivation now uses `type, sha256, mode, uid, gid` only — a path counts as an output when the
+native run created it or changed its type, content, mode or owner. Timestamps are excluded from the
+derivation (they remain in the `strict` comparison). The consistency check against B's recorded
+`written_paths` is re-run and reported for the final population.
+
 ## 5. Decision rules (fixed in advance)
 
 * **H1 is killed** if the conversion-opportunity count is 0. That is the B1 §4.8 kill condition: if no
