@@ -759,17 +759,32 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Amended-protocol measurement (A-1 fixture encoding, A-2 state reconstruction); superseded runs kept.
 - No production, admission or guard change.
 
-## TJ-RESTORE-001 (draft PR, branch `feature/tj-restore-001-elide-identical-restore`)
+## TJ-RESTORE-001 (draft PR #91, branch `feature/tj-restore-001-elide-identical-restore`)
 
 - Implements B1/TJ-EXP-002's H2 as an **opt-in** restore-tier elision: `--elide-identical-restore`
   (default off; `RestorePolicy::default()` is the unmodified restore, verified by an integration
   test). The decision is per output and fail-closed: content digest over a whole read, type,
   permission bits, uid, gid, `nlink == 1`, size taken from the CAS object (the record stores none),
-  dense block allocation, and `mtime`; `atime` is re-applied from the record, never compared;
-  `ctime` and the inode are reproduced by neither path, so an output whose metadata this record
-  guards is never elided, and a file whose timestamps cannot be re-applied is restored in full.
-- One live session, one release build, 50 hits per arm, order off/on/on/off: median hit
-  **31.739 → 7.867 ms**, median restore share **0.9490 → 0.7811**, sign stable in both orderings.
-  The comparison is inside `cas_restore_ns`; no phase boundary moved.
+  dense block allocation, `mtime`, and the artifact schema/shape gates `stage_output` applies;
+  `atime` is re-applied from the record, never compared. `ctime` and the inode are reproduced by
+  neither path, so an output whose metadata this record guards is never elided (insurance: such a
+  record cannot hit either way), and a file whose timestamps cannot be re-applied is restored.
+- **One file description.** The comparison opens the destination once (`O_NOFOLLOW`), `fstat`s it,
+  hashes that descriptor, `set_times` on it and `fstat`s it again, then confirms the name resolves
+  to that inode. The honest residual, in the record: a writer that already holds the destination
+  open can change bytes after the digest read, and the window is the whole comparison read, not the
+  guard pass. The default path is unaffected (its rename publishes a new inode).
+- **All or nothing over the output set.** The recorded timestamps are re-applied to every match
+  before anything is materialized; if a materialization then fails, they are put back through the
+  same descriptors. If one re-application fails, every match is put back and the whole output set is
+  restored in one transaction, so the hit is either fully reused, fully restored, or left as found
+  (except `ctime`, which no path can set). The failed-fallback path is pinned by a test.
+- One live session, one release build (`sha256 ed93143d…`), 50 hits per arm, order off/on/on/off:
+  median hit **29.093 → 7.362 ms** (difference 21.731 ms), median restore **27.576 → 5.658 ms**
+  (difference 21.918 ms), median restore share **0.9493 → 0.7878**; the comparison is 20.52 % of the
+  restore it replaces. Sign stable in both orderings. The comparison is inside `cas_restore_ns`; no
+  phase boundary moved.
 - No guard, admission rule, permission check, sandbox or cache-key change. `cargo test --workspace`
-  green including all 98 `linux_integration` tests. Record: `research/tj-restore-001/README.md`.
+  green including all 98 `linux_integration` tests; 67 cache unit tests. Record:
+  `research/tj-restore-001/README.md`, review at `research/tj-restore-001-review.md` (branch
+  `review/tj-restore-001`).
