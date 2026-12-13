@@ -4547,3 +4547,174 @@ mod permission_artifact_tests {
         assert_eq!(fs::read(&path).unwrap(), b"user");
     }
 }
+
+/// TJ-ADV-001, Property A: permission-state restoration across reuse attempts.
+///
+/// The property: after a restore attempt, whether it succeeded, was refused or failed part-way, no
+/// permission state of the attempt survives into the next execution. A restore is the one step that
+/// mutates the user's workspace, so a leftover mode, a leftover private backup namespace or a
+/// leftover restore intent is a stale permission that the next run can observe.
+///
+/// Each test names the mutation that makes it fail in its own doc comment. The mutation is applied
+/// by hand and reverted; it is never committed.
+#[cfg(test)]
+mod tj_adv_001_permission_state_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// A file artifact publishing `bytes` with `mode` at `path`.
+    fn artifact(cache: &Cache, path: &Path, bytes: &[u8], mode: u32) -> OutputArtifact {
+        OutputArtifact {
+            path: path.to_path_buf(),
+            kind: OutputKind::File,
+            content: Some(cache.put_bytes(bytes).unwrap()),
+            unix_mode: Some(mode),
+            unix_file_type: Some(0o100000),
+            permission: None,
+            unix_uid: Some(unsafe { libc::geteuid() }),
+            unix_gid: Some(unsafe { libc::getegid() }),
+            unix_accessed_ns: Some(1),
+            unix_modified_ns: Some(1),
+            artifact_version: OUTPUT_ARTIFACT_VERSION,
+            allows_create: true,
+        }
+    }
+
+    fn entries_named(directory: &Path, prefix: &str) -> Vec<PathBuf> {
+        let mut found = Vec::new();
+        for entry in fs::read_dir(directory).expect("readable directory") {
+            let entry = entry.expect("directory entry");
+            if entry.file_name().to_string_lossy().starts_with(prefix) {
+                found.push(entry.path());
+            }
+        }
+        found
+    }
+
+    /// Names a restore left in the destination directory: the private backup directories that hold
+    /// the rollback links. A stale one is a permission-bearing `0700` directory inside the user's
+    /// workspace that the next execution can see.
+    fn backup_namespaces(directory: &Path) -> Vec<PathBuf> {
+        entries_named(directory, RESTORE_BACKUP_PREFIX)
+    }
+
+    /// Restore intents a restore left in the cache root. A stale one makes the *next* execution
+    /// refuse its hit as an interrupted restore.
+    fn restore_intents(root: &Path) -> Vec<PathBuf> {
+        entries_named(root, "restore-intent.")
+    }
+
+    fn mode_of(path: &Path) -> u32 {
+        fs::metadata(path)
+            .expect("inspected path")
+            .permissions()
+            .mode()
+            & 0o7777
+    }
+
+    /// A restore that fails on the second of two outputs has already replaced the first one. The
+    /// rollback must put the first destination back exactly, including its permission state, and no
+    /// transaction state may stay behind, because the next execution starts from the workspace this
+    /// attempt returned.
+    ///
+    /// Caught mutation: skip `rollback_restoration(&applied, error)` in the injected-failure arm of
+    /// `restore_outputs`. The first destination then keeps the cached bytes and the cached mode
+    /// (`cached-one`, `0600`), and the leftover checks fail with the restore that produced them.
+    #[test]
+    fn a_soft_failed_two_output_restore_leaves_no_restored_permission_state() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let first = directory.path().join("one.txt");
+        let second = directory.path().join("two.txt");
+        fs::write(&first, b"original-one").unwrap();
+        fs::write(&second, b"original-two").unwrap();
+        fs::set_permissions(&first, fs::Permissions::from_mode(0o644)).unwrap();
+        fs::set_permissions(&second, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifacts = [
+            artifact(&cache, &first, b"cached-one", 0o600),
+            artifact(&cache, &second, b"cached-two", 0o640),
+        ];
+
+        fault::arm(second.clone());
+        let refused = cache.restore_outputs(&artifacts);
+        fault::disarm();
+        assert!(
+            matches!(refused, Err(CacheError::OutputPrecondition { .. })),
+            "the injected failure must refuse the restore: {refused:?}"
+        );
+
+        // 1. The permission state of the workspace is the one the attempt started from. The first
+        //    output was applied and rolled back; the second was never applied.
+        assert_eq!(mode_of(&first), 0o644);
+        assert_eq!(fs::read(&first).unwrap(), b"original-one");
+        assert_eq!(mode_of(&second), 0o644);
+        assert_eq!(fs::read(&second).unwrap(), b"original-two");
+
+        // 2. No observation or transaction marker of the attempt survives: no private backup
+        //    namespace in the workspace and no restore intent in the cache root.
+        assert!(
+            backup_namespaces(directory.path()).is_empty(),
+            "a private backup namespace survived: {:?}",
+            backup_namespaces(directory.path())
+        );
+        assert!(
+            restore_intents(&root).is_empty(),
+            "a restore intent survived: {:?}",
+            restore_intents(&root)
+        );
+
+        // 3. The next execution is not poisoned by the failed attempt: a freshly opened cache
+        //    reports no interrupted restore, and the same record restores with the recorded
+        //    permission state rather than the state the failed attempt left.
+        let cache = Cache::open(&root).unwrap();
+        assert!(
+            !cache.has_interrupted_restore(),
+            "a failed attempt must not be reported as an interrupted restore"
+        );
+        cache.restore_outputs(&artifacts).unwrap();
+        assert_eq!(mode_of(&first), 0o600);
+        assert_eq!(fs::read(&first).unwrap(), b"cached-one");
+        assert_eq!(mode_of(&second), 0o640);
+        assert_eq!(fs::read(&second).unwrap(), b"cached-two");
+    }
+
+    /// A completed restore must not leave its private backup namespace or its restore intent behind
+    /// either. The namespace is created `0700`, so a leftover one is a permission state the next
+    /// execution can observe, and the intent forces the next hit to be refused.
+    ///
+    /// Caught mutation: skip `remove_backup_directories(&plan)` in `restore_outputs`. The completed
+    /// restore then leaves `.tracejit-restore-backup.<sequence>.d` in the destination directory, and
+    /// the assertion below names it.
+    #[test]
+    fn a_completed_restore_leaves_no_permission_state_of_its_own() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let path = directory.path().join("out.txt");
+        fs::write(&path, b"original").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifacts = [artifact(&cache, &path, b"cached", 0o600)];
+
+        cache.restore_outputs(&artifacts).unwrap();
+        assert_eq!(mode_of(&path), 0o600);
+        assert_eq!(fs::read(&path).unwrap(), b"cached");
+        assert!(
+            backup_namespaces(directory.path()).is_empty(),
+            "a private backup namespace survived: {:?}",
+            backup_namespaces(directory.path())
+        );
+        assert!(
+            restore_intents(&root).is_empty(),
+            "a restore intent survived: {:?}",
+            restore_intents(&root)
+        );
+
+        // The next execution is served again rather than refused by state this one left.
+        let cache = Cache::open(&root).unwrap();
+        assert!(!cache.has_interrupted_restore());
+        cache.restore_outputs(&artifacts).unwrap();
+        assert_eq!(mode_of(&path), 0o600);
+        assert_eq!(fs::read(&path).unwrap(), b"cached");
+    }
+}

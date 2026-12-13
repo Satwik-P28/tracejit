@@ -4596,4 +4596,127 @@ mod permission_admission_tests {
             .expect_err("an empty transition payload must be refused");
         assert!(reason.contains("names no metadata occurrence"), "{reason}");
     }
+
+    /// TJ-ADV-001, Property B: admission binding.
+    ///
+    /// The property: a reused observation must be bound to the exact admission decision that
+    /// authorised it. A record may not reach reuse through a shortcut, so the guard vector the
+    /// cache would run must be exactly the vector the manifest compiles to, and an output artifact
+    /// must be anchored to the occurrence that establishes the state it restores.
+    ///
+    /// These tests drive `admit_permission_manifest`, the gate `execute` runs for each candidate
+    /// before any guard is validated, any stream object is loaded and any destination is
+    /// touched. A refusal here is a refusal that happens before reuse, not after it.
+    ///
+    /// Each test names the mutation that makes it fail. The mutation is applied by hand and
+    /// reverted; it is never committed.
+    mod tj_adv_001_admission_binding {
+        use super::*;
+
+        fn admitted_record() -> StoredExecution {
+            let candidate = creation_candidate(
+                &[(4, 0o644, 0o600)],
+                Some((vec![4], 0o600)),
+                Some((4, 0o600)),
+            );
+            assert!(
+                admit_permission_manifest(&candidate).is_ok(),
+                "{:?}",
+                admit_permission_manifest(&candidate)
+            );
+            candidate
+        }
+
+        /// The guard-to-cache handoff: the guards the cache would validate are the admission
+        /// decision. A candidate that drops one compiled permission guard must be refused, because
+        /// reuse would then run a weaker decision than the record was admitted under.
+        ///
+        /// Caught mutation: remove the `permission_guard_correspondence(manifest,
+        /// &candidate.guards)?` call from `admit_permission_manifest`. The reduced candidate is then
+        /// admitted and the assertion fails.
+        #[test]
+        fn a_candidate_that_drops_a_compiled_permission_guard_is_refused() {
+            let mut candidate = admitted_record();
+            let dropped = candidate
+                .guards
+                .iter()
+                .position(|guard| matches!(guard, tracejit_guards::Guard::ProcessUmask { .. }))
+                .expect("a compiled process-umask guard");
+            candidate.guards.remove(dropped);
+            let reason = admit_permission_manifest(&candidate)
+                .expect_err("a dropped permission guard must be refused");
+            assert!(reason.contains("permission guards expected"), "{reason}");
+        }
+
+        /// The handoff runs in both directions: a candidate that carries a permission guard the
+        /// manifest does not compile to is refused as well, so a record cannot buy admission by
+        /// adding a guard that always passes.
+        ///
+        /// Caught mutation: replace `stored.len() != expected.len()` in
+        /// `permission_guard_correspondence` with `stored.len() < expected.len()`. The candidate
+        /// with one extra guard is then admitted and the assertion fails.
+        #[test]
+        fn a_candidate_that_adds_a_permission_guard_is_refused() {
+            let mut candidate = admitted_record();
+            let duplicate = candidate
+                .guards
+                .iter()
+                .find(|guard| matches!(guard, tracejit_guards::Guard::ProcessUmask { .. }))
+                .cloned()
+                .expect("a compiled process-umask guard");
+            candidate.guards.push(duplicate);
+            let reason = admit_permission_manifest(&candidate)
+                .expect_err("an extra permission guard must be refused");
+            assert!(reason.contains("permission guards expected"), "{reason}");
+        }
+
+        /// The metadata anchor: an artifact must be anchored to the occurrence that establishes the
+        /// state it restores, not to any earlier occurrence of the same lifetime. Here the lifetime
+        /// is created at `0644`, moved to `0600` at sequence 4 and to `0640` at sequence 5, and the
+        /// candidate's own transition says the terminal state is `0640`. An artifact that publishes
+        /// `0600` and names occurrence 4 is bound to an intermediate admission decision, so the
+        /// record contradicts itself and must be refused.
+        ///
+        /// Caught mutation: none needed yet. This test fails on the unmodified tree (see the
+        /// ignored defect test below); the mutation named there is the one that would make it pass.
+        #[test]
+        #[ignore = "FAILS on main: defect TJ-ADV-001-B1 (intermediate metadata anchor is admitted)"]
+        fn an_artifact_anchored_to_an_intermediate_metadata_occurrence_is_refused() {
+            let candidate = creation_candidate(
+                &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+                Some((vec![4, 5], 0o640)),
+                Some((4, 0o600)),
+            );
+            let reason = admit_permission_manifest(&candidate).expect_err(
+                "an artifact bound to an intermediate metadata occurrence must be refused",
+            );
+            assert!(
+                reason.contains("artifact") || reason.contains("terminal"),
+                "{reason}"
+            );
+        }
+
+        /// The same record, without the ignored marker, so the defect is visible in the report and
+        /// the exact behaviour is pinned: the gate admits a candidate whose artifact publishes
+        /// `0600` while its own creation transition declares the terminal state `0640`.
+        ///
+        /// Caught mutation: make `artifact_correspondence` reject an artifact anchor whose
+        /// expectation is `Metadata` when a later metadata occurrence of the same lifetime exists
+        /// (the fix). This test then fails, which is the intended post-fix state; invert it to
+        /// `is_err` when the fix lands.
+        #[test]
+        fn defect_an_intermediate_metadata_anchor_is_admitted_today() {
+            let candidate = creation_candidate(
+                &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+                Some((vec![4, 5], 0o640)),
+                Some((4, 0o600)),
+            );
+            assert_eq!(
+                admit_permission_manifest(&candidate),
+                Ok(()),
+                "this pins the current (unsound) behaviour: an artifact anchored to occurrence 4 \
+                 publishes 0600 while the record's own transition ends at 0640"
+            );
+        }
+    }
 }
