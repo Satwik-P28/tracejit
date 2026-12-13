@@ -8,7 +8,8 @@
 | product change | `crates/tracejit-cache`, `crates/tracejit-core`, `crates/tracejit-cli` |
 | opt-in | `--elide-identical-restore`, default off |
 | reviewed at | `a17c412` (PR #91), review on `review/tj-restore-001` at `58f57ea`: **ACCEPT WITH CHANGES**, two blocking findings |
-| revised | B1 and B2 fixed on this branch as new commits on top of `a17c412`; the measurement below is from the revised binary |
+| re-reviewed | `7c8864c`, on the same branch at `b3f43e2`: **ACCEPT WITH CHANGES** — B1 and B2 closed, B3 (the disclosed window was described wrongly) and B4 (B1's fix had no test that fails when it is reverted) raised |
+| revised | B1 and B2 fixed as new commits on top of `a17c412` (`74c0716`); B3, B4, N8 and N9 answered as new commits on top of `7c8864c`; the measurement below is from the head's own binary |
 | spend | zero; local toolchain, local build, local session |
 | measured session | `research/tj-restore-001/session.json`, one run of `measure.py` |
 
@@ -132,15 +133,19 @@ fail-closed, not because it decides an outcome.
 * **The destination is now a validated input.** On the default path a destination that a second
   process writes is harmless: the restore's `rename` publishes the staged inode, so the writer's
   descriptor stays on the unlinked backup. On the elided path the destination's own bytes are the
-  hit's output, so a process that already holds it open and writes during the restore changes what
-  the hit delivers, and the hit still reports `Reused`. The comparison hashes one pass of the
-  descriptor and the second `fstat` re-checks size, type, mode, owner, link count, block count and
-  `mtime`, so a write that changes any of those is caught; a same-size write that lands between the
-  digest read and `set_times` is not. **The window is the whole comparison read** (5.658 ms median
-  for 16 MiB here), not the ~1 ms guard pass, and a byte hashed early is exposed for almost all of
-  it. This is inside the class `PROJECT_STATE.md` already carries ("a mutation after the surviving
-  validation pass serves stale bytes"), with two additions it must be read with: the *destination*
-  becomes a validated input, and the window grows from one guard pass to the whole read.
+  hit's output, so a process that already holds it open and writes changes what the hit delivers,
+  and the hit still reports `Reused`. The comparison hashes one pass of the descriptor and the
+  second `fstat` re-checks size, type, mode, owner, link count, block count and `mtime`, so a write
+  that changes any of those is caught. A **same-size** write is not, in either of its two windows:
+  one that lands before the elision's own `set_times` is masked by it, because `set_times` writes
+  the recorded `mtime` over the write's and the second `fstat` therefore reads the recorded value;
+  and one that lands after that `fstat` is never read again. **The exposure starts at the comparison
+  read and lasts as long as a writer holds that inode open, including after the hit is reported** —
+  not just the read (5.604 ms median for 16 MiB here), and not just the ~1 ms guard pass. No
+  surviving check closes it; a second full read after `set_times`, or an inode-level lock, would.
+  This is inside the class `PROJECT_STATE.md` already carries ("a mutation after the surviving
+  validation pass serves stale bytes"), with one addition it must be read with: the *destination*
+  becomes a validated input.
 * **Birth time (`statx` `STATX_BTIME`).** The elision keeps the destination's birth time; the restore
   publishes a new inode and therefore a new one. Neither path records or compares `btime`.
 * **`user.*` extended attributes on the destination.** Only `system.posix_acl_access`,
@@ -166,68 +171,69 @@ and accounted for:
   and writes them to the destination, plus two `fsync`s, a rename, a backup link and a verification
   pass. The comparison is one pass where the restore is two passes and a barrier.
 
-The comparison cost is measured below (5.658 ms for a 16 MiB output, hash included) and the restore
-it replaced was 27.576 ms. The elision's whole cost sits inside `Cache::restore_outputs`, which is
+The comparison cost is measured below (5.604 ms for a 16 MiB output, hash included) and the restore
+it replaced was 27.902 ms. The elision's whole cost sits inside `Cache::restore_outputs`, which is
 the region `cas_restore_ns` has always timed: no phase boundary moved, and no work is counted outside
 the hit.
 
 ## 4. Measurement on one live session
 
 Same host (`7qtrjvknsy`, `Linux 7.0.0-38-generic`, 2 vCPU, ext4), one release build
-(`tracejit` sha256 `ed93143df6b65a3703f213a48165070130b98322fe32603b1a53e64573611529`), the workload in
+(`tracejit` sha256 `4a7eff8aefae72c2135e9521c64c78f561b6fe124f7be0a48140284c5c515b15`), the workload in
 `workload.c` (allocation-free, clock-free, 64 KiB in, 16 MiB out), one fixed seven-entry
-environment plus `GLIBC_TUNABLES`, `--admission always`, stdin `/dev/null`. Four sessions in the
+environment of six entries plus `GLIBC_TUNABLES` (seven in total, `measure.py:52-64`), `--admission
+always`, stdin `/dev/null`. Four sessions in the
 order **off, on, on, off**, each with a fresh cache and a fresh workspace, one cold invocation and
 **25 hits** with the destination left exactly where the previous invocation published it. 50 hits
 per arm. Every hit reported `Reused`, and every hit's output digest equalled the expected bytes.
 
 | session | arm | hits | median hit ms | median restore ms | restore share | elided | inode preserved |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `off-1` | off | 25 | 28.739 | 27.223 | 0.9473 | 0/25 | 0/25 |
-| `on-1` | on | 25 | 7.256 | 5.682 | 0.7884 | 25/25 | 25/25 |
-| `on-2` | on | 25 | 7.739 | 5.392 | 0.7793 | 25/25 | 25/25 |
-| `off-2` | off | 25 | 29.836 | 27.871 | 0.9495 | 0/25 | 0/25 |
+| `off-1` | off | 25 | 30.004 | 28.424 | 0.9513 | 0/25 | 0/25 |
+| `on-1` | on | 25 | 7.111 | 5.597 | 0.7851 | 25/25 | 25/25 |
+| `on-2` | on | 25 | 7.163 | 5.629 | 0.7834 | 25/25 | 25/25 |
+| `off-2` | off | 25 | 29.411 | 27.886 | 0.9499 | 0/25 | 0/25 |
 
 | arm | n | median hit ms | median restore ms | median restore share | hit CV | share CV |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| off | 50 | **29.093** | **27.576** | **0.9493** | 20.89 % | 2.23 % |
-| on | 50 | **7.362** | **5.658** | **0.7878** | 31.00 % | 8.01 % |
+| off | 50 | **29.423** | **27.902** | **0.9499** | 16.58 % | 2.02 % |
+| on | 50 | **7.120** | **5.604** | **0.7842** | 16.08 % | 4.61 % |
 
 Every "median" above is the median of the per-sample values. The **restore share** is the median of
 the per-sample ratios `cas_restore_ns / runtime_ns`, not the ratio of the two medians (that ratio is
-`5.658 / 7.362 = 0.7686` on, `27.576 / 29.093 = 0.9479` off).
+`5.604 / 7.120 = 0.7871` on, `27.902 / 29.423 = 0.9483` off).
 
-**The before/after, and its noise.** The median hit falls from 29.093 ms to 7.362 ms: **21.731 ms**,
-74.7 % of the before value, on this session. The same saving computed on the restore region is
-**21.918 ms** (`27.576 − 5.658`); the two figures differ because they are two different median
+**The before/after, and its noise.** The median hit falls from 29.423 ms to 7.120 ms: **22.303 ms**,
+75.8 % of the before value, on this session. The same saving computed on the restore region is
+**22.298 ms** (`27.902 − 5.604`); the two figures differ because they are two different median
 differences of the same data, and both are reported here so neither stands alone. The sign holds in
-both orderings — the paired session differences are 21.483 ms (`off-1` vs `on-1`) and 22.098 ms
-(`off-2` vs `on-2`) — so it is not drift. The restore share falls from 0.9493 to 0.7878.
+both orderings — the paired session differences are 22.893 ms (`off-1` vs `on-1`) and 22.248 ms
+(`off-2` vs `on-2`) — so it is not drift. The restore share falls from 0.9499 to 0.7842.
 
 **The comparison cost as a share of the restore it replaces.** The on arm's restore region is the
 comparison: a `stat` of the CAS object, one `open`, an `fstat`, the full read + BLAKE3, `set_times`,
-a second `fstat`, and the publication checks. Its median is 5.658 ms against the 27.576 ms the
-default path spends restoring: **20.52 %** (`5.658 / 27.576`). TJ-EXP-002 estimated 4.9 % from a
-bare read without a hash, and the hash is the difference: 16.78 MB in 5.658 ms is about 2.97 GB/s
+a second `fstat`, and the publication checks. Its median is 5.604 ms against the 27.902 ms the
+default path spends restoring: **20.08 %** (`5.604 / 27.902`). TJ-EXP-002 estimated 4.9 % from a
+bare read without a hash, and the hash is the difference: 16.78 MB in 5.604 ms is about 2.99 GB/s
 including BLAKE3.
 
-The noise is in the hit total, not in the share. Hit CV is 20.89 % without the flag and 31.00 % with
-it, on a 2-vCPU shared container; the hit range was 22.863–53.543 ms off and 5.758–15.836 ms on. The
-**difference** is 21.7 ms against a within-arm spread of about 0.5 ms between the two session
-medians of each arm, so it is far outside the noise. Direct (untraced) runs of the same workload
-timed through the shell gave a median of 9.956 ms with a CV of 78 % and one 46 ms excursion (measured
-in the first revision of this record), so this host cannot resolve small differences in a 16 MiB write
-path; it can resolve a 21 ms change on a ~29 ms hit.
+The noise is in the hit total, not in the share. Hit CV is 16.58 % without the flag and 16.08 % with
+it, on a 2-vCPU shared container; the hit range was 25.329–55.854 ms off and 5.966–13.213 ms on. The
+**difference** is 22.3 ms against a within-arm spread of 0.593 ms between the two off session
+medians and 0.052 ms between the two on session medians, so it is far outside the noise. Direct
+(untraced) runs of the same workload timed through the shell gave a median of 9.956 ms with a CV of
+78 % and one 46 ms excursion (measured in the first revision of this record), so this host cannot
+resolve small differences in a 16 MiB write path; it can resolve a 22 ms change on a ~29 ms hit.
 
-**What the numbers do not say.** The elision does not make the hit free: 7.362 ms remains, of which
-the median guard validation is ~1.0–1.1 ms on both arms and the comparison read plus hash is most of
-the rest. On a smaller output the ratio is worse and the elision is worth less; on an output whose
+**What the numbers do not say.** The elision does not make the hit free: 7.120 ms remains, of which
+the median guard validation is ~1.07–1.08 ms on both arms and the comparison read plus hash is most
+of the rest. On a smaller output the ratio is worse and the elision is worth less; on an output whose
 destination is not in the page cache it is worth less again. All of that is inside the measurement,
 not outside it.
 
 ## 5. Tests
 
-Every test below passes. `cargo test -p tracejit-cache --lib` → 67 passed; `cargo test --workspace`
+Every test below passes. `cargo test -p tracejit-cache --lib` → 70 passed; `cargo test --workspace`
 → exit 0; `cargo test -p tracejit-cli --test linux_integration` → 98 passed; `cargo fmt --all --
 --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` → clean.
 
@@ -246,6 +252,9 @@ Every test below passes. `cargo test -p tracejit-cache --lib` → 67 passed; `ca
 | `the_comparison_refuses_a_sparse_destination_of_the_recorded_size` | same length and recorded `mtime`, `st_blocks == 0` → `NotApplicable`, so the block-count rule is what refuses it |
 | `a_recorded_deletion_is_never_elided` | a `Deleted` artifact → `NotApplicable`, and end to end `elided == 0`, `compared == 0`, `materialized == 1`, the path stays absent |
 | `a_failed_fallback_puts_back_the_timestamps_the_elision_applied` | two matches; the second's recorded `atime` is before the Unix epoch so its elision fails and the full restore cannot stage it either → the call is an `OutputPrecondition` naming both failures, the first destination carries the `atime` it had before the comparison read and the recorded `mtime`, the second carries its pre-read `atime`, and both keep the recorded bytes |
+| `the_elided_name_must_still_name_the_descriptor_that_was_read` | a match whose name is moved aside after the open and replaced by a **different inode** with the same bytes, mode and `mtime` → `apply_elided_post_state` is an `OutputPrecondition`. This is the assertion that fails when the name-to-inode check is relaxed to `None` |
+| `the_digest_is_read_from_the_descriptor_not_from_the_name` | the name is moved aside after the open and a different file takes it over → `compare_open_destination` still answers `Identical`, because the digest comes from the descriptor. This is the assertion that fails if the digest is read through the path |
+| `the_comparison_read_refuses_a_destination_that_grows_past_its_recorded_size` | `hash_descriptor` with a limit below the file's length → `InvalidData` ("grew past"); at exactly the recorded length → `Ok`. This is the assertion that fails when the growth guard is deleted |
 | `one_record_through_both_policies_delivers_the_same_metadata` | one artifact through `RestorePolicy::default()` and the same content through the eliding policy: `mode`, `uid`, `gid`, `nlink`, `len`, `blocks`, `atime`, `mtime` are equal field by field, the inode differs (asserted, not hidden), and the bytes are equal |
 | `linux_integration::the_restore_elision_is_opt_in_and_skips_only_an_identical_destination` | end to end, flag off: `Reused`, new inode, `elided_outputs == 0`; flag on: `Reused`, same inode, same bytes, `elided_outputs == 1` |
 
@@ -278,11 +287,18 @@ sample. It raises if a hit is not `Reused`, if a hit leaves the wrong bytes, or 
    observes the path, but a *different* record's later observation is covered only by the argument
    in §2, not by a test on a two-command chain. Building that chain is the obvious next experiment.
 4. **The `e` of a general session.** TJ-EXP-002 measured `e = 1` only on a benign repeated run. A
-   rebuild session still has `e = 0`, and the elision then pays the comparison read (5.658 ms here)
+   rebuild session still has `e = 0`, and the elision then pays the comparison read (5.604 ms here)
    for nothing. The flag stays off by default for that reason.
-5. **`st_blocks`.** The dense-allocation check uses the destination's `st_blksize`. On a filesystem
+5. **A hard kill during the timestamp re-application.** The timestamps are re-applied to every
+   match before the materialized set writes its restore intent, so a `SIGKILL` in that loop leaves
+   part of the set carrying the recorded timestamps with no marker for the next run. Every such
+   destination already holds the recorded bytes, so no stale content can be served; the residue is
+   its `atime` and `ctime`. A kill inside the fallback or the materialized set is covered by their
+   intent. Recording an intent for the elided outputs as well is a design change, so this is a
+   known limit, not a fix.
+6. **`st_blocks`.** The dense-allocation check uses the destination's `st_blksize`. On a filesystem
    with delayed allocation or compression it can refuse the elision (safe) or, in principle,
    over-accept. Only ext4 was measured.
-6. **`user.*` extended attributes** are not removed by the default restore and not detected by this
+7. **`user.*` extended attributes** are not removed by the default restore and not detected by this
    comparison, so a destination that carries one keeps it either way. Named in §2 as a difference
    from a *fresh* inode, not as something the elision makes worse.

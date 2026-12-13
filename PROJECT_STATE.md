@@ -772,19 +772,30 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - **One file description.** The comparison opens the destination once (`O_NOFOLLOW`), `fstat`s it,
   hashes that descriptor, `set_times` on it and `fstat`s it again, then confirms the name resolves
   to that inode. The honest residual, in the record: a writer that already holds the destination
-  open can change bytes after the digest read, and the window is the whole comparison read, not the
-  guard pass. The default path is unaffected (its rename publishes a new inode).
+  open is not detected. A same-size write before `set_times` is masked by the elision's own
+  `set_times`, and one after the second `fstat` is never read again, so the exposure lasts as long
+  as that writer holds the inode, including after the hit is reported — not "the comparison read".
+  No surviving check closes it; a second full read would. The default path is unaffected (its
+  rename publishes a new inode).
 - **All or nothing over the output set.** The recorded timestamps are re-applied to every match
   before anything is materialized; if a materialization then fails, they are put back through the
   same descriptors. If one re-application fails, every match is put back and the whole output set is
   restored in one transaction, so the hit is either fully reused, fully restored, or left as found
-  (except `ctime`, which no path can set). The failed-fallback path is pinned by a test.
-- One live session, one release build (`sha256 ed93143d…`), 50 hits per arm, order off/on/on/off:
-  median hit **29.093 → 7.362 ms** (difference 21.731 ms), median restore **27.576 → 5.658 ms**
-  (difference 21.918 ms), median restore share **0.9493 → 0.7878**; the comparison is 20.52 % of the
+  (except `ctime`, which no path can set). The failed-fallback path is pinned by a test. A
+  fallback that fails and cannot roll back keeps the class it failed with: an `OutputPrecondition`
+  stays retraceable, anything else is fatal.
+- **Known limit:** a hard kill during the timestamp re-application leaves those outputs carrying the
+  recorded timestamps with no restore intent (the fallback and the materialized set do write one).
+  They already hold the recorded bytes, so no stale content is served; the residue is `atime` and
+  `ctime`. Recording an intent for the elided outputs is a design change, so this is documented, not
+  fixed. The three B1 mutations are pinned: the name-to-inode check, the descriptor digest and the
+  read bound each have a test.
+- One live session, one release build (`sha256 4a7eff8a…`), 50 hits per arm, order off/on/on/off:
+  median hit **29.423 → 7.120 ms** (difference 22.303 ms), median restore **27.902 → 5.604 ms**
+  (difference 22.298 ms), median restore share **0.9499 → 0.7842**; the comparison is 20.08 % of the
   restore it replaces. Sign stable in both orderings. The comparison is inside `cas_restore_ns`; no
   phase boundary moved.
 - No guard, admission rule, permission check, sandbox or cache-key change. `cargo test --workspace`
-  green including all 98 `linux_integration` tests; 67 cache unit tests. Record:
+  green including all 98 `linux_integration` tests; 70 cache unit tests. Record:
   `research/tj-restore-001/README.md`, review at `research/tj-restore-001-review.md` (branch
   `review/tj-restore-001`).
