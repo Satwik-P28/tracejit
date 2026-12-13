@@ -53,34 +53,42 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   existing assertion changed.
 - **What the deadlines cover, and in what order.** One invocation gets a 60 s execution deadline,
   measured from a successful spawn to the first observed exit. On expiry, or on a wait failure, the
-  helper kills the child and its process group, then takes a best-effort process-tree snapshot,
-  which has no explicit time budget, and then reaps within 5 s. The snapshot can therefore carry
-  the failure path past the deadline, and the 5 s figure covers reaping only. The destructor retries
-  once and reports what it could not clean up. None of this bounds the whole test: fixture
-  compilation, the spawn call itself and fixture setup are outside it.
-- **Containment, established rather than assumed.** A top-level invocation gets its own process
-  group. A nested test run is given a group of its own, and the marker it passes must name its
-  parent *and* match a process group its own pid leads; the nested helpers check both and fall back
-  to a group of their own when either does not hold, so a marker inherited from a launcher, an empty
-  value or a mismatched one cannot switch containment off. The probe reads the group the child was
-  actually placed in, so a helper that silently creates another group is visible. A group kill
-  reaches the descendants that stayed in that group, and only when the kill succeeds; a child that
-  leaves the group is out of reach. Observed during a nested run: one process group for the inner
-  test binary, `tracejit` and the fixture.
+  helper kills the child and its process group, then takes a best-effort process-tree snapshot, and
+  then reaps. The snapshot and the reap share one 5 s cleanup budget, and the destructor's two
+  attempts share that same budget rather than getting one each, so the budget bounds the whole
+  destructor. None of this bounds the whole test: fixture compilation, the spawn call itself and
+  fixture setup are outside it.
+- **Containment is a validated configuration.** A top-level invocation gets its own process group. A
+  nested test run is given a group of its own, and the marker it passes must name its parent *and*
+  match a process group its own pid leads. That is a process-relationship check: it shows the
+  relationships a supervising caller produces, and it does not prove that the caller owns a
+  supervisor with a live timeout. A marker inherited from a launcher, an empty value or a mismatched
+  one fails the check, so the run falls back to a group of its own. The probe reports the group the
+  child was *observed* in and compares it with the group the parent leads; a group it cannot read is
+  reported as unobservable, and a third, unexpected group is reported as unexpected, so neither
+  counts as contained. A group kill reaches the descendants that stayed in that group, and only when
+  the kill succeeds; a child that leaves the group is out of reach. Observed during a nested run:
+  one process group for the inner test binary, `tracejit` and the fixture.
 - **Regression tests and demonstration.** `the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner`,
   `an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case`,
   `a_stalled_nested_worker_is_killed_by_the_outer_deadline`,
   `a_panicking_owner_still_kills_its_child`,
   `the_containment_decision_is_verified_and_contains_a_stalled_grandchild` and
-  `nested_containment_is_established_and_a_stray_marker_is_rejected`. Each negative test holds a
-  kill-on-drop guard for the processes it starts, so a failing assertion cannot leave them running.
-  Observed: with the containment choice forced to either value, with the traced-run helper forced to
-  create a group, and with the group kill removed, the regressions fail; with the group kill removed
-  four tests fail. With the signal setup removed the two signal regressions fail loudly: one on the
-  inherited mask bits, the other at its 60 s deadline, not by hanging.
+  `nested_containment_is_established_and_a_stray_marker_is_rejected`. Each negative test takes
+  ownership of a process as soon as its pid is known and before it asserts the outcome. Ownership
+  records the start time from `/proc/<pid>/stat`, so a reused pid is left alone instead of being
+  signalled, and a cleanup the guard cannot establish is reported and fails the test. This reduces
+  the chance of a surviving worker; it is not a proof for every path, because no guard can exist
+  before the process it owns.
+  Observed with `scripts/signal-harness-mutations.sh`, which keeps each mutation diff, the selected
+  test, the exit status, the failing assertion and the restore check: forcing the containment choice
+  to either value, forcing the traced-run helper to create a group, and removing the group kill all
+  make the regressions fail. With the signal setup removed the two signal regressions fail loudly:
+  one on the inherited mask bits, the other at its 60 s deadline, not by hanging.
 - **Observed results.** The unfiltered `cargo test --workspace` run recorded for this round passed
   with 420 passed, 0 failed, 1 ignored; `cargo fmt --all -- --check` and strict Clippy
-  `-D warnings` were clean. The previously skipped test ran and passed in the unfiltered runs
+  `-D warnings` were clean. The fixture compiler path has the containment marker removed, so it
+  cannot inherit harness state. The previously skipped test ran and passed in the unfiltered runs
   observed here, and `cargo test ... &` from a non-interactive shell, which hung 3/3 before, passed.
   These are observations about the runs made, not a guarantee for every host or launcher.
 - **Residual risk, not fixed here.** The tracer cannot tell "the traced program is still running"
