@@ -1,0 +1,56 @@
+{
+  "host": "7qtrjvknsy",
+  "kernel": "7.0.0-38-generic",
+  "binary_sha256": "baaba278aeef637da3055fcea289eeb1f480ccde488e42e84110ebc07f2b9269",
+  "output_bytes": 16777216,
+  "expected_sha256": "99eab6a1daa2f921d85f8c1d28dd09a67d62d01ab3d3bfd341a78f83914ce9d6",
+  "results": {
+    "cold": {
+      "kind": "Executed",
+      "phase_timing_file_written": false
+    },
+    "hit1": {
+      "kind": "Reused",
+      "elided_outputs": 1,
+      "compared_outputs": null,
+      "materialized_outputs": null,
+      "cas_restore_ns": 5582008,
+      "destination_blake3": "ac56ccb97b6de391e55db4fc3eba529f7035d81059ead87fee6b64f611552e5d",
+      "inode": 527790
+    },
+    "hit2": {
+      "kind": "Reused",
+      "elided_outputs": 1,
+      "cas_restore_ns": 5079037,
+      "inode": 527790,
+      "inode_preserved_from_hit1": true,
+      "destination_blake3": "ac56ccb97b6de391e55db4fc3eba529f7035d81059ead87fee6b64f611552e5d",
+      "destination_matches_recorded_digest": true,
+      "destination_matches_expected_bytes": true,
+      "recorded_mode": 420,
+      "actual_mode": 420,
+      "recorded_mtime_ns": 1797198282807996980,
+      "actual_mtime_ns": 1797198282807996980
+    }
+  },
+  "record_check": {
+    "recorded_content_digest": "ac56ccb97b6de391e55db4fc3eba529f7035d81059ead87fee6b64f611552e5d",
+    "independent_blake3_of_expected_bytes": "ac56ccb97b6de391e55db4fc3eba529f7035d81059ead87fee6b64f611552e5d",
+    "cas_object_present": true,
+    "cas_object_blake3": "ac56ccb97b6de391e55db4fc3eba529f7035d81059ead87fee6b64f611552e5d",
+    "cas_object_equals_destination": true,
+    "destination_blake3_after_cold": "ac56ccb97b6de391e55db4fc3eba529f7035d81059ead87fee6b64f611552e5d"
+  },
+  "checks": {
+    "C1_hit_reports_elided_outputs_above_zero": true,
+    "C2_second_identical_run_still_hits": true,
+    "C2_second_hit_also_elided": true,
+    "C3_recorded_digest_equals_independent_blake3": true,
+    "C3_cas_object_present_and_digest_matches": true,
+    "C3_destination_matches_recorded_digest": true,
+    "C3_destination_matches_expected_bytes": true,
+    "C3_mode_matches_record": true,
+    "C3_mtime_matches_record": true
+  },
+  "all_checks_pass": true
+}

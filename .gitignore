@@ -38,3 +38,5 @@ benchmarks/declared_input/target/
 # TJ-RESTORE-001 session scratch (per-session caches and workspaces, never committed)
 .tjrestore001/
 .tmpdir/
+# TJ-RESTORE-002 independent-host session scratch
+.tjrestore002/
