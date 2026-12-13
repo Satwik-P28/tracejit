@@ -126,6 +126,27 @@ The `warm` run label is **not** used: the corpus stores one pre-decision snapsho
 invocation, so comparing a `warm` hit against a pre-state that may predate an intervening re-execution
 would measure the harness, not the destination.
 
+### Amendment 2 (made after the first reported run, before the final run)
+
+The 7-field match rule of §4 is retained and reported, but it is not a valid proxy for H2. In the
+measured population, 81 of 95 cases fail it only on `atime_ns`, and the corpus itself records those
+differences as measurement-induced (`observation.measurement_induced_atime_differences`). H2's own
+obligations (B1 §5.7 E1–E3) require content equality, mode, owner and type equality, and treat
+timestamps as something the elision re-applies with `utimensat`; they never require the destination's
+access clock to match before the decision.
+
+Three match rules are therefore computed on the same population and all three are reported:
+
+| rule | fields | status |
+| --- | --- | --- |
+| `strict` | `type, sha256, mode, uid, gid, atime_ns, mtime_ns` | the §4 rule, kept as reported |
+| `content_owner` | `type, sha256, mode, uid, gid` | the rule H2's E1–E3 actually impose |
+| `content_only` | `type, sha256` | lower bound, ignores the metadata the restore sets |
+
+`e` is reported for each rule. The §5 kill test is applied to `content_owner`, because that is the
+condition under which an elision is sound; `strict` and `content_only` bracket it. This amendment can
+only raise `e` relative to §4, so a kill under `content_owner` also kills under `strict`.
+
 ## 5. Decision rules (fixed in advance)
 
 * **H1 is killed** if the conversion-opportunity count is 0. That is the B1 §4.8 kill condition: if no
@@ -134,7 +155,9 @@ would measure the harness, not the destination.
   recorded timings admit `p* = V/(M − R) < 1`. A count above zero on a workload where the hit already
   costs more than the direct run is reported as "population exists, economics refuse".
 * **H2 is killed** if `e < 0.10` on **every** measured workload, and on the `output-mutated`
-  sub-population. 0.10 is the break-even of B1 §5.3 (`h_d/(h+w+f)`, the 2.8 MB row).
+  sub-population. 0.10 is the break-even of B1 §5.3 (`h_d/(h+w+f)`, the 2.8 MB row). Under amendment 2
+  the test is applied to the `content_owner` rule; the `strict` and `content_only` values are reported
+  beside it.
 * **H2 is not decidable** if the population is 0, or if every member is degenerate (fewer than 10
   cases, or a single workload whose `e` is explained by the harness rather than by the destination).
   A not-decidable verdict is a result; it is not replaced by a guess.
