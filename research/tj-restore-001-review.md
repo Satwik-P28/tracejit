@@ -292,3 +292,240 @@ Blocking:
 Recommended before merge: N1 (correct or drop the exclusion claim), N2 (pin the remaining comparison
 fields and add one both-policies metadata test), N3 and N6 (state the statistic and where the counter
 is reported), N5 and N7 (help text and the shape gate), and add §4 items 1–2 to the disclosure list.
+
+## 9. Re-review at `7c8864c`
+
+| field | value |
+| --- | --- |
+| subject | same PR, branch `feature/tj-restore-001-elide-identical-restore` |
+| head reviewed | `7c8864cf2f507f38caf5a30d1c7daac3c240a8ea` |
+| commits since `a17c412` | `74c0716` (code and tests), `7c8864c` (record only: `PROJECT_STATE.md`, `README.md`, `session.json`) |
+| base | `ed18578` (`main`, unchanged) |
+| mode | read only: nothing on the PR branch changed, `main` not touched |
+| verdict | **ACCEPT WITH CHANGES** — B1 and B2 are closed in the code; two new blocking findings, B3 (the disclosed window is wrong) and B4 (the B1 fix has no test) |
+
+### 9.0 What I did
+
+I read the whole `a17c412..7c8864c` diff (6 files), the new `destination_matches_post_state`,
+`open_destination`, `post_state_mismatch`, `hash_descriptor`, `apply_elided_post_state`,
+`roll_back_elided_times` and the two error helpers, the changed `restore_outputs` split, the core
+hit-path error mapping, the CLI help, the 8 new tests, and the rewritten README and
+`PROJECT_STATE.md`. I recomputed every figure in `README.md` §4 from `session.json` with Python.
+I checked that the integration test file is byte-identical to the old head and that no removed line
+in the diff is a test.
+
+I did **not** run anything: this host still has no Rust toolchain (`cargo` and `rustc` are absent).
+The build, the 67 cache tests, the 98 integration tests and the fmt/clippy claims are **not**
+reproduced here. I also cannot rebuild the binary, so the link between `session.json` and the source
+at this head rests on the committed `binary_sha256`, not on my own build.
+
+### 9.1 B1 — closed in the code
+
+**One descriptor.** `open_destination` opens the destination read-only with `O_NOFOLLOW`
+(`crates/tracejit-cache/src/lib.rs:2171-2181`). The first `fstat` is `descriptor.metadata()`
+(`:1286`), the field, size and `mtime` checks run on that `Metadata` (`:1291-1316`), the digest is
+`hash_descriptor(&descriptor, recorded_size)` (`:1319-1324`), the descriptor is moved into
+`PostStateComparison::Identical` (`:1320-1324`), and the timestamps are set through it
+(`:2313`), followed by a second `fstat` of the same descriptor (`:2321`) and the field, size and
+`mtime` re-checks on that `Metadata` (`:2324-2364`). No path lookup sits between the hash and the
+`set_times` any more. That is the fix the finding asked for.
+
+**The name-to-inode check.** `apply_elided_post_state` ends with
+`verify_published_metadata(output, Some(file_identity(&metadata)), None)` (`:2370`). That function
+re-`lstat`s the path (`:5234`) and, because `staged` is `Some`, refuses when the path's `(device,
+inode)` is not the descriptor's (`:5269-5281`). A destination replaced between the open and the check
+therefore fails the elision and takes the fallback. A symlink cannot be used (`O_NOFOLLOW` at
+`:2177`, plus the `is_file()` refusal at `:5240`), and a second hard link to the same inode is
+refused by `nlink == 1` in both stats (`:2223-2226`, `:5247`). The only miss is a swap that happens
+after `:5281`; that is the same point-in-time limit as the default path's publication check, which
+has the same shape, and it is not new.
+
+**The size bound.** The size comes from the CAS object (`:1272-1276`) and is compared to the
+`fstat` (`:2226`). Growth during the read is refused: `hash_descriptor` errors once `total > limit`
+(`:2260-2279`, guard at `:2271`). Growth after the read reaches EOF is refused by the size check on
+the second `fstat` (`:2226` reached again from `:2353-2364`). A shrink gives fewer bytes, so the
+digest cannot match. I see no growth path that both changes the delivered bytes and still produces
+`expected_content`.
+
+**The window that remains — the answer to "do delivered bytes differ from the validated bytes?"**
+Yes, in one case, and it is wider than the record says:
+
+1. A same-size write through an already-open descriptor that lands **before** `set_times`
+   (`:2313`) is undetected: `set_times` writes the recorded `(atime, mtime)` back over the write's
+   `mtime`, so the second `fstat` (`:2321`) sees the recorded value and reports nothing. The comment
+   above that `fstat` says "a writer that wrote through an already-open descriptor can, and this is
+   what reports it" (`:2317-2320`); that is false for this sub-window, because the elision itself
+   erases the evidence.
+2. A same-size write **after** the second `fstat` is never observed at all. `verify_published_metadata`
+   compares mode, owner, link count and inode, not `mtime` or content (`:5234-5281`), and nothing
+   re-reads the file. The hit then returns `Reused` and the consumer reads whatever the writer left.
+
+So the surviving exposure lasts **as long as a writer holds that inode open**, including long after
+the hit is reported — not "the whole comparison read". The same-inode write cannot be closed
+without a second full read or an inode-level lock, and it is the residue B1 always had once the
+descriptor was bound. What is wrong at this head is the size of the window in the record, not the
+binding.
+
+### 9.2 B2 — closed for soft failures
+
+The split is at `crates/tracejit-cache/src/lib.rs:803-826`; the timestamp application runs over
+every match (`:833-841`); an application failure puts every match's timestamps back and restores the
+**whole** output set in one `restore_materialized` call (`:842-861`); a failure of the materialized
+set puts the timestamps back before returning (`:863-870`). The put-back runs on the same descriptor
+(`:2417`), so it cannot land on a replaced name. `restore_materialized` keeps its own rollback for
+the set it mutates (`:880-1021`).
+
+The soft-failure exit states are:
+
+| ordering | end state | reported |
+| --- | --- | --- |
+| all applied, remaining restored | fully reused | `elided = matches`, `materialized = rest` |
+| apply fails on match *k* | put-back, then whole set restored | `Reused`, `elided = 0` |
+| apply fails, whole set restore fails | set back to its pre-hit state (transaction rollback), matches put back | `OutputPrecondition` naming both failures and the put-back result (`:2426-2447`) |
+| remaining restore fails | that transaction rolls itself back, matches put back | the restore's error plus the put-back note (`:2452-2478`) |
+| any of the above with a failed put-back | the failed destination keeps re-applied timestamps | the message says so (`:2437-2441`, `:2456-2468`) |
+
+I found no soft-failure ordering where a match keeps re-applied timestamps and the error does not
+say it, and no ordering where the put-back is hidden. B2 is closed.
+
+Residuals, none of which reopens it:
+
+* **N8 — the fallback error changes class.** `elision_fallback_failure` always returns
+  `OutputPrecondition` (`:2443-2447`). When the fallback itself failed *after* mutating and could not
+  roll back, the default path returns `RestorationRollback`, which `tracejit-core` treats as fatal
+  (`crates/tracejit-core/src/lib.rs:852`); the elision reports the same failure as an
+  `OutputPrecondition`, which core retraces (`:832-855`). So the same underlying failure aborts a
+  hit on one path and re-executes the command on the other. The text still names the mutation, and a
+  retrace rewrites this record's outputs, so the damage is to the error contract, not to the bytes.
+  Related: `with_rollback_note`'s comment says "the restore's own error is kept, so its retrace
+  classification does not change" (`:2449-2451`); that is false for its non-`OutputPrecondition`
+  arm (`:2463`), which converts the error to `RestorationRollback` and drops the path and `source`.
+* **N9 — a hard kill in the apply loop is outside the either/or claim.** The timestamps are applied
+  (`:833-841`) before `restore_materialized` writes any intent (`:880-920`). A `SIGKILL` there leaves
+  part of the set re-timestamped with no restore-intent marker, so the next run is not forced to
+  refuse `HIT`. No stale bytes can be served (every match already holds the recorded content), so
+  the residue is `atime`/`ctime` and the missing marker. The doc sentence "It keeps the same
+  either/or property by a different means" (`:728-735`) does not cover a kill.
+* **N10 — the open now precedes the type check.** The comparison opens the destination (`:1282`) and
+  only then looks at its type (`:2201`); the old code `lstat`ed first. `validate_output_precondition`
+  (`:1811-1825`) refuses a non-regular destination, so this only matters when the path is swapped to
+  a FIFO between that check and the open: `open(O_RDONLY)` on a FIFO blocks instead of falling back.
+  `O_NONBLOCK` on the comparison open, or an `lstat` before it, removes the hang.
+
+### 9.3 The tests at this head
+
+`crates/tracejit-cli/tests/linux_integration.rs` is byte-identical to `a17c412` (`git diff
+--stat a17c412 7c8864c -- crates/tracejit-cli/tests/` is empty), so no existing test was weakened
+there. In `crates/tracejit-cache/src/lib.rs` every removed line of the diff is production code; the
+test hunk is additions only (`@@ -3929,6 +4265,278 @@`). The counts are 67 `#[test]` in the cache
+crate (was 59) and 98 in the integration file, with no `#[ignore]` in either, which matches
+`README.md` §5. The 8 new tests assert what the table in §5 says they assert, and
+`a_failed_fallback_puts_back_the_timestamps_the_elision_applied` is a real regression test: the
+first destination's `atime` is deliberately not the recorded one (`assert_ne`), so deleting the
+put-back fails it.
+
+* **B4 — nothing pins B1's fix.** Replace `Some(file_identity(&metadata))` at `:2370` with `None`
+  (the exact old bug), hash `output.path` instead of the descriptor at `:1319`, or delete the
+  `total > limit` guard at `:2271`: all 67 tests still pass. `comparison_matches` (`:4272-4279`)
+  only inspects the enum the comparison returns, which is decided before `apply_elided_post_state`
+  runs; none of the new tests swaps the name after the comparison or calls `hash_descriptor` with a
+  file larger than its limit. A fix is small: in the module, take a match, move the name aside and
+  put a different file at it, then call `apply_elided_post_state` with a candidate built from the
+  descriptor and assert `OutputPrecondition`; and call `hash_descriptor(&file, limit)` on a file of
+  `limit + 1` bytes and assert the error. Both reach only module-private functions, so no test hook
+  is needed.
+* **N11 — the fallback test only covers the stage refusal.** Its fallback fails in `stage_output`
+  (`unix_accessed_ns = Some(-1)`, refused by `recorded_file_times` at `:2138-2155`), before the
+  fallback transaction renames anything. The mid-apply ordering, where the fallback publishes some
+  destinations and then rolls back, is not covered, although `TRACEJIT_TEST_RESTORE_FAIL_PATH`
+  already exists to drive it. The claim in `PROJECT_STATE.md` that "The failed-fallback path is
+  pinned by a test" is true only for the stage-refusal ordering.
+
+### 9.4 The measurement
+
+Recomputed from `research/tj-restore-001/session.json` (host `7qtrjvknsy`, kernel
+`7.0.0-38-generic`, 16 777 216-byte output, order `off-1, on-1, on-2, off-2`, 25 hits each, binary
+`ed93143df6b6…`):
+
+| session | arm | hit ms | restore ms | share | elided | inode kept |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `off-1` | off | 28.739 | 27.223 | 0.9473 | 0/25 | 0/25 |
+| `on-1` | on | 7.256 | 5.682 | 0.7884 | 25/25 | 25/25 |
+| `on-2` | on | 7.739 | 5.392 | 0.7793 | 25/25 | 25/25 |
+| `off-2` | off | 29.836 | 27.871 | 0.9495 | 0/25 | 0/25 |
+
+| arm | n | hit median | restore median | share median | hit CV | range |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| off | 50 | 29.093 ms | 27.576 ms | 0.9493 | 20.89 % | 22.863–53.543 ms |
+| on | 50 | 7.362 ms | 5.658 ms | 0.7878 | 31.00 % | 5.758–15.836 ms |
+
+Every figure in `README.md` §4 matches the data: both tables, the 21.731 ms hit difference, the
+21.918 ms restore difference, the 20.52 % (`5.658 / 27.576`), the two paired differences (21.483 and
+22.098 ms), the CVs, the ranges and the binary hash. The previous N3 is closed: the record now
+reports both median differences and says they are different statistics. One wording nit stands:
+§4 says "one fixed seven-entry environment plus `GLIBC_TUNABLES`", while `measure.py:52-64` has
+seven keys *including* `GLIBC_TUNABLES` (six plus the knob). It changes no number.
+
+### 9.5 Judgement: is opt-in enough?
+
+Yes for the flag, once B3 is corrected. Inode identity, `ctime`, `btime`, `user.*` xattrs and the
+parent-directory timestamps all follow from not publishing a new inode; the record names every one
+of them, and the default path is byte-for-byte the old restore (`restore_outputs` at `:794-801` still
+calls `restore_materialized` with the same validations). The same-inode writer window is the one
+residual that is a deliberate trade, and it sits inside the class `PROJECT_STATE.md` already
+carries. A user who needs "an output whose inode changed" or whose bytes no other process can
+overwrite must not turn the flag on, and the record says so.
+
+Before it could ever be default I would require, in order:
+
+1. the destination stops being a validated input: publish by rename, take an inode-level lock, or
+   re-hash after `set_times` and compare (the second read costs what the restore costs, so this is a
+   product decision, not a patch);
+2. the `ctime`/inode divergence becomes a contract: a later guard that fingerprints the path must be
+   able to observe that the output was elided, instead of relying on the "insurance" exclusion,
+   which cannot change an outcome;
+3. a two-command chain test — a downstream consumer that `stat`s or `mtime`-orders the output — which
+   `README.md` §7.3 already names as the next experiment;
+4. `btime` and `user.*` xattr parity, or a documented refusal for both;
+5. the measurement on a second workload family and filesystem (`README.md` §7.1, §7.5), on a
+   cold-cache destination and in a rebuild session (§4, §7.4), so the value claim is not one benign
+   repeated run.
+
+### 9.6 Verdict
+
+**ACCEPT WITH CHANGES.** B1 is closed: one descriptor, one `fstat` pair, one `set_times`, and a
+name-to-inode check that cannot be bypassed except by a swap after the check, which the default path
+shares. B2 is closed: every soft failure leaves the set fully reused, fully restored, or back at its
+pre-hit timestamps, and both failures and a failed put-back are named in the error. The code answers
+the two findings; the record and the tests do not yet answer them fully.
+
+Blocking:
+
+1. **B3 — the disclosed window is wrong, in all three places, and contradicts itself.**
+   `README.md:132-143` says a same-size write between the digest and `set_times` is not caught and
+   then says "The window is the whole comparison read" (line 139); `crates/tracejit-cache/src/lib.rs:1221`
+   and `PROJECT_STATE.md:775` repeat that bound, and the comment at `lib.rs:2317-2320` claims the
+   second `fstat` reports a write through an open descriptor, which `set_times` makes false for the
+   pre-`set_times` window. A write after the second `fstat` (`:2321`) is never observed at all. The
+   correct statement is: the window starts at the comparison read and lasts as long as a writer holds
+   the inode open, including after the hit is reported; a same-size write before `set_times` is
+   masked by the elision's own `set_times`, and a same-size write after the second `fstat` is not
+   checked. `crates/tracejit-cli/src/main.rs:84-87` is already accurate and can be the model.
+2. **B4 — the B1 fix has no test that fails when it is reverted.** No test in the 8 new ones swaps
+   the destination name after the comparison, and none calls `hash_descriptor` above its limit, so
+   `Some(inode) → None` at `lib.rs:2370`, a hash of the path instead of the descriptor at `:1319`, and
+   the removal of the growth guard at `:2271` all pass all 67 tests (`lib.rs:4265-4539`).
+
+Recommended before merge: N8 (make the fallback failure keep the fallback's class, and fix the
+`with_rollback_note` comment), N9 (extend or drop the "same either/or property" sentence), N10
+(`O_NONBLOCK` or an `lstat` before the comparison open), N11 (drive the mid-apply fallback through
+the existing fault hook), and the §4 environment wording.
+
+Branch `review/tj-restore-001`; this section is a new commit on top of `58f57ea`, the only commit
+made for this re-review. No PR was opened and `main` is still `ed18578`.
+
+What I could not check: no Rust toolchain on this host, so nothing was built and no test, `cargo fmt`
+or `clippy` result is reproduced; the binary behind `session.json` is identified by its committed
+hash only; the race windows in B3 and N10 need a live concurrent writer and were derived from the
+code, not observed; and the timing claims are this session's committed samples on one host, not
+re-measured.
