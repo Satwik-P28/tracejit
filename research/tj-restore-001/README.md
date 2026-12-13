@@ -62,8 +62,9 @@ modification time `t`. It records **no size, no inode, no `ctime`, no block coun
 digest, the `set_times` and the second `fstat` all run on that descriptor. A writer that replaces the
 *name* cannot change what the hit publishes, and the final check confirms that the name still
 resolves to the inode the descriptor names. What this does not exclude is a writer that already
-holds the destination open: it writes through its own descriptor, so bytes hashed early are not the
-bytes a later writer leaves. See "where the argument fails" below.
+holds the destination open. It writes through its own descriptor, and that exposure outlives the
+comparison read: a same-size write before `set_times` is masked by it, and one after the second
+`fstat` is never read. See "where the argument fails" below.
 
 **`C` — the fields that must match, and why each one is enough:**
 
