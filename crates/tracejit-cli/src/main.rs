@@ -76,9 +76,15 @@ struct RunArgs {
     ///
     /// Off by default, and it changes nothing else: guards, admission, permissions and the
     /// restore of every other output are exactly what they are without it. The decision is per
-    /// file. Content, permission bits, file type, uid, gid, link count, size and mtime must match
-    /// the record; the access time is re-applied from the record; a file whose `ctime` this record
-    /// itself observed, or one whose timestamps cannot be re-applied, is restored as usual.
+    /// file. Content, permission bits, file type, uid, gid, link count, size, block count and
+    /// mtime must match the record; the access time is re-applied from the record; a file whose
+    /// path this record observed through a metadata guard, or one whose timestamps cannot be
+    /// re-applied, is restored as usual.
+    ///
+    /// The comparison reads the destination in full, on one descriptor, and the timestamps are set
+    /// through that same descriptor. A process that already holds the destination open can still
+    /// write to it after the read: the hit then reuses those bytes. The default path is not
+    /// affected, because it publishes a new inode.
     #[arg(long)]
     elide_identical_restore: bool,
     #[arg(long)]

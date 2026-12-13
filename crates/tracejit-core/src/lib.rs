@@ -701,18 +701,32 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         // Outputs are staged and every object is verified before any destination is mutated, so a
         // corrupt object or precondition failure stops here without changing the workspace.
         //
-        // A `FileMetadata` or `DirectoryOpened` guard makes this record's own observation of a
-        // path part of the record. That observation includes the inode number and `ctime`, which
-        // no hit of any kind reproduces, so such a path is never elided. Computed only for the
-        // opt-in tier: the default path allocates nothing new.
+        // A `FileMetadata`, `SymlinkMetadata`, `DirectoryEnumerated`, `FilesystemStats` or
+        // `InheritedStream` guard makes this record's own observation of a path part of the record.
+        // That observation includes the inode number and `ctime`, which no hit of any kind
+        // reproduces, so such a path is never elided. Only guards that carry a `FileFingerprint`
+        // are named, because only those compare either field; the match is on the exact `PathBuf`
+        // the guard recorded. Computed only for the opt-in tier: the default path allocates nothing
+        // new.
         let observed_output_metadata: Vec<PathBuf> = if options.elide_identical_restore {
             candidate
                 .guards
                 .iter()
                 .filter_map(|guard| match guard {
-                    Guard::FileMetadata { path, .. } | Guard::DirectoryOpened { path, .. } => {
-                        Some(path.clone())
+                    Guard::FileMetadata { path, .. }
+                    | Guard::DirectoryOpened { path, .. }
+                    | Guard::SymlinkMetadata { path, .. }
+                    | Guard::DirectoryEnumerated { path, .. } => Some(path.clone()),
+                    Guard::FilesystemStats {
+                        path,
+                        fingerprint: Some(_),
+                        ..
                     }
+                    | Guard::InheritedStream {
+                        path,
+                        fingerprint: Some(_),
+                        ..
+                    } => Some(path.clone()),
                     _ => None,
                 })
                 .collect()
