@@ -758,3 +758,18 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - 77/77 native probes agree; 39/39 sequences classified; verifier rejects 26/26 tamper cases.
 - Amended-protocol measurement (A-1 fixture encoding, A-2 state reconstruction); superseded runs kept.
 - No production, admission or guard change.
+
+## TJ-RESTORE-001 (draft PR, branch `feature/tj-restore-001-elide-identical-restore`)
+
+- Implements B1/TJ-EXP-002's H2 as an **opt-in** restore-tier elision: `--elide-identical-restore`
+  (default off; `RestorePolicy::default()` is the unmodified restore, verified by an integration
+  test). The decision is per output and fail-closed: content digest over a whole read, type,
+  permission bits, uid, gid, `nlink == 1`, size taken from the CAS object (the record stores none),
+  dense block allocation, and `mtime`; `atime` is re-applied from the record, never compared;
+  `ctime` and the inode are reproduced by neither path, so an output whose metadata this record
+  guards is never elided, and a file whose timestamps cannot be re-applied is restored in full.
+- One live session, one release build, 50 hits per arm, order off/on/on/off: median hit
+  **31.739 → 7.867 ms**, median restore share **0.9490 → 0.7811**, sign stable in both orderings.
+  The comparison is inside `cas_restore_ns`; no phase boundary moved.
+- No guard, admission rule, permission check, sandbox or cache-key change. `cargo test --workspace`
+  green including all 98 `linux_integration` tests. Record: `research/tj-restore-001/README.md`.

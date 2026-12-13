@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 use tracejit_cache::{
     now_unix_ms, AdmissionCost, Cache, CacheDecision, CacheError, DecisionRecord, OutputKind,
-    StoredExecution,
+    RestorePolicy, StoredExecution,
 };
 use tracejit_effects::{
     classify, reconstruct_dependencies, DeterminismClass, Effect, EffectRecord, EnvironmentRead,
@@ -29,7 +29,7 @@ use tracejit_effects::{
 use tracejit_guards::{
     apply_inherited_stream_offsets, canonical_hash, compile_guards, current_runtime_identity,
     hash_file, inherited_descriptor_beyond_stdin, validate_all, verify_inherited_stream_offsets,
-    GuardError, GuardMode, GuardReport,
+    Guard, GuardError, GuardMode, GuardReport,
 };
 use tracejit_sandbox::{capabilities, SandboxPolicy};
 pub use tracejit_trace::Contract;
@@ -64,6 +64,9 @@ pub struct RunOptions {
     /// share a record.
     pub contract: Option<tracejit_trace::Contract>,
     pub admission: Admission,
+    /// Opt-in (`--elide-identical-restore`): skip the restore of an output whose destination
+    /// already holds the recorded post-state. `false` is the unmodified restore path.
+    pub elide_identical_restore: bool,
 }
 
 /// When a command is worth tracing and caching at all.
@@ -286,6 +289,10 @@ pub struct PhaseTimings {
     #[serde(default)]
     pub guard_recheck_ns: u64,
     pub cas_restore_ns: u64,
+    /// Outputs left in place because they already held the recorded post-state. Zero unless
+    /// `--elide-identical-restore` is on. The comparison read happens inside `cas_restore_ns`.
+    #[serde(default)]
+    pub elided_outputs: u64,
     pub stdio_replay_ns: u64,
     pub decision_persist_ns: u64,
     pub present_ns: u64,
@@ -693,11 +700,37 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
 
         // Outputs are staged and every object is verified before any destination is mutated, so a
         // corrupt object or precondition failure stops here without changing the workspace.
+        //
+        // A `FileMetadata` or `DirectoryOpened` guard makes this record's own observation of a
+        // path part of the record. That observation includes the inode number and `ctime`, which
+        // no hit of any kind reproduces, so such a path is never elided. Computed only for the
+        // opt-in tier: the default path allocates nothing new.
+        let observed_output_metadata: Vec<PathBuf> = if options.elide_identical_restore {
+            candidate
+                .guards
+                .iter()
+                .filter_map(|guard| match guard {
+                    Guard::FileMetadata { path, .. } | Guard::DirectoryOpened { path, .. } => {
+                        Some(path.clone())
+                    }
+                    _ => None,
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let mark = Instant::now();
-        let restore = cache.restore_outputs(&candidate.outputs);
+        let restore = cache.restore_outputs(
+            &candidate.outputs,
+            RestorePolicy {
+                elide_identical: options.elide_identical_restore,
+                observed_metadata_paths: &observed_output_metadata,
+            },
+        );
         phases.cas_restore_ns = phase_elapsed(timing, mark);
         match restore {
-            Ok(()) => {
+            Ok(outcome) => {
+                phases.elided_outputs = outcome.elided;
                 // A cached execution that read an inherited regular file advanced the caller's
                 // shared open file description. The probe above established that this seek is
                 // reproducible; reproduce it before reporting the hit.

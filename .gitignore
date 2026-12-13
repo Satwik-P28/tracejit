@@ -34,3 +34,7 @@ proptest-regressions/
 
 # Phase 11 declared-input baseline build output (benchmark equipment, not a workspace member)
 benchmarks/declared_input/target/
+
+# TJ-RESTORE-001 session scratch (per-session caches and workspaces, never committed)
+.tjrestore001/
+.tmpdir/

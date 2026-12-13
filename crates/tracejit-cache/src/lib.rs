@@ -78,6 +78,38 @@ pub struct OutputArtifact {
     pub allows_create: bool,
 }
 
+/// The restore-tier opt-in. `RestorePolicy::default()` is the unmodified restore.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct RestorePolicy<'a> {
+    /// Skip the write for a destination that already holds the recorded post-state. Off by
+    /// default, so the default path does not change.
+    pub elide_identical: bool,
+    /// Paths whose metadata this record observed through a guard. A `FileFingerprint` compares the
+    /// inode number and `ctime`, and no hit of any kind can reproduce either, so an output this
+    /// record guards the metadata of is never skipped.
+    pub observed_metadata_paths: &'a [PathBuf],
+}
+
+/// What one restore did, per output.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct RestoreOutcome {
+    /// Outputs left in place because they already held the recorded post-state.
+    pub elided: u64,
+    /// Outputs whose content was read in full and hashed for the comparison.
+    pub compared: u64,
+    /// Outputs written by a full restore.
+    pub materialized: u64,
+}
+
+/// The per-file answer to "does this destination already hold the recorded post-state?".
+/// `NotApplicable` is the fail-closed answer: materialize as before.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum PostStateComparison {
+    Identical,
+    Differs,
+    NotApplicable,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum CacheDecision {
     Executed,
@@ -696,7 +728,20 @@ impl Cache {
         Ok(file)
     }
 
-    pub fn restore_outputs(&self, outputs: &[OutputArtifact]) -> Result<(), CacheError> {
+    /// Restores every recorded output and reports what the restore did.
+    ///
+    /// `policy` is the restore-tier opt-in (`--elide-identical-restore`). With
+    /// `RestorePolicy::default()` this is the unmodified restore: stage, verify, back up, rename,
+    /// verify, clean up, for every output.
+    ///
+    /// The elision is decided per output, by [the post-state comparison](Self::destination_matches_post_state),
+    /// and it never skips a field it did not compare: a mismatch, a probe failure or a class the
+    /// argument does not cover materializes the file exactly as before.
+    pub fn restore_outputs(
+        &self,
+        outputs: &[OutputArtifact],
+        policy: RestorePolicy<'_>,
+    ) -> Result<RestoreOutcome, CacheError> {
         // A record with no workspace outputs has nothing to stage, rename, back up or roll back.
         // The restore intent exists so a hard kill *between two renames* cannot leave a mixed
         // workspace; with no destinations there is no such window, and writing the intent would
@@ -705,16 +750,74 @@ impl Cache {
         // of a 6.9 ms `gzip -6` hit. No guard, output or stream is affected: streams are verified
         // and replayed by the caller, not here.
         if outputs.is_empty() {
-            return Ok(());
+            return Ok(RestoreOutcome::default());
         }
         // Serialized: an apply links a backup next to the destination, which makes it
         // multi-linked for the duration of the restore, and `validate_output_precondition`
         // refuses a multi-linked destination. Two concurrent restores of one record (or two
         // records sharing a destination) would otherwise each refuse the other's backup.
         let _restore_lock = self.lock_restores()?;
+        // Every destination is validated before the split, so an output that will be elided is
+        // held to exactly the preconditions, inspection and refusals a restored one is. This is
+        // the same two-check sequence in the same place; the elision does not weaken it.
         for output in outputs {
             validate_output_precondition(output)?;
             validate_destination_inspection(output)?;
+        }
+        if !policy.elide_identical {
+            self.restore_materialized(outputs)?;
+            return Ok(RestoreOutcome {
+                elided: 0,
+                compared: 0,
+                materialized: u64::try_from(outputs.len()).unwrap_or(u64::MAX),
+            });
+        }
+        let mut elided: Vec<OutputArtifact> = Vec::new();
+        let mut remaining: Vec<OutputArtifact> = Vec::new();
+        let mut compared = 0_u64;
+        for output in outputs {
+            match self.destination_matches_post_state(output, policy.observed_metadata_paths) {
+                PostStateComparison::Identical => {
+                    compared = compared.saturating_add(1);
+                    elided.push(output.clone());
+                }
+                PostStateComparison::Differs => {
+                    compared = compared.saturating_add(1);
+                    remaining.push(output.clone());
+                }
+                PostStateComparison::NotApplicable => remaining.push(output.clone()),
+            }
+        }
+        // Materialize first. If that transaction refuses or rolls back, no elided destination has
+        // had its timestamps touched, so a failed hit still leaves the workspace as it found it.
+        self.restore_materialized(&remaining)?;
+        let mut materialized = u64::try_from(remaining.len()).unwrap_or(u64::MAX);
+        let mut elided_count = 0_u64;
+        for output in &elided {
+            // The comparison already read the recorded bytes, so this step changes no content and
+            // needs no backup link and no intent entry. If it cannot complete, the file is
+            // restored in full: an elision that cannot leave the recorded post-state is not one.
+            if apply_elided_post_state(output).is_err() {
+                self.restore_materialized(std::slice::from_ref(output))?;
+                materialized = materialized.saturating_add(1);
+            } else {
+                elided_count = elided_count.saturating_add(1);
+            }
+        }
+        Ok(RestoreOutcome {
+            elided: elided_count,
+            compared,
+            materialized,
+        })
+    }
+
+    /// The unmodified restore: stage each output, verify its CAS object and staged metadata, create
+    /// the write-ahead intent, back up the destination, rename, verify publication, then remove the
+    /// backups. The caller holds the restore lock and has already run the destination
+    /// preconditions and inspection.
+    fn restore_materialized(&self, outputs: &[OutputArtifact]) -> Result<(), CacheError> {
+        if outputs.is_empty() {
+            return Ok(());
         }
         let mut staged = Vec::with_capacity(outputs.len());
         for output in outputs {
@@ -1022,45 +1125,130 @@ impl Cache {
                             .set_permissions(fs::Permissions::from_mode(mode))
                             .map_err(|source| io_error(temporary.path(), source))?;
                     }
-                    if let (Some(accessed), Some(modified)) =
-                        (output.unix_accessed_ns, output.unix_modified_ns)
-                    {
-                        let seconds =
-                            |value: i128| u64::try_from(value).map(std::time::Duration::from_nanos);
-                        let (Ok(accessed), Ok(modified)) = (seconds(accessed), seconds(modified))
-                        else {
-                            return Err(CacheError::OutputPrecondition {
-                                path: output.path.clone(),
-                                reason: "recorded timestamp is before the Unix epoch".into(),
-                            });
-                        };
-                        let accessed =
-                            std::time::UNIX_EPOCH.checked_add(accessed).ok_or_else(|| {
-                                CacheError::OutputPrecondition {
-                                    path: output.path.clone(),
-                                    reason: "recorded access time is out of range".into(),
-                                }
-                            })?;
-                        let modified =
-                            std::time::UNIX_EPOCH.checked_add(modified).ok_or_else(|| {
-                                CacheError::OutputPrecondition {
-                                    path: output.path.clone(),
-                                    reason: "recorded modification time is out of range".into(),
-                                }
-                            })?;
+                    if let Some(times) = recorded_file_times(output)? {
                         temporary
                             .as_file()
-                            .set_times(
-                                fs::FileTimes::new()
-                                    .set_accessed(accessed)
-                                    .set_modified(modified),
-                            )
+                            .set_times(times)
                             .map_err(|source| io_error(temporary.path(), source))?;
                     }
                 }
                 verify_staged_metadata(&temporary, output)?;
                 Ok(StagedOutput::Content(temporary))
             }
+        }
+    }
+
+    /// Does this destination already hold the recorded post-state?
+    ///
+    /// Fields that must match, per file: regular-file type, permission bits (`0o7777`), uid, gid,
+    /// link count 1, size, a dense block count, mtime, and the content digest over a full read. The
+    /// record stores no size, so the CAS object's length is the recorded size: it is the bytes the
+    /// artifact was captured from. The access time is deliberately **not** compared, because the
+    /// comparison read itself moves it (`relatime`) and because it is not a fixpoint of this
+    /// implementation; it is re-applied from the record instead.
+    ///
+    /// Anything this function cannot establish is `NotApplicable`, which materializes the file as
+    /// before. That includes a probe failure: the destination is then replaced by verified bytes
+    /// instead of being trusted.
+    fn destination_matches_post_state(
+        &self,
+        output: &OutputArtifact,
+        observed_metadata_paths: &[PathBuf],
+    ) -> PostStateComparison {
+        if output.kind != OutputKind::File {
+            // A recorded deletion must still be applied.
+            return PostStateComparison::NotApplicable;
+        }
+        if observed_metadata_paths
+            .iter()
+            .any(|path| path == &output.path)
+        {
+            // This record guarded this path's metadata, which includes `ctime` and the inode
+            // number. Neither is reproducible by a restore or an elision, so nothing can be
+            // claimed about that observation.
+            return PostStateComparison::NotApplicable;
+        }
+        let (
+            Some(expected_content),
+            Some(expected_mode),
+            Some(expected_type),
+            Some(expected_uid),
+            Some(expected_gid),
+            Some(expected_modified),
+            Some(_expected_accessed),
+        ) = (
+            output.content,
+            output.unix_mode,
+            output.unix_file_type,
+            output.unix_uid,
+            output.unix_gid,
+            output.unix_modified_ns,
+            output.unix_accessed_ns,
+        )
+        else {
+            return PostStateComparison::NotApplicable;
+        };
+        // The recorded size, derived from the recorded content. One stat on the CAS object; the
+        // comparison read below is then bounded by the bytes the restore would itself read and
+        // write, and a destination of a different size is refused without any read at all.
+        let recorded_size = match fs::metadata(self.objects.join(expected_content.to_string())) {
+            Ok(metadata) => metadata.len(),
+            Err(_) => return PostStateComparison::NotApplicable,
+        };
+        let metadata = match fs::symlink_metadata(&output.path) {
+            Ok(metadata) => metadata,
+            Err(_) => return PostStateComparison::NotApplicable,
+        };
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let actual_type = metadata.mode() & 0o170000;
+            if !metadata.file_type().is_file()
+                || actual_type != expected_type
+                || actual_type != 0o100000
+            {
+                return PostStateComparison::NotApplicable;
+            }
+            if metadata.mode() & 0o7777 != expected_mode
+                || metadata.uid() != expected_uid
+                || metadata.gid() != expected_gid
+                || metadata.nlink() != 1
+            {
+                return PostStateComparison::NotApplicable;
+            }
+            if metadata.len() != recorded_size {
+                return PostStateComparison::NotApplicable;
+            }
+            // A restore publishes the artifact written densely into a fresh inode. A sparse or
+            // preallocated destination would publish a different `st_blocks`, which a guarded
+            // `stat` compares, so it is materialized instead. The expectation is the allocation
+            // this filesystem makes for these bytes written densely: `size` rounded up to the
+            // destination's own block size.
+            let block_size = metadata.blksize();
+            let dense_blocks = if block_size == 0 {
+                None
+            } else {
+                Some(
+                    recorded_size
+                        .div_ceil(block_size)
+                        .saturating_mul(block_size)
+                        / 512,
+                )
+            };
+            if Some(metadata.blocks()) != dense_blocks {
+                return PostStateComparison::NotApplicable;
+            }
+            if nanos(metadata.mtime(), metadata.mtime_nsec()) != expected_modified {
+                return PostStateComparison::NotApplicable;
+            }
+        }
+        // Content, by digest over a full read. Nothing cheaper is sound: the record has no size
+        // field to prefilter on (the CAS length above is the substitute), and `(size, mtime)`
+        // alone cannot see a same-size rewrite with a preserved mtime.
+        match hash_regular_file(&output.path) {
+            Ok(actual) if actual == expected_content => PostStateComparison::Identical,
+            Ok(_) => PostStateComparison::Differs,
+            Err(_) => PostStateComparison::NotApplicable,
         }
     }
 
@@ -1854,6 +2042,98 @@ impl BackupPlan {
     }
 }
 
+#[cfg(unix)]
+fn nanos(seconds: i64, nanoseconds: i64) -> i128 {
+    i128::from(seconds) * 1_000_000_000 + i128::from(nanoseconds)
+}
+
+/// The timestamps the record owns, converted once for both the restore and the elision.
+fn recorded_file_times(output: &OutputArtifact) -> Result<Option<fs::FileTimes>, CacheError> {
+    let (Some(accessed), Some(modified)) = (output.unix_accessed_ns, output.unix_modified_ns)
+    else {
+        return Ok(None);
+    };
+    let seconds = |value: i128| u64::try_from(value).map(std::time::Duration::from_nanos);
+    let (Ok(accessed), Ok(modified)) = (seconds(accessed), seconds(modified)) else {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "recorded timestamp is before the Unix epoch".into(),
+        });
+    };
+    let accessed = std::time::UNIX_EPOCH.checked_add(accessed).ok_or_else(|| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "recorded access time is out of range".into(),
+        }
+    })?;
+    let modified = std::time::UNIX_EPOCH.checked_add(modified).ok_or_else(|| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "recorded modification time is out of range".into(),
+        }
+    })?;
+    Ok(Some(
+        fs::FileTimes::new()
+            .set_accessed(accessed)
+            .set_modified(modified),
+    ))
+}
+
+/// The whole content of a regular file, by BLAKE3. The comparison read is the only sound content
+/// test, and it is bounded by the recorded size taken from the CAS object.
+fn hash_regular_file(path: &Path) -> std::io::Result<Hash> {
+    let mut file = File::open(path)?;
+    let mut hasher = blake3::Hasher::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(Hash::from(hasher.finalize()))
+}
+
+/// Re-applies the timestamps the record owns to a destination whose content already matches, then
+/// confirms the metadata a hit publishes.
+///
+/// `set_times` also advances `ctime`, exactly as the restore's rename does. Both paths therefore
+/// leave a `ctime` that no record can name: the artifact stores none, and `ctime` cannot be set.
+/// The access time is re-applied unconditionally, because the comparison read itself moved it.
+fn apply_elided_post_state(output: &OutputArtifact) -> Result<(), CacheError> {
+    let times = recorded_file_times(output)?.ok_or_else(|| CacheError::OutputPrecondition {
+        path: output.path.clone(),
+        reason: "file artifact has no recorded timestamps to re-apply".into(),
+    })?;
+    let file = File::open(&output.path).map_err(|source| io_error(&output.path, source))?;
+    file.set_times(times)
+        .map_err(|source| io_error(&output.path, source))?;
+    verify_elided_timestamps(output)?;
+    verify_published_metadata(output, None, None)
+}
+
+/// The elided file must now carry exactly the recorded access and modification times.
+fn verify_elided_timestamps(output: &OutputArtifact) -> Result<(), CacheError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let metadata =
+            fs::symlink_metadata(&output.path).map_err(|source| io_error(&output.path, source))?;
+        let accessed = nanos(metadata.atime(), metadata.atime_nsec());
+        let modified = nanos(metadata.mtime(), metadata.mtime_nsec());
+        if Some(accessed) != output.unix_accessed_ns || Some(modified) != output.unix_modified_ns {
+            return Err(CacheError::OutputPrecondition {
+                path: output.path.clone(),
+                reason: format!(
+                    "the elided output's timestamps ({accessed}, {modified}) are not the recorded ones"
+                ),
+            });
+        }
+    }
+    Ok(())
+}
+
 fn file_identity(metadata: &fs::Metadata) -> (u64, u64) {
     #[cfg(unix)]
     {
@@ -2558,7 +2838,9 @@ mod tests {
         fs::write(&output, b"expected").unwrap();
         let artifact = output_from_path(&cache, &output, false, false).unwrap();
         fs::write(&output, b"changed").unwrap();
-        cache.restore_outputs(&[artifact]).unwrap();
+        cache
+            .restore_outputs(&[artifact], RestorePolicy::default())
+            .unwrap();
         assert_eq!(fs::read(&output).unwrap(), b"expected");
     }
 
@@ -2572,10 +2854,12 @@ mod tests {
         let can_create = output_from_path(&cache, &output, false, true).unwrap();
         fs::remove_file(&output).unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[cannot_create]),
+            cache.restore_outputs(&[cannot_create], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
-        cache.restore_outputs(&[can_create]).unwrap();
+        cache
+            .restore_outputs(&[can_create], RestorePolicy::default())
+            .unwrap();
         assert_eq!(fs::read(&output).unwrap(), b"expected");
     }
 
@@ -2592,7 +2876,7 @@ mod tests {
         fs::remove_file(&output).unwrap();
         std::os::unix::fs::symlink(&target, &output).unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&target).unwrap(), b"target");
@@ -2624,7 +2908,9 @@ mod tests {
         let artifacts = captured_outputs(&cache, &[(&first, false), (&second, false)]);
         fs::write(&first, b"user-a").unwrap();
         fs::write(&second, b"user-b").unwrap();
-        cache.restore_outputs(&artifacts).unwrap();
+        cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .unwrap();
         assert_eq!(fs::read(&first).unwrap(), b"cached-a");
         assert_eq!(fs::read(&second).unwrap(), b"cached-b");
         assert_eq!(temporary_files(directory.path()), 0);
@@ -2642,7 +2928,9 @@ mod tests {
         fs::write(&first, b"user-a").unwrap();
         fs::write(&second, b"user-b").unwrap();
         fault::arm(second.clone());
-        let error = cache.restore_outputs(&artifacts).unwrap_err();
+        let error = cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .unwrap_err();
         fault::disarm();
         assert!(matches!(error, CacheError::OutputPrecondition { .. }));
         // The failed restoration left the workspace exactly as the caller had it.
@@ -2660,7 +2948,9 @@ mod tests {
         let cache = Cache::open(&cache_root).unwrap();
         // A pure filter has no workspace destination. The restore intent protects renames that
         // are about to happen; with none, writing it would only add fsyncs to every hit.
-        cache.restore_outputs(&[]).unwrap();
+        cache
+            .restore_outputs(&[], RestorePolicy::default())
+            .unwrap();
         let intents = fs::read_dir(&cache_root)
             .unwrap()
             .filter_map(|entry| entry.ok())
@@ -2689,7 +2979,9 @@ mod tests {
         let artifacts = captured_outputs(&cache, &[(&first, false), (&second, false)]);
         fs::write(&first, b"user-a").unwrap();
         fs::write(&second, b"user-b").unwrap();
-        cache.restore_outputs(&artifacts).unwrap();
+        cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .unwrap();
         assert_eq!(fs::read(&first).unwrap(), b"cached-a");
         assert_eq!(fs::read(&second).unwrap(), b"cached-b");
         assert!(!cache.restore_intent_path().is_file());
@@ -3036,7 +3328,7 @@ mod tests {
         fault::force_backup_sequence(4_242);
         let squatter = backup_directory_for(directory.path(), 4_242);
         fs::write(&squatter, b"pre-existing unrelated file").unwrap();
-        let result = cache.restore_outputs(&artifacts);
+        let result = cache.restore_outputs(&artifacts, RestorePolicy::default());
         fault::clear_forced_backup_sequence();
         result.unwrap();
 
@@ -3232,7 +3524,9 @@ mod tests {
         fs::write(&deleted, b"user-deleted").unwrap();
         fs::write(&failing, b"user-failing").unwrap();
         fault::arm(failing.clone());
-        assert!(cache.restore_outputs(&artifacts).is_err());
+        assert!(cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .is_err());
         fault::disarm();
         // The re-created file was removed again and the deleted file was put back.
         assert!(!created.exists());
@@ -3263,7 +3557,7 @@ mod tests {
         fs::write(&first, b"user-a").unwrap();
         fs::write(&second, b"user-b").unwrap();
         assert!(matches!(
-            cache.restore_outputs(&artifacts),
+            cache.restore_outputs(&artifacts, RestorePolicy::default()),
             Err(CacheError::CorruptObject { .. })
         ));
         assert_eq!(fs::read(&first).unwrap(), b"user-a");
@@ -3303,7 +3597,7 @@ mod tests {
         fs::remove_file(&path).unwrap();
         fs::create_dir(&path).unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert!(
@@ -3324,9 +3618,13 @@ mod tests {
         fs::write(&first, b"user-a").unwrap();
         fs::write(&second, b"user-b").unwrap();
         fault::arm(second.clone());
-        assert!(cache.restore_outputs(&artifacts).is_err());
+        assert!(cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .is_err());
         fault::disarm();
-        cache.restore_outputs(&artifacts).unwrap();
+        cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .unwrap();
         assert_eq!(fs::read(&first).unwrap(), b"cached-a");
         assert_eq!(fs::read(&second).unwrap(), b"cached-b");
         assert_eq!(temporary_files(directory.path()), 0);
@@ -3360,7 +3658,7 @@ mod tests {
             "absent field must decode as legacy"
         );
         assert!(matches!(
-            cache.restore_outputs(&[legacy]),
+            cache.restore_outputs(&[legacy], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3377,7 +3675,7 @@ mod tests {
         artifact.unix_accessed_ns = None;
         fs::write(&path, b"user").unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3394,11 +3692,241 @@ mod tests {
         artifact.unix_mode = Some(0o644);
         fs::remove_file(&path).unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert!(!path.exists());
         assert_eq!(temporary_files(directory.path()), 0);
+    }
+
+    // --- TJ-RESTORE-001: the opt-in elision of an identical destination ---------------------- #
+
+    #[cfg(unix)]
+    fn eliding() -> RestorePolicy<'static> {
+        RestorePolicy {
+            elide_identical: true,
+            observed_metadata_paths: &[],
+        }
+    }
+
+    #[cfg(unix)]
+    fn inode_of(path: &Path) -> u64 {
+        use std::os::unix::fs::MetadataExt;
+        fs::symlink_metadata(path).unwrap().ino()
+    }
+
+    #[cfg(unix)]
+    fn writable(path: &Path) -> fs::File {
+        fs::OpenOptions::new().write(true).open(path).unwrap()
+    }
+
+    #[cfg(unix)]
+    fn timestamp_ns(path: &Path, accessed: bool) -> i128 {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = fs::symlink_metadata(path).unwrap();
+        if accessed {
+            nanos(metadata.atime(), metadata.atime_nsec())
+        } else {
+            nanos(metadata.mtime(), metadata.mtime_nsec())
+        }
+    }
+
+    #[cfg(unix)]
+    fn recorded_modified(output: &OutputArtifact) -> std::time::SystemTime {
+        use std::time::{Duration, UNIX_EPOCH};
+        let value = u64::try_from(output.unix_modified_ns.unwrap()).unwrap();
+        UNIX_EPOCH + Duration::from_nanos(value)
+    }
+
+    /// The measured opportunity: the destination already holds the recorded post-state.
+    ///
+    /// The first restore materializes, as every hit does today. The second one compares and does
+    /// not rewrite: the inode is the same one, and the access time the comparison read itself moved
+    /// is re-applied from the record.
+    #[cfg(unix)]
+    #[test]
+    fn an_output_that_already_matches_the_recorded_post_state_is_not_rewritten() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        // Move only the access time: it is not a comparison field, because the comparison read
+        // moves it whatever the record says.
+        writable(&path)
+            .set_times(
+                fs::FileTimes::new().set_accessed(UNIX_EPOCH + Duration::from_secs(1_000_000)),
+            )
+            .unwrap();
+        assert_ne!(Some(timestamp_ns(&path, true)), artifact.unix_accessed_ns);
+        let inode = inode_of(&path);
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), eliding())
+            .unwrap();
+        assert_eq!(outcome.elided, 1, "{outcome:?}");
+        assert_eq!(outcome.compared, 1, "{outcome:?}");
+        assert_eq!(outcome.materialized, 0, "{outcome:?}");
+        assert_eq!(
+            inode_of(&path),
+            inode,
+            "a skipped restore must not replace the inode"
+        );
+        // Checked before the content is read: a read of the file moves the access time again
+        // (`relatime`, because the recorded access time is older than the modification time), so
+        // the re-applied value is observable only until the workspace is read.
+        assert_eq!(Some(timestamp_ns(&path, false)), artifact.unix_modified_ns);
+        assert_eq!(
+            Some(timestamp_ns(&path, true)),
+            artifact.unix_accessed_ns,
+            "the access time must be re-applied from the record, not compared"
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"recorded-post-state");
+        assert!(!cache.restore_intent_path().is_file());
+        assert_eq!(temporary_files(directory.path()), 0);
+    }
+
+    /// One differing permission field is enough to restore.
+    #[cfg(unix)]
+    #[test]
+    fn a_destination_whose_permission_bits_differ_is_restored() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let inode = inode_of(&path);
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), eliding())
+            .unwrap();
+        assert_eq!(outcome.elided, 0, "{outcome:?}");
+        assert_eq!(outcome.compared, 0, "{outcome:?}");
+        assert_eq!(outcome.materialized, 1, "{outcome:?}");
+        assert_ne!(inode_of(&path), inode);
+        assert_eq!(
+            fs::symlink_metadata(&path).unwrap().permissions().mode() & 0o7777,
+            artifact.unix_mode.unwrap()
+        );
+    }
+
+    /// A same-size rewrite whose modification time was put back cannot be trusted from the stat:
+    /// the content digest is the only sound comparison, and the read must be paid for it.
+    #[cfg(unix)]
+    #[test]
+    fn a_same_size_destination_with_different_content_is_restored() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        let replaced = b"recorDed-post-state";
+        assert_eq!(replaced.len(), b"recorded-post-state".len());
+        fs::write(&path, replaced).unwrap();
+        writable(&path)
+            .set_times(fs::FileTimes::new().set_modified(recorded_modified(&artifact)))
+            .unwrap();
+        assert_eq!(Some(timestamp_ns(&path, false)), artifact.unix_modified_ns);
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), eliding())
+            .unwrap();
+        assert_eq!(outcome.compared, 1, "{outcome:?}");
+        assert_eq!(outcome.elided, 0, "{outcome:?}");
+        assert_eq!(outcome.materialized, 1, "{outcome:?}");
+        assert_eq!(fs::read(&path).unwrap(), b"recorded-post-state");
+    }
+
+    /// The timestamp rule: a modification time the record does not own cannot be re-applied by an
+    /// elision, so the file is restored.
+    #[cfg(unix)]
+    #[test]
+    fn a_destination_whose_modification_time_differs_is_restored() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        writable(&path)
+            .set_times(
+                fs::FileTimes::new().set_modified(UNIX_EPOCH + Duration::from_secs(1_000_000)),
+            )
+            .unwrap();
+        assert_ne!(Some(timestamp_ns(&path, false)), artifact.unix_modified_ns);
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), eliding())
+            .unwrap();
+        assert_eq!(outcome.elided, 0, "{outcome:?}");
+        assert_eq!(outcome.materialized, 1, "{outcome:?}");
+        assert_eq!(Some(timestamp_ns(&path, false)), artifact.unix_modified_ns);
+    }
+
+    /// The `ctime` rule: `FileFingerprint` compares `ctime` and the inode number, and no hit of any
+    /// kind reproduces either. A record that guards this path's metadata therefore never has it
+    /// skipped, even when every compared field matches.
+    #[cfg(unix)]
+    #[test]
+    fn an_output_the_record_observes_the_metadata_of_is_never_elided() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        let inode = inode_of(&path);
+        let policy = RestorePolicy {
+            elide_identical: true,
+            observed_metadata_paths: std::slice::from_ref(&path),
+        };
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), policy)
+            .unwrap();
+        assert_eq!(outcome.elided, 0, "{outcome:?}");
+        assert_eq!(outcome.compared, 0, "{outcome:?}");
+        assert_eq!(outcome.materialized, 1, "{outcome:?}");
+        assert_ne!(inode_of(&path), inode);
+        assert_eq!(fs::read(&path).unwrap(), b"recorded-post-state");
+    }
+
+    /// Without the opt-in, an identical destination is rewritten exactly as before: a new inode,
+    /// the same recorded bytes and the same recorded timestamps.
+    #[cfg(unix)]
+    #[test]
+    fn without_the_opt_in_an_identical_destination_is_rewritten_as_before() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        let inode = inode_of(&path);
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        assert_eq!(outcome.elided, 0, "{outcome:?}");
+        assert_eq!(outcome.compared, 0, "{outcome:?}");
+        assert_eq!(outcome.materialized, 1, "{outcome:?}");
+        assert_ne!(inode_of(&path), inode, "the default path always rewrites");
+        assert_eq!(Some(timestamp_ns(&path, false)), artifact.unix_modified_ns);
+        assert_eq!(Some(timestamp_ns(&path, true)), artifact.unix_accessed_ns);
+        assert_eq!(fs::read(&path).unwrap(), b"recorded-post-state");
     }
 
     // --- Phase AC: the prune-versus-restore window --------------------------- #
@@ -3427,7 +3955,7 @@ mod tests {
         let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "delete");
-        let result = cache.restore_outputs(&[artifact]);
+        let result = cache.restore_outputs(&[artifact], RestorePolicy::default());
         clear_cas_fault();
         result.unwrap();
         // An unlinked inode is still readable through the open descriptor, and the digest is
@@ -3445,7 +3973,7 @@ mod tests {
         let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "truncate");
-        let result = cache.restore_outputs(&[artifact]);
+        let result = cache.restore_outputs(&[artifact], RestorePolicy::default());
         clear_cas_fault();
         assert!(matches!(result, Err(CacheError::CorruptObject { .. })));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3461,7 +3989,7 @@ mod tests {
         let artifact = crate::output_from_path(&cache, &path, false, true).unwrap();
         fs::write(&path, b"user").unwrap();
         with_cas_fault(&cas_object_path(&cache, &artifact), "replace");
-        let result = cache.restore_outputs(&[artifact]);
+        let result = cache.restore_outputs(&[artifact], RestorePolicy::default());
         clear_cas_fault();
         assert!(matches!(result, Err(CacheError::CorruptObject { .. })));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3478,7 +4006,7 @@ mod tests {
         fs::write(&path, b"user").unwrap();
         fs::remove_file(cas_object_path(&cache, &artifact)).unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::CorruptObject { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3501,7 +4029,7 @@ mod tests {
             handles.push(std::thread::spawn(move || {
                 let cache = Cache::open(root).unwrap();
                 cache
-                    .restore_outputs(&[artifact])
+                    .restore_outputs(&[artifact], RestorePolicy::default())
                     .map_err(|error| format!("{error:?}"))
             }));
         }
@@ -3535,7 +4063,9 @@ mod tests {
         // The read performed by `output_from_path` must not leak into the recorded atime.
         assert_eq!(artifact.unix_accessed_ns, Some(1_000_000_000));
         fs::write(&path, b"user").unwrap();
-        cache.restore_outputs(&[artifact]).unwrap();
+        cache
+            .restore_outputs(&[artifact], RestorePolicy::default())
+            .unwrap();
         let actual = fs::metadata(&path).unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"cached");
         assert_eq!(actual.permissions().mode() & 0o7777, 0o640);
@@ -3556,7 +4086,7 @@ mod tests {
         artifact.unix_modified_ns = Some(-1);
         fs::write(&path, b"user").unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3575,7 +4105,7 @@ mod tests {
         fs::write(&path, b"user").unwrap();
         fs::hard_link(&path, &alias).unwrap();
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -3763,7 +4293,9 @@ mod tests {
         assert_eq!(fs::read(&second).unwrap(), b"user-b-still");
         // A subsequent restore under normal control converges; there is still no journal that
         // would have recovered the mixed state after a real kill.
-        cache.restore_outputs(&artifacts).unwrap();
+        cache
+            .restore_outputs(&artifacts, RestorePolicy::default())
+            .unwrap();
         assert_eq!(fs::read(&first).unwrap(), b"cached-a");
         assert_eq!(fs::read(&second).unwrap(), b"cached-b");
     }
@@ -3813,7 +4345,7 @@ mod tests {
                 artifact.unix_uid = None;
             }
             // Every generated case is intentionally incomplete or wrong-version.
-            let result = cache.restore_outputs(&[artifact]);
+            let result = cache.restore_outputs(&[artifact], RestorePolicy::default());
             prop_assert!(
                 result.is_err(),
                 "legacy/incomplete artifact must fail closed: version={version} drop_mtime={drop_mtime} drop_uid={drop_uid}"
@@ -4512,7 +5044,9 @@ mod permission_artifact_tests {
         assert_eq!(artifact.artifact_version, 3);
         assert_eq!(artifact.unix_mode, Some(0o644));
         assert_eq!(artifact.unix_file_type, Some(0o100000));
-        cache.restore_outputs(&[artifact]).unwrap();
+        cache
+            .restore_outputs(&[artifact], RestorePolicy::default())
+            .unwrap();
         assert_eq!(
             fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
             0o644
@@ -4527,7 +5061,7 @@ mod permission_artifact_tests {
         fs::write(&path, b"user").unwrap();
         let artifact = artifact_for(&cache, &path, 0o100644, 0o100000);
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
@@ -4541,7 +5075,7 @@ mod permission_artifact_tests {
         fs::write(&path, b"user").unwrap();
         let artifact = artifact_for(&cache, &path, 0o644, 0o040000);
         assert!(matches!(
-            cache.restore_outputs(&[artifact]),
+            cache.restore_outputs(&[artifact], RestorePolicy::default()),
             Err(CacheError::OutputPrecondition { .. })
         ));
         assert_eq!(fs::read(&path).unwrap(), b"user");
