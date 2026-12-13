@@ -41,33 +41,45 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   failures. The launch conditions of the earlier recorded full runs are not documented, so tying
   those records to this mechanism is an inference, not an observation.
 - **Other causes were not needed to explain the observed replicas.** The foreground runs of the same
-  file and of the whole workspace passed without them, and the `/proc` state showed no shared
-  handler, no disposition installed by a test thread, no unreleased lock, library-side pipe or
-  harness/background-thread deadlock.
-- **Fix, test side only.** `run()` in `phase13_signal_semantics.rs` sets `SIGHUP`, `SIGINT` and
-  `SIGQUIT` to `SIG_DFL` and clears the signal mask in the child it creates, and the spawn fails if
-  that setup fails. Only `SIGINT` is demonstrated to be necessary; the other two are normalised
-  because the same launchers change them together. No engine code, admission rule or existing
-  assertion changed.
-- **Bound, and what it covers.** One invocation gets a 60 s execution deadline (from a successful
-  spawn to the first observed exit), then a bounded kill and reap of at most 5 s, then a best-effort
-  process-tree snapshot. That is not a bound on the whole test: fixture compilation, the spawn call
-  itself and fixture setup are outside it.
-- **Containment.** A top-level invocation gets its own process group; a nested test run gets a group
-  of its own and its inner helpers keep that group, so the outer kill reaches the `tracejit` and
-  fixture the nested run starts. Observed during a nested run: one process group for the inner test
-  binary, `tracejit` and the fixture, separate from the outer test binary's group. A group kill
-  reaches the descendants that stayed in the group, and only when the kill succeeds; a child that
-  leaves the group is out of reach.
+  file and of the whole workspace passed without them. A `/proc` snapshot shows the disposition in
+  force, not where it came from, so this record does not claim a snapshot rules out a disposition
+  installed earlier by another test thread. It says those explanations were not needed for the
+  replicas that were reproduced, and no shared handler, unreleased lock, library-side pipe or
+  harness/background-thread deadlock was observed as the acting cause.
+- **Fix, test side only.** `run_contained()` in `phase13_signal_semantics.rs` sets `SIGHUP`,
+  `SIGINT` and `SIGQUIT` to `SIG_DFL` and clears the signal mask in the child it creates, and the
+  spawn fails if that setup fails. Only `SIGINT` is demonstrated to be necessary; the other two are
+  normalised because the same launchers change them together. No engine code, admission rule or
+  existing assertion changed.
+- **What the deadlines cover, and in what order.** One invocation gets a 60 s execution deadline,
+  measured from a successful spawn to the first observed exit. On expiry, or on a wait failure, the
+  helper kills the child and its process group, then takes a best-effort process-tree snapshot,
+  which has no explicit time budget, and then reaps within 5 s. The snapshot can therefore carry
+  the failure path past the deadline, and the 5 s figure covers reaping only. The destructor retries
+  once and reports what it could not clean up. None of this bounds the whole test: fixture
+  compilation, the spawn call itself and fixture setup are outside it.
+- **Containment, established rather than assumed.** A top-level invocation gets its own process
+  group. A nested test run is given a group of its own, and the marker it passes must name its
+  parent *and* match a process group its own pid leads; the nested helpers check both and fall back
+  to a group of their own when either does not hold, so a marker inherited from a launcher, an empty
+  value or a mismatched one cannot switch containment off. The probe reads the group the child was
+  actually placed in, so a helper that silently creates another group is visible. A group kill
+  reaches the descendants that stayed in that group, and only when the kill succeeds; a child that
+  leaves the group is out of reach. Observed during a nested run: one process group for the inner
+  test binary, `tracejit` and the fixture.
 - **Regression tests and demonstration.** `the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner`,
   `an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case`,
-  `a_stalled_nested_worker_is_killed_by_the_outer_deadline` and
-  `a_panicking_owner_still_kills_its_child`. The stalled-worker test reaches its 1 s deadline, the
-  failure names the deadline, and both the stalled process and the worker it started are gone. With
-  the signal setup removed the two signal regressions fail loudly: one on the inherited mask bits,
-  the other at its 60 s deadline, not by hanging.
+  `a_stalled_nested_worker_is_killed_by_the_outer_deadline`,
+  `a_panicking_owner_still_kills_its_child`,
+  `the_containment_decision_is_verified_and_contains_a_stalled_grandchild` and
+  `nested_containment_is_established_and_a_stray_marker_is_rejected`. Each negative test holds a
+  kill-on-drop guard for the processes it starts, so a failing assertion cannot leave them running.
+  Observed: with the containment choice forced to either value, with the traced-run helper forced to
+  create a group, and with the group kill removed, the regressions fail; with the group kill removed
+  four tests fail. With the signal setup removed the two signal regressions fail loudly: one on the
+  inherited mask bits, the other at its 60 s deadline, not by hanging.
 - **Observed results.** The unfiltered `cargo test --workspace` run recorded for this round passed
-  with 418 passed, 0 failed, 1 ignored; `cargo fmt --all -- --check` and strict Clippy
+  with 420 passed, 0 failed, 1 ignored; `cargo fmt --all -- --check` and strict Clippy
   `-D warnings` were clean. The previously skipped test ran and passed in the unfiltered runs
   observed here, and `cargo test ... &` from a non-interactive shell, which hung 3/3 before, passed.
   These are observations about the runs made, not a guarantee for every host or launcher.

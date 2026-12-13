@@ -49,19 +49,52 @@ fn binary() -> PathBuf {
 
 /// Where the child's process group comes from.
 ///
-/// `NewGroup` makes the child the leader of a fresh group, so the helper can kill the child and
+/// `NewGroup` makes the child the leader of a fresh group, so this helper can kill the child and
 /// every descendant that stayed in that group. `Inherit` keeps the caller's group: a nested test
-/// run is already inside the group its own caller created, and a second group would put its
-/// children out of reach of the outer cleanup (INFRA89-B1).
+/// run is already inside a group its caller created and will kill, and a second group would put the
+/// nested run's children out of reach of that caller (INFRA89-B1).
 #[derive(Clone, Copy)]
 enum Containment {
     NewGroup,
     Inherit,
 }
 
-/// The containment a run gets: nested runs inherit, top-level runs create a group.
+impl Containment {
+    fn label(self) -> &'static str {
+        match self {
+            Self::NewGroup => "new-group",
+            Self::Inherit => "inherit",
+        }
+    }
+
+    /// How the child's group looked, as opposed to what was decided about it.
+    fn group_label(self) -> &'static str {
+        match self {
+            Self::NewGroup => "own",
+            Self::Inherit => "inherited",
+        }
+    }
+}
+
+/// The containment this process was given, established and verified rather than trusted.
+///
+/// A marker is accepted only when it names this process's parent *and* this process leads its own
+/// process group. Those are the two facts a caller that ran `process_group(0)` produces: it wrote
+/// its own pid, and the child became the leader of a group the caller knows and will kill. A marker
+/// inherited from a launcher, an empty value, or a value that names another process fails the check
+/// and the run falls back to a group of its own, which is never weaker than a group this process
+/// does not control (INFRA89-B4).
 fn containment() -> Containment {
-    if std::env::var_os(CONTAINMENT).is_some() {
+    let Some(value) = std::env::var_os(CONTAINMENT) else {
+        return Containment::NewGroup;
+    };
+    let claimed_parent = value
+        .to_str()
+        .and_then(|text| text.trim().parse::<u32>().ok());
+    // SAFETY: `getppid` and `getpgrp` read process state, take no argument and cannot fail.
+    let parent = unsafe { libc::getppid() } as u32;
+    let group = unsafe { libc::getpgrp() } as u32;
+    if claimed_parent == Some(parent) && group == std::process::id() {
         Containment::Inherit
     } else {
         Containment::NewGroup
@@ -95,22 +128,37 @@ fn establish_signal_preconditions() -> io::Result<()> {
     Ok(())
 }
 
-fn run(root: &Path, arguments: &[&str]) -> Output {
-    let mut command = support::isolated(Command::new(binary()));
+/// Runs `program` the way every test in this file runs a child.
+///
+/// The containment it reports is the one the child was actually observed in, not the one that was
+/// requested, so a helper that silently creates another group cannot pass by echoing its input.
+fn run_contained(
+    program: &Path,
+    root: &Path,
+    arguments: &[&str],
+    deadline: Duration,
+) -> (Result<Output, String>, Containment) {
+    let mut command = support::isolated(Command::new(program));
     command
         .args(arguments)
         .current_dir(root)
         .env("TRACEJIT_CACHE_DIR", root.join("cache"))
         .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
-        // The containment marker is for the harness, not for the program under test.
+        // The containment marker is harness state, never program state.
         .env_remove(CONTAINMENT);
     // SAFETY: the closure runs between `fork` and `exec`. It sets a signal disposition and mask and
     // allocates nothing, so it cannot deadlock on a lock another thread held at `fork`.
     unsafe {
         command.pre_exec(establish_signal_preconditions);
     }
-    bounded_output(command, containment(), DEADLINE)
-        .unwrap_or_else(|hang| panic!("tracejit {arguments:?} did not complete: {hang}"))
+    bounded_output_reporting(command, containment(), deadline)
+}
+
+fn run(root: &Path, arguments: &[&str]) -> Output {
+    match run_contained(&binary(), root, arguments, DEADLINE) {
+        (Ok(output), _) => output,
+        (Err(hang), _) => panic!("tracejit {arguments:?} did not complete: {hang}"),
+    }
 }
 
 /// Runs one child under a deadline and returns its output, or fails and kills it.
@@ -119,8 +167,25 @@ fn bounded_output(
     containment: Containment,
     deadline: Duration,
 ) -> Result<Output, String> {
-    let mut supervised = Supervised::spawn(command, containment)?;
-    supervised.finish(deadline)
+    bounded_output_reporting(command, containment, deadline).0
+}
+
+/// As `bounded_output`, and also reports the containment the child was observed in.
+///
+/// The report survives a failed run, because the containment is decided at the spawn and the
+/// failure is exactly the case the tests need to describe.
+fn bounded_output_reporting(
+    command: Command,
+    containment: Containment,
+    deadline: Duration,
+) -> (Result<Output, String>, Containment) {
+    match Supervised::spawn(command, containment) {
+        Ok(mut supervised) => {
+            let observed = supervised.observed();
+            (supervised.finish(deadline), observed)
+        }
+        Err(error) => (Err(error), containment),
+    }
 }
 
 /// Owns one child and guarantees it is killed and reaped, including when a test panics.
@@ -133,6 +198,8 @@ struct Supervised {
     child: Option<Child>,
     /// The process group this owner created, when it created one.
     group: Option<i32>,
+    /// The containment the child was actually found in, read from `/proc` after the spawn.
+    observed: Containment,
     stdout: PathBuf,
     stderr: PathBuf,
 }
@@ -162,16 +229,30 @@ impl Supervised {
         let child = command
             .spawn()
             .map_err(|error| format!("could not start the child: {error}"))?;
+        // The group to kill follows the request, so cleanup can never be weaker than what was
+        // asked for; the reported value is what `/proc` shows, so a silent failure to create the
+        // group is visible to the tests that check containment.
         let group = match containment {
             Containment::NewGroup => Some(child.id() as i32),
             Containment::Inherit => None,
         };
+        let observed = match process_group_of(child.id()) {
+            Some(pgid) if pgid == child.id() => Containment::NewGroup,
+            Some(_) => Containment::Inherit,
+            None => containment,
+        };
         Ok(Self {
             child: Some(child),
             group,
+            observed,
             stdout,
             stderr,
         })
+    }
+
+    /// The containment the child was observed in, not the one that was requested.
+    fn observed(&self) -> Containment {
+        self.observed
     }
 
     /// Waits for the direct child until `deadline`, then kills and reaps it.
@@ -205,8 +286,9 @@ impl Supervised {
             }
             if started.elapsed() >= deadline {
                 return Err(self.clean_up(&format!(
-                    "no exit within {deadline:?} of the spawn (this deadline covers only that interval; 
-                     diagnosis and cleanup follow it)"
+                    "no exit within {deadline:?} of the spawn; that deadline covers only the interval\
+                     from a successful spawn to the first observed exit, and diagnosis and cleanup\
+                     follow it"
                 )));
             }
             thread::sleep(POLL);
@@ -219,11 +301,12 @@ impl Supervised {
     /// kill. Every failure is reported instead of discarded: a kill that did not deliver, a group
     /// that could not be signalled, and a child that could not be reaped inside the limit.
     fn clean_up(&mut self, reason: &str) -> String {
-        let Some(mut child) = self.child.take() else {
+        let group = self.group;
+        let Some(child) = self.child.as_mut() else {
             return format!("{reason}; the child had already been reaped");
         };
         let mut notes = Vec::new();
-        if let Some(group) = self.group {
+        if let Some(group) = group {
             // SAFETY: the negated pid names the group the child leads, and SIGKILL needs no cleanup.
             if unsafe { libc::kill(-group, libc::SIGKILL) } != 0 {
                 let error = io::Error::last_os_error();
@@ -240,14 +323,20 @@ impl Supervised {
             Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {}
             Err(error) => notes.push(format!("child kill failed: {error}")),
         }
-        let snapshot = process_tree(child.id());
-        let reaped = match reap(&mut child, CLEANUP_LIMIT) {
+        let pid = child.id();
+        let snapshot = process_tree(pid);
+        // The owner keeps the child until the reap is confirmed: a failed reap stays owned, so a
+        // second attempt is still possible.
+        let reaped = match reap(child, CLEANUP_LIMIT) {
             Ok(()) => true,
             Err(error) => {
                 notes.push(error);
                 false
             }
         };
+        if reaped {
+            self.child = None;
+        }
         let mut message = format!("{reason}. The child was killed");
         if !reaped {
             message.push_str(&format!(" but not reaped within {CLEANUP_LIMIT:?}"));
@@ -264,8 +353,22 @@ impl Supervised {
 
 impl Drop for Supervised {
     fn drop(&mut self) {
+        if self.child.is_none() {
+            return;
+        }
+        let first = self.clean_up("the owner was dropped while its child was still running");
         if self.child.is_some() {
-            let _ = self.clean_up("the owner was dropped while its child was still running");
+            // The first attempt did not confirm the reap; try once more and then say so.
+            let second = self.clean_up("a second cleanup attempt after an unconfirmed reap");
+            eprintln!("phase13 signal test: {first}\n{second}");
+            // A destructor cannot fail the test, but it must not stay quiet about a child it could
+            // not clean up. While the thread is already unwinding a second panic would abort.
+            if !std::thread::panicking() {
+                panic!("a child could not be cleaned up: {second}");
+            }
+        } else {
+            // Report the outcome instead of discarding it (INFRA89-B2).
+            eprintln!("phase13 signal test: {first}");
         }
     }
 }
@@ -284,6 +387,15 @@ fn reap(child: &mut Child, limit: Duration) -> Result<(), String> {
         }
         thread::sleep(POLL);
     }
+}
+
+/// The process group of `pid`, read from `/proc/<pid>/stat`.
+fn process_group_of(pid: u32) -> Option<u32> {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let mut fields = stat.rsplit(')').next()?.split_whitespace();
+    fields.next()?; // state
+    fields.next()?; // parent pid
+    fields.next()?.parse::<u32>().ok()
 }
 
 fn read_output(path: &Path) -> Result<Vec<u8>, String> {
@@ -425,7 +537,12 @@ fn fixture(directory: &Path) -> PathBuf {
     let program = directory.join("phase13_termination_fixture");
     fs::write(&source, FIXTURE).unwrap();
     let mut command = Command::new("cc");
-    command.arg("-O1").arg("-o").arg(&program).arg(&source);
+    command
+        .arg("-O1")
+        .arg("-o")
+        .arg(&program)
+        .arg(&source)
+        .env_remove(CONTAINMENT);
     let output = bounded_output(command, containment(), DEADLINE)
         .unwrap_or_else(|hang| panic!("the fixture compiler did not complete: {hang}"));
     assert!(
@@ -669,12 +786,20 @@ fn the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner() {
     // and allocates nothing.
     unsafe {
         command.pre_exec(|| {
-            libc::signal(libc::SIGINT, libc::SIG_IGN);
-            libc::signal(libc::SIGQUIT, libc::SIG_IGN);
+            // Establish the adverse condition deliberately, and fail if any step is refused: a
+            // probe that silently starts in a friendly state would prove nothing.
+            for signal in [libc::SIGINT, libc::SIGQUIT] {
+                if libc::signal(signal, libc::SIG_IGN) == libc::SIG_ERR {
+                    return Err(io::Error::last_os_error());
+                }
+            }
             let mut blocked: libc::sigset_t = std::mem::zeroed();
-            libc::sigemptyset(&mut blocked as *mut libc::sigset_t);
-            libc::sigaddset(&mut blocked as *mut libc::sigset_t, libc::SIGHUP);
-            libc::sigprocmask(libc::SIG_BLOCK, &blocked, std::ptr::null_mut());
+            if libc::sigemptyset(&mut blocked as *mut libc::sigset_t) != 0
+                || libc::sigaddset(&mut blocked as *mut libc::sigset_t, libc::SIGHUP) != 0
+                || libc::sigprocmask(libc::SIG_BLOCK, &blocked, std::ptr::null_mut()) != 0
+            {
+                return Err(io::Error::last_os_error());
+            }
             establish_signal_preconditions()
         });
     }
@@ -709,16 +834,18 @@ fn an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case() {
         "--exact",
         "--test-threads=1",
     ]);
-    // The nested run gets its own containment group, and the marker makes its own helpers keep
-    // that group instead of starting a second one, so this test's deadline reaches the `tracejit`
-    // and fixture the nested run starts.
-    command.env(CONTAINMENT, "1");
+    // The nested run gets its own containment group, and the marker names this process so the
+    // nested helpers can verify they really are inside that group before keeping it.
+    command.env(CONTAINMENT, std::process::id().to_string());
     // SAFETY: the closure runs between `fork` and `exec`. It sets signal dispositions and
     // allocates nothing.
     unsafe {
         command.pre_exec(|| {
-            libc::signal(libc::SIGINT, libc::SIG_IGN);
-            libc::signal(libc::SIGQUIT, libc::SIG_IGN);
+            for signal in [libc::SIGINT, libc::SIGQUIT] {
+                if libc::signal(signal, libc::SIG_IGN) == libc::SIG_ERR {
+                    return Err(io::Error::last_os_error());
+                }
+            }
             Ok(())
         });
     }
@@ -759,34 +886,107 @@ fn read_pid(path: &Path) -> u32 {
     }
 }
 
-/// True when `pid` is gone or is only waiting to be reaped.
-fn exited(pid: u32) -> bool {
-    let Ok(stat) = fs::read_to_string(format!("/proc/{pid}/stat")) else {
-        return true;
+/// What `/proc` says about a pid.
+///
+/// `Gone` is a confirmed exit and the only outcome that proves a process was reaped. `Zombie` means
+/// it is not running but its new parent has not reaped it. `Unobservable` confirms nothing, so it is
+/// never treated as an exit (INFRA89-B5).
+#[derive(Clone, Debug, PartialEq)]
+enum Observation {
+    Gone,
+    Zombie,
+    Running,
+    Unobservable(String),
+}
+
+fn observe(pid: u32) -> Observation {
+    let stat = match fs::read_to_string(format!("/proc/{pid}/stat")) {
+        Ok(stat) => stat,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Observation::Gone,
+        Err(error) => return Observation::Unobservable(error.to_string()),
     };
     let state = stat
         .rsplit(')')
         .next()
-        .and_then(|rest| rest.split_whitespace().next());
-    matches!(state, Some("Z" | "X" | "x"))
+        .and_then(|rest| rest.split_whitespace().next())
+        .unwrap_or("");
+    match state {
+        "Z" | "X" | "x" => Observation::Zombie,
+        _ => Observation::Running,
+    }
 }
 
-fn assert_exited(pid: u32, label: &str, within: Duration, context: &str) {
+/// Waits until the pid is confirmed gone or is a zombie, and returns which.
+fn wait_not_running(pid: u32, within: Duration) -> Result<Observation, String> {
     let started = Instant::now();
-    while !exited(pid) {
-        assert!(
-            started.elapsed() < within,
-            "{label} {pid} was still alive {within:?} later: {context}"
-        );
+    loop {
+        let last = match observe(pid) {
+            Observation::Gone => return Ok(Observation::Gone),
+            Observation::Zombie => return Ok(Observation::Zombie),
+            other => other,
+        };
+        if started.elapsed() >= within {
+            return Err(format!("pid {pid} was {last:?} after {within:?}"));
+        }
         thread::sleep(POLL);
     }
 }
 
-/// The outer boundary must reach a worker that a nested run started (INFRA89-B1).
+/// Requires a confirmed reap, not merely a process that stopped running.
+fn assert_reaped(pid: u32, label: &str, within: Duration, context: &str) {
+    match wait_not_running(pid, within) {
+        Ok(Observation::Gone) => {}
+        Ok(other) => panic!("{label} {pid} was {other:?}, not reaped: {context}"),
+        Err(detail) => panic!("{label} was still running: {detail}: {context}"),
+    }
+}
+
+/// Accepts a confirmed exit or a zombie, and reports which, so neither is called a reap.
+fn assert_not_running(pid: u32, label: &str, within: Duration, context: &str) -> Observation {
+    match wait_not_running(pid, within) {
+        Ok(observation) => observation,
+        Err(detail) => panic!("{label} was still running: {detail}: {context}"),
+    }
+}
+
+/// Kills named processes on every path, including a failed assertion.
 ///
-/// A nested run keeps the caller's process group, so the group the outer helper created still holds
-/// everything the nested run starts. The stand-in for a nested run is a shell that starts a worker
-/// without a new group and then stalls itself; both processes must be dead when the helper returns.
+/// The cleanup regressions deliberately start processes that must not survive. Without an
+/// independent owner, an assertion that fails first would leave them running (INFRA89-B5).
+struct KillOnDrop {
+    pids: Vec<u32>,
+}
+
+impl KillOnDrop {
+    fn new(pids: Vec<u32>) -> Self {
+        Self { pids }
+    }
+
+    /// Gives up the obligation to kill, for a case that has already confirmed the exit.
+    fn disarm(mut self) {
+        self.pids.clear();
+    }
+}
+
+impl Drop for KillOnDrop {
+    fn drop(&mut self) {
+        for pid in &self.pids {
+            // SAFETY: SIGKILL needs no cleanup, and a stale pid can only miss.
+            unsafe {
+                libc::kill(*pid as i32, libc::SIGKILL);
+            }
+        }
+        for pid in &self.pids {
+            let _ = wait_not_running(*pid, Duration::from_secs(5));
+        }
+    }
+}
+
+/// The outer boundary must reach a worker that a same-group child started (INFRA89-B1).
+///
+/// The child starts a worker without a new group and then stalls itself; both must be gone when the
+/// helper returns. This covers an ordinary timeout; the containment probe below covers the real
+/// selection of containment.
 #[test]
 fn a_stalled_nested_worker_is_killed_by_the_outer_deadline() {
     let root = tempdir("stalled");
@@ -814,17 +1014,23 @@ fn a_stalled_nested_worker_is_killed_by_the_outer_deadline() {
     let middle_pid = read_pid(&middle);
     let worker_pid = read_pid(&worker);
     assert_ne!(middle_pid, worker_pid, "the worker is a separate process");
-    assert_exited(
+    let guard = KillOnDrop::new(vec![middle_pid, worker_pid]);
+    assert_reaped(
         middle_pid,
         "the stalled middle process",
         Duration::from_secs(10),
         &error,
     );
-    assert_exited(
+    let observed = assert_not_running(
         worker_pid,
-        "the worker started by the nested run",
+        "the worker started by the child",
         Duration::from_secs(10),
         &error,
+    );
+    guard.disarm();
+    assert!(
+        observed == Observation::Gone || observed == Observation::Zombie,
+        "the worker must not be running: {observed:?}"
     );
 }
 
@@ -852,18 +1058,185 @@ fn a_panicking_owner_still_kills_its_child() {
     assert!(outcome.is_err(), "the deliberate panic is expected");
     let middle_pid = read_pid(&middle);
     let worker_pid = read_pid(&worker);
-    assert_exited(
+    let guard = KillOnDrop::new(vec![middle_pid, worker_pid]);
+    assert_reaped(
         middle_pid,
         "the middle process",
         Duration::from_secs(10),
         "after a panicking owner",
     );
-    assert_exited(
+    assert_not_running(
         worker_pid,
         "the worker",
         Duration::from_secs(10),
         "after a panicking owner",
     );
+    guard.disarm();
+}
+
+/// The containment decision this helper makes, and proof that a new group contains a grandchild.
+///
+/// Run as a normal test this is the top-level case. The nested regression below runs it again from
+/// a nested position, with a valid marker and with stray ones, and reads the two lines it prints.
+#[test]
+fn the_containment_decision_is_verified_and_contains_a_stalled_grandchild() {
+    let decision = containment();
+    let root = tempdir("containment-probe");
+    let worker = root.join("worker.pid");
+    let script = format!(
+        "sh -c 'echo $$ > {}; exec sleep 300' & exec sleep 300",
+        worker.display()
+    );
+    let (result, group) = run_contained(
+        Path::new("sh"),
+        &root,
+        &["-c", &script],
+        Duration::from_secs(1),
+    );
+    let error = result.expect_err("a stalled child must not finish");
+    assert!(
+        error.contains("no exit within"),
+        "the failure must name the deadline: {error}"
+    );
+    let worker_pid = read_pid(&worker);
+    let guard = KillOnDrop::new(vec![worker_pid]);
+    let grandchild = match decision {
+        // The group is this run's to kill, so the grandchild must die with it. A survivor here
+        // means containment was silently weakened.
+        Containment::NewGroup => {
+            assert_not_running(
+                worker_pid,
+                "the stalled grandchild",
+                Duration::from_secs(10),
+                &error,
+            );
+            guard.disarm();
+            "gone"
+        }
+        // An enclosing supervisor owns this group and kills it; this run may only kill its direct
+        // child. Kill the grandchild here so a probe run without such a supervisor cannot leave it.
+        Containment::Inherit => {
+            drop(guard);
+            assert_not_running(
+                worker_pid,
+                "the stalled grandchild after local cleanup",
+                Duration::from_secs(10),
+                &error,
+            );
+            "left-to-enclosing-supervisor"
+        }
+    };
+    println!("decision={}", decision.label());
+    println!("group={}", group.group_label());
+    println!("grandchild={grandchild}");
+}
+
+/// The nested containment decision is established and verified, not read off the environment.
+///
+/// The probe runs through the same helper the traced runs use, so it shows which containment the
+/// real code selects. A marker that does not name this process and match a group this process leads
+/// must not switch containment off (INFRA89-B4, INFRA89-B5).
+#[test]
+fn nested_containment_is_established_and_a_stray_marker_is_rejected() {
+    let probe_path = std::env::current_exe().expect("the test binary is known");
+    let probe = "the_containment_decision_is_verified_and_contains_a_stalled_grandchild";
+    let own_pid = std::process::id().to_string();
+
+    // The form this harness produces: this process created a group for the child and names itself.
+    let nested = run_probe(&probe_path, probe, &own_pid, Containment::NewGroup);
+    assert_eq!(
+        nested.decision, "inherit",
+        "a marker that matches the parent and the group must be honoured: {}",
+        nested.report
+    );
+    assert_eq!(
+        nested.group, "inherited",
+        "a nested run must not create a second group of its own: {}",
+        nested.report
+    );
+
+    // A marker inherited from a launcher names another process, so it must be ignored.
+    let stray = run_probe(&probe_path, probe, "0", Containment::NewGroup);
+    assert_eq!(
+        stray.decision, "new-group",
+        "a stray marker must not change containment: {}",
+        stray.report
+    );
+    assert_eq!(
+        stray.group, "own",
+        "a stray marker must leave this run owning a group: {}",
+        stray.report
+    );
+    assert_eq!(stray.grandchild, "gone", "{}", stray.report);
+
+    // An empty marker is evidence of nothing either.
+    let empty = run_probe(&probe_path, probe, "", Containment::NewGroup);
+    assert_eq!(
+        empty.decision, "new-group",
+        "an empty marker must not change containment: {}",
+        empty.report
+    );
+    assert_eq!(
+        empty.group, "own",
+        "an empty marker must leave this run owning a group: {}",
+        empty.report
+    );
+    assert_eq!(empty.grandchild, "gone", "{}", empty.report);
+
+    // The dangerous case: the marker names this process, but the launcher did *not* create a group
+    // for the child, so the child does not lead a group and must not rely on one.
+    let uncontained = run_probe(&probe_path, probe, &own_pid, Containment::Inherit);
+    assert_eq!(
+        uncontained.decision, "new-group",
+        "a marker without a group of our own must not be honoured: {}",
+        uncontained.report
+    );
+    assert_eq!(
+        uncontained.group, "own",
+        "this run must still own a group to kill: {}",
+        uncontained.report
+    );
+    assert_eq!(uncontained.grandchild, "gone", "{}", uncontained.report);
+}
+
+struct ProbeReport {
+    decision: String,
+    group: String,
+    grandchild: String,
+    report: String,
+}
+
+fn run_probe(probe_path: &Path, name: &str, marker: &str, containment: Containment) -> ProbeReport {
+    let mut command = Command::new(probe_path);
+    command
+        .args([name, "--exact", "--nocapture"])
+        .env(CONTAINMENT, marker);
+    let output = bounded_output(command, containment, NESTED_DEADLINE)
+        .unwrap_or_else(|hang| panic!("the containment probe did not finish: {hang}"));
+    let report = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.status.success(),
+        "the containment probe failed: {report}"
+    );
+    ProbeReport {
+        decision: line_value(&report, "decision="),
+        group: line_value(&report, "group="),
+        grandchild: line_value(&report, "grandchild="),
+        report,
+    }
+}
+
+fn line_value(report: &str, prefix: &str) -> String {
+    report
+        .lines()
+        .find_map(|line| line.trim().strip_prefix(prefix))
+        .unwrap_or_else(|| panic!("no `{prefix}` line in {report}"))
+        .trim()
+        .to_string()
 }
 
 #[test]
