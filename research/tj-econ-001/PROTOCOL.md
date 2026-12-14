@@ -1,0 +1,131 @@
+# TJ-ECON-001 — measured cost decomposition of benign local workloads and synthetic instances
+
+Status: **frozen before any run of this study.** This file and the two scripts beside it are one
+freeze commit, and that commit is the last commit before the first measured run. Nothing in §1–§8
+changes after the freeze; corrections go to §9 as dated amendments.
+
+| item | value |
+| --- | --- |
+| Question | Where does the per-invocation cost of a benign local workload go, and does that split explain the measured break-even? |
+| Base | `main` `082cc980f2c5b3e8840a7f6a1176cb06ec8552ff` |
+| Branch | `research/tj-econ-001-cost-decomposition` |
+| Unit of work | `research/tj-econ-001/` only |
+| Product code | **not modified**. No admission rule, threshold, guard, classifier or default changes |
+| Instrumentation | the engine's own opt-in phase timing (`TRACEJIT_PHASE_TIMING=1`, `TRACEJIT_PHASE_TIMING_PATH`), already in the tree; no new timing code |
+| Spend | zero. No paid API, no network target, no external service |
+| Merge | draft PR only |
+
+## 1. Question and unit
+
+For one workload and one invocation, the wall time of `tracejit run` is split into the phases the
+engine already records: process startup, CLI parse, identity preparation, cache preparation, SQLite
+open and schema, lookup key, SQLite query, record decode, guard validation, guard recheck, CAS
+restore, stdio replay, decision persist and presentation. The native execution of the same command
+is measured separately, as is the cold traced run.
+
+The unit is **one invocation, wall clock, nanoseconds, on this host**. Every reported quantity is a
+median over the invocations of one arm. No quantity is a lower bound and none is extrapolated to
+another host.
+
+## 2. Workloads and synthetic instances
+
+All inputs are **synthetic instances**: byte strings generated locally by a fixed 64-bit linear
+congruential generator (seed `0x243F6A8885A308D3`, the seed the Phase 11 census uses), at 64 KiB,
+1 MiB and 16 MiB. No downloaded data, no network target, no repository file is used as input.
+
+| workload | command | instance | output |
+| --- | --- | --- | --- |
+| `true` | `/bin/true` | none | none |
+| `gzip-c-64k` | `gzip -c in-64k.bin` | 64 KiB | stdout |
+| `gzip-c-1m` | `gzip -c in-1m.bin` | 1 MiB | stdout |
+| `gzip-c-16m` | `gzip -c in-16m.bin` | 16 MiB | stdout |
+| `gzip-k-1m` | `gzip -kf in-1m.bin` | 1 MiB | file `in-1m.bin.gz` |
+| `wc-1m` | `wc -c in-1m.bin` | 1 MiB | stdout |
+| `cat-1m` | `cat in-1m.bin` | 1 MiB | stdout |
+| `sed-1m` | `sed -e s/[0-9]/#/g in-1m.bin` | 1 MiB | stdout |
+
+These are benign: they read a local file, write stdout or one local file, open no socket and start
+no child. A workload that the engine refuses is **reported as refused with its reasons** and is
+never replaced by another workload.
+
+## 3. Procedure
+
+Per workload, in one fresh working directory and one fresh cache directory:
+
+1. Write the instance file(s) once.
+2. **Native arm:** run the command directly (no `tracejit`), 10 times. The output file, if any, is
+   removed before each run.
+3. **Traced arm:** run `tracejit run --json --admission always -- <command>`, once cold and then
+   10 times warm. The output file, if any, is removed before each run. The cache is not cleared
+   between the cold and warm runs.
+
+Environment for the traced arm: `TRACEJIT_CACHE_DIR` (fresh per workload), `TRACEJIT_PHASE_TIMING=1`,
+`TRACEJIT_PHASE_TIMING_PATH` (one fixed path per workload, outside the working directory), and
+`GLIBC_TUNABLES=glibc.malloc.tcache_count=0` (the setting the Phase 11 census uses). Every other
+`TRACEJIT_*` variable is removed. The same environment is used for every invocation of the arm, so
+the phase variables are the same part of the cache identity in every run.
+
+Wall time is measured around the child process with `time.perf_counter_ns`. The phase file is
+deleted before each traced run and read after it.
+
+## 4. Gates
+
+A workload enters the decomposition only when **all** of these hold:
+
+- every warm run reports `cache_decision = Reused`;
+- every warm run's stdout bytes, exit status and output-file bytes equal the native arm's;
+- every warm run writes a phase file.
+
+A workload that fails a gate is reported as refused or as a gate failure, with the engine's own
+reasons, and is excluded from the decomposition. No row is repaired, imputed or replaced.
+
+## 5. Measured quantities
+
+| symbol | definition |
+| --- | --- |
+| `D` | median native wall time of the direct command |
+| `C` | wall time of the cold traced run |
+| `H` | median wall time of the warm (hit) runs |
+| `P_i` | median of phase `i` over the hit runs |
+| `S` | `sum_i P_i`, the accounted hit cost |
+| `U` | `H - S`, the unaccounted hit cost |
+| `fixed` | `process_startup_ns + cli_parse_ns + cache_prepare_ns + sqlite_open_ns + sqlite_schema_ns + lookup_key_ns + sqlite_query_ns` |
+| `delivery` | `guard_validation_ns + guard_recheck_ns + cas_restore_ns + stdio_replay_ns` |
+
+Break-even uses the harness definition already in the repository:
+`max(1, ceil((C - D) / (D - H)))` when `D > H`, and "never" when `D <= H`.
+
+## 6. Hypotheses and decision rules
+
+| id | hypothesis | accepted when |
+| --- | --- | --- |
+| H1 | on a hit, validation and delivery dominate | `delivery / H > 0.5` for at least half of the admitted workloads that produce output |
+| H2 | for a tiny workload the fixed supervisor cost exceeds the native work | for `true`, `fixed > D` |
+| H3 | the phase record accounts for the hit wall time | `U / H <= 0.10` for every admitted workload |
+| H4 | the decomposition explains the break-even | the sign of `D - H` and the predicted break-even agree with the same quantities computed from `D`, `C`, `H` alone (they are the same numbers, so this is a consistency check, not a prediction) |
+
+H4 is stated as a consistency check on purpose: the decomposition cannot predict a break-even it
+does not measure. A disagreement is a defect in the record, not a finding.
+
+## 7. What this cannot establish
+
+- Nothing about another host, kernel, libc or CPU. One host, one operator, one session.
+- Nothing about workloads that allocate, read clocks, use sockets or start children; those are
+  refused by design and are outside this study.
+- Nothing about the product's admission rule. The decomposition is descriptive.
+- The phase boundaries are the engine's own; a phase that is charged to the wrong bucket is
+  invisible to this study.
+
+## 8. Reproduction
+
+```bash
+cargo build --workspace --release
+python3 research/tj-econ-001/measure.py --binary target/release/tracejit \
+  --out research/tj-econ-001/evidence/raw.json
+python3 research/tj-econ-001/analyze.py --raw research/tj-econ-001/evidence/raw.json \
+  --out research/tj-econ-001/evidence/analysis.json
+```
+
+## 9. Amendments
+
+None.
