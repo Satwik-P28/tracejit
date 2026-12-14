@@ -128,4 +128,31 @@ python3 research/tj-econ-001/analyze.py --raw research/tj-econ-001/evidence/raw.
 
 ## 9. Amendments
 
-None.
+### A1 — 2026-12-14, before the study run: the timing arm uses the default presentation
+
+A pilot run of the frozen harness (168 rows, kept as `evidence/pilot-raw.json`) failed every gate.
+Two causes, both in the harness and the presentation, not in the engine:
+
+1. The gate compared the CLI's `--json` stdout to the native command's stdout. Under `--json` the
+   CLI prints its report, and the child's stdout travels inside it as `stdout_bytes`; the two
+   streams are different by construction. The gate now compares the report's `stdout_bytes` (census
+   arm) or the process stdout (timing arm) to the native stdout.
+2. `--json` serializes the captured stdout as a JSON byte array. On the 16 MiB workload that
+   presentation took 579.7 ms of a 633.2 ms hit, while the engine's own `runtime_ns` was 16.1 ms.
+   That cost belongs to the JSON format, not to the hit path, and it would dominate the
+   decomposition.
+
+Therefore the study has two arms:
+
+- **Census arm** (`--json`, one cold and one warm run per workload, fresh cache): records the
+  engine's decision, classification and refusal reasons. It is not timed.
+- **Timing arm** (default presentation, 10 native runs, one cold and 10 warm traced runs, fresh
+  cache): the child's stdout is the process stdout and the report text is on stderr. A warm run
+  counts as a hit only when stderr carries the `cache          HIT` line, its stdout bytes and exit
+  status equal the native arm's, and it wrote a phase file.
+
+Working directories are created on the workspace filesystem (ext4), not `/tmp`, because `/tmp` is
+overlayfs and the engine refuses file outputs there (`output filesystem type 0x794c7630 is outside
+the supported allowlist`). The scratch directory is removed after the run and is never committed.
+No rule in §1–§8 changes: the unit, the workloads, the gates, the quantities and the hypotheses are
+the frozen ones.

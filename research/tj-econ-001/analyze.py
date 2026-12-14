@@ -53,7 +53,7 @@ def break_even(direct: int, cold: int, hit: int) -> int | None:
     return max(1, math.ceil((cold - direct) / (direct - hit)))
 
 
-def decompose(workload: dict, rows: list[dict]) -> dict:
+def decompose(workload: dict, census: dict, rows: list[dict]) -> dict:
     native = [row for row in rows if row["arm"] == "native"]
     traced = [row for row in rows if row["arm"] == "traced"]
     cold = traced[0]
@@ -63,14 +63,15 @@ def decompose(workload: dict, rows: list[dict]) -> dict:
     native_exits = {row["exit"] for row in native}
     warm_digests = {row["stdout_sha256"] for row in warm}
     warm_exits = {row["exit"] for row in warm}
-    decisions = {row.get("decision") for row in warm}
     phases_present = all(row.get("phases") for row in warm)
 
     failures: list[str] = []
+    if census["warm"].get("decision") != "Reused":
+        failures.append(f"the census warm run decided {census['warm'].get('decision')}")
     if len(native_digests) != 1 or len(native_exits) != 1:
         failures.append("the native arm is not deterministic")
-    if decisions != {"Reused"}:
-        failures.append(f"warm decisions were {sorted(str(d) for d in decisions)}")
+    if not all(row["hit"] for row in warm):
+        failures.append("a warm run did not report a cache HIT")
     if warm_digests != native_digests:
         failures.append("warm stdout differs from native stdout")
     if warm_exits != native_exits:
@@ -89,9 +90,9 @@ def decompose(workload: dict, rows: list[dict]) -> dict:
         "outputs": workload["outputs"],
         "admitted": not failures,
         "failures": failures,
-        "refusal_reasons": cold.get("reasons"),
-        "classification": cold.get("classification"),
-        "cold_decision": cold.get("decision"),
+        "classification": census["warm"].get("classification"),
+        "cold_decision": census["cold"].get("decision"),
+        "refusal_reasons": census["warm"].get("reasons"),
         "native_runs": len(native),
         "warm_runs": len(warm),
         "stdout_bytes": med([row["stdout_bytes"] for row in warm]),
@@ -105,6 +106,8 @@ def decompose(workload: dict, rows: list[dict]) -> dict:
     phase_medians = {phase: med([row["phases"].get(phase, 0) for row in warm]) for phase in PHASES}
     accounted = sum(phase_medians.values())
     unaccounted = hit - accounted
+    without_startup = accounted - phase_medians["process_startup_ns"]
+    residual = hit - without_startup
     fixed = sum(phase_medians[name] for name in FIXED)
     delivery = sum(phase_medians[name] for name in DELIVERY)
     produces_output = bool(workload["outputs"]) or entry["stdout_bytes"] > 0
@@ -118,6 +121,10 @@ def decompose(workload: dict, rows: list[dict]) -> dict:
             "accounted_ns": accounted,
             "unaccounted_ns": unaccounted,
             "unaccounted_fraction": unaccounted / hit if hit else None,
+            "accounted_without_startup_ns": without_startup,
+            "residual_excluding_startup_ns": residual,
+            "residual_fraction": residual / hit if hit else None,
+            "startup_exceeds_wall": phase_medians["process_startup_ns"] > hit,
             "fixed_ns": fixed,
             "delivery_ns": delivery,
             "delivery_fraction": delivery / hit if hit else None,
@@ -143,11 +150,15 @@ def main() -> int:
     arguments = parser.parse_args()
 
     raw = json.loads(arguments.raw.read_text())
+    census = {entry["workload"]: entry for entry in raw["census"]}
     by_workload: dict[str, list[dict]] = {}
     for row in raw["rows"]:
         by_workload.setdefault(row["workload"], []).append(row)
 
-    results = [decompose(workload, by_workload[workload["name"]]) for workload in raw["workloads"]]
+    results = [
+        decompose(workload, census[workload["name"]], by_workload[workload["name"]])
+        for workload in raw["workloads"]
+    ]
     admitted = [entry for entry in results if entry["admitted"]]
     output_admitted = [entry for entry in admitted if entry["produces_output"]]
 
@@ -155,7 +166,7 @@ def main() -> int:
     h1 = len(h1_rows) * 2 >= len(output_admitted) and bool(output_admitted)
     tiny = next((entry for entry in admitted if entry["workload"] == "true"), None)
     h2 = bool(tiny) and tiny["fixed_ns"] > tiny["direct_ns"]
-    h3_rows = [entry for entry in admitted if (entry["unaccounted_fraction"] or 0) <= 0.10]
+    h3_rows = [entry for entry in admitted if abs(entry["unaccounted_fraction"] or 0) <= 0.10]
     h3 = bool(admitted) and len(h3_rows) == len(admitted)
     h4 = all(
         len({value for value in entry["break_even_per_sample"] if value is not None}) <= 1
@@ -165,6 +176,7 @@ def main() -> int:
     analysis = {
         "study": "TJ-ECON-001",
         "protocol": "research/tj-econ-001/PROTOCOL.md",
+        "amendment": raw.get("amendment"),
         "raw": str(arguments.raw),
         "binary_sha256": raw["binary"]["sha256"],
         "measured_at_utc": raw["measured_at_utc"],
@@ -190,6 +202,9 @@ def main() -> int:
             "H3_phase_record_accounts_for_hit": {
                 "accepted": h3,
                 "rows_within_ten_percent": [entry["workload"] for entry in h3_rows],
+                "startup_exceeds_wall": [
+                    entry["workload"] for entry in admitted if entry["startup_exceeds_wall"]
+                ],
             },
             "H4_break_even_consistent_across_samples": {"accepted": h4},
         },
