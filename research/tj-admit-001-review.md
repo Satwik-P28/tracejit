@@ -968,3 +968,297 @@ describe them: the retirement is not "once per record" when the stamp cannot be 
   blend. The owner picks.
 * **B21: is a load-sensitive test acceptable?** The cheapest honest fix is to let the assertion accept
   the refusal the rule actually produces. The owner decides whether to instead pin the timing.
+# Fourth review — head `c6d842c`
+
+Reviewed on 2026-12-14. Head under review: `c6d842c68589207a1a6d7b2058a29b393c95f037` on
+`feature/tj-admit-001-adaptive-admission`. This section reviews that head only. Nothing on the PR
+branch was edited, pushed, merged or checked out.
+
+## 27. What I verified at this head
+
+* **API first, before any diff.** `GET /repos/Satwik-P28/tracejit/pulls/92`: `state open`,
+  `draft true`, `merged false`, `head.sha c6d842c68589207a1a6d7b2058a29b393c95f037`,
+  `head.ref feature/tj-admit-001-adaptive-admission`, `base.sha
+  c0a24f780dd5929e1b42946cd8b20c236b4a9c3c`, `mergeable true`, `mergeable_state unstable`. The
+  commit list is `0ceaeca`, `869ae2d`, `7255132`, `2fd7962`, `cf41fe4`, `78878af`, `6c9300b`,
+  `c6d842c` — eight commits. `GET /repos/Satwik-P28/tracejit/git/ref/heads/main` still returns
+  `c0a24f780dd5929e1b42946cd8b20c236b4a9c3c`, so `main` was not rewritten. `git merge-tree
+  --write-tree c6d842c c0a24f7` exits **0**.
+* **The merge is a merge, not a rebase.** `6c9300b` has two parents, `78878af` and `c0a24f7`. The
+  merge brings `main`'s TJ-RESTORE-001 tree into the branch (1621 lines in `tracejit-cache`, 163 in
+  `linux_integration`, `research/tj-restore-001/*`). `.gitignore` keeps both sides: `.tj-admit-e2e/`
+  (line 25), `.tjrestore001/`, `.tmpdir/` and `.tj-admit-calibrate/` (line 46).
+  `c6d842c` itself changes **only** `research/tj-admit-001/REPORT.md` (+11 / −7), as its message
+  says.
+* **A detached worktree**, `.review-pr92d`, at `c6d842c`, and a second one, `.review-78878af`, at
+  `78878af` for the pre-merge count. The branch was never checked out. `git status` in this review
+  branch is clean at the end.
+* **Checks I ran myself** (`cargo build --release`, then the project's own gate):
+
+| check | this host | the record | verdict |
+| --- | --- | --- | --- |
+| `cargo build --release` | exit 0 | — | ok |
+| `cargo fmt --all -- --check` | exit 0 | clean | matches |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 | clean | matches |
+| `cargo test --workspace` at `6c9300b`/`c6d842c` | **465 passed, 0 failed, 1 ignored** | 465 | matches exactly |
+| `cargo test --workspace` at `78878af` | **444 passed, 0 failed, 1 ignored** | 444 | matches exactly |
+| `cargo test -p tracejit-cli --test linux_integration -- --test-threads=1` | **98 passed** (merged), **97** (78878af) | 98 then 97 | matches |
+| `cargo test -p tracejit-core admission_adaptive` | **19 passed** | 19 | matches |
+| `cargo test -p tracejit-cache --lib` | **78 passed** (merged), **58** (78878af) | 58 | see B30 |
+| `cargo test -p tracejit-cli --test adaptive_admission`, five full runs | **6 passed, 0 failed** in each of 5 | 6, five runs | matches (B21) |
+| `e2e_admission.py --reps 5 --rounds 3` | exit **0**, correctness gate **passed**, 225 invocations | exit 0, gate passed | matches |
+| `evaluate_rule.py`, `reproduce_b2.py`, `verify_restore_share.py` | 0, 0, 0 | 0 | matches |
+
+* **The harness ran on a loaded host, as mine always is.** I report its exit code and its gate, not
+  its timings. Its own table reads: `tiny-true` 2.6 / 44.2 / 35.8, `small-gzip` 21.0 / 58.5 / 71.1,
+  `mid-gzip` 733.3 / 562.2 / 873.0, `file-writer` 78.4 / 363.3 / 281.2, `cpu-spin` 2880.7 / 666.3 /
+  1253.3 ms (native / always / adaptive). One thing in it is not noise: on this run `file-writer`
+  decided `Skipped, Executed, Reused, Reused, Reused` in round 0 — **three hits and no stamp**,
+  because the measured hit was not dearer than the run. The retirement is a measurement, and it moves
+  with the host. See §33.
+* **Live experiments on my own release build** at `c6d842c` (`.lab4/`): a C child that spins and
+  writes a 16 MiB `out.bin`, run under `adaptive` with SQLite triggers injected to refuse one write at
+  a time. Every mutation was in a throwaway cache; no source file was changed.
+
+## 28. B19 — a refused stamp. **OPEN** for the CLI; the library fix is real
+
+**What the code does now.** `Cache::abandon_admission` runs the write, and on **any** error it calls
+`remember_refused_stamp`, which inserts `"{root}|{lookup_key}"` into a process-wide `OnceLock<Mutex<HashSet<String>>>`
+(`crates/tracejit-cache/src/lib.rs` ~420). `Cache::is_abandoned` reads the durable column first and,
+if it is 0, asks that set. `crates/tracejit-core/src/lib.rs` ~486 checks `is_abandoned` before any
+record is read, for every policy except `never`.
+
+**What the set promises, exactly.** Inside **one process**, after a refused stamp, every later
+`Cache` handle for that root and lookup key refuses that record, and the durable column stays 0. The
+test `a_refused_stamp_refuses_the_record_for_the_life_of_the_process` proves it with
+`PRAGMA query_only=ON`, a second handle, and an unaffected identity; it passes here.
+
+**What it does not promise.**
+
+1. **Nothing to a later process.** Not durable, as the code comment and §13.3 say.
+2. **Nothing about the root's spelling.** The key is `root.display()` and `Cache::open` does not
+   canonicalize the path, so `/x/cache` and `/x/./cache` are two different keys.
+3. **It only remembers refusals this process made.** A process that starts later learns nothing.
+4. **It grows without limit** in a long-lived process: one string per refused root and key, never
+   cleared until exit.
+
+**What that means for the shipped binary.** `tracejit run` executes one command per process. There
+is no daemon and no multi-command mode (`Command` is `Run`, `Analyze`, `Explain`, `Doctor`, `Cache`,
+`Certify`, `VerifyCertificate`, `AdmissionEval`, `Refine`). So "one hit per process" is "one hit per
+invocation", which is what the hit path does anyway, and the loss the stamp exists to stop is **not
+bounded** while the write fails. This is the defect B19 named, unchanged for a user of the CLI.
+
+**Measured.** Fresh cache, two adaptive invocations (G1 native, then the trace), then a trigger that
+refuses only the `abandoned_unix_ms` update, then three more invocations:
+
+| invocation | decision | note on the report | row after it (`hits`, `abandoned_unix_ms`) |
+| --- | --- | --- | --- |
+| 3 | `Reused` | `adaptive admission could not abandon this record: cache database failed: injected stamp failure; this process will not serve it again` | 1, 0 |
+| 4 | `Reused` | **no abandonment note at all** | 2, 0 |
+| 5 | `Reused` | **no abandonment note at all** | 3, 0 |
+
+Three consecutive invocations served the same record with the stamp refused. The note is pushed only
+when `abandonment` returns `Some`, so invocations 4 and 5 show that the record was **judged again and
+kept** — the rule's reuse rate moved and it admitted what it had refused at invocation 3. So the
+sentence "the decision cannot oscillate" (§13.3, and the comment at core ~840) is false while the
+stamp write fails: the verdict is re-taken on every invocation and can reverse. A second run with a
+45.75 ms native sample and hits of 41.0 / 26.3 / 39.2 ms served the record three times again.
+
+**What the record says.** §13.3 now says: "The memory is not durable: while the write keeps failing,
+each later process can serve the record once more. The bound is therefore **one hit per process while
+the stamp is refused**". §8.9 repeats it. Both sentences are literally true. Neither says that a
+process **is** one invocation here, so a reader concludes a bound exists where the product has none.
+§0's cell still opens "never served and never retraced again" and adds the limit afterwards. And the
+CLI message a user reads — "this process will not serve it again" — is true of a process that exits
+one line later, which reads as a retirement that did not happen.
+
+**Fix that would close it** (record only, no rule change): say in §13.3 and §8.9 that `tracejit run`
+is one process per command, so the excess is not bounded across invocations while the stamp cannot be
+written, and that the decision is re-taken each time and can reverse. The alternative — refusing the
+hit for the rest of the process *and* saying what that means for the CLI — is what the code does; the
+sentence is what is missing.
+
+## 29. B20 — the two numbers. **CLOSED**, with one inference left
+
+* **Run-3 sha.** §3.1 row 3 now prints `e650df1a…` and line 138 names the mistake. The committed
+  `evidence/host_calibration_r3.json` holds
+  `"tracejit_sha256": "e650df1afb81aafcd06e1ff9afb5e382941e885a1d33b0640bb726040504dee4"`. §7 no
+  longer calls `ef435686…` the calibration binary; the only places it still appears are the two
+  correction sentences. Correct.
+* **Stamp count.** Recomputed from `evidence/e2e.json`: `file-writer` has two invocations per round
+  carrying `the admission policy abandoned this identity…`, in all three rounds = **6**;
+  `small-gzip` has 2, 1 and 0 = **3**; total **9**, which is what §13.3 and §14.2 now say. "Nine
+  stamps" is gone. The stamps themselves: `file-writer` shows one hit per round, and each is followed
+  by the abandoned reason, so **three** stamps are visible. `small-gzip` shows that in rounds 1 and 2;
+  in round 0 its hit is the **last** invocation, so nothing later can show the stamp. The record says
+  "three `small-gzip` stamps" — five are shown by the file, the sixth is inferred from the rule and
+  the other two rounds. One clause would make it exact, and it is not the error B20 named.
+
+## 30. B21 — the short-command test. **CLOSED**
+
+Five full-file runs of `cargo test -p tracejit-cli --test adaptive_admission`, with the workspace
+suite and clippy running beside them on this 2-vCPU VM: **6 passed, 0 failed** in every one. At
+`cf41fe4` the same file failed 2 runs in 5 on this host with the same load. I could not reproduce the
+failure.
+
+The test now accepts `G1`, `G2` or `G5` (test line ~127). That is a loosening of the *gate name*, not
+of the property: the test still asserts the decision is `Skipped`, the kind is `Executed`, the command
+runs, and that the reason is a stated refusal by this rule. A regression that admitted `/bin/true`
+would produce no refusal and still fail. `HOST_HIT_MIN_NS` is unchanged at 0.919 ms, and the comment
+in the test names the load condition that produced the old failure. I find no admission rule weakened
+here (see §32 for the rules that did move).
+
+"444 passed" **reproduces**: `cargo test --workspace` at `78878af` on this host printed 444 passed, 0
+failed, 1 ignored, and `linux_integration` 97.
+
+## 31. B22 — a refused record write on a restored hit. **CLOSED**, one path remains
+
+**Measured with a database error, not the test hook.** A child that spins and writes a 16 MiB
+`out.bin`; two adaptive invocations (G1 native, then the trace, native sample 15.67 ms); then a
+`BEFORE UPDATE ON executions … RAISE(ABORT, 'injected record write failure')` trigger; then the first
+hit:
+
+* exit status **0**, JSON report printed;
+* `out.bin` restored to `ca380018e866b959cd214f974f42764b3f2f956dc3a346fe0d8479b7f002ae8b`,
+  16,777,216 bytes, mode 644 — identical to the native run;
+* `decision: Reused`, decision reason "all guards passed and cached outputs were restored";
+* reasons: `the execution record was not persisted: cache database failed: injected record write
+  failure`, then the abandonment note (`the measured hit (64.56 ms) is not cheaper than the native
+  runtime (15.67 ms)`).
+
+At `cf41fe4` the same trigger produced exit 1, no report and no stdout after the restore. The hit
+path now pushes the error onto `bookkeeping_errors` (core ~868) and `store_outcome` builds its report
+before the write (core ~1727). The CLI test `a_record_write_failure_keeps_the_restored_hit` passes
+here too.
+
+**One path of the same class remains** — see B29.
+
+## 32. B23–B26, and the admission rules
+
+**B23 — true.** The migrations add only `deopts` and `abandoned_unix_ms` (`tracejit-cache` ~1745,
+~1751); nothing rewrites `direct_ns`. §13.2 states the rule and the consequence for a warm identity.
+True of the code.
+
+**B24 — true, with an unstated consequence.** The check is now `options.admission != Admission::Never
+&& cache.is_abandoned(...)`, so `auto` and `auto-v1` honour the stamp as §14.1 says. It also makes
+**`always`** honour it, and the CLI help for `always` still says "Trace and cache every invocation".
+No test covers `always` against a stamped record. That is a behaviour change to a documented policy
+that the record does not name. See B28.
+
+**B25 — true.** `ADMISSION_SAMPLE_TTL_MS` moved into `admission_adaptive`, `abandonment` takes
+`now_ms` and returns `None` for a sample older than the limit, the boundary is tested inclusively
+(`a_stale_sample_does_not_retire_a_record`), and `admission_rule.py` mirrors it with a default age of
+zero, so `offline_eval.json` is unchanged. True of the code.
+
+**B26 — true.** §0 and §7.1 both name round 2 and its 254.98 ms loss, and the per-round table prints
+the disagreement. The number is presented as a median of three with the dissenting round beside it.
+That is the honest form, and it is now where the reader meets it.
+
+**Is any admission rule weakened to win a benchmark?** No. The diff touches no classification, no
+`cache_eligible`, no guard, no restore verification, no typestate gate. The constants and the gates
+are unchanged from `cf41fe4`; the only rule-shaped changes are the 30-day limit on the judged sample
+(stricter) and honouring the stamp in more policies (stricter). The one loosened assertion is in a
+test, not in the rule (§30).
+
+## 33. The numbers against the files
+
+**They hold, exactly.** Recomputed from `evidence/e2e.json` with the record's method (sum of five
+invocations, median of three rounds):
+
+| workload | native | always | adaptive | always − adaptive | adaptive − native | reused |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tiny-true` | 2.72 | 51.01 | 54.22 | −3.21 | +51.50 | 0 |
+| `small-gzip` | 21.35 | 71.80 | 121.12 | −49.31 | +99.77 | 3 |
+| `mid-gzip` | 805.26 | 783.33 | 1034.25 | −250.92 | +228.99 | 9 |
+| `file-writer` | 80.84 | 287.77 | 238.15 | +49.62 | +157.31 | 3 |
+| `cpu-spin` | 3234.84 | 730.09 | 1450.74 | −720.65 | −1784.10 | 9 |
+| **sum** | **4145.02** | **1924.01** | **2898.47** | **−974.46** | **−1246.54** | 24 |
+
+Every cell equals §7's table, including the per-round totals it prints. `file-writer` round 2 is
+735.42 against 480.44 ms — the 254.98 ms loss §0 names. Restored hits are **12** in the always arm
+and **3** in the adaptive arm, as §7.3 says (four hits per round in every always arm, three rounds).
+The two new totals follow: adaptive is 974.46 ms worse than always and 1246.54 ms better than native.
+
+**The flips are in the record, not hidden.** `tiny-true` −3.21, `small-gzip` −49.31, `mid-gzip`
+−250.92 plus +228.99 against native, `cpu-spin` −720.65 and `file-writer` +49.62 with round 2
+printed. §0's "Does it flip a net loss end to end?" row says "one of them on this run, the other
+moved" and names `tiny-true`'s reversal and `mid-gzip`'s. That is what the file holds.
+
+**Does §0 still overstate?** Partly, in one way it did before. "+1,246.54 ms better than native" is
+arithmetically true but it is **one workload**: four workloads lose 537.57 ms against native, and
+`cpu-spin` alone saves 1,784.10 ms. §0 says "partly" and names the losses, but it does not say that
+the net is `cpu-spin`. §7.1 says only "it pays against native on `cpu-spin` and loses on `mid-gzip`",
+which omits that `tiny-true`, `small-gzip` and `file-writer` are also slower than native. One clause
+would fix it. New finding B30.
+
+**One more thing the file shows.** My own harness run passed the same gate and then kept
+`file-writer`'s record instead of retiring it, because the measured hit was not dearer than the run
+on that load. The retirement is a decision on a measurement, so a host that is busy changes whether
+the record lives. The record already says the totals move; it does not say the *decision* moves, and
+its §0/§7.1 read as if the stamp always fires for `file-writer`.
+
+## 34. New findings at this head
+
+### B27 — the record does not say what a "process" is in the CLI. **Blocking** (the B19 remainder).
+
+See §28. The fix is one paragraph in §13.3 and §8.9, plus a decision about the CLI message "this
+process will not serve it again", which a user reads as a retirement. No code change is needed for
+the record to be true; the code change that would make the sentence a bound (a durable marker that
+does not need SQLite, or a refusal that survives in the record's own files) is a design question for
+the owner.
+
+### B28 — `--admission always` now honours the stamp, and the record does not say so. **Non-blocking.**
+
+`is_abandoned` is consulted for every policy except `never`, so a record an adaptive run retired is
+also refused by `auto`, `auto-v1` **and** `always`. The CLI still describes `always` as "Trace and
+cache every invocation". §14.1 names only `auto` and `auto-legacy`. Either say it in §13.3/§14.1, or
+scope the check to the measuring policies and leave `always` alone — but the two documents should
+agree with the code. No test covers `always` on a stamped record.
+
+### B29 — two `?` remain on `put_execution`. **Non-blocking**, narrow.
+
+`cache.put_execution(&candidate)?` survives at core ~826 and ~988. The second runs before the command
+executes, so a failure there aborts a run that has not started — fail-closed, like the bootstrap
+reservation. The first runs **after** `restore_outputs` returned `Ok` and only when
+`apply_inherited_stream_offsets` fails: the workspace already holds the restored files, and a refused
+record write then aborts with no execution and no report. It needs a record with an inherited regular
+file stream whose seek cannot be reproduced, and I could not reach it in the lab, so I state it from
+the code and not from a run.
+
+### B30 — three small record items. **Non-blocking.**
+
+1. `cargo test -p tracejit-cache --lib` is **78 passed** on the merged head the PR ships (and 58 at
+   `78878af`). §6 and §14.7 print 58 without saying which tree; the sentence sits after the
+   merged-tree counts.
+2. §0's "+1,246.54 ms better than native" does not say the net is one workload (§33).
+3. §13.3's "three `small-gzip` stamps": five of the six stamps are shown by `e2e.json`; round 0's is
+   an inference (§29).
+
+## 35. Verdict for head `c6d842c`
+
+| item | state |
+| --- | --- |
+| **B19** the abandonment bound is false while the stamp write fails | **OPEN** — the library now refuses a refused stamp for the rest of the process, with a real test; but the CLI is one process per command, so three consecutive invocations still served and re-judged the same record, and the verdict reversed once the rule saw two reuses. The record's "one hit per process" does not say that this is one hit per invocation (B27) |
+| **B20** two numbers not in the evidence | **CLOSED** (sha and stamp count both corrected; five of six stamps shown, one inferred) |
+| **B21** a CLI test failing on this host | **CLOSED** (5 of 5 runs green under load; 444 and 97 reproduce at `78878af`) |
+| **B22** a refused record write destroys a completed hit | **CLOSED** (measured with a real `RAISE(ABORT)` on `executions`: exit 0, restored bytes, the failure on the report; the traced path fixed too; one deopt path remains → B29) |
+| B10, B9, B16, B17, B18 from the earlier reviews | still closed; nothing in this revision moves them |
+| B23, B24, B25, B26 (open points) | answered: B23 true, B24 true but `always` also honours the stamp (B28), B25 true, B26 true |
+
+**Verdict: CHANGES REQUIRED for `c6d842c`.**
+
+**Merge clearance is not granted.**
+
+The code in this revision is the best it has been. Every check the record lists reproduces on my
+host, including 444 and 465 and both `linux_integration` counts, and the four blockers are answered
+at the code level: the refusal is remembered, the sha and the stamp count come from their files, the
+short-command test is green five times in a row, and a refused record write no longer costs a
+restored hit. No safety rule moved and I found no benchmark weakened.
+
+What blocks the merge is one claim, in three places, that the product does not keep. B19 asked for a
+bound or an honest statement of its absence. The revision added a mechanism that binds one process
+and a sentence that says the bound is "per process" — while `tracejit run` is one process per
+command, so a losing record is still served and judged anew on every invocation, and can even be
+re-admitted. Measured, three times in a row, with the stamp refused and the column at 0. The fix is
+a paragraph in §13.3 and §8.9 and a decision about the CLI message; it changes no rule. B28, B29 and
+B30 are the smaller items to take with it.
