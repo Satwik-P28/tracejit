@@ -468,9 +468,13 @@ untouched.
 
 The fourth review (PR #106, file `research/tj-cache-001/REVIEW-rv102.md`, which is not on this
 branch) returned ACCEPT WITH CHANGES with one blocker, L1, at head `4887a1b`. It computed the
-coded `E` and the least cost `L` on 67,136 triples — every DAG on `n ≤ 4`, every `S`, every
-target, `h ∈ {0,1}` — and found no case with `E < L` and no case with out-degree ≤ 1 and
-`E > L`, but 4 cases with `E = L` at a node that has two paths. Text only; no number moves.
+coded `E` and the least cost `L` on 67,136 triples — every DAG on `n ≤ 4`, `c ≡ 1`, `h ∈ {0,1}`,
+every `S`, every target — and found no case with `E < L` and no case with out-degree ≤ 1 and
+`E > L`. Its count of equality cases at a two-path node was wrong. The fifth review (PR #107,
+file `research/tj-cache-001/REVIEW-rv103.md`, which is not on this branch) recomputed it in this
+scope: with "two paths" defined as a node of out-degree ≥ 2 in the visited closure the count is
+2,236, and with "two paths" defined as a node the walk visits twice it is 460. The 67,136 total
+and both zero counts are unchanged. Text only; no study number moves.
 
 | id | response |
 | --- | --- |
