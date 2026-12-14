@@ -24,7 +24,7 @@ code, admission rule, threshold or default changes.
 | Answer | **No under the primary construction** (row agreement 74.1 %, 50.0 %, 63.2 %; no rotation passes either reading of the gate). Alternative constructions raise the grade to 88.9 % with 8/9 workloads and 100 % with 6/6 in rotations 1 and 2, and they do not establish generalisability. |
 | Base | `main` `c8785ff3a3f9adb829254f7b46d74be1f0b0c9d3` |
 | Branch | `research/tj-cost-001-host-independent-cost` |
-| Frozen protocol | `research/tj-cost-001/PROTOCOL.md` at `950cfa9fe3287266561d7adf806955a4ecd8ed75`: blob `cddf03075d3dc08acbe3c8b23d68a9ddc6058446`, sha256 `82be484b48d9fe6affbdcc834bf246f8c663baac269b4381aed6ffd87e05ff17`. Amended at §10 A1 in this head: blob `a73b6592487055ea49de6fa575dc56d949b449de`, sha256 `d152976b0ccb0a9f665e0de1adf71e48c9b897c832140a4057f0d1882a636d96` |
+| Frozen protocol | `research/tj-cost-001/PROTOCOL.md` at `950cfa9fe3287266561d7adf806955a4ecd8ed75`: blob `cddf03075d3dc08acbe3c8b23d68a9ddc6058446`, sha256 `82be484b48d9fe6affbdcc834bf246f8c663baac269b4381aed6ffd87e05ff17`. Amended at §10 A1 in this head: blob `7393221c087684165a062e6db67cfcefac419b90`, sha256 `8d01aa5ee94c10dae3b239f3ffecc8c377cb5570cb8eadfec65842afd52c8e03` |
 | Freeze commit | `950cfa9fe3287266561d7adf806955a4ecd8ed75` — the protocol and its three scripts, one commit before this study's outputs |
 | Label provenance | TJ-ADMIT-002's evidence was measured at `8c2dc9bf25c31c0a2b7af4abc802fc6aec3354b2`, **four commits before the freeze**. The protocol postdates the labels it grades; it is not a pre-registration of them. |
 | Product code | not modified |
@@ -254,6 +254,13 @@ Under the primary construction, four host-workload pairs cross the `R = 1` cut a
 
 The last one sits on the cut (1.004, 0.972, 1.019); its "crossing" is a rounding-scale move and is
 listed for completeness, not as evidence of instability.
+
+This table is not the `unstable_same_host` field of `evidence/analysis.json`. That field holds the
+same-host pairs whose `R` moved by at least 2× across rounds — five of them, including
+`tj2:cal-writer-8m` on host-a (4.838 → 54.988, never crossing) and leaving out host-c's
+`tj2:ho-gzip-1m5`, which is in this table. The field's name says "unstable"; its content is a
+largest-move list. It keeps that name and content here, because renaming it would change the
+analysis blob; read it as "moves of at least 2×" and read the four crossings from this table.
 
 The earlier version of this record named three rows by their min and max and called them three
 "different labels". Only one of those pairs, `tj2:ho-digest-3m` on host-a, changes its *label*

@@ -163,11 +163,24 @@ is its A1, added after its primary analysis was seen. The grade moves with the c
 rotation 2 reads 12/18, 18/18 and 9/18.
 
 **The workload gate (§7).** "At least 4 of 5" is not defined on the held-out splits of 9, 6 and 19
-workloads. Two readings are printed for every rotation: the literal count (agreement >= 4) and the
-fraction (agreement / workloads >= 0.8). Under the literal count all three rotations pass the
-workload gate; under the fraction none does. The record gives both and states which reading the
-verdict uses. A future freeze must write the gate as a fraction with an explicit denominator, or as
-counts fixed per split size, before any fit is run.
+workloads. Two readings are printed for every cell: the literal count (agreement >= 4) and the
+fraction (agreement / workloads >= 0.8). The workload result, per rotation and per construction, is
+the table REPORT §4 prints:
+
+| construction | rotation 1 (9 workloads) | rotation 2 (6) | rotation 3 (19) |
+| --- | --- | --- | --- |
+| `child-runtime-adaptive-D` | 7/9: literal pass, fraction fail | 4/6: literal pass, fraction fail | 13/19: literal pass, fraction fail |
+| `wall-adaptive-D` | 8/9: literal pass, fraction pass | 6/6: literal pass, fraction pass | 15/19: literal pass, fraction fail |
+| `wall-native-D` (primary) | 7/9: literal pass, fraction fail | 3/6: literal fail, fraction fail | 13/19: literal pass, fraction fail |
+
+Row accuracy under the primary construction is 74.1 %, 50.0 % and 63.2 %, so no rotation passes
+either reading there. The record reads its verdict under the primary construction and prints both
+readings for every cell; it does not choose a reading after seeing a result. An earlier sentence in
+this amendment said that under the literal count all three rotations pass and under the fraction
+none does. That was wrong: it fails for the primary construction in rotation 2 (3 of 6) and for
+`wall-adaptive-D` (8/9 and 6/6 pass the fraction), and it contradicts REPORT §4. This table replaces
+it. A future freeze must write the gate as a fraction with an explicit denominator, or as counts
+fixed per split size, before any fit is run.
 
 **Provenance (§2).** The labels were measured in `8c2dc9b`, four commits before this protocol. The
 freeze is a true ancestor of the result and of the three scripts' output, but it postdates the data
@@ -177,3 +190,17 @@ it grades. This protocol does not precede its labels.
 smoke run of the frozen `analyze_cost.py` was not possible. The mechanics checks were made against
 copies and are not runs of the frozen files. No feature value, coefficient or number in this record
 comes from them.
+
+**The drop count in §2.** §2 says "TJ-ADMIT-002 host-b's two output-file rows". That count is wrong.
+Nine five-invocation rows are dropped: three workloads on host-b (`ho-copy-2m`, `ho-writer-32m`,
+`cal-writer-8m`), three rounds each, every one `Ineligible` on permission completeness. The "two"
+counted workloads in that study's holdout population, not rows. The frozen sentence is left in place
+and corrected here; `evidence/analysis.json` lists all nine rows with their decision and reason, and
+REPORT §2 prints the arithmetic 81 − 9 + 30 = 102.
+
+**The `unstable_same_host` field.** In `evidence/analysis.json` that field holds the same-host pairs
+whose `R` moved by at least 2× across rounds: five of them, including `cal-writer-8m` on host-a,
+which never crosses the cut, and excluding host-c's `ho-gzip-1m5`, which does. It is a largest-move
+list, not the crossing list REPORT §6 prints. The field keeps its frozen name and content because
+renaming it would change the analysis blob; read it as "moves of at least 2×" and read the four
+crossings from REPORT §6.
