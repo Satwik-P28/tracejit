@@ -215,10 +215,11 @@ The protocol is not edited. These are deviations, stated with the commit that in
 
 1. **Frozen analyser, `623f4e4`** (blob `802b638953f848bec13264fc06e7b17193929900`): no not-measured
    exclusion, and `same_sign` taken from the sign of a percentage. Run on the three committed evidence
-   files it produces a different file, **217 diff lines** from the committed one, and it records
-   `same_sign_workloads: 1`, host-b `ho-copy-2m` at +0.59 % **as a measurement**, and host-b
-   `ho-writer-32m` at **−226.48 %**. Its verdict is also `"reproduces": false`. I re-ran it at this
-   head and reproduce those values exactly.
+   files it produces a different file; the reviewer measured **217 diff lines** against the previously
+   committed one. It records `same_sign_workloads: 1`, host-b `ho-copy-2m` at +0.59 % **as a
+   measurement**, and host-b `ho-writer-32m` at **−226.48 %**, and its verdict is also
+   `"reproduces": false`. I re-ran the frozen analyser at this head and reproduce those values
+   exactly; the diff-line count is the reviewer's measurement, not mine.
 2. **`da5dce0227f4081e78d0cfaae315f3eb665a5070`** added the not-measured exclusion and `--unit`.
    That changed the primary analysis after the run. The `analysis.json` committed at `deacbb1` is that
    analyser's output, not the frozen analyser's; the change was not disclosed in A1 until now. The
