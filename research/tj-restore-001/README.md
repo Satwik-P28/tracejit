@@ -10,6 +10,8 @@
 | reviewed at | `a17c412` (PR #91), review on `review/tj-restore-001` at `58f57ea`: **ACCEPT WITH CHANGES**, two blocking findings |
 | re-reviewed | `7c8864c`, on the same branch at `b3f43e2`: **ACCEPT WITH CHANGES** — B1 and B2 closed, B3 (the disclosed window was described wrongly) and B4 (B1's fix had no test that fails when it is reverted) raised |
 | re-reviewed again | `6df0b0b`, on the same branch at `448ca98`: **ACCEPT WITH CHANGES** — B3 and B4 closed; B5 (the remedy offered for the writer window was false) raised, and B6 still open |
+| fourth review | `3b7dfbd`, on the same branch at `a7309f5`: **CHANGES REQUIRED** — B5, N13, N14, N15 and N16 closed; B6 (the fallback's error names the elided output's path) still blocks, and N10 (the comparison open can wait on a FIFO) was raised |
+| revised again | B6 and N10 fixed as new commits on top of `3b7dfbd`, each with a regression test; 73 cache unit tests |
 | revised | B1 and B2 fixed as new commits on top of `a17c412` (`74c0716`); B3, B4, N8 and N9 answered as new commits on top of `7c8864c`; B5 and N13–N16 answered as new commits on top of `6df0b0b`; the measurement below is from the head's own binary |
 | spend | zero; local toolchain, local build, local session |
 | measured session | `research/tj-restore-001/session.json`, one run of `measure.py` |
@@ -193,6 +195,12 @@ order **off, on, on, off**, each with a fresh cache and a fresh workspace, one c
 **25 hits** with the destination left exactly where the previous invocation published it. 50 hits
 per arm. Every hit reported `Reused`, and every hit's output digest equalled the expected bytes.
 
+**Not re-measured after the fourth review.** The two production edits added then put `O_NONBLOCK`
+on the comparison open and keep the fallback's own path in the failed-fallback error. The first is
+an open flag the kernel ignores for a regular file, and the second only builds an error on a
+restore that already failed, so neither changes the work a successful hit does; but no session was
+run on this head, so these figures describe the build above, not this commit.
+
 | session | arm | hits | median hit ms | median restore ms | restore share | elided | inode preserved |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `off-1` | off | 25 | 30.004 | 28.424 | 0.9513 | 0/25 | 0/25 |
@@ -239,7 +247,7 @@ not outside it.
 
 ## 5. Tests
 
-Every test below passes. `cargo test -p tracejit-cache --lib` → 71 passed; `cargo test --workspace`
+Every test below passes. `cargo test -p tracejit-cache --lib` → 73 passed; `cargo test --workspace`
 → exit 0; `cargo test -p tracejit-cli --test linux_integration` → 98 passed; `cargo fmt --all --
 --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` → clean.
 
@@ -254,11 +262,13 @@ Every test below passes. `cargo test -p tracejit-cache --lib` → 71 passed; `ca
 | `the_comparison_refuses_a_destination_with_a_different_owner_or_group` | `uid` alone and `gid` alone make the comparison answer `NotApplicable` |
 | `the_comparison_refuses_a_destination_with_a_second_link` | `nlink == 2` → `NotApplicable` |
 | `the_comparison_refuses_a_destination_that_is_not_a_regular_file` | a directory at the destination → `NotApplicable` |
+| `a_destination_swapped_for_a_fifo_is_refused_without_waiting` | a FIFO takes the destination after the match → the comparison answers `NotApplicable` within a 10 s timeout instead of waiting in `open`, because the comparison open carries `O_NONBLOCK` and the `fstat` that follows refuses the FIFO. This is the assertion that fails, on the timeout, when `O_NONBLOCK` is removed |
 | `the_comparison_refuses_a_destination_of_a_different_size` | one byte more than the CAS object's length → `NotApplicable`, before any read |
 | `the_comparison_refuses_a_sparse_destination_of_the_recorded_size` | same length and recorded `mtime`, `st_blocks == 0` → `NotApplicable`, so the block-count rule is what refuses it |
 | `a_recorded_deletion_is_never_elided` | a `Deleted` artifact → `NotApplicable`, and end to end `elided == 0`, `compared == 0`, `materialized == 1`, the path stays absent |
 | `a_failed_fallback_puts_back_the_timestamps_the_elision_applied` | two matches; the second's recorded `atime` is before the Unix epoch so its elision fails and the full restore cannot stage it either → the call is an `OutputPrecondition` naming both failures, the first destination carries the `atime` it had before the comparison read and the recorded `mtime`, the second carries its pre-read `atime`, and both keep the recorded bytes |
 | `a_failed_fallback_keeps_the_class_it_failed_with` | `elision_fallback_failure` called directly: a refused fallback → `OutputPrecondition` naming both failures and the put-back; an I/O fallback → `RestorationRollback` naming the path, the fallback's source and the failed put-back. This is the assertion that fails when the mapping is reverted to always build an `OutputPrecondition` |
+| `a_refused_fallback_names_the_path_the_fallback_refused` | `elision_fallback_failure` given an elided output `work/out.bin` and a fallback refusal at `work/removed.bin` → the `OutputPrecondition` returned names `work/removed.bin`, the path the fallback refused, not the elided one, and the reason names both failures. Core decides fatality from this path, so this is the assertion that fails when the arm keeps the elided path (B6) |
 | `the_elided_name_must_still_name_the_descriptor_that_was_read` | a match whose name is moved aside after the open and replaced by a **different inode** with the same bytes, mode and `mtime` → `apply_elided_post_state` fails, and the reason is asserted to name **both** inodes (`names inode D:I … staged d:i`), so the test pins the inode check, not just the variant. This is the assertion that fails when the name-to-inode check is relaxed to `None` |
 | `the_digest_is_read_from_the_descriptor_not_from_the_name` | the name is moved aside after the open and a **same-size** (19-byte) replacement with the recorded mode and `mtime` takes it. The test first asserts that the replacement passes every stat check (`post_state_mismatch` is `None`, `mtime` equal), so a read through the name would reach the digest and answer `Differs`; `compare_open_destination` must still answer `Identical` from the descriptor. This is the assertion that fails if the digest is read through the path |
 | `the_comparison_read_refuses_a_destination_that_grows_past_its_recorded_size` | `hash_descriptor` with a limit below the file's length → `InvalidData` ("grew past"); at exactly the recorded length → `Ok`. This is the assertion that fails when the growth guard is deleted |
@@ -311,9 +321,9 @@ sample. It raises if a hit is not `Reused`, if a hit leaves the wrong bytes, or 
 7. **`user.*` extended attributes** are not removed by the default restore and not detected by this
    comparison, so a destination that carries one keeps it either way. Named in §2 as a difference
    from a *fresh* inode, not as something the elision makes worse.
-8. **B6, still open from the third review.** `elision_fallback_failure`'s `OutputPrecondition` arm
-   reports the *elided* output's path, not the path the *fallback* refused
-   (`crates/tracejit-cache/src/lib.rs:2497-2499` in the reviewed head). With one matching file and
-   one recorded deletion in the same set, a refused deletion reaches `tracejit-core` as a retrace
-   instead of the fatal error the default path produces. The class mapping is now pinned by a test;
-   the path the arm keeps is not fixed here.
+8. **The second blocking open, on the shared path (N10, half fixed).** The comparison open carries
+   `O_NONBLOCK` (`crates/tracejit-cache/src/lib.rs:2152-2168`), so a destination swapped for a FIFO
+   after `validate_output_precondition` is refused by the `fstat` instead of waited on. The
+   validation open itself (`:1822-1829`) is shared with the default path and still opens the
+   destination write-only after an `lstat` that refuses a non-regular file; a FIFO swapped in
+   between that `lstat` and that `open` still blocks, on both paths. It is named here, not fixed.

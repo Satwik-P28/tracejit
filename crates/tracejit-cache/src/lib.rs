@@ -2149,15 +2149,22 @@ fn recorded_file_times(output: &OutputArtifact) -> Result<Option<fs::FileTimes>,
     ))
 }
 
-/// Opens a destination for the comparison without following a symlink. The descriptor is kept for
-/// the digest and for the timestamps, so every step of an elision names one file description.
+/// Opens a destination for the comparison without following a symlink and without waiting. The
+/// descriptor is kept for the digest and for the timestamps, so every step of an elision names one
+/// file description.
+///
+/// `O_NONBLOCK` is what makes a destination swapped for a FIFO after `validate_output_precondition`
+/// a refusal instead of a wait: `open(O_RDONLY)` on a FIFO blocks until a writer opens it, and the
+/// validation `lstat` cannot bind the name to the inode this open receives. With the flag the open
+/// returns at once, and the `fstat` in [`compare_open_destination`] refuses the FIFO as not a
+/// regular file. It does not change how a regular file is opened or read.
 fn open_destination(path: &Path) -> io::Result<File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         fs::OpenOptions::new()
             .read(true)
-            .custom_flags(libc::O_NOFOLLOW)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
             .open(path)
     }
     #[cfg(not(unix))]
@@ -2498,9 +2505,17 @@ fn elision_fallback_failure(
     // on the default path; anything else becomes `RestorationRollback`, which core treats as fatal.
     // Reporting a failed rollback as a precondition would let a hit be retraced over a workspace a
     // restore may have left half written.
+    //
+    // The path must be the one the *fallback* refused, not `path`, the elided output whose
+    // `apply_elided_post_state` failed. Core decides fatality from this path: a refused precondition
+    // is retraced unless some recorded output with that path has `content.is_none()`, and a refused
+    // recorded deletion stays fatal (`crates/tracejit-core/src/lib.rs:829-843`, merged rule: "a
+    // refused deletion stays fatal", `docs/FINAL_CORRECTNESS_CONTRACT.md:187`). Naming the elided
+    // output here would turn a refused deletion into a retrace of the substituted path. The
+    // fallback's own reason is already in `reason` above, so only the path changes.
     match fallback {
-        CacheError::OutputPrecondition { .. } => CacheError::OutputPrecondition {
-            path: path.to_path_buf(),
+        CacheError::OutputPrecondition { path: refused, .. } => CacheError::OutputPrecondition {
+            path: refused.clone(),
             reason,
         },
         _ => CacheError::RestorationRollback {
@@ -4401,6 +4416,36 @@ mod tests {
         assert!(comparison_refuses(&cache, &artifact));
     }
 
+    /// N10: a destination swapped for a FIFO between `validate_output_precondition` and the
+    /// comparison open must be refused, not waited on. `open(O_RDONLY)` on a FIFO blocks until a
+    /// writer opens it, so the comparison open carries `O_NONBLOCK`; the `fstat` that follows
+    /// refuses the FIFO as not a regular file. The call runs on its own thread and is collected with
+    /// a timeout, so removing `O_NONBLOCK` fails this test instead of hanging the suite.
+    #[cfg(unix)]
+    #[test]
+    fn a_destination_swapped_for_a_fifo_is_refused_without_waiting() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        assert!(comparison_matches(&cache, &artifact));
+        fs::remove_file(&path).unwrap();
+        use std::os::unix::ffi::OsStrExt;
+        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: `name` is a NUL-terminated path in a directory this test owns, and `mkfifo` reads
+        // only that string and its mode.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = sender.send(comparison_refuses(&cache, &artifact));
+        });
+        let refused = receiver
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("the comparison open waited on the FIFO: it must carry O_NONBLOCK");
+        assert!(refused, "a FIFO destination must be refused, not compared");
+    }
+
     /// The record stores no size, so the CAS object's length is the recorded size. A destination of
     /// a different size is refused before the digest is computed.
     #[cfg(unix)]
@@ -4680,6 +4725,44 @@ mod tests {
         assert!(reason.contains("the destination is read-only"), "{reason}");
         assert!(reason.contains("could not all be put back"), "{reason}");
         assert!(reason.contains("work/out.bin"), "{reason}");
+    }
+
+    /// B6: the `OutputPrecondition` arm must keep the path the *fallback* refused, not the path of
+    /// the elided output whose elision failed. `tracejit-core` decides fatality from that path, and
+    /// a refused recorded deletion stays fatal (`core/lib.rs:829-843`); with the elided output's
+    /// path the refused deletion is retraced over the substituted path instead. The class test
+    /// above cannot see this because it uses one path for both errors. The arm used the elided
+    /// path before the fix, and this test fails on it.
+    #[test]
+    fn a_refused_fallback_names_the_path_the_fallback_refused() {
+        let elided = Path::new("work/out.bin");
+        let refused = Path::new("work/removed.bin");
+        let elision = CacheError::OutputPrecondition {
+            path: elided.to_path_buf(),
+            reason: "the timestamps could not be re-applied".into(),
+        };
+        let deletion = CacheError::OutputPrecondition {
+            path: refused.to_path_buf(),
+            reason: "the path to delete is no longer the regular file the traced run removed"
+                .into(),
+        };
+        let kept = elision_fallback_failure(elided, &elision, &deletion, None);
+        let CacheError::OutputPrecondition { path, reason } = &kept else {
+            panic!("a refused fallback must stay an output precondition: {kept:?}");
+        };
+        assert_eq!(
+            path, refused,
+            "the arm must keep the fallback's path, or core retraces a refused deletion"
+        );
+        assert_ne!(path, elided);
+        assert!(
+            reason.contains("the path to delete is no longer the regular file"),
+            "{reason}"
+        );
+        assert!(
+            reason.contains(&elided.display().to_string()),
+            "the reason must still name the elided output that failed: {reason}"
+        );
     }
 
     /// B2: one destination whose timestamps cannot be re-applied fails the elision, and the full
