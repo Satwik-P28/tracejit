@@ -1,6 +1,6 @@
 {
   "tracejit": "/workspace/chats/85b266d9919f4806a809915b/target/release/tracejit",
-  "tracejit_sha256": "300c6aa7fb6c581bfa2d912ff944faf6c46b30d5dbd69ce96b9a8f72cf4a2cd0",
+  "tracejit_sha256": "8cfcc910b3c8447189be101e840b379f8be3af4dc8a6ac9f0c320c0c72cc487a",
   "reps": 5,
   "rounds": 3,
   "host": {
@@ -24,7 +24,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r0-native",
             "invocations": [
               {
-                "wall_ms": 0.833,
+                "wall_ms": 0.711,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -35,7 +35,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.507,
+                "wall_ms": 0.416,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -46,7 +46,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.476,
+                "wall_ms": 0.417,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -57,7 +57,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.452,
+                "wall_ms": 0.393,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -68,7 +68,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.453,
+                "wall_ms": 0.431,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -79,17 +79,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 2.721
+            "total_ms": 2.368
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r0-always",
             "invocations": [
               {
-                "wall_ms": 37.158,
+                "wall_ms": 40.775,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 2751041,
+                "runtime_ns": 2599481,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -98,10 +98,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 10.788,
+                "wall_ms": 11.772,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1172640,
+                "runtime_ns": 2084411,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -110,10 +110,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.851,
+                "wall_ms": 3.589,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1222160,
+                "runtime_ns": 1115061,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -122,10 +122,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.598,
+                "wall_ms": 3.437,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1256181,
+                "runtime_ns": 1075520,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -134,10 +134,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.115,
+                "wall_ms": 3.53,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1041080,
+                "runtime_ns": 1126980,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -146,17 +146,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 58.51
+            "total_ms": 63.103
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r0-adaptive",
             "invocations": [
               {
-                "wall_ms": 16.822,
+                "wall_ms": 19.134,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 643280,
+                "runtime_ns": 593520,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -165,10 +165,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.233,
+                "wall_ms": 10.455,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.64 ms, C 30.20 ms, H 35.61 ms, p 0.500, observed 1, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 396870,
+                "reason": "adaptive admission refused at G2 (D 0.59 ms, C 30.15 ms, H 35.61 ms, p 0.500, observed 1, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 1640141,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -177,10 +177,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 6.854,
+                "wall_ms": 8.932,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.40 ms, C 29.96 ms, H 35.61 ms, p 0.500, observed 2, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 380040,
+                "reason": "adaptive admission refused at G5 (D 1.64 ms, C 31.20 ms, H 35.61 ms, p 0.500, observed 2, gain -16.98 ms, required 36.95 ms)",
+                "runtime_ns": 604400,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -189,10 +189,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.314,
+                "wall_ms": 8.778,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.38 ms, C 29.94 ms, H 35.61 ms, p 0.500, observed 3, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 425871,
+                "reason": "adaptive admission refused at G2 (D 0.60 ms, C 30.16 ms, H 35.61 ms, p 0.500, observed 3, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 434350,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -201,10 +201,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.139,
+                "wall_ms": 8.603,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G2 (D 0.43 ms, C 29.99 ms, H 35.61 ms, p 0.500, observed 4, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 409981,
+                "runtime_ns": 419960,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -213,7 +213,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 45.362
+            "total_ms": 55.902
           }
         },
         {
@@ -222,7 +222,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r1-native",
             "invocations": [
               {
-                "wall_ms": 0.712,
+                "wall_ms": 0.726,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -233,7 +233,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.42,
+                "wall_ms": 0.459,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -244,7 +244,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.376,
+                "wall_ms": 0.419,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -255,7 +255,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.404,
+                "wall_ms": 0.439,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -266,7 +266,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.382,
+                "wall_ms": 0.416,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -277,17 +277,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 2.294
+            "total_ms": 2.459
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r1-always",
             "invocations": [
               {
-                "wall_ms": 21.438,
+                "wall_ms": 23.963,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 2564251,
+                "runtime_ns": 2862621,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -296,10 +296,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 9.647,
+                "wall_ms": 9.103,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1080600,
+                "runtime_ns": 1067560,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -308,10 +308,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.595,
+                "wall_ms": 3.088,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1114230,
+                "runtime_ns": 1114041,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -320,10 +320,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.71,
+                "wall_ms": 3.156,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1111550,
+                "runtime_ns": 1090580,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -332,10 +332,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.071,
+                "wall_ms": 2.938,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1052950,
+                "runtime_ns": 984220,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -344,17 +344,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 41.461
+            "total_ms": 42.248
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r1-adaptive",
             "invocations": [
               {
-                "wall_ms": 16.656,
+                "wall_ms": 20.214,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 635280,
+                "runtime_ns": 600921,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -363,10 +363,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 11.179,
+                "wall_ms": 7.833,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.64 ms, C 30.20 ms, H 35.61 ms, p 0.500, observed 1, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 562420,
+                "reason": "adaptive admission refused at G2 (D 0.60 ms, C 30.16 ms, H 35.61 ms, p 0.500, observed 1, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 412170,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -375,10 +375,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 10.865,
+                "wall_ms": 8.024,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.56 ms, C 30.12 ms, H 35.61 ms, p 0.500, observed 2, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 532160,
+                "reason": "adaptive admission refused at G2 (D 0.41 ms, C 29.97 ms, H 35.61 ms, p 0.500, observed 2, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 406201,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -387,10 +387,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 8.307,
+                "wall_ms": 6.324,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.53 ms, C 30.09 ms, H 35.61 ms, p 0.500, observed 3, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 480100,
+                "reason": "adaptive admission refused at G2 (D 0.41 ms, C 29.97 ms, H 35.61 ms, p 0.500, observed 3, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 444780,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -399,10 +399,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.209,
+                "wall_ms": 7.864,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.48 ms, C 30.04 ms, H 35.61 ms, p 0.500, observed 4, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 431380,
+                "reason": "adaptive admission refused at G2 (D 0.44 ms, C 30.00 ms, H 35.61 ms, p 0.500, observed 4, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 391360,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -411,7 +411,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 54.216
+            "total_ms": 50.259
           }
         },
         {
@@ -420,7 +420,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r2-native",
             "invocations": [
               {
-                "wall_ms": 4.397,
+                "wall_ms": 0.706,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -431,18 +431,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.809,
-                "decision": "native",
-                "reason": "",
-                "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "stdout_bytes": 0,
-                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "stderr_bytes": 0,
-                "exit_code": 0,
-                "outputs": {}
-              },
-              {
-                "wall_ms": 0.434,
+                "wall_ms": 0.418,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -464,7 +453,18 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 0.481,
+                "wall_ms": 0.383,
+                "decision": "native",
+                "reason": "",
+                "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "stdout_bytes": 0,
+                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "stderr_bytes": 0,
+                "exit_code": 0,
+                "outputs": {}
+              },
+              {
+                "wall_ms": 0.423,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -475,17 +475,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 6.531
+            "total_ms": 2.34
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r2-always",
             "invocations": [
               {
-                "wall_ms": 26.78,
+                "wall_ms": 28.124,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 3997982,
+                "runtime_ns": 2760901,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -494,10 +494,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 11.779,
+                "wall_ms": 10.674,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1381781,
+                "runtime_ns": 1005891,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -506,10 +506,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.265,
+                "wall_ms": 3.106,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1473371,
+                "runtime_ns": 1013340,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -518,10 +518,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.069,
+                "wall_ms": 2.718,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1252831,
+                "runtime_ns": 981050,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -530,10 +530,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.114,
+                "wall_ms": 2.668,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1438040,
+                "runtime_ns": 940460,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -542,17 +542,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 51.007
+            "total_ms": 47.29
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-tiny-true-r2-adaptive",
             "invocations": [
               {
-                "wall_ms": 36.719,
+                "wall_ms": 226.173,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 706501,
+                "runtime_ns": 610710,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -561,10 +561,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 8.31,
+                "wall_ms": 7.211,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.71 ms, C 30.27 ms, H 35.61 ms, p 0.500, observed 1, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 583180,
+                "reason": "adaptive admission refused at G2 (D 0.61 ms, C 30.17 ms, H 35.61 ms, p 0.500, observed 1, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 447490,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -573,10 +573,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 13.032,
+                "wall_ms": 6.852,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.58 ms, C 30.14 ms, H 35.61 ms, p 0.500, observed 2, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 613911,
+                "reason": "adaptive admission refused at G2 (D 0.45 ms, C 30.01 ms, H 35.61 ms, p 0.500, observed 2, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 517970,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -585,10 +585,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.535,
+                "wall_ms": 6.97,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.61 ms, C 30.17 ms, H 35.61 ms, p 0.500, observed 3, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 479890,
+                "reason": "adaptive admission refused at G2 (D 0.52 ms, C 30.08 ms, H 35.61 ms, p 0.500, observed 3, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 491340,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -597,10 +597,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.246,
+                "wall_ms": 6.885,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G2 (D 0.48 ms, C 30.04 ms, H 35.61 ms, p 0.500, observed 4, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 412390,
+                "reason": "adaptive admission refused at G2 (D 0.49 ms, C 30.05 ms, H 35.61 ms, p 0.500, observed 4, gain 0.00 ms, required 0.00 ms)",
+                "runtime_ns": 531670,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -609,17 +609,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 72.842
+            "total_ms": 254.091
           }
         }
       ],
       "summary": {
         "native": {
-          "median_total_ms": 2.721,
+          "median_total_ms": 2.368,
           "totals_ms": [
-            2.721,
-            2.294,
-            6.531
+            2.368,
+            2.459,
+            2.34
           ],
           "decisions": [
             [
@@ -647,11 +647,11 @@
           "reused_invocations": 0
         },
         "always": {
-          "median_total_ms": 51.007,
+          "median_total_ms": 47.29,
           "totals_ms": [
-            58.51,
-            41.461,
-            51.007
+            63.103,
+            42.248,
+            47.29
           ],
           "decisions": [
             [
@@ -679,11 +679,11 @@
           "reused_invocations": 12
         },
         "adaptive": {
-          "median_total_ms": 54.216,
+          "median_total_ms": 55.902,
           "totals_ms": [
-            45.362,
-            54.216,
-            72.842
+            55.902,
+            50.259,
+            254.091
           ],
           "decisions": [
             [
@@ -711,8 +711,8 @@
           "reused_invocations": 0
         }
       },
-      "saving_vs_always_ms": -3.209,
-      "saving_vs_native_ms": -51.495
+      "saving_vs_always_ms": -8.612,
+      "saving_vs_native_ms": -53.534
     },
     {
       "workload": "small-gzip",
@@ -732,7 +732,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r0-native",
             "invocations": [
               {
-                "wall_ms": 4.609,
+                "wall_ms": 4.02,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -743,7 +743,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.098,
+                "wall_ms": 3.726,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -754,7 +754,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.189,
+                "wall_ms": 3.793,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -765,7 +765,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.181,
+                "wall_ms": 3.748,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -776,7 +776,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.27,
+                "wall_ms": 3.608,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -787,17 +787,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 21.347
+            "total_ms": 18.895
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r0-always",
             "invocations": [
               {
-                "wall_ms": 2212.461,
+                "wall_ms": 33.013,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 10309934,
+                "runtime_ns": 7096573,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -806,10 +806,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 18.962,
+                "wall_ms": 15.884,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1707811,
+                "runtime_ns": 1385640,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -818,10 +818,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.79,
+                "wall_ms": 3.356,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 2142871,
+                "runtime_ns": 1164780,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -830,10 +830,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 5.255,
+                "wall_ms": 3.142,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1498751,
+                "runtime_ns": 1162161,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -842,10 +842,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 6.601,
+                "wall_ms": 3.098,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1668581,
+                "runtime_ns": 1143390,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -854,17 +854,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 2251.069
+            "total_ms": 58.493
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r0-adaptive",
             "invocations": [
               {
-                "wall_ms": 31.748,
+                "wall_ms": 28.424,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 4277062,
+                "runtime_ns": 6888063,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -873,34 +873,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 14.793,
-                "decision": "Skipped",
-                "reason": "adaptive admission refused at G5 (D 4.28 ms, C 33.84 ms, H 35.61 ms, p 0.500, observed 1, gain -15.66 ms, required 36.95 ms)",
-                "runtime_ns": 4046351,
-                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
-                "stdout_bytes": 15217,
-                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "stderr_bytes": 0,
-                "exit_code": 0,
-                "outputs": {}
-              },
-              {
-                "wall_ms": 14.054,
-                "decision": "Skipped",
-                "reason": "adaptive admission refused at G5 (D 4.05 ms, C 33.61 ms, H 35.61 ms, p 0.500, observed 2, gain -15.78 ms, required 36.95 ms)",
-                "runtime_ns": 4337822,
-                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
-                "stdout_bytes": 15217,
-                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "stderr_bytes": 0,
-                "exit_code": 0,
-                "outputs": {}
-              },
-              {
-                "wall_ms": 42.359,
+                "wall_ms": 24.347,
                 "decision": "Executed",
-                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 4.34 ms could not justify it: gain -15.63 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 8928944,
+                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 6.89 ms could not justify it: gain -14.36 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 7370853,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -909,10 +885,34 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 18.164,
+                "wall_ms": 13.201,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1703440,
+                "runtime_ns": 4033982,
+                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
+                "stdout_bytes": 15217,
+                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "stderr_bytes": 0,
+                "exit_code": 0,
+                "outputs": {}
+              },
+              {
+                "wall_ms": 11.867,
+                "decision": "Reused",
+                "reason": "all guards passed and cached outputs were restored",
+                "runtime_ns": 5239222,
+                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
+                "stdout_bytes": 15217,
+                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "stderr_bytes": 0,
+                "exit_code": 0,
+                "outputs": {}
+              },
+              {
+                "wall_ms": 14.617,
+                "decision": "Reused",
+                "reason": "all guards passed and cached outputs were restored",
+                "runtime_ns": 6148393,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -921,7 +921,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 121.118
+            "total_ms": 92.456
           }
         },
         {
@@ -930,7 +930,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r1-native",
             "invocations": [
               {
-                "wall_ms": 5.116,
+                "wall_ms": 4.009,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -941,7 +941,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.352,
+                "wall_ms": 3.91,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -952,7 +952,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.366,
+                "wall_ms": 3.978,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -963,7 +963,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.36,
+                "wall_ms": 4.204,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -974,7 +974,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.477,
+                "wall_ms": 4.031,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -985,17 +985,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 22.671
+            "total_ms": 20.132
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r1-always",
             "invocations": [
               {
-                "wall_ms": 41.012,
+                "wall_ms": 33.776,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 7742333,
+                "runtime_ns": 8365203,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1004,10 +1004,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 16.563,
+                "wall_ms": 13.768,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1402530,
+                "runtime_ns": 1430140,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1016,10 +1016,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.653,
+                "wall_ms": 3.625,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1357381,
+                "runtime_ns": 1268680,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1028,10 +1028,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.771,
+                "wall_ms": 3.239,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1343841,
+                "runtime_ns": 1185621,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1040,10 +1040,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.806,
+                "wall_ms": 3.273,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1503140,
+                "runtime_ns": 1186721,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1052,17 +1052,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 71.805
+            "total_ms": 57.681
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r1-adaptive",
             "invocations": [
               {
-                "wall_ms": 26.967,
+                "wall_ms": 27.991,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 4353322,
+                "runtime_ns": 6189623,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1071,10 +1071,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 32.013,
+                "wall_ms": 23.758,
                 "decision": "Executed",
-                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 4.35 ms could not justify it: gain -15.63 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 6976873,
+                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 6.19 ms could not justify it: gain -14.71 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 8722143,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1083,10 +1083,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 22.497,
+                "wall_ms": 16.778,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1597381,
+                "runtime_ns": 5333662,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1095,10 +1095,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 14.208,
+                "wall_ms": 12.361,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 3907181,
+                "runtime_ns": 5936862,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1107,10 +1107,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 12.29,
+                "wall_ms": 11.172,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 3714282,
+                "runtime_ns": 4986042,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1119,7 +1119,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 107.975
+            "total_ms": 92.06
           }
         },
         {
@@ -1128,7 +1128,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r2-native",
             "invocations": [
               {
-                "wall_ms": 4.348,
+                "wall_ms": 6.462,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -1139,7 +1139,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.106,
+                "wall_ms": 5.791,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -1150,7 +1150,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.173,
+                "wall_ms": 5.017,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -1161,7 +1161,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.176,
+                "wall_ms": 4.983,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -1172,7 +1172,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.306,
+                "wall_ms": 4.77,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
@@ -1183,17 +1183,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 21.109
+            "total_ms": 27.023
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r2-always",
             "invocations": [
               {
-                "wall_ms": 29.918,
+                "wall_ms": 53.547,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 7449303,
+                "runtime_ns": 10314584,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1202,10 +1202,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 11.146,
+                "wall_ms": 10.671,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1304831,
+                "runtime_ns": 1292311,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1214,10 +1214,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.094,
+                "wall_ms": 3.777,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1332441,
+                "runtime_ns": 1223221,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1226,10 +1226,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.003,
+                "wall_ms": 3.805,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1235361,
+                "runtime_ns": 1260161,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1238,10 +1238,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.487,
+                "wall_ms": 3.804,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1351121,
+                "runtime_ns": 1226930,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1250,17 +1250,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 53.648
+            "total_ms": 75.604
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-small-gzip-r2-adaptive",
             "invocations": [
               {
-                "wall_ms": 21.905,
+                "wall_ms": 23.337,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 4221962,
+                "runtime_ns": 3987021,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1269,10 +1269,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 13.346,
+                "wall_ms": 10.597,
                 "decision": "Skipped",
-                "reason": "adaptive admission refused at G5 (D 4.22 ms, C 33.78 ms, H 35.61 ms, p 0.500, observed 1, gain -15.69 ms, required 36.95 ms)",
-                "runtime_ns": 5439033,
+                "reason": "adaptive admission refused at G5 (D 3.99 ms, C 33.55 ms, H 35.61 ms, p 0.500, observed 1, gain -15.81 ms, required 36.95 ms)",
+                "runtime_ns": 3678432,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1281,34 +1281,34 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 58.689,
-                "decision": "Executed",
-                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 5.44 ms could not justify it: gain -15.08 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 30248052,
-                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
-                "stdout_bytes": 15217,
-                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "stderr_bytes": 0,
-                "exit_code": 0,
-                "outputs": {}
-              },
-              {
-                "wall_ms": 20.915,
-                "decision": "Reused",
-                "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1624081,
-                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
-                "stdout_bytes": 15217,
-                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                "stderr_bytes": 0,
-                "exit_code": 0,
-                "outputs": {}
-              },
-              {
-                "wall_ms": 14.173,
+                "wall_ms": 17.565,
                 "decision": "Skipped",
-                "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 3844281,
+                "reason": "adaptive admission refused at G5 (D 3.68 ms, C 33.24 ms, H 35.61 ms, p 0.500, observed 2, gain -15.96 ms, required 36.95 ms)",
+                "runtime_ns": 3745881,
+                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
+                "stdout_bytes": 15217,
+                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "stderr_bytes": 0,
+                "exit_code": 0,
+                "outputs": {}
+              },
+              {
+                "wall_ms": 10.237,
+                "decision": "Skipped",
+                "reason": "adaptive admission refused at G5 (D 3.75 ms, C 33.31 ms, H 35.61 ms, p 0.500, observed 3, gain -15.93 ms, required 36.95 ms)",
+                "runtime_ns": 3639712,
+                "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
+                "stdout_bytes": 15217,
+                "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "stderr_bytes": 0,
+                "exit_code": 0,
+                "outputs": {}
+              },
+              {
+                "wall_ms": 12.584,
+                "decision": "Skipped",
+                "reason": "adaptive admission refused at G5 (D 3.64 ms, C 33.20 ms, H 35.61 ms, p 0.500, observed 4, gain -15.98 ms, required 36.95 ms)",
+                "runtime_ns": 3706551,
                 "stdout_sha256": "55162237ecec2c14a77f958fc04f2192d4be8de75a7ecf7e961dbe0d1f246f48",
                 "stdout_bytes": 15217,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1317,17 +1317,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 129.028
+            "total_ms": 74.32
           }
         }
       ],
       "summary": {
         "native": {
-          "median_total_ms": 21.347,
+          "median_total_ms": 20.132,
           "totals_ms": [
-            21.347,
-            22.671,
-            21.109
+            18.895,
+            20.132,
+            27.023
           ],
           "decisions": [
             [
@@ -1355,11 +1355,11 @@
           "reused_invocations": 0
         },
         "always": {
-          "median_total_ms": 71.805,
+          "median_total_ms": 58.493,
           "totals_ms": [
-            2251.069,
-            71.805,
-            53.648
+            58.493,
+            57.681,
+            75.604
           ],
           "decisions": [
             [
@@ -1387,18 +1387,18 @@
           "reused_invocations": 12
         },
         "adaptive": {
-          "median_total_ms": 121.118,
+          "median_total_ms": 92.06,
           "totals_ms": [
-            121.118,
-            107.975,
-            129.028
+            92.456,
+            92.06,
+            74.32
           ],
           "decisions": [
             [
               "Skipped",
-              "Skipped",
-              "Skipped",
               "Executed",
+              "Reused",
+              "Reused",
               "Reused"
             ],
             [
@@ -1411,16 +1411,16 @@
             [
               "Skipped",
               "Skipped",
-              "Executed",
-              "Reused",
+              "Skipped",
+              "Skipped",
               "Skipped"
             ]
           ],
-          "reused_invocations": 3
+          "reused_invocations": 4
         }
       },
-      "saving_vs_always_ms": -49.313,
-      "saving_vs_native_ms": -99.771
+      "saving_vs_always_ms": -33.567,
+      "saving_vs_native_ms": -71.928
     },
     {
       "workload": "mid-gzip",
@@ -1440,7 +1440,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r0-native",
             "invocations": [
               {
-                "wall_ms": 185.5,
+                "wall_ms": 149.035,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1451,7 +1451,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 147.983,
+                "wall_ms": 133.287,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1462,7 +1462,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 168.025,
+                "wall_ms": 133.169,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1473,7 +1473,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 163.406,
+                "wall_ms": 133.36,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1484,7 +1484,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 140.347,
+                "wall_ms": 132.916,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1495,17 +1495,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 805.261
+            "total_ms": 681.767
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r0-always",
             "invocations": [
               {
-                "wall_ms": 461.329,
+                "wall_ms": 312.169,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 176416041,
+                "runtime_ns": 191152437,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1514,10 +1514,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 154.712,
+                "wall_ms": 62.974,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10681514,
+                "runtime_ns": 11582655,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1526,10 +1526,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 54.19,
+                "wall_ms": 51.251,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10433614,
+                "runtime_ns": 10406564,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1538,10 +1538,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 55.511,
+                "wall_ms": 59.907,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10560734,
+                "runtime_ns": 12951386,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1550,10 +1550,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 57.59,
+                "wall_ms": 52.157,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10634535,
+                "runtime_ns": 11424944,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1562,17 +1562,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 783.332
+            "total_ms": 538.458
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r0-adaptive",
             "invocations": [
               {
-                "wall_ms": 300.637,
+                "wall_ms": 599.627,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 187392906,
+                "runtime_ns": 153473243,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1581,10 +1581,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 482.327,
+                "wall_ms": 261.849,
                 "decision": "Executed",
-                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 187.39 ms, C 216.95 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 183051494,
+                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 153.47 ms, C 183.03 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 180459603,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1593,10 +1593,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 63.113,
+                "wall_ms": 1192.776,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10740895,
+                "runtime_ns": 1087583090,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1605,10 +1605,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 368.201,
-                "decision": "Reused",
-                "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 12268965,
+                "wall_ms": 222.588,
+                "decision": "Skipped",
+                "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
+                "runtime_ns": 164320687,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1617,10 +1617,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 66.422,
-                "decision": "Reused",
-                "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 12519205,
+                "wall_ms": 178.654,
+                "decision": "Skipped",
+                "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
+                "runtime_ns": 134408214,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1629,7 +1629,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 1280.7
+            "total_ms": 2455.494
           }
         },
         {
@@ -1638,7 +1638,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r1-native",
             "invocations": [
               {
-                "wall_ms": 163.821,
+                "wall_ms": 148.251,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1649,7 +1649,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 194.339,
+                "wall_ms": 134.186,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1660,7 +1660,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 167.952,
+                "wall_ms": 133.55,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1671,7 +1671,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 147.093,
+                "wall_ms": 145.499,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1682,7 +1682,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 183.513,
+                "wall_ms": 137.546,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1693,17 +1693,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 856.718
+            "total_ms": 699.032
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r1-always",
             "invocations": [
               {
-                "wall_ms": 308.565,
+                "wall_ms": 250.846,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 222724610,
+                "runtime_ns": 175909511,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1712,10 +1712,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 65.161,
+                "wall_ms": 55.24,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 11707435,
+                "runtime_ns": 10359154,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1724,10 +1724,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 53.217,
+                "wall_ms": 47.153,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10848614,
+                "runtime_ns": 10192804,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1736,10 +1736,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 53.152,
+                "wall_ms": 52.46,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 11551514,
+                "runtime_ns": 10304024,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1748,10 +1748,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 50.676,
+                "wall_ms": 65.569,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10922814,
+                "runtime_ns": 12250725,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1760,17 +1760,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 530.771
+            "total_ms": 471.268
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r1-adaptive",
             "invocations": [
               {
-                "wall_ms": 216.488,
+                "wall_ms": 237.466,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 143832608,
+                "runtime_ns": 166552888,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1779,10 +1779,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 327.387,
+                "wall_ms": 275.47,
                 "decision": "Executed",
-                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 143.83 ms, C 173.39 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 199816291,
+                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 166.55 ms, C 196.11 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 213492756,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1791,10 +1791,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 119.369,
+                "wall_ms": 57.869,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 14884376,
+                "runtime_ns": 13423235,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1803,10 +1803,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 224.97,
+                "wall_ms": 52.033,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 13877266,
+                "runtime_ns": 13154696,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1815,10 +1815,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 146.033,
+                "wall_ms": 57.413,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 16825507,
+                "runtime_ns": 13969185,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1827,7 +1827,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 1034.247
+            "total_ms": 680.251
           }
         },
         {
@@ -1836,7 +1836,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r2-native",
             "invocations": [
               {
-                "wall_ms": 150.018,
+                "wall_ms": 144.294,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1847,7 +1847,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 163.229,
+                "wall_ms": 134.871,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1858,7 +1858,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 163.514,
+                "wall_ms": 135.707,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1869,7 +1869,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 170.315,
+                "wall_ms": 133.174,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1880,7 +1880,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 156.31,
+                "wall_ms": 134.352,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
@@ -1891,17 +1891,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 803.386
+            "total_ms": 682.398
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r2-always",
             "invocations": [
               {
-                "wall_ms": 829.006,
+                "wall_ms": 287.92,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 215261307,
+                "runtime_ns": 208188355,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1910,10 +1910,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 70.148,
+                "wall_ms": 64.277,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 16822197,
+                "runtime_ns": 12750235,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1922,10 +1922,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 63.043,
+                "wall_ms": 53.134,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 15639186,
+                "runtime_ns": 12108185,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1934,10 +1934,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 49.452,
+                "wall_ms": 64.29,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 10851495,
+                "runtime_ns": 12702015,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1946,10 +1946,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 80.154,
+                "wall_ms": 49.072,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 16889307,
+                "runtime_ns": 10311605,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1958,17 +1958,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 1091.803
+            "total_ms": 518.693
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-mid-gzip-r2-adaptive",
             "invocations": [
               {
-                "wall_ms": 220.233,
+                "wall_ms": 204.777,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 138360126,
+                "runtime_ns": 133132684,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1977,10 +1977,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 269.698,
+                "wall_ms": 257.637,
                 "decision": "Executed",
-                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 138.36 ms, C 167.92 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 179357552,
+                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 133.13 ms, C 162.69 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 198712061,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1989,10 +1989,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 63.077,
+                "wall_ms": 67.309,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 11646885,
+                "runtime_ns": 13610595,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2001,10 +2001,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 58.036,
+                "wall_ms": 60.546,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 11162574,
+                "runtime_ns": 15359776,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2013,10 +2013,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 58.01,
+                "wall_ms": 71.307,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 11264484,
+                "runtime_ns": 17895417,
                 "stdout_sha256": "151b2cb5b190f7347b9e621f4d795459a9ad34c04132b3373fba36c3cb235318",
                 "stdout_bytes": 1155115,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2025,17 +2025,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 669.054
+            "total_ms": 661.576
           }
         }
       ],
       "summary": {
         "native": {
-          "median_total_ms": 805.261,
+          "median_total_ms": 682.398,
           "totals_ms": [
-            805.261,
-            856.718,
-            803.386
+            681.767,
+            699.032,
+            682.398
           ],
           "decisions": [
             [
@@ -2063,11 +2063,11 @@
           "reused_invocations": 0
         },
         "always": {
-          "median_total_ms": 783.332,
+          "median_total_ms": 518.693,
           "totals_ms": [
-            783.332,
-            530.771,
-            1091.803
+            538.458,
+            471.268,
+            518.693
           ],
           "decisions": [
             [
@@ -2095,19 +2095,19 @@
           "reused_invocations": 12
         },
         "adaptive": {
-          "median_total_ms": 1034.247,
+          "median_total_ms": 680.251,
           "totals_ms": [
-            1280.7,
-            1034.247,
-            669.054
+            2455.494,
+            680.251,
+            661.576
           ],
           "decisions": [
             [
               "Skipped",
               "Executed",
               "Reused",
-              "Reused",
-              "Reused"
+              "Skipped",
+              "Skipped"
             ],
             [
               "Skipped",
@@ -2124,11 +2124,11 @@
               "Reused"
             ]
           ],
-          "reused_invocations": 9
+          "reused_invocations": 7
         }
       },
-      "saving_vs_always_ms": -250.915,
-      "saving_vs_native_ms": -228.986
+      "saving_vs_always_ms": -161.558,
+      "saving_vs_native_ms": 2.147
     },
     {
       "workload": "file-writer",
@@ -2146,7 +2146,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r0-native",
             "invocations": [
               {
-                "wall_ms": 18.693,
+                "wall_ms": 34.733,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2163,7 +2163,7 @@
                 }
               },
               {
-                "wall_ms": 19.329,
+                "wall_ms": 17.598,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2180,7 +2180,7 @@
                 }
               },
               {
-                "wall_ms": 26.708,
+                "wall_ms": 14.662,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2197,7 +2197,7 @@
                 }
               },
               {
-                "wall_ms": 13.389,
+                "wall_ms": 14.477,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2214,7 +2214,7 @@
                 }
               },
               {
-                "wall_ms": 14.736,
+                "wall_ms": 14.541,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2231,17 +2231,17 @@
                 }
               }
             ],
-            "total_ms": 92.855
+            "total_ms": 96.011
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r0-always",
             "invocations": [
               {
-                "wall_ms": 120.511,
+                "wall_ms": 88.126,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 24345990,
+                "runtime_ns": 24662360,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2256,10 +2256,10 @@
                 }
               },
               {
-                "wall_ms": 51.119,
+                "wall_ms": 40.983,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 37815035,
+                "runtime_ns": 31758783,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2274,10 +2274,10 @@
                 }
               },
               {
-                "wall_ms": 42.376,
+                "wall_ms": 32.2,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 39398686,
+                "runtime_ns": 29453052,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2292,10 +2292,10 @@
                 }
               },
               {
-                "wall_ms": 37.798,
+                "wall_ms": 29.313,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 34675334,
+                "runtime_ns": 26439661,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2310,10 +2310,10 @@
                 }
               },
               {
-                "wall_ms": 29.138,
+                "wall_ms": 31.985,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 25956391,
+                "runtime_ns": 29107252,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2328,17 +2328,17 @@
                 }
               }
             ],
-            "total_ms": 280.942
+            "total_ms": 222.607
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r0-adaptive",
             "invocations": [
               {
-                "wall_ms": 41.297,
+                "wall_ms": 46.125,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 17302807,
+                "runtime_ns": 26626741,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2353,10 +2353,10 @@
                 }
               },
               {
-                "wall_ms": 101.053,
+                "wall_ms": 106.213,
                 "decision": "Executed",
-                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 17.30 ms could not justify it: gain -9.15 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 38534005,
+                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 26.63 ms could not justify it: gain -4.49 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 36365685,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2371,10 +2371,10 @@
                 }
               },
               {
-                "wall_ms": 44.26,
+                "wall_ms": 46.961,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 28874761,
+                "runtime_ns": 29483812,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2389,10 +2389,10 @@
                 }
               },
               {
-                "wall_ms": 25.51,
+                "wall_ms": 21.028,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 13262075,
+                "runtime_ns": 13437756,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2407,10 +2407,10 @@
                 }
               },
               {
-                "wall_ms": 23.802,
+                "wall_ms": 26.949,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 13271745,
+                "runtime_ns": 14042065,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2425,7 +2425,7 @@
                 }
               }
             ],
-            "total_ms": 235.922
+            "total_ms": 247.276
           }
         },
         {
@@ -2434,7 +2434,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r1-native",
             "invocations": [
               {
-                "wall_ms": 16.91,
+                "wall_ms": 17.72,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2451,7 +2451,7 @@
                 }
               },
               {
-                "wall_ms": 14.848,
+                "wall_ms": 19.563,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2468,7 +2468,7 @@
                 }
               },
               {
-                "wall_ms": 14.844,
+                "wall_ms": 14.356,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2485,7 +2485,7 @@
                 }
               },
               {
-                "wall_ms": 17.423,
+                "wall_ms": 14.257,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2502,7 +2502,7 @@
                 }
               },
               {
-                "wall_ms": 14.881,
+                "wall_ms": 14.067,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2519,17 +2519,17 @@
                 }
               }
             ],
-            "total_ms": 78.906
+            "total_ms": 79.963
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r1-always",
             "invocations": [
               {
-                "wall_ms": 311.099,
+                "wall_ms": 295.815,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 27878151,
+                "runtime_ns": 25027050,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2544,10 +2544,10 @@
                 }
               },
               {
-                "wall_ms": 58.258,
+                "wall_ms": 43.567,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 44755779,
+                "runtime_ns": 28678421,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2562,10 +2562,10 @@
                 }
               },
               {
-                "wall_ms": 38.773,
+                "wall_ms": 35.071,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 35747545,
+                "runtime_ns": 32143583,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2580,10 +2580,10 @@
                 }
               },
               {
-                "wall_ms": 34.912,
+                "wall_ms": 31.683,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 31922593,
+                "runtime_ns": 28774211,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2598,10 +2598,10 @@
                 }
               },
               {
-                "wall_ms": 37.394,
+                "wall_ms": 31.008,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 34462684,
+                "runtime_ns": 28206711,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2616,17 +2616,17 @@
                 }
               }
             ],
-            "total_ms": 480.436
+            "total_ms": 437.144
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r1-adaptive",
             "invocations": [
               {
-                "wall_ms": 47.123,
+                "wall_ms": 36.736,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 17547198,
+                "runtime_ns": 14854276,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2641,10 +2641,10 @@
                 }
               },
               {
-                "wall_ms": 87.968,
+                "wall_ms": 96.919,
                 "decision": "Executed",
-                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 17.55 ms could not justify it: gain -9.03 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 25203910,
+                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 14.85 ms could not justify it: gain -10.38 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 29670792,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2659,10 +2659,10 @@
                 }
               },
               {
-                "wall_ms": 47.024,
+                "wall_ms": 59.806,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 31495502,
+                "runtime_ns": 46398409,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2677,10 +2677,10 @@
                 }
               },
               {
-                "wall_ms": 28.038,
+                "wall_ms": 21.677,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 14513856,
+                "runtime_ns": 13835976,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2695,10 +2695,10 @@
                 }
               },
               {
-                "wall_ms": 27.996,
+                "wall_ms": 23.417,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 19713198,
+                "runtime_ns": 14194546,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2713,7 +2713,7 @@
                 }
               }
             ],
-            "total_ms": 238.149
+            "total_ms": 238.555
           }
         },
         {
@@ -2722,7 +2722,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r2-native",
             "invocations": [
               {
-                "wall_ms": 14.586,
+                "wall_ms": 14.399,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2739,7 +2739,7 @@
                 }
               },
               {
-                "wall_ms": 24.309,
+                "wall_ms": 13.949,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2756,7 +2756,7 @@
                 }
               },
               {
-                "wall_ms": 14.192,
+                "wall_ms": 14.167,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2773,7 +2773,7 @@
                 }
               },
               {
-                "wall_ms": 13.649,
+                "wall_ms": 14.433,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2790,7 +2790,7 @@
                 }
               },
               {
-                "wall_ms": 14.106,
+                "wall_ms": 14.201,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2807,17 +2807,17 @@
                 }
               }
             ],
-            "total_ms": 80.842
+            "total_ms": 71.149
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r2-always",
             "invocations": [
               {
-                "wall_ms": 123.972,
+                "wall_ms": 315.135,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 31970133,
+                "runtime_ns": 23962269,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2832,10 +2832,10 @@
                 }
               },
               {
-                "wall_ms": 59.922,
+                "wall_ms": 43.941,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 40174587,
+                "runtime_ns": 29929012,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2850,10 +2850,10 @@
                 }
               },
               {
-                "wall_ms": 42.605,
+                "wall_ms": 37.837,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 39649987,
+                "runtime_ns": 33923334,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2868,10 +2868,10 @@
                 }
               },
               {
-                "wall_ms": 34.084,
+                "wall_ms": 31.382,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 31078742,
+                "runtime_ns": 28606611,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2886,10 +2886,10 @@
                 }
               },
               {
-                "wall_ms": 27.188,
+                "wall_ms": 31.023,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 24282620,
+                "runtime_ns": 28302402,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2904,17 +2904,17 @@
                 }
               }
             ],
-            "total_ms": 287.771
+            "total_ms": 459.318
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-file-writer-r2-adaptive",
             "invocations": [
               {
-                "wall_ms": 37.677,
+                "wall_ms": 32.315,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 15648337,
+                "runtime_ns": 14855606,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2929,10 +2929,10 @@
                 }
               },
               {
-                "wall_ms": 592.749,
+                "wall_ms": 108.248,
                 "decision": "Executed",
-                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 15.65 ms could not justify it: gain -9.98 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 19527888,
+                "reason": "adaptive admission: one budgeted exploration trace measures this identity's cold and hit cost (ceilings D 14.86 ms could not justify it: gain -10.38 ms, required 36.95 ms); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 27196451,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2947,10 +2947,10 @@
                 }
               },
               {
-                "wall_ms": 52.272,
+                "wall_ms": 62.373,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 30718733,
+                "runtime_ns": 37374335,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2965,10 +2965,10 @@
                 }
               },
               {
-                "wall_ms": 24.956,
+                "wall_ms": 22.355,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 13322095,
+                "runtime_ns": 13736176,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -2983,10 +2983,10 @@
                 }
               },
               {
-                "wall_ms": 27.768,
+                "wall_ms": 20.745,
                 "decision": "Skipped",
                 "reason": "the admission policy abandoned this identity: its measured hit cost was not below its native runtime, so neither a hit nor a second trace can pay; running natively",
-                "runtime_ns": 13154625,
+                "runtime_ns": 13888166,
                 "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
                 "stdout_bytes": 0,
                 "stderr_sha256": "31ee10bf40bb426e32775aec746eec2f88773af76ee39ad9109afed3a0586437",
@@ -3001,17 +3001,17 @@
                 }
               }
             ],
-            "total_ms": 735.422
+            "total_ms": 246.036
           }
         }
       ],
       "summary": {
         "native": {
-          "median_total_ms": 80.842,
+          "median_total_ms": 79.963,
           "totals_ms": [
-            92.855,
-            78.906,
-            80.842
+            96.011,
+            79.963,
+            71.149
           ],
           "decisions": [
             [
@@ -3039,11 +3039,11 @@
           "reused_invocations": 0
         },
         "always": {
-          "median_total_ms": 287.771,
+          "median_total_ms": 437.144,
           "totals_ms": [
-            280.942,
-            480.436,
-            287.771
+            222.607,
+            437.144,
+            459.318
           ],
           "decisions": [
             [
@@ -3071,11 +3071,11 @@
           "reused_invocations": 12
         },
         "adaptive": {
-          "median_total_ms": 238.149,
+          "median_total_ms": 246.036,
           "totals_ms": [
-            235.922,
-            238.149,
-            735.422
+            247.276,
+            238.555,
+            246.036
           ],
           "decisions": [
             [
@@ -3103,8 +3103,8 @@
           "reused_invocations": 3
         }
       },
-      "saving_vs_always_ms": 49.622,
-      "saving_vs_native_ms": -157.307
+      "saving_vs_always_ms": 191.108,
+      "saving_vs_native_ms": -166.073
     },
     {
       "workload": "cpu-spin",
@@ -3120,7 +3120,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r0-native",
             "invocations": [
               {
-                "wall_ms": 579.979,
+                "wall_ms": 572.465,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3131,7 +3131,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 613.119,
+                "wall_ms": 570.291,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3142,7 +3142,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 653.375,
+                "wall_ms": 574.159,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3153,7 +3153,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 685.378,
+                "wall_ms": 604.479,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3164,7 +3164,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 682.466,
+                "wall_ms": 583.154,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3175,17 +3175,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 3214.317
+            "total_ms": 2904.548
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r0-always",
             "invocations": [
               {
-                "wall_ms": 698.384,
+                "wall_ms": 594.763,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 646476302,
+                "runtime_ns": 575656693,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3194,10 +3194,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 18.461,
+                "wall_ms": 8.206,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1124151,
+                "runtime_ns": 1100280,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3206,10 +3206,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 5.742,
+                "wall_ms": 3.189,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 3280801,
+                "runtime_ns": 1057621,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3218,10 +3218,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.981,
+                "wall_ms": 3.272,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1323481,
+                "runtime_ns": 1071950,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3230,10 +3230,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 3.525,
+                "wall_ms": 3.109,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1061810,
+                "runtime_ns": 1030690,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3242,17 +3242,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 730.093
+            "total_ms": 612.539
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r0-adaptive",
             "invocations": [
               {
-                "wall_ms": 680.646,
+                "wall_ms": 615.166,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 645948602,
+                "runtime_ns": 596440821,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3261,10 +3261,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 693.698,
+                "wall_ms": 594.313,
                 "decision": "Executed",
-                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 645.95 ms, C 675.51 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 663974589,
+                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 596.44 ms, C 626.00 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 582856226,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3273,10 +3273,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 18.7,
+                "wall_ms": 19.977,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1172380,
+                "runtime_ns": 3693061,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3285,10 +3285,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 13.248,
+                "wall_ms": 18.886,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1172060,
+                "runtime_ns": 11246274,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3297,10 +3297,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 10.034,
+                "wall_ms": 8.779,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1146901,
+                "runtime_ns": 3522611,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3309,7 +3309,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 1416.326
+            "total_ms": 1257.121
           }
         },
         {
@@ -3318,7 +3318,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r1-native",
             "invocations": [
               {
-                "wall_ms": 638.343,
+                "wall_ms": 618.915,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3329,7 +3329,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 630.228,
+                "wall_ms": 631.367,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3340,7 +3340,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 662.001,
+                "wall_ms": 602.99,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3351,7 +3351,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 628.448,
+                "wall_ms": 628.818,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3362,7 +3362,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 714.419,
+                "wall_ms": 590.97,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3373,17 +3373,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 3273.439
+            "total_ms": 3073.06
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r1-always",
             "invocations": [
               {
-                "wall_ms": 781.913,
+                "wall_ms": 614.152,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 741698141,
+                "runtime_ns": 596937852,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3392,10 +3392,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 14.795,
+                "wall_ms": 9.774,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1152741,
+                "runtime_ns": 1002030,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3404,10 +3404,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 7.837,
+                "wall_ms": 3.059,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 4261111,
+                "runtime_ns": 1025510,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3416,10 +3416,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.551,
+                "wall_ms": 3.053,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1376160,
+                "runtime_ns": 1061940,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3428,10 +3428,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 4.522,
+                "wall_ms": 3.044,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1146970,
+                "runtime_ns": 1049861,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3440,17 +3440,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 813.618
+            "total_ms": 633.082
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r1-adaptive",
             "invocations": [
               {
-                "wall_ms": 705.399,
+                "wall_ms": 620.661,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 666732731,
+                "runtime_ns": 603321724,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3459,10 +3459,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 702.575,
+                "wall_ms": 611.567,
                 "decision": "Executed",
-                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 666.73 ms, C 696.29 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 685471638,
+                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 603.32 ms, C 632.88 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 595896152,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3471,10 +3471,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 23.298,
+                "wall_ms": 33.022,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 3348461,
+                "runtime_ns": 3427292,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3483,10 +3483,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 10.631,
+                "wall_ms": 16.74,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1274680,
+                "runtime_ns": 10231804,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3495,10 +3495,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 8.838,
+                "wall_ms": 9.086,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1301780,
+                "runtime_ns": 3829691,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3507,7 +3507,7 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 1450.741
+            "total_ms": 1291.076
           }
         },
         {
@@ -3516,7 +3516,7 @@
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r2-native",
             "invocations": [
               {
-                "wall_ms": 648.532,
+                "wall_ms": 637.674,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3527,7 +3527,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 669.484,
+                "wall_ms": 655.072,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3538,7 +3538,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 680.613,
+                "wall_ms": 573.34,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3549,7 +3549,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 629.219,
+                "wall_ms": 588.193,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3560,7 +3560,7 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 606.996,
+                "wall_ms": 656.125,
                 "decision": "native",
                 "reason": "",
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
@@ -3571,17 +3571,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 3234.844
+            "total_ms": 3110.404
           },
           "always": {
             "policy": "always",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r2-always",
             "invocations": [
               {
-                "wall_ms": 639.477,
+                "wall_ms": 863.53,
                 "decision": "Executed",
                 "reason": "no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 607257776,
+                "runtime_ns": 632962586,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3590,10 +3590,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 15.834,
+                "wall_ms": 8.068,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1081541,
+                "runtime_ns": 1301411,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3602,10 +3602,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 6.889,
+                "wall_ms": 3.399,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 4477352,
+                "runtime_ns": 1199171,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3614,10 +3614,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 5.337,
+                "wall_ms": 3.062,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 3014411,
+                "runtime_ns": 1165670,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3626,10 +3626,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 2.954,
+                "wall_ms": 3.121,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1020100,
+                "runtime_ns": 1194370,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3638,17 +3638,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 670.491
+            "total_ms": 881.18
           },
           "adaptive": {
             "policy": "adaptive",
             "cache": "/workspace/chats/85b266d9919f4806a809915b/.tj-admit-e2e/cache-cpu-spin-r2-adaptive",
             "invocations": [
               {
-                "wall_ms": 946.766,
+                "wall_ms": 583.817,
                 "decision": "Skipped",
                 "reason": "adaptive admission refused at G1 (D 0.00 ms, C 0.00 ms, H 0.00 ms, p 0.000, observed 0, gain 0.00 ms, required 0.00 ms)",
-                "runtime_ns": 686997968,
+                "runtime_ns": 570203251,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3657,10 +3657,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 715.477,
+                "wall_ms": 669.314,
                 "decision": "Executed",
-                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 687.00 ms, C 716.56 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
-                "runtime_ns": 683402377,
+                "reason": "adaptive admission: one reuse repays the trace premium with the 25 % margin (D 570.20 ms, C 599.76 ms, H 35.61 ms, p 0.500, observed 1); no eligible cached execution matched the pre-execution identity",
+                "runtime_ns": 655051836,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3669,10 +3669,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 19.243,
+                "wall_ms": 16.983,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1256991,
+                "runtime_ns": 4959912,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3681,10 +3681,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 12.799,
+                "wall_ms": 12.892,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 1517321,
+                "runtime_ns": 4873242,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3693,10 +3693,10 @@
                 "outputs": {}
               },
               {
-                "wall_ms": 12.897,
+                "wall_ms": 15.29,
                 "decision": "Reused",
                 "reason": "all guards passed and cached outputs were restored",
-                "runtime_ns": 3774732,
+                "runtime_ns": 9694664,
                 "stdout_sha256": "c207e4d75764af2116aed3f425179888476a295df2c2b38d553da48a2e031051",
                 "stdout_bytes": 17,
                 "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3705,17 +3705,17 @@
                 "outputs": {}
               }
             ],
-            "total_ms": 1707.182
+            "total_ms": 1298.296
           }
         }
       ],
       "summary": {
         "native": {
-          "median_total_ms": 3234.844,
+          "median_total_ms": 3073.06,
           "totals_ms": [
-            3214.317,
-            3273.439,
-            3234.844
+            2904.548,
+            3073.06,
+            3110.404
           ],
           "decisions": [
             [
@@ -3743,11 +3743,11 @@
           "reused_invocations": 0
         },
         "always": {
-          "median_total_ms": 730.093,
+          "median_total_ms": 633.082,
           "totals_ms": [
-            730.093,
-            813.618,
-            670.491
+            612.539,
+            633.082,
+            881.18
           ],
           "decisions": [
             [
@@ -3775,11 +3775,11 @@
           "reused_invocations": 12
         },
         "adaptive": {
-          "median_total_ms": 1450.741,
+          "median_total_ms": 1291.076,
           "totals_ms": [
-            1416.326,
-            1450.741,
-            1707.182
+            1257.121,
+            1291.076,
+            1298.296
           ],
           "decisions": [
             [
@@ -3807,8 +3807,8 @@
           "reused_invocations": 9
         }
       },
-      "saving_vs_always_ms": -720.648,
-      "saving_vs_native_ms": 1784.103
+      "saving_vs_always_ms": -657.994,
+      "saving_vs_native_ms": 1781.984
     }
   ]
 }

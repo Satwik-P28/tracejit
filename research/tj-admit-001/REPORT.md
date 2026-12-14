@@ -1,6 +1,6 @@
 # TJ-ADMIT-001 — adaptive admission from measured host costs
 
-Status: research record, revision 4. Branch `feature/tj-admit-001-adaptive-admission`, merged with
+Status: research record, revision 5. Branch `feature/tj-admit-001-adaptive-admission`, merged with
 `main` `c0a24f7` so that it can merge back; the cited restore record is on `main` `c0a24f7`. Zero
 external spend; one local Linux x86_64 host (2 vCPU, kernel 7.0.0-38, glibc 2.39, Landlock ABI 8, ext4
 workspace, `/tmp` overlayfs).
@@ -14,7 +14,15 @@ marked B16 PARTIAL and named four blocking findings. **Revision 4 closes those f
 stamp now refuses the record, two record numbers are corrected against their evidence, the flaky CLI
 test accepts the refusals the rule actually produces, and a refused record write no longer destroys a
 restored hit. It also answers the four non-blocking points B23–B26 and merges `main` `c0a24f7` into the
-branch. Every number below was printed by a command.
+branch. It was reviewed at `c6d842c` (CHANGES REQUIRED, `research/tj-admit-001-review.md` §27–§35 at
+`6b819ea`), which closed B20, B21 and B22 and kept B19 open: the library refused a failed stamp for the
+rest of its process, but `tracejit run` is one process per command, so three CLI invocations served and
+re-judged the same record, and the verdict reversed. **Revision 5 replaces that with durable pre-use
+authorisation** (§15): before an adaptive hit is served, a pending evaluation is written to the cache;
+if it cannot be written the command runs natively; it is cleared only after the decision is committed;
+and a record whose claim was never cleared is never reused again. It also makes both remaining record
+writes non-fatal (B29), corrects §0's net figure (B30) and states what B28 measured. Every number below
+was printed by a command.
 
 ## 0. Verdicts
 
@@ -24,11 +32,11 @@ branch. Every number below was printed by a command.
 | Does the restore evidence hold up? | **yes, and it is merged**: `research/tj-restore-001/README.md` and `session.json` at `main` `c0a24f7` (§1.2) — median per-hit restore share **95.5 %**, 26.01 ms of a 27.24 ms median hit, over 39 hits |
 | Does the rule now use measured host costs instead of a cross-host fit? | **yes**: two ceilings measured here, plus per-identity measurements that replace them; nothing is extrapolated (§3) |
 | Does it stop the 14 net losses B2 found? | **yes offline**, as in revision 1: the revision-1 fit refuses all 14 and saves +3,982.49 ms over the 20 rows. That evaluation is kept as a historical benchmark only (§5.2) |
-| Does it pay on this host? | **partly**: offline on this host's own measured rows it is **+1,109.44 ms against never-admitting** and **−390.43 ms against always-admitting**; end to end on this run it is **+1,246.54 ms better than native** and **−974.46 ms against always** (§7) |
-| Does it flip a net loss end to end? | **one of them on this run, the other moved**: `file-writer` bootstraps, measures a 16 MiB hit, abandons the record and ends **49.62 ms better than always** — 2 of 3 rounds, because round 2 loses 254.98 ms. `tiny-true` is refused and ends **3.21 ms worse than always** here, against 7.70 ms better at revision 3: for a 0.5 ms command that difference is tracejit's own startup, not the rule. `small-gzip` is traced, measured, abandoned and ends 49.31 ms worse than always; `cpu-spin` stays a win over native, and `mid-gzip` is 228.99 ms slower than native on this run (§7.1) |
-| Can a cache write failure destroy a completed run? | **no, on either write**: the report is built before the cost history or the execution record is written, and a failed write is recorded on the report (exit status, stdout, stderr kept). Tests `an_admission_write_failure_keeps_the_completed_native_result` and `a_record_write_failure_keeps_the_restored_hit` inject each failure and pass (§6, §13.1, §14.4) |
+| Does it pay on this host? | **partly**: offline on this host's own measured rows it is **+1,109.44 ms against never-admitting** and **−390.43 ms against always-admitting**; end to end on the revision-5 run it is **+1,492.60 ms better than native** and **−670.62 ms against always** (§7). That net is **`cpu-spin` alone**: it saves 1,781.98 ms and the other four workloads lose **289.38 ms together** against native (53.53 + 71.93 + 166.07 − 2.15). One workload is not a policy result (§7.1) |
+| Does it flip a net loss end to end? | **`file-writer` yes, on 2 of 3 rounds**: it bootstraps, measures a 16 MiB hit, abandons the record and ends **191.11 ms better than always** (round 0 loses 24.67 ms, rounds 1 and 2 win 198.59 and 213.28). `tiny-true` is refused and ends **8.61 ms worse than always**: for a 0.5 ms command that difference is tracejit's own startup, not the rule. `small-gzip` is traced, measured, abandoned and ends 33.57 ms worse than always. `mid-gzip` ends 161.56 ms worse than always and **2.15 ms better than native** on this run; `cpu-spin` stays a win over native, 1,781.98 ms (§7.1) |
+| Can a cache write failure destroy a completed run? | **no, on any write**: the report is built before the cost history or the execution record is written, and a failed write is recorded on the report (exit status, stdout, stderr kept). Both remaining `put_execution` call sites are non-fatal too: the hit path after a restore, and the pre-enforcement deoptimisation, which runs before the command starts. Tests `an_admission_write_failure_keeps_the_completed_native_result`, `a_record_write_failure_keeps_the_restored_hit` and `a_refused_record_write_before_an_enforced_retrace_keeps_the_run` inject each failure and pass (§6, §13.1, §14.4, §15.3) |
 | Does `direct_ns` describe not tracing? | **yes**: only a native execution writes it, with no blend; a trace and a hit leave the 97.35 ms sample at 97.35 ms (cache test `the_direct_column_holds_only_the_native_sample`, §13.2) |
-| Can a bad bootstrap be undone? | **yes, bounded**: the first hit after a trace measures `H`, the rule judges the record once, and a loser is stamped abandoned — never served and never retraced again. Bound: one decision per record, no second trace, one premium plus the hits served before the stamp, and a stamp whose write is refused is remembered in memory for the life of the process. The stamp belongs to the record: every measuring policy honours it (§13.3, §14.1) |
+| Can a bad bootstrap be undone? | **yes, durably**: the first hit after a trace measures `H`, the rule judges the record, and a loser is stamped abandoned — never served and never retraced again. Before the hit is served, a **pending evaluation** is written to the cache database and cleared only after the decision is committed. If that claim cannot be written the command runs natively; if it is never cleared the record is never reused again. The bound therefore does not depend on process lifetime, which matters because `tracejit run` is one process per command. Every measuring policy honours the stamp; `always` does not consult measured cost at all (§13.3, §14.1, §15.1) |
 | Are the host constants bounds? | **no, estimates**: three committed runs measured a hit of 35.606 / 22.652 / 29.028 ms and a premium of 29.560 / 9.020 / 14.942 ms. The constants are the largest and smallest of the three, and the spread is printed beside them (§3.1) |
 | Is correctness affected? | **no measured difference**: 225 invocations, and after every one the adaptive and always arms matched native in stdout bytes, **stderr bytes**, exit status and the **content, mode and size of the restored 16 MiB output file** (§7.3) |
 
@@ -365,8 +373,13 @@ The one-reuse horizon is kept for that bound, not for the total.
   a negative measured premium is treated as unmeasured; a 0.99 ms command is refused without an
   exploration trace; **measured evidence retires a record the rule would refuse, and keeps one it would
   admit**; **a sample older than 30 days retires nothing** (`a_stale_sample_does_not_retire_a_record`).
-* `cargo test -p tracejit-cli --test adaptive_admission` — **6 passed**, in five full-file runs (30
-  tests, no failure). The file includes
+* `cargo test -p tracejit-cli --test adaptive_admission` — **10 passed**, in two full-file runs (the
+  focused run and the workspace run of §15.7), with no failure. The file includes
+  `an_unrecordable_pending_evaluation_runs_natively` and
+  `an_uncleared_pending_evaluation_is_never_reused` (B19, five separate processes each),
+  `always_does_not_consult_the_abandonment_stamp` (B28) and
+  `a_refused_record_write_before_an_enforced_retrace_keeps_the_run` (B29); the six tests of revision 4
+  passed five full-file runs in a row before these four were added (§14.7). It includes
   `an_admission_write_failure_keeps_the_completed_native_result`: the admission table refuses every
   write, and both invocations still return exit 7, `native-output`, `native-error`, and a report that
   states the bookkeeping failure; `a_record_write_failure_keeps_the_restored_hit`: the third
@@ -376,12 +389,15 @@ The one-reuse horizon is kept for that bound, not for the total.
   Executed, Reused) on a program that writes a 4 MiB file and one stderr line, with the file removed
   before each one; after every invocation the file's bytes and mode, the stderr bytes, the stdout bytes
   and the exit status equal a direct run.
-* `cargo test -p tracejit-cache` — **58 passed**, including
+* `cargo test -p tracejit-cache --lib` — **79 passed**, including
   `the_direct_column_holds_only_the_native_sample` (a 97.35 ms native sample survives a 115.25 ms trace
   and a 2.05 ms hit unchanged), `abandonment_is_a_one_way_stamp`,
   `a_refused_stamp_refuses_the_record_for_the_life_of_the_process`,
+  `a_pending_evaluation_refuses_the_record_until_it_is_cleared` (B19: the claim is durable, a second
+  claim is refused, and only a clear releases the record),
   `a_cold_cost_sample_creates_the_admission_row_it_needs` and
-  `the_exploration_budget_is_cumulative_and_bounded`.
+  `the_exploration_budget_is_cumulative_and_bounded`. Revision 4 printed 58: that is the pre-merge
+  count at `78878af`, and 78 on the merged tree (§14.7, §15.4).
 * `cargo fmt --all -- --check` clean; `cargo clippy --workspace --all-targets --all-features -- -D
   warnings` exit 0; `cargo build --release --workspace` exit 0.
 
@@ -390,75 +406,77 @@ The one-reuse horizon is kept for that bound, not for the total.
 `python3 research/tj-admit-001/e2e_admission.py --reps 5 --rounds 3` — exit 0. Five workloads, five
 invocations per arm, three rounds, **a fresh cache and a fresh workspace per arm**. Outputs are removed
 before every invocation, so a hit restores them. Arms: native (no tracejit), `always`, `adaptive`. Host:
-the same 2-vCPU VM; binary sha256 `300c6aa7fb6c581bfa2d912ff944faf6c46b30d5dbd69ce96b9a8f72cf4a2cd0`.
+the same 2-vCPU VM; binary sha256 `8cfcc910b3c8447189be101e840b379f8be3af4dc8a6ac9f0c320c0c72cc487a`.
 
-Revision 4 re-ran the whole matrix on the revision-4 build: the reviewer could not re-run the harness,
-and a record that cites a binary must cite one this tree built. Same harness, same host, same five
-workloads, same 225 invocations. This host is shared, so the totals move between runs; §7.1 names the
-round where a sign changes. The run was made at commit `78878af`, the revision-4 commit, before the
-merge with `main`; the merge brings the merged TJ-RESTORE-001 cache changes and no admission change,
-and the checks in §14.7 were run again on the merged tree.
+Revision 5 re-ran the whole matrix on the revision-5 build, because the pending evaluation adds two
+SQLite writes to every adaptive hit and the table has to describe the code that ships. Same harness,
+same host, same five workloads, same 225 invocations, correctness gate passed. The measured tree is
+the revision-5 tree; the commit that records it is named in the pull request, and the only change after
+the run is documentation. This host is shared, so the totals move between runs; §7.1 names the round
+where a sign changes.
 
-| workload | native total ms | always total ms | adaptive total ms | always − adaptive | adaptive − native | reused invocations | adaptive decisions (round 0) |
+| workload | native total ms | always total ms | adaptive total ms | always − adaptive | adaptive − native | reused invocations (always / adaptive) | adaptive decisions (round 0) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `tiny-true` (`/bin/true`) | 2.72 | 51.01 | 54.22 | **−3.21** | +51.50 | 0 | 5 × Skipped |
-| `small-gzip` (300 KB, `-9`) | 21.35 | 71.80 | 121.12 | **−49.31** | +99.77 | 3 | 3 × Skipped, Executed, Reused |
-| `mid-gzip` (23 MB, `-6`) | 805.26 | 783.33 | 1034.25 | **−250.92** | +228.99 | 9 | Skipped, Executed, 3 × Reused |
-| `file-writer` (16 MiB output) | 80.84 | 287.77 | 238.15 | **+49.62** | +157.31 | 3 | Skipped, Executed, Reused, Skipped, Skipped |
-| `cpu-spin` (800 M iterations) | 3234.84 | 730.09 | 1450.74 | **−720.65** | −1784.10 | 9 | Skipped, Executed, 3 × Reused |
-| **sum** | **4145.02** | **1924.01** | **2898.47** | **−974.46** | **−1246.54** | 24 | |
+| `tiny-true` (`/bin/true`) | 2.37 | 47.29 | 55.90 | **−8.61** | +53.53 | 12 / 0 | 5 × Skipped |
+| `small-gzip` (300 KB, `-9`) | 20.13 | 58.49 | 92.06 | **−33.57** | +71.93 | 12 / 4 | Skipped, Executed, 3 × Reused |
+| `mid-gzip` (23 MB, `-6`) | 682.40 | 518.69 | 680.25 | **−161.56** | −2.15 | 12 / 7 | Skipped, Executed, Reused, Skipped, Skipped |
+| `file-writer` (16 MiB output) | 79.96 | 437.14 | 246.04 | **+191.11** | +166.07 | 12 / 3 | Skipped, Executed, Reused, Skipped, Skipped |
+| `cpu-spin` (800 M iterations) | 3073.06 | 633.08 | 1291.08 | **−657.99** | −1781.98 | 12 / 9 | Skipped, Executed, 3 × Reused |
+| **sum** | **3857.92** | **1694.70** | **2365.32** | **−670.62** | **−1492.60** | 60 / 23 | |
 
 Each cell is the sum of five invocations, median of three rounds; the sum row adds those medians. Signs:
 `always − adaptive` positive means adaptive is faster; `adaptive − native` positive means adaptive is
-slower than running the command directly.
+slower than running the command directly. The hit counts are the `Reused` decisions in every round of
+the arm.
 
 Per-round totals, so the spread is visible (this VM is shared; medians of three are reported):
 
 | workload | always totals | adaptive totals |
 | --- | --- | --- |
-| `tiny-true` | 58.51, 41.46, 51.01 | 45.36, 54.22, 72.84 |
-| `small-gzip` | 2251.07, 71.80, 53.65 | 121.12, 107.97, 129.03 |
-| `mid-gzip` | 783.33, 530.77, 1091.80 | 1280.70, 1034.25, 669.05 |
-| `file-writer` | 280.94, 480.44, 287.77 | 235.92, 238.15, 735.42 |
-| `cpu-spin` | 730.09, 813.62, 670.49 | 1416.33, 1450.74, 1707.18 |
+| `tiny-true` | 63.10, 42.25, 47.29 | 55.90, 50.26, 254.09 |
+| `small-gzip` | 58.49, 57.68, 75.60 | 92.46, 92.06, 74.32 |
+| `mid-gzip` | 538.46, 471.27, 518.69 | 2455.49, 680.25, 661.58 |
+| `file-writer` | 222.61, 437.14, 459.32 | 247.28, 238.56, 246.04 |
+| `cpu-spin` | 612.54, 633.08, 881.18 | 1257.12, 1291.08, 1298.30 |
 
 ### 7.1 Does it stop a loss? One of the two, and that one is round-dependent
 
-`file-writer` is the case the second review asked about, and the abandonment changed its sign. Its
-16 MiB hit is dear per use, so the rule serves one hit, measures that one reuse cannot repay the
-premium, and retires the record. It ends **49.62 ms better than always** and 157.31 ms worse than
-native. The sign rests on two of three rounds: always 280.94 against adaptive 235.92 (round 0),
-480.44 against 238.15 (round 1), and 480.44 against 735.42 (round 2, a 254.98 ms loss for adaptive).
-The median comparison is the figure quoted, and the round that disagrees is printed (review finding
-B26). Revision 2 served every later hit here and ended 6.60 ms worse than always; §13.3 states what the
-stamp costs in the offline window, where it loses 16.78 ms.
+`file-writer` is the case the second review asked about, and the abandonment keeps its sign. Its
+16 MiB hit is dear per use, so the rule serves one hit per round, measures that one reuse cannot repay
+the premium, and retires the record. It ends **191.11 ms better than always** and 166.07 ms worse than
+native. The sign rests on two of three rounds: always 222.61 against adaptive 247.28 (round 0, a
+24.67 ms loss for adaptive), 437.14 against 238.56 (round 1, a 198.59 ms win) and 459.32 against
+246.04 (round 2, a 213.28 ms win). The median comparison is the figure quoted, and the round that
+disagrees is printed (review finding B26). Revision 2 served every later hit here and ended 6.60 ms
+worse than always; §13.3 states what the stamp costs in the offline window, where it loses 16.78 ms.
 
 `tiny-true` is a 0.5 ms command. The rule refuses it (G1 on invocation 1, then G2: no hit is cheaper
-than a run this short) and never traces it. On this run it ends **3.21 ms worse than always**: 54.22
-against 51.01 ms over five invocations. That difference is tracejit's own startup, about 7–11 ms per
-invocation here, not a decision of the rule. The per-round totals show the noise: 45.36 against 58.51
-(adaptive better by 13.15), 54.22 against 41.46 (worse by 12.76), 72.84 against 51.01 (worse by
-21.83). At revision 3 the same comparison read 7.70 ms better. Both are printed, and neither is a
+than a run this short) and never traces it. On this run it ends **8.61 ms worse than always**: 55.90
+against 47.29 ms over five invocations. That difference is tracejit's own startup, not a decision of
+the rule. The per-round totals show what a shared host does to a 5 ms difference: 55.90 against 63.10
+(adaptive better by 7.20), 50.26 against 42.25 (worse by 8.01), 254.09 against 47.29 (worse by
+206.80, one loaded round). The median is quoted and the outlier is printed; none of the three is a
 property of the policy.
 
-`small-gzip` is also a loss under always-admitting, and the rule **traces** it: one bootstrap, one hit,
-then abandonment. It ends at 121.12 ms, **49.31 ms worse than always**, and the bootstrap plus the
-wrapper is the whole loss. In round 0 it refused at G5 twice (D 4.28 and 4.05 ms) before the bootstrap
-at invocation 4. A 4 ms command cannot pay tracejit's startup under any policy that opens the cache;
-only the native arm avoids that cost.
+`small-gzip` is also a loss under always-admitting, and the rule **traces** it: one bootstrap, then
+four hits over the three rounds before abandonment. It ends at 92.06 ms, **33.57 ms worse than always**,
+and the bootstrap plus the wrapper is the whole loss. A 4 ms command cannot pay tracejit's startup
+under any policy that opens the cache; only the native arm avoids that cost.
 
-`cpu-spin` is a win for always (730.09 against 3234.84) and the rule keeps it — it is **1784.10 ms
-faster than native** — but pays one direct run and is 720.65 ms behind always. `mid-gzip` is the one
-workload where the rule is **slower than running the command directly on this run**: 1034.25 against
-805.26 ms (+228.99), and its rounds disagree (1280.70, 1034.25, 669.05). At revision 3 it was 56.27 ms
-better than native. The record keeps the negative result.
+`cpu-spin` is a win for always (633.08 against 3073.06) and the rule keeps it — it is **1781.98 ms
+faster than native** — but pays one direct run and is 657.99 ms behind always. `mid-gzip` ends at
+680.25 ms, **2.15 ms better than native and 161.56 ms behind always**, and its rounds disagree most of
+all (2455.49, 680.25, 661.58). At revision 4 it was 228.99 ms slower than native; the difference
+between those two runs is the host, not the code, and both are printed. The record keeps the negative
+result of revision 4 rather than replacing it.
 
 **Verdict.** Offline against this host's own measured rows the rule is +1,109.44 ms against
-never-admitting and −390.43 ms against always-admitting; end to end on this run it is **+1,246.54 ms
-better than native** and **974.46 ms worse than always**. It stops one measured loss under always
-(`file-writer`), and that one moves with the round. It is a conservative, safe policy that pays against
-native on `cpu-spin` and loses on `mid-gzip` on this run, and it cannot beat a policy that knows the
-reuse will come, because it must measure the first invocation natively.
+never-admitting and −390.43 ms against always-admitting; end to end on this run it is **+1,492.60 ms
+better than native** and **670.62 ms worse than always**. That net is one workload: `cpu-spin` saves
+1781.98 ms, and the other four lose **289.38 ms together** against native. It stops one measured loss
+under always (`file-writer`), and that one moves with the round. It is a conservative, safe policy
+that cannot beat a policy which knows the reuse will come, because it must measure the first
+invocation natively.
 
 ### 7.2 What would be needed to make it pay more
 
@@ -474,8 +492,8 @@ Harness path, per invocation of the adaptive and always arms: the JSON report's 
 `stderr_bytes` and `exit_code` are compared with the native arm's bytes and status, and every declared
 output file is compared with `sha256`, `mode` and `size`. 5 workloads × 5 invocations × 3 rounds × 3
 arms = **225 invocations**; the gate passed on every one, and the file-producing workload restored its
-16 MiB output **12 times in the always arm and 3 in the adaptive arm** (which abandons after one hit),
-each byte-identical with the same mode.
+16 MiB output **12 times in the always arm and 3 in the adaptive arm** (one hit per round, then the
+record is abandoned), each byte-identical with the same mode.
 
 That is the check revision 1 claimed and did not perform: its four workloads declared no output files
 and its harness had no stderr field. Both are now exercised, in the harness and in the CLI test.
@@ -505,11 +523,12 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
    where §13.3 abandons the record. A cycle of admit → hit → invalidate → admit pays the premium again,
    once per cycle. An abandonment also does not re-open the question: the stamp is permanent, so an
    identity whose hit later becomes cheap in the same cache is not served again.
-9. **A cache that cannot write its stamp.** The durable stamp is what bounds reconsideration. When the
-   write is refused (a full disk, a read-only file system), the refusal is remembered in memory only:
-   the record is refused for the rest of that process, and a later process can serve it once more. The
-   excess is therefore one hit per process while the write keeps failing, not one hit per record
-   (§13.3, §14.1).
+9. **A cache that cannot write.** Two writes matter (a full disk, a read-only file system). The
+   abandonment stamp is one: when it is refused, the refusal is remembered in memory for the rest of
+   that process. The other is the **pending evaluation** written before an adaptive hit: when it cannot
+   be written, no hit is served at all and the command runs natively. So an adaptive cache that cannot
+   be written serves no hits, and a claim that is never cleared retires its record from reuse for ever
+   (§13.3, §15.1). Neither is a bound that a single process has to hold.
 
 ## 9. Negative results preserved
 
@@ -609,7 +628,7 @@ build; the totals differ from revision 3 because the host is shared, and both ru
 | **B16** (second review) no abandonment and no bounded reconsideration after a bootstrap | **fixed**: the first hit after a trace is judged on measurement; a record the rule would refuse is stamped abandoned and is never served or retraced again. Bound: one decision per record, no second trace, one premium plus the hits served before the stamp. Unit test `measured_evidence_retires_a_record_the_rule_would_refuse`, cache test `abandonment_is_a_one_way_stamp`, and live evidence in `e2e.json` (§13.3) |
 | **B17** (second review) the constants were called bounds | **fixed**: all three runs are printed beside the constants, the constants are the largest and smallest of the three, and the text says they are estimates that a fourth run can move either way. Unit test `the_constants_are_the_spread_of_the_three_committed_runs` derives them from the three files (§3.1) |
 | **B18** (second review) the three negative-premium rows do not reproduce | **fixed**: §3.1 states that run 2 measured none and run 3 measured two, and a measured cold cost at or below the native run is treated as unmeasured rather than as a free win. Unit test `a_negative_measured_premium_is_treated_as_unmeasured` (§13.5) |
-| **B19** (third review) the abandonment bound is false while the stamp write fails | **fixed**: a refused stamp is remembered in memory for the life of the process, so the record is still refused there; the record states the honest limit — one hit per process, not per record, while the write keeps failing. Cache test `a_refused_stamp_refuses_the_record_for_the_life_of_the_process` (§14.1) |
+| **B19** (third review) the abandonment bound is false while the stamp write fails | **fixed twice**: revision 4 refused a refused stamp in memory for the rest of that process; revision 5 replaced that with a durable pending evaluation written before the hit, so the bound survives the process. Three tests, two of them across real process boundaries (§14.1, §15.1) |
 | **B20** (third review) two numbers are not in the evidence | **fixed**: §3.1 row 3 now gives the sha `host_calibration_r3.json` holds (`e650df1a…`, not the end-to-end `ef435686…`), and the stamp count is corrected to what `e2e.json` holds. The record was wrong; the files were right (§14.2) |
 | **B21** (third review) a CLI test failed 2 of 5 runs | **fixed**: the test accepts the refusals the rule actually produces (G1, G2 or G5) and still requires a native run; five full-file runs pass. The floor is not widened: on this host the refusal is G2 at D 0.76 ms (§14.3) |
 | **B22** (third review) a refused record write destroys a restored hit | **fixed**: the hit path and the traced path build their report before writing the record, and a failure is stated on it. CLI test `a_record_write_failure_keeps_the_restored_hit` (§14.4) |
@@ -707,36 +726,48 @@ per record:
    served and never retraced** again. The stamp is a one-way write in SQLite, tested by
    `abandonment_is_a_one_way_stamp`, and it survives later native samples.
 
-**The bound, and its limit.** A record is judged at most once, because the first refusal ends its life;
-no second trace is ever bought for the same identity, because the cold sample already exists and the
-budget is per cache; and the excess over the best alternative is one premium plus the hits served
+**The bound, and it is durable.** A record is judged at most once, because the first refusal ends its
+life; no second trace is ever bought for the same identity, because the cold sample already exists and
+the budget is per cache; and the excess over the best alternative is one premium plus the hits served
 between the trace and the stamp — one hit in both measured cases. That bound rests on the stamp
-persisting. A cache that reads but cannot write refuses the stamp (a full disk, a read-only file
-system), and revision 3 then served and judged the same record on every invocation. Revision 4
-remembers the refusal in memory (`Cache::is_abandoned`), so the record is refused for the life of that
-process; the cache test injects a database that can be read but not written. The memory is not durable:
-while the write keeps failing, each later process can serve the record once more. The bound is therefore
-**one hit per process while the stamp is refused**, not one hit per record, and the record says so
-rather than claiming a bound the storage cannot hold (review finding B19).
+persisting, and the stamp is a SQLite write. A cache that reads but cannot write refuses it (a full
+disk, a read-only file system), and revision 3 then served and judged the same record on every
+invocation.
+
+Revision 5 makes the bound independent of any single write. Before an adaptive hit that needs a
+decision is served, `Cache::begin_admission_evaluation` writes a **pending evaluation** to the cache
+database, before any cached output is restored. If that write fails, no hit is served and no adaptive
+decision is taken: the command runs natively. The row is cleared only after the cost history — and, when
+the rule abandons the record, the stamp — are committed. A row that is still there on a later process
+means a decision was never recorded, and `Cache::admission_block` refuses the record from then on.
+Because `tracejit run` is one process per command, this is the only durable form of the bound: process
+memory cannot hold it (review findings B19 and B27, §15.1). The cost is stated plainly: a process killed
+between the claim and the clear retires that identity from reuse, and a record with an unreadable cost
+history is retired the same way. Both are fail-closed — the command still runs, natively, with the same
+bytes — and both are reported on the run that sees them.
+
+Revision 4's process-wide memory (`refused_stamps`) remains as a second guard inside one process, and its
+test `a_refused_stamp_refuses_the_record_for_the_life_of_the_process` still passes. It is no longer what
+the bound rests on, and §14.1's "one hit per process" sentence is superseded by this section.
 
 **What it costs, stated plainly.** For `write-16m` the premium is already paid, so serving its
 35.61 ms hit would save 8.38 ms on every later invocation. Retiring the record instead makes each of
 those invocations pay 43.99 ms. In the five-invocation offline window that is **16.78 ms** (241.15 ms
 with the stamp against 224.37 ms without), and on `file-writer` end to end it is the opposite sign:
-retiring the record ends **207.15 ms better than always** at revision 3 and **49.62 ms better** at
-revision 4, where revision 2 ended 6.60 ms worse. The
+retiring the record ends **207.15 ms better than always** at revision 3, **49.62 ms** at revision 4 and
+**191.11 ms** at revision 5, where revision 2 ended 6.60 ms worse. The
 stamp is a policy choice — the rule's own one-reuse test must be honoured — and this record carries its
 price rather than hiding it.
 
 **Live evidence.** `e2e.json` shows it, not just a simulation: `file-writer` decides
-`Skipped, Executed, Reused, Skipped, Skipped` in all three rounds, and the fourth and fifth invocations
-carry `the admission policy abandoned this identity: its measured hit cost was not below its native
-runtime, so neither a hit nor a second trace can pay; running natively`. `small-gzip` behaves the same
-way: one traced invocation, one hit, then the abandoned reason. Each round has a fresh cache, and each
-workload serves exactly one hit per round, so the run wrote **three `file-writer` stamps and three
-`small-gzip` stamps**, one per round. Nine invocations carry the abandoned reason (six `file-writer`,
-three `small-gzip`). Revision 3 printed "nine stamps"; the file it cited held three, so that sentence
-was wrong (B20).
+`Skipped, Executed, Reused, Skipped, Skipped` in round 0 and serves one hit per round, and every later
+invocation carries `the admission policy abandoned this identity: its measured hit cost was not below
+its native runtime, so neither a hit nor a second trace can pay; running natively`. Ten invocations in
+the revision-5 run carry that reason: six `file-writer`, two `small-gzip`, two `mid-gzip`. The count of
+visible reasons is smaller than the count of stamps by design: a stamp written after the last
+invocation of a round cannot be shown by an invocation that follows it in the same round (review
+finding B30.3). Revision 3 printed "nine stamps"; the file it cited held three, so that sentence was
+wrong (B20).
 
 ### 13.4 B17 — the constants are estimates
 
@@ -777,7 +808,7 @@ The third review (`research/tj-admit-001-review.md` §18–§26 at `579f451` on 
 closed B10, B9, B17 and B18, marked B16 PARTIAL and ruled four findings blocking. Each is answered here
 with the code, the test and the number.
 
-### 14.1 B19 — a stamp that cannot be written still refuses the record
+### 14.1 B19 — a stamp that cannot be written still refuses the record (superseded by §15.1)
 
 `Cache::abandon_admission` is a SQLite write, and a cache that reads but cannot write refuses it. The
 method now remembers that refusal in a process-wide set keyed by cache root and lookup key, and
@@ -791,9 +822,12 @@ row, sets `PRAGMA query_only=ON` so the write is refused for real, asserts that 
 durable column is still 0, that `is_abandoned` is still true, and that a **new `Cache` handle opened in
 the same process** still refuses the record while another identity is not affected.
 
-The honest limit: the memory is not durable. While the stamp keeps failing, each later process can
-serve the record once more, so the bound is one hit per process, not one hit per record. §13.3 and §8.9
-say so, and the report on the refused write says "this process will not serve it again".
+The honest limit, and the fourth review measured it: the memory is not durable, and `tracejit run` is
+one process per command, so "one hit per process" is one hit per invocation. The reviewer refused the
+stamp with a SQLite trigger and ran three CLI invocations: all three served the record (`hits` 1 → 3,
+stamp 0), the fourth and fifth showed no abandonment note, and the rule re-admitted what it had refused.
+That is why revision 5 replaces the bound instead of documenting it: §15.1 writes a durable pending
+evaluation before the hit.
 
 B24 is closed in the same place: the stamp is a property of the record, so `auto` and `auto-legacy`
 honour it as `adaptive` does, and each of them runs the command natively instead of serving a record its
@@ -881,3 +915,151 @@ passed**; `cargo test -p tracejit-cli --test adaptive_admission` **6 passed**, f
 with no failure; `cargo test -p tracejit-cache --lib` **58 passed**. The harness is §7: exit 0, 225
 invocations, correctness gate passed. `evaluate_rule.py`, `reproduce_b2.py` and `verify_restore_share.py` exit 0, and
 `offline_eval.json`, `reproduction.json` and `restore_share.json` are unchanged by this revision.
+
+## 15. Revision 5: the fourth review
+
+The fourth review (`research/tj-admit-001-review.md` §27–§35 at `6b819ea` on `review/tj-admit-001`)
+reproduced every check of revision 4 — 465 passed and 98 on the merged tree, 444 and 97 at `78878af`,
+cache `--lib` 78, CLI 6 in five runs, the harness exit 0 over 225 invocations — and closed B20, B21 and
+B22. It kept **B19 open**: the library refusal was real, but `tracejit run` is one process per command,
+so the reviewer's three CLI invocations all served the refused record and the verdict reversed. B29
+blocked merge with it; B28 and B30 did not block and are fixed here.
+
+### 15.1 B19 — durable pre-use authorisation (was B19 and B27)
+
+The consultant's ruling, which the owner adopted, was: no side marker file, no promise from
+process-local memory, and durable pre-use authorisation with a native fallback. The rule has three
+parts, and the code now has one line of state per identity per hit:
+
+1. **Before** an adaptive hit that needs a decision is served, the claim is persisted.
+   `Cache::begin_admission_evaluation` inserts `lookup_key` and a timestamp into a new
+   `admission_pending` table (schema version 5) **before** `restore_outputs` touches the workspace. If
+   that insert fails — a read-only database, a full disk, a concurrent claim — the loop calls
+   `run_direct`: no hit is served and no adaptive decision is taken.
+2. The claim is cleared **only after** the decision is committed: `record_hit` (the measured hit cost
+   it judges) and, when the rule abandons the record, `abandon_admission`. A failed cost history or a
+   failed stamp leaves the claim in place.
+3. A record with an outstanding claim is never reused. `Cache::admission_block` answers
+   `Abandoned`, `PendingEvaluation` or nothing in one query, before any candidate is decoded, and the
+   `PendingEvaluation` answer calls `run_direct` with the reason
+   `a pending admission evaluation for this identity was never cleared: the decision that authorises
+   reuse is not durable, so neither a hit nor a second trace can pay; running natively`.
+
+Every path where the claim was taken and the hit was not served releases it too — a corrupt object, a
+refused output precondition, any restore error, and the inherited-stream deopt — so a record is not
+retired because a restore failed.
+
+**The consequences, stated plainly.** While the cache cannot be written, adaptive serves no hits at all;
+it runs every command natively. That is the ruling's price and it is fail-closed. A process killed
+between the claim and the clear, or a record whose cost history cannot be read, retires that identity
+from reuse; again the command still runs, natively, with the same bytes. Revision 4's process-wide
+`refused_stamps` set is kept as a second guard inside one process, and its test still passes, but the
+bound no longer rests on it.
+
+**What this answers about "one process".** §13.3 now says that `tracejit run` is one process per
+command and that the bound does not depend on process lifetime (B27). No sentence in this record claims
+a bound a single process cannot hold.
+
+**Tests, with real process boundaries.** Each invocation below is a separate `tracejit` process against
+one shared cache, and the hit counter is read from the cache database, not from the report:
+
+* `an_unrecordable_pending_evaluation_runs_natively` — `always` writes the record, `auto` serves one hit
+  (`hits` 1), then **five** adaptive processes run with `TRACEJIT_TEST_PENDING_FAIL`. Each must be
+  `Skipped`, `kind: Executed`, with the pending refusal on the report, the native stdout and stderr
+  bytes, exit 0. After the five, `hits` is still 1 and no claim row exists.
+* `an_uncleared_pending_evaluation_is_never_reused` — the third process is served (the hit is not lost)
+  but its cost history write is refused (`TRACEJIT_TEST_ADMISSION_FAIL`), so the claim stays. Five
+  further adaptive processes with write access restored must all be `Skipped`, `hits` must still be 1
+  and the claim row must still be there: the record is not readmitted. The refused decision write is on
+  the served report, which is also B22's property under a different trigger.
+* `a_pending_evaluation_refuses_the_record_until_it_is_cleared` (cache crate) — the claim is durable
+  across a dropped handle, a second claim is refused, another identity is not affected, and only a
+  clear releases the record.
+
+### 15.2 B28 — `always` does not consult the stamp, and the help text is true
+
+The review's premise was that `is_abandoned` is consulted for every policy except `never`. It is not:
+the whole admission block, including that check, sits inside `if options.admission != Admission::Always`
+in `crates/tracejit-core/src/lib.rs`. `always` never reads the stamp or the pending row, so
+`--admission always` and the help text "Trace and cache every invocation" still describe the same code.
+The record says which policies honour the stamp (§13.3, §14.1): the measuring ones.
+
+The test is `always_does_not_consult_the_abandonment_stamp`. It records with `always`, serves one `auto`
+hit, stamps the record in the database (no CLI path can abandon from `always`), and then asserts that
+`always` still serves the hit with the native bytes, while `auto` on the same stamped record is
+`Skipped` with `the admission policy abandoned this identity` on the report and the hit counter
+unchanged. If the code ever made `always` honour the stamp, this test fails and the help text is wrong.
+
+### 15.3 B29 — both remaining `put_execution` calls are non-fatal
+
+Two `?` sites survived revision 4. Both now build the result first and put the refusal on the report:
+
+* the **pre-enforcement deoptimisation**, which runs before the command starts: the reason is
+  `cached execution deoptimized before enforcement; the deoptimised record was not persisted: …`;
+* the **inherited-stream deopt after a successful restore**, the same fix: the workspace already holds
+  the restored bytes, so the run is retraced and the refusal is appended to the retrace reason.
+
+The test is `a_refused_record_write_before_an_enforced_retrace_keeps_the_run`. A `Guarded` record is
+created with `always`; the input then changes, so the recorded guard fails; an `--enforce` run keeps the
+candidate for re-execution, fails its guards and must write the deoptimisation to the record, which
+`TRACEJIT_TEST_RECORD_FAIL` refuses. Before this fix that refusal was an abort before the command
+started: no execution, no report. The test asserts exit 0, a printed report, `Deoptimized`, the
+retraced stdout bytes, and both the deoptimisation and the refused write on the report.
+
+**Honest limit.** The inherited-stream site is reached only by a record with an `InheritedStream` guard,
+and this tree classifies a read from inherited descriptor 0 as `not replayable`
+(`docs/audits/PHASE2D_DIRECT_COMPATIBILITY.md` lists it for `tr`), so that guard cannot be produced
+here — the reviewer reached the same conclusion. The site is fixed and inspected; the tested site is the
+pre-enforcement one, which is the reachable member of the same class.
+
+### 15.4 B30 — three record items
+
+1. **The cache test count.** §6 printed 58 after the merged-tree counts. 58 is the pre-merge number at
+   `78878af`; 78 on the merged tree (`6c9300b`), 79 with revision 5's new test. §6 now names the tree.
+2. **§0's net.** The +1,246.54 ms of revision 4 and the +1,492.60 ms of revision 5 are `cpu-spin`
+   alone. §0 now says so and prints the other four workloads' 289.38 ms combined loss, and §7.1 names
+   all four.
+3. **§13.3's stamp clause.** Five of six stamps were shown by the file and the sixth was inferred. §13.3
+   now states the invariant instead: a stamp written after the last invocation of a round cannot be
+   shown by that round, and the revision-5 run's ten abandoned-reason invocations are named by workload.
+
+### 15.5 What did not move
+
+No classification, guard, restore check, cache key, admission constant, threshold or typestate gate
+changed. The adaptive rule is the revision-4 rule: same ceilings, same 30-day sample limit, same
+bootstrap budget, same one-reuse test. The new writes are bookkeeping that can refuse a hit, never
+permit one, and the only test assertion touched in this revision is the new suite. Schema version 5 adds
+one table; `main`'s cache migrates into it in one transaction with the existing v1 migration.
+
+### 15.6 The revision-5 numbers, against revision 4's
+
+The harness was re-run because an adaptive hit now writes two more rows (§7): binary
+`8cfcc910b3c8447189be101e840b379f8be3af4dc8a6ac9f0c320c0c72cc487a`, exit 0, 225 invocations,
+correctness gate passed. Adaptive is 1,492.60 ms better than native and 670.62 ms worse than always on
+this run, against 1,246.54 and 974.46 at revision 4. The per-workload signs move with the host: `mid-gzip`
+was 228.99 ms slower than native and is 2.15 ms better here, `file-writer` was 49.62 ms better than
+always and is 191.11 ms better here, `tiny-true` was 3.21 ms worse than always and is 8.61 ms worse. The
+round that disagrees is printed in every case (§7.1), and no claim of speedup rests on a single run.
+
+### 15.7 Checks on this head
+
+`cargo fmt --all -- --check` clean; `cargo clippy --workspace --all-targets --all-features -- -D
+warnings` exit 0; `cargo build --release --workspace` exit 0. `cargo test --workspace` **469 passed, 0
+failed, 1 ignored** (29 result lines, including `linux_integration`'s 98). `cargo test -p tracejit-cli
+--test linux_integration -- --test-threads=1` **98 passed**. `cargo test -p tracejit-cache --lib` **79
+passed**; `cargo test -p tracejit-core admission_adaptive` **19 passed**; `cargo test -p tracejit-cli
+--test adaptive_admission` **10 passed**. The harness is §7: exit 0, 225 invocations, gate passed.
+`evaluate_rule.py`, `reproduce_b2.py` and `verify_restore_share.py` exit 0, and `offline_eval.json`,
+`reproduction.json` and `restore_share.json` are unchanged by this revision.
+
+### 15.8 State of the fourth review's findings
+
+| finding | state at this head | proof |
+| --- | --- | --- |
+| **B19** the bound is false while the stamp write fails | **CLOSED** — durable claim before the hit, cleared only after the decision, never reused when uncleared; the CLI is a sequence of processes and the bound no longer depends on one | `an_unrecordable_pending_evaluation_runs_natively` (five processes), `an_uncleared_pending_evaluation_is_never_reused` (five processes after write access is restored), `a_pending_evaluation_refuses_the_record_until_it_is_cleared` (cache); §15.1 |
+| **B27** the record does not say what a process is in the CLI | **CLOSED** — §13.3 states it and §15.1 states the consequence | the two B19 tests: a later process is refused |
+| **B28** `always` and the stamp | **CLOSED** — the premise was wrong; `always` never reads the stamp, and the help text is unchanged and true | `always_does_not_consult_the_abandonment_stamp`; §15.2 |
+| **B29** two `put_execution` calls still abort a result | **CLOSED** — both are non-fatal, before the command starts and after a restore | `a_refused_record_write_before_an_enforced_retrace_keeps_the_run`; the inherited-stream site is unreachable in this tree and is stated as inspected, not run (§15.3) |
+| **B30** three record items | **CLOSED** — cache count names its tree, §0 names `cpu-spin` and the 289.38 ms of the other four, §13.3 states the stamp-visibility rule | §15.4, §6, §0, §13.3; the table of §7 is recomputed from `e2e.json` |
+| B20, B21, B22 | closed by the fourth review at `c6d842c`; nothing here moves them | review §29–§31 |
+| B10, B9, B16, B17, B18, B23–B26 | still closed and unchanged | §13, §14.5 |

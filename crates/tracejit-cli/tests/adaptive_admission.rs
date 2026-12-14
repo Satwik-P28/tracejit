@@ -18,6 +18,50 @@ use std::process::{Command, Stdio};
 
 mod support;
 
+/// `(hits, pending)` for the whole cache, read from the database another process wrote.
+///
+/// A test that talks about "the record was served" must read the counter the cache keeps, not
+/// only the report of the invocation that asked. The connection is read-only so it cannot change
+/// what it measures.
+fn admission_counts(cache: &Path) -> (i64, i64) {
+    let connection = rusqlite::Connection::open_with_flags(
+        cache.join("db.sqlite3"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .expect("open cache database");
+    let hits: i64 = connection
+        .query_row("SELECT COALESCE(SUM(hits), 0) FROM admission", [], |row| {
+            row.get(0)
+        })
+        .expect("read hits");
+    let pending: i64 = connection
+        .query_row("SELECT COUNT(*) FROM admission_pending", [], |row| {
+            row.get(0)
+        })
+        .expect("read pending evaluations");
+    (hits, pending)
+}
+
+/// Writes an abandonment stamp without a CLI path, so a policy can be tested against it.
+fn stamp_abandonment(cache: &Path) {
+    let connection = rusqlite::Connection::open(cache.join("db.sqlite3")).expect("open database");
+    let lookup_key: String = connection
+        .query_row("SELECT lookup_key FROM executions LIMIT 1", [], |row| {
+            row.get(0)
+        })
+        .expect("a recorded execution");
+    connection
+        .execute(
+            "INSERT INTO admission
+                 (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts,
+                  abandoned_unix_ms, updated_unix_ms)
+             VALUES (?1, 0, 0, 0, 0, 0, 0, 1, '1')
+             ON CONFLICT(lookup_key) DO UPDATE SET abandoned_unix_ms = 1",
+            [&lookup_key],
+        )
+        .expect("stamp the record");
+}
+
 const SOURCE: &str = r#"
 #include <fcntl.h>
 #include <unistd.h>
@@ -505,6 +549,386 @@ fn a_record_write_failure_keeps_the_restored_hit() {
             .unwrap_or_default()
             .contains("the execution record was not persisted")),
         "the refused write must be stated: {last}"
+    );
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+/// Compiles the writer and returns the bytes a direct run produces on stdout and stderr.
+fn build_writer(directory: &Path) -> (Vec<u8>, Vec<u8>) {
+    fs::write(directory.join("writer.c"), WRITER_SOURCE).expect("write source");
+    let compiled = Command::new("cc")
+        .current_dir(directory)
+        .args(["-O2", "-o", "writer", "writer.c"])
+        .status()
+        .expect("cc runs");
+    assert!(compiled.success(), "cc failed");
+    let native = Command::new("./writer")
+        .current_dir(directory)
+        .stdin(Stdio::null())
+        .output()
+        .expect("native run");
+    assert!(native.status.success());
+    (native.stdout, native.stderr)
+}
+
+/// One `tracejit run` in its own process, against the shared cache.
+fn writer_report(
+    cache: &Path,
+    directory: &Path,
+    policy: &str,
+    environment: &[(&str, &str)],
+) -> Value {
+    let output_path = directory.join("out.bin");
+    if output_path.exists() {
+        fs::remove_file(&output_path).expect("remove the output before the invocation");
+    }
+    let mut command = Command::new(tracejit());
+    command
+        .current_dir(directory)
+        .args(["run", "--json", "--admission", policy, "--", "./writer"]);
+    for (name, value) in environment {
+        command.env(name, value);
+    }
+    let output = support::isolated(command)
+        .env("TRACEJIT_CACHE_DIR", cache)
+        .stdin(Stdio::null())
+        .output()
+        .expect("tracejit runs");
+    assert!(
+        output.status.success(),
+        "a tracejit run must not fail: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = serde_json::from_slice::<Value>(&output.stdout).expect("JSON report");
+    assert!(
+        output_path.exists(),
+        "the invocation must leave its output file: {report}"
+    );
+    report
+}
+
+/// B19: a pending evaluation that cannot be written runs natively, in five separate processes.
+///
+/// `tracejit run` is one process per command, so an in-memory refusal bounds nothing. Before an
+/// adaptive hit is served, the claim that authorises it must be durable; if it cannot be written
+/// the hit is not served and the command runs directly. The hit counter must not move, and the
+/// child's bytes must be the native bytes in every invocation.
+#[test]
+fn an_unrecordable_pending_evaluation_runs_natively() {
+    let directory = scratch_on_workspace("pending-unwritable");
+    let (native_stdout, native_stderr) = build_writer(&directory);
+    let cache = scratch_on_workspace("pending-unwritable-cache");
+
+    // `always` writes the record; `auto` serves the recorded hit, so the counter starts at one.
+    assert_eq!(
+        writer_report(&cache, &directory, "always", &[])["cache_decision"],
+        "Executed"
+    );
+    assert_eq!(
+        writer_report(&cache, &directory, "auto", &[])["cache_decision"],
+        "Reused"
+    );
+    assert_eq!(admission_counts(&cache), (1, 0));
+
+    for invocation in 0..5 {
+        let report = writer_report(
+            &cache,
+            &directory,
+            "adaptive",
+            &[("TRACEJIT_TEST_PENDING_FAIL", "1")],
+        );
+        assert_eq!(
+            report["cache_decision"], "Skipped",
+            "invocation {invocation}: a hit must not be served: {report}"
+        );
+        assert_eq!(report["kind"], "Executed", "{report}");
+        let reason = report["decision_reason"].as_str().unwrap_or_default();
+        assert!(
+            reason.contains("could not record the pending evaluation"),
+            "invocation {invocation}: the refusal must be stated: {reason:?}"
+        );
+        assert_eq!(
+            bytes_of(&report, "stdout_bytes"),
+            native_stdout,
+            "invocation {invocation}: stdout differs from direct execution"
+        );
+        assert_eq!(
+            bytes_of(&report, "stderr_bytes"),
+            native_stderr,
+            "invocation {invocation}: stderr differs from direct execution"
+        );
+        assert_eq!(report["exit_code"], 0, "{report}");
+    }
+    assert_eq!(
+        admission_counts(&cache),
+        (1, 0),
+        "no invocation may be counted as a hit, and a refused claim leaves no row behind"
+    );
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+/// B19: a claim that cannot be cleared is never reused, across invocations and after the write
+/// path that failed is restored.
+///
+/// The third invocation is served, but its cost history cannot be written, so the decision that
+/// authorises reuse is not recorded. The claim therefore stays in the cache database, and every
+/// later process must run natively instead of judging the record again. Invocations 4 to 8 have
+/// write access restored and still must not reuse it.
+#[test]
+fn an_uncleared_pending_evaluation_is_never_reused() {
+    let directory = scratch_on_workspace("pending-uncleared");
+    let (native_stdout, native_stderr) = build_writer(&directory);
+    let cache = scratch_on_workspace("pending-uncleared-cache");
+
+    assert_eq!(
+        writer_report(&cache, &directory, "always", &[])["cache_decision"],
+        "Executed"
+    );
+    assert_eq!(
+        writer_report(&cache, &directory, "auto", &[])["cache_decision"],
+        "Reused"
+    );
+    assert_eq!(admission_counts(&cache), (1, 0));
+
+    let served = writer_report(
+        &cache,
+        &directory,
+        "adaptive",
+        &[("TRACEJIT_TEST_ADMISSION_FAIL", "1")],
+    );
+    assert_eq!(
+        served["cache_decision"], "Reused",
+        "the hit itself must be served: {served}"
+    );
+    assert_eq!(
+        bytes_of(&served, "stdout_bytes"),
+        native_stdout,
+        "the served hit must keep its bytes: {served}"
+    );
+    let reasons = served["reasons"].as_array().expect("reasons array");
+    assert!(
+        reasons.iter().any(|reason| reason
+            .as_str()
+            .unwrap_or_default()
+            .contains("admission cost history was not recorded")),
+        "the refused decision write must be stated: {served}"
+    );
+    assert_eq!(
+        admission_counts(&cache),
+        (1, 1),
+        "the claim must stay when its decision was not recorded"
+    );
+
+    for invocation in 0..5 {
+        let report = writer_report(&cache, &directory, "adaptive", &[]);
+        assert_eq!(
+            report["cache_decision"], "Skipped",
+            "invocation {invocation}: the record was readmitted: {report}"
+        );
+        let reason = report["decision_reason"].as_str().unwrap_or_default();
+        assert!(
+            reason.contains("pending admission evaluation for this identity was never cleared"),
+            "invocation {invocation}: the refusal must be stated: {reason:?}"
+        );
+        assert_eq!(
+            bytes_of(&report, "stdout_bytes"),
+            native_stdout,
+            "invocation {invocation}: stdout differs from direct execution"
+        );
+        assert_eq!(
+            bytes_of(&report, "stderr_bytes"),
+            native_stderr,
+            "invocation {invocation}: stderr differs from direct execution"
+        );
+        assert_eq!(report["exit_code"], 0, "{report}");
+    }
+    assert_eq!(
+        admission_counts(&cache),
+        (1, 1),
+        "the record must not be readmitted after write access is restored"
+    );
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+/// B28: `always` does not consult measured cost, so \"Trace and cache every invocation\" is true.
+///
+/// The abandonment stamp is written by the measuring policies. `always` never reads it: it is the
+/// policy that pays for a trace on every invocation and reuses whenever the guards pass. The
+/// measuring policy on the same stamped record must run natively, which is the contrast the record
+/// describes in §13.3 and §14.1.
+#[test]
+fn always_does_not_consult_the_abandonment_stamp() {
+    let directory = scratch_on_workspace("stamp-always");
+    let (native_stdout, _) = build_writer(&directory);
+    let cache = scratch_on_workspace("stamp-always-cache");
+
+    assert_eq!(
+        writer_report(&cache, &directory, "always", &[])["cache_decision"],
+        "Executed"
+    );
+    assert_eq!(
+        writer_report(&cache, &directory, "auto", &[])["cache_decision"],
+        "Reused"
+    );
+    stamp_abandonment(&cache);
+
+    let always = writer_report(&cache, &directory, "always", &[]);
+    assert_eq!(
+        always["cache_decision"], "Reused",
+        "always must keep its documented behaviour: {always}"
+    );
+    assert_eq!(bytes_of(&always, "stdout_bytes"), native_stdout, "{always}");
+
+    let measured = writer_report(&cache, &directory, "auto", &[]);
+    assert_eq!(
+        measured["cache_decision"], "Skipped",
+        "a measuring policy must honour the stamp: {measured}"
+    );
+    let reason = measured["decision_reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("the admission policy abandoned this identity"),
+        "{reason:?}"
+    );
+    assert_eq!(admission_counts(&cache).0, 1, "the stamp refuses every hit");
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+const READER_SOURCE: &str = r#"
+#include <fcntl.h>
+#include <unistd.h>
+
+/* Allocation-free on purpose (the glibc malloc path reads getrandom). Reads data.txt and writes it
+ * to stdout, so the record guards a regular-file dependency whose content can change without the
+ * lookup key changing. */
+static char buffer[65536];
+
+int main(void) {
+    int fd = open("data.txt", O_RDONLY);
+    if (fd < 0) {
+        return 2;
+    }
+    long total = 0;
+    for (;;) {
+        long room = (long)sizeof(buffer) - total;
+        if (room == 0) {
+            break;
+        }
+        ssize_t count = read(fd, buffer + total, (size_t)room);
+        if (count < 0) {
+            return 3;
+        }
+        if (count == 0) {
+            break;
+        }
+        total += count;
+    }
+    if (close(fd) != 0) {
+        return 4;
+    }
+    return write(1, buffer, (size_t)total) == total ? 0 : 5;
+}
+"#;
+
+/// B29: a refused record write before an enforced retrace keeps the run.
+///
+/// The record is `Guarded`, and an enforced run reuses only a `Proven` record, so the candidate is
+/// kept for re-execution under a policy compiled from its guards. Its guards then fail, because the
+/// input changed. The deoptimisation is written to the record, and the cache refuses that write.
+/// Before this fix the refusal aborted the run before the command started: no execution, no
+/// report. The retraced result must survive and state the refused write.
+#[test]
+fn a_refused_record_write_before_an_enforced_retrace_keeps_the_run() {
+    let directory = scratch_on_workspace("enforce-deopt");
+    let cache = scratch_on_workspace("enforce-deopt-cache");
+    fs::write(directory.join("reader.c"), READER_SOURCE).expect("write source");
+    let compiled = Command::new("cc")
+        .current_dir(&directory)
+        .args(["-O2", "-o", "reader", "reader.c"])
+        .status()
+        .expect("cc runs");
+    assert!(compiled.success(), "cc failed");
+    fs::write(directory.join("data.txt"), b"recorded-state\n").expect("write input");
+
+    let run = |arguments: &[&str], environment: &[(&str, &str)]| {
+        let mut command = Command::new(tracejit());
+        command.current_dir(&directory).args(arguments);
+        for (name, value) in environment {
+            command.env(name, value);
+        }
+        support::isolated(command)
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .stdin(Stdio::null())
+            .output()
+            .expect("tracejit runs")
+    };
+
+    let first = run(
+        &["run", "--json", "--admission", "always", "--", "./reader"],
+        &[],
+    );
+    assert!(
+        first.status.success(),
+        "first run failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let first = serde_json::from_slice::<Value>(&first.stdout).expect("JSON report");
+    assert_eq!(first["cache_decision"], "Executed", "{first}");
+    assert_eq!(first["classification"], "Guarded", "{first}");
+
+    // The content changes without the lookup key changing: the recorded guard now fails.
+    fs::write(directory.join("data.txt"), b"retraced-state\n").expect("change input");
+    let native = Command::new("./reader")
+        .current_dir(&directory)
+        .stdin(Stdio::null())
+        .output()
+        .expect("native run");
+    assert!(native.status.success());
+    assert_eq!(native.stdout, b"retraced-state\n");
+
+    let second = run(
+        &[
+            "run",
+            "--json",
+            "--admission",
+            "always",
+            "--enforce",
+            "--",
+            "./reader",
+        ],
+        &[("TRACEJIT_TEST_RECORD_FAIL", "1")],
+    );
+    assert!(
+        second.status.success(),
+        "a refused record write must not change the exit status: {}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    assert!(
+        !second.stdout.is_empty(),
+        "the retraced run must still print its report"
+    );
+    let second = serde_json::from_slice::<Value>(&second.stdout).expect("JSON report");
+    assert_eq!(
+        second["cache_decision"], "Deoptimized",
+        "the command must be retraced, not aborted: {second}"
+    );
+    assert_eq!(bytes_of(&second, "stdout_bytes"), native.stdout, "{second}");
+    assert_eq!(second["exit_code"], 0, "{second}");
+    let reason = second["decision_reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("cached execution deoptimized before enforcement"),
+        "the deoptimisation must be stated: {reason:?}"
+    );
+    assert!(
+        reason.contains("the deoptimised record was not persisted"),
+        "the refused record write must be stated: {reason:?}"
     );
 
     let _ = fs::remove_dir_all(&directory);

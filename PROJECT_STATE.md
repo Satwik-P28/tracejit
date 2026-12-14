@@ -299,6 +299,17 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   restored hit (`a_record_write_failure_keeps_the_restored_hit`). Every measuring policy honours the
   stamp, and `abandonment` ignores a sample older than 30 days. The branch merges `main` `c0a24f7`;
   only `.gitignore` conflicted and both sides are kept.
+- Revision 5 closed the fourth review (`research/tj-admit-001-review.md` §27–§35). **B19 was still open**: a
+  process-local refusal bounds nothing when `tracejit run` is one process per command, and the reviewer
+  measured three invocations serving a refused record. An adaptive hit now writes a durable **pending
+  evaluation** to the cache before any output is restored (`admission_pending`, schema 5); if that write
+  fails the command runs natively, and the claim is cleared only after the decision is committed
+  (`an_unrecordable_pending_evaluation_runs_natively`, `an_uncleared_pending_evaluation_is_never_reused`,
+  both across five separate processes, plus `a_pending_evaluation_refuses_the_record_until_it_is_cleared`).
+  Both remaining `put_execution` calls are non-fatal
+  (`a_refused_record_write_before_an_enforced_retrace_keeps_the_run`); B28 was a wrong premise (`always`
+  never reads the stamp, `always_does_not_consult_the_abandonment_stamp`); and §0 now says the net figure
+  is `cpu-spin` alone. No admission rule, guard, constant or threshold changed.
 - Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,109.44 ms**
   against never-admitting, **−390.43 ms** against always-admitting, and one record abandoned. The
   revision-1 evaluation on the 20 host-A rows is kept as a historical benchmark (+3,982.49 ms
@@ -306,11 +317,12 @@ Bounded campaign on dependency precision, plus the corrective release gate.
 - End to end (5 workloads × 5 invocations × 3 rounds, fresh cache per arm): **225 invocations**, gate
   passed on every one for stdout bytes, **stderr bytes**, exit status and the **16 MiB restored output
   file's content, mode and size** (12 restores in the always arm, 3 in the adaptive arm, which abandons
-  after one hit). `file-writer` abandons its record and ends **49.62 ms better than always** (2 of 3
-  rounds; round 2 loses 254.98 ms); `tiny-true` is refused and ends 3.21 ms worse than always, which is
-  tracejit's own startup; `small-gzip` is traced, abandoned and ends 49.31 ms worse. Totals are
-  **+1,246.54 ms better than native** and 974.46 ms worse than always. This host's measured hits are
-  0.9–35.6 ms.
+  after one hit). The revision-5 run prints: `file-writer` abandons its record and ends **191.11 ms
+  better than always** (2 of 3 rounds; round 0 loses 24.67 ms); `tiny-true` is refused and ends 8.61 ms
+  worse than always, which is tracejit's own startup; `small-gzip` is traced, abandoned and ends 33.57 ms
+  worse. Totals are **+1,492.60 ms better than native** and 670.62 ms worse than always, and that net is
+  `cpu-spin` alone: the other four lose 289.38 ms together. This host's measured hits are 0.9–35.6 ms.
+  The revision-4 run's figures are kept in the record (§7, §14.7).
 - Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
   hit is 95.5 % restore, 26.01 of 27.24 ms; median per-hit share) is durable at `main` in
   `research/tj-restore-001/README.md` and `session.json` (merged as PR #91, `c0a24f7`).

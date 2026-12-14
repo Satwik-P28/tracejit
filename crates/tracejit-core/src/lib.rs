@@ -19,8 +19,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use tracejit_cache::{
-    now_unix_ms, AdmissionCost, Cache, CacheDecision, CacheError, DecisionRecord, OutputKind,
-    RestorePolicy, StoredExecution,
+    now_unix_ms, AdmissionBlock, AdmissionCost, Cache, CacheDecision, CacheError, DecisionRecord,
+    OutputKind, RestorePolicy, StoredExecution,
 };
 use tracejit_effects::{
     classify, reconstruct_dependencies, DeterminismClass, Effect, EffectRecord, EnvironmentRead,
@@ -475,23 +475,41 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         });
         let mut run_without_cache = options.admission == Admission::Never;
         let mut reason: String = "admission policy disabled caching for this run".into();
-        // An identity whose measured evidence abandoned its record is never served again, and
-        // never retraced: its measured hit is not cheaper than its run, so both would lose again.
-        // The stamp is a one-way write in SQLite (`Cache::abandon_admission`), and that is what
-        // bounds the reconsideration: the decision is taken at most once per record and cannot
-        // oscillate. Every measuring policy honours the stamp, because it is a property of the
-        // record, not of the adaptive policy that wrote it (review finding B24). A stamp whose
-        // write was refused is remembered for the life of the process, so a read-only cache still
-        // refuses the record instead of serving and judging it again (B19).
-        if options.admission != Admission::Never && cache.is_abandoned(lookup_key)? {
-            return run_direct(
-                &prepared,
-                Some(&cache),
-                Some(lookup_key),
-                "the admission policy abandoned this identity: its measured hit cost was not below \
-                 its native runtime, so neither a hit nor a second trace can pay; running natively",
-                options.contract,
-            );
+        // An identity whose record must never be reused is answered from durable state, before
+        // any candidate is decoded or read. Two states block reuse. The abandonment stamp is
+        // written by measured evidence: the record's measured hit was not cheaper than its run, so
+        // neither a hit nor a second trace can pay. A pending evaluation is a claim that was
+        // written before an adaptive hit and never cleared: the decision that authorises reuse was
+        // never recorded, so the record cannot be judged durably. Both refuse the record for ever,
+        // and both are durable, because `tracejit run` is one process per command and a refusal
+        // held only in memory bounds nothing (review finding B19). Every measuring policy honours
+        // them, because the state is a property of the record, not of the policy that wrote it
+        // (review finding B24). `always` never reads this state: it does not consult measured cost
+        // at all, which is what "trace and cache every invocation" means (review finding B28).
+        if options.admission != Admission::Never {
+            match cache.admission_block(lookup_key)? {
+                Some(AdmissionBlock::Abandoned) => return run_direct(
+                    &prepared,
+                    Some(&cache),
+                    Some(lookup_key),
+                    "the admission policy abandoned this identity: its measured hit cost was not \
+                     below its native runtime, so neither a hit nor a second trace can pay; \
+                     running natively",
+                    options.contract,
+                ),
+                Some(AdmissionBlock::PendingEvaluation) => {
+                    return run_direct(
+                        &prepared,
+                        Some(&cache),
+                        Some(lookup_key),
+                        "a pending admission evaluation for this identity was never cleared: the \
+                     decision that authorises reuse is not durable, so neither a hit nor a second \
+                     trace can pay; running natively",
+                        options.contract,
+                    )
+                }
+                None => {}
+            }
         }
         let measuring = matches!(
             options.admission,
@@ -799,6 +817,26 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             Vec::new()
         };
         let mark = Instant::now();
+        // Durable pre-use authorisation (review finding B19). Before an adaptive hit that needs a
+        // measured decision restores anything, the claim is written to the cache, and it is
+        // cleared only after that decision is durably recorded. If the claim cannot be written the
+        // hit is not served and no adaptive decision is taken: the command runs natively.
+        let pending_claimed = options.admission == Admission::Adaptive;
+        if pending_claimed {
+            if let Err(error) = cache.begin_admission_evaluation(lookup_key) {
+                return run_direct(
+                    &prepared,
+                    Some(&cache),
+                    Some(lookup_key),
+                    &format!(
+                        "adaptive admission could not record the pending evaluation that \
+                         authorises a hit ({error}); running natively instead of serving a record \
+                         that cannot be judged durably"
+                    ),
+                    options.contract,
+                );
+            }
+        }
         let restore = cache.restore_outputs(
             &candidate.outputs,
             RestorePolicy {
@@ -823,16 +861,27 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                         guard_failure: None,
                         decided_unix_ms: now_unix_ms(),
                     };
-                    cache.put_execution(&candidate)?;
+                    let mut reason =
+                        "inherited stream state could not be reproduced; the execution was retraced"
+                            .to_owned();
+                    // The workspace already holds the restored output. A refused record write is
+                    // bookkeeping and must not replace the retraced result (review finding B29).
+                    if let Err(error) = cache.put_execution(&candidate) {
+                        reason.push_str(&format!(
+                            "; the deoptimised record was not persisted: {error}"
+                        ));
+                    }
+                    if pending_claimed {
+                        if let Some(note) = release_pending_evaluation(&cache, lookup_key) {
+                            reason.push_str(&format!("; {note}"));
+                        }
+                    }
                     return execute_and_store(
                         prepared,
                         cache,
                         lookup_key,
                         Some(guards),
-                        Some(
-                            "inherited stream state could not be reproduced; the execution was retraced"
-                                .into(),
-                        ),
+                        Some(reason),
                         None,
                     );
                 }
@@ -844,10 +893,12 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 // reaches a hit. Skip the read and upsert. This is bookkeeping after the hit has
                 // already been produced: a failure is recorded on the report, never raised.
                 let mut bookkeeping_errors: Vec<String> = Vec::new();
+                let mut cost_history_recorded = true;
                 if options.admission != Admission::Always {
                     if let Err(error) =
                         cache.record_hit(lookup_key, u64::try_from(runtime_ns).unwrap_or(u64::MAX))
                     {
+                        cost_history_recorded = false;
                         bookkeeping_errors
                             .push(format!("admission cost history was not recorded: {error}"));
                     }
@@ -885,31 +936,60 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 if timing {
                     report.phases = Some(phases);
                 }
-                report.reasons.extend(bookkeeping_errors); // Bounded reconsideration. The hit is served and its measured cost is now in the
-                                                           // history, so the record can be judged on measurement instead of an estimate. One
-                                                           // decision is enough: an abandoned record is never served again (the check above
-                                                           // the admission rule sends every later invocation down the native path), so the
-                                                           // decision cannot repeat or oscillate.
+                // Bounded reconsideration. The hit is served and its measured cost is now in the
+                // history, so the record can be judged on measurement instead of an estimate. The
+                // decision is taken under the durable claim written above, and the claim is
+                // cleared only after that decision is committed. An abandoned record is never
+                // served again, and neither is a record whose claim could not be cleared (review
+                // finding B19): the decision cannot repeat or oscillate across invocations.
                 if options.admission == Admission::Adaptive {
-                    if let Ok(Some(cost)) = cache.admission_cost(lookup_key) {
-                        if let Some(reason) = admission_adaptive::abandonment(&cost, now_unix_ms())
-                        {
-                            match cache.abandon_admission(lookup_key) {
-                                Ok(()) => report.reasons.push(format!(
-                                    "adaptive admission abandons this record for later \
-                                     invocations: {reason}"
-                                )),
-                                Err(error) => report.reasons.push(format!(
-                                    "adaptive admission could not abandon this record: {error}; \
-                                     this process will not serve it again"
-                                )),
+                    let mut abandonment_recorded = true;
+                    match cache.admission_cost(lookup_key) {
+                        Ok(Some(cost)) => {
+                            if let Some(reason) =
+                                admission_adaptive::abandonment(&cost, now_unix_ms())
+                            {
+                                match cache.abandon_admission(lookup_key) {
+                                    Ok(()) => report.reasons.push(format!(
+                                        "adaptive admission abandons this record for later \
+                                         invocations: {reason}"
+                                    )),
+                                    Err(error) => {
+                                        abandonment_recorded = false;
+                                        report.reasons.push(format!(
+                                            "adaptive admission could not abandon this record: \
+                                             {error}; the pending evaluation stays recorded, so \
+                                             this record will not be reused"
+                                        ));
+                                    }
+                                }
                             }
+                        }
+                        Ok(None) => {}
+                        Err(error) => {
+                            abandonment_recorded = false;
+                            report.reasons.push(format!(
+                                "adaptive admission could not read this record's cost \
+                                 history: {error}; the pending evaluation stays recorded, so \
+                                 this record will not be reused"
+                            ));
+                        }
+                    }
+                    if cost_history_recorded && abandonment_recorded {
+                        if let Some(note) = release_pending_evaluation(&cache, lookup_key) {
+                            bookkeeping_errors.push(note);
                         }
                     }
                 }
+                report.reasons.extend(bookkeeping_errors);
                 return Ok(report);
             }
             Err(CacheError::CorruptObject { hash }) => {
+                if pending_claimed {
+                    if let Some(note) = release_pending_evaluation(&cache, lookup_key) {
+                        refusal_reasons.push(note);
+                    }
+                }
                 record_refusal(
                     &mut refusal_reasons,
                     &mut last_deopt_reason,
@@ -933,6 +1013,11 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                             .iter()
                             .any(|output| output.path == *path && output.content.is_none())
                 );
+                if pending_claimed {
+                    if let Some(note) = release_pending_evaluation(&cache, lookup_key) {
+                        refusal_reasons.push(note);
+                    }
+                }
                 if deletion {
                     return Err(error.into());
                 }
@@ -943,7 +1028,14 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 );
                 continue;
             }
-            Err(error) => return Err(error.into()),
+            Err(error) => {
+                if pending_claimed {
+                    if let Some(note) = release_pending_evaluation(&cache, lookup_key) {
+                        refusal_reasons.push(note);
+                    }
+                }
+                return Err(error.into());
+            }
         }
     }
 
@@ -985,13 +1077,20 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             guard_failure: failure,
             decided_unix_ms: now_unix_ms(),
         };
-        cache.put_execution(&candidate)?;
+        let mut reason = "cached execution deoptimized before enforcement".to_owned();
+        // The command has not started yet, and the record write is bookkeeping: a refusal is
+        // stated on the report instead of aborting the run (review finding B29).
+        if let Err(error) = cache.put_execution(&candidate) {
+            reason.push_str(&format!(
+                "; the deoptimised record was not persisted: {error}"
+            ));
+        }
         return execute_and_store(
             prepared,
             cache,
             lookup_key,
             Some(guards),
-            Some("cached execution deoptimized before enforcement".into()),
+            Some(reason),
             None,
         );
     }
@@ -1304,6 +1403,23 @@ fn run_direct(
 /// A miss can have several candidates, and the decisive one is not always the first: an enforced
 /// run refuses a `Guarded` record before it reaches the `Proven` record that the same key holds.
 /// Keeping every distinct reason is what makes such a run explainable.
+/// Releases the durable pending evaluation that authorised a hit.
+///
+/// Called after the hit's decision is committed, and on every path where the hit was not served.
+/// A failed clear is reported and never raised: the record stays refused for ever, which is the
+/// fail-closed outcome, and a bookkeeping failure must not replace a result (review finding B19).
+fn release_pending_evaluation(cache: &Cache, lookup_key: Hash) -> Option<String> {
+    cache
+        .clear_admission_evaluation(lookup_key)
+        .err()
+        .map(|error| {
+            format!(
+            "the pending admission evaluation could not be cleared: {error}; this record will not \
+             be reused"
+        )
+        })
+}
+
 fn record_refusal(reasons: &mut Vec<String>, last: &mut Option<String>, reason: String) {
     if !reasons.contains(&reason) {
         reasons.push(reason);
@@ -1752,6 +1868,7 @@ const SUPERVISOR_INSTRUMENTATION: &[&str] = &[
     "TRACEJIT_TEST_RESTORE_FAIL_PATH",
     "TRACEJIT_TEST_RESTORE_PAUSE_PATH",
     "TRACEJIT_TEST_RECORD_FAIL",
+    "TRACEJIT_TEST_PENDING_FAIL",
     "TRACEJIT_TEST_RESTORE_PAUSE_MARKER",
     "TRACEJIT_TEST_RESTORE_PAUSE_AT",
     "TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH",

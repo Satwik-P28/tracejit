@@ -42,6 +42,20 @@ pub enum CacheError {
     /// The caller records it; a completed execution must never depend on it.
     #[error("injected record write failure")]
     InjectedRecordWriteFailure,
+    /// A fault-injection hook (`TRACEJIT_TEST_PENDING_FAIL`) refused the durable pending-evaluation
+    /// write that authorises an adaptive hit. The caller runs the command natively instead.
+    #[error("injected pending-evaluation write failure")]
+    InjectedPendingFailure,
+}
+
+/// Why a record must not be reused, from the durable admission state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AdmissionBlock {
+    /// Measured evidence wrote the abandonment stamp: the record is never served again.
+    Abandoned,
+    /// A pending evaluation was written before a hit and never cleared: the decision that
+    /// authorises reuse is not durable, so the record is never served again.
+    PendingEvaluation,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -240,7 +254,7 @@ pub struct QueryTimings {
 
 /// Bumped when the SQLite schema changes, so `Cache::open` runs the migration batch once instead
 /// of on every invocation.
-const CACHE_SCHEMA_VERSION: i64 = 4;
+const CACHE_SCHEMA_VERSION: i64 = 5;
 
 /// Alternate guarded records retained for one command identity. Inputs are guards, not part of
 /// the lookup key, so alternating between two versions of an input must not evict the first
@@ -1480,19 +1494,66 @@ impl Cache {
     /// A stamp whose write failed is remembered for the life of this process (see
     /// [`refused_stamps`]), so a refused stamp still refuses the record here.
     pub fn is_abandoned(&self, lookup_key: Hash) -> Result<bool, CacheError> {
-        let value: Option<i64> = self
+        Ok(matches!(
+            self.admission_block(lookup_key)?,
+            Some(AdmissionBlock::Abandoned)
+        ))
+    }
+
+    /// Why this identity's record must not be reused, from durable state, in one query.
+    ///
+    /// The abandonment stamp is written by measured evidence. The pending evaluation is a durable
+    /// claim written *before* an adaptive hit that needs a decision (see
+    /// [`Self::begin_admission_evaluation`]); a claim that was never cleared means the decision
+    /// that authorises reuse was never recorded, so the record is refused from then on. Both are
+    /// durable and survive the process, which is the point: `tracejit run` is one process per
+    /// command, so a refusal held only in memory bounds nothing (review finding B19).
+    pub fn admission_block(&self, lookup_key: Hash) -> Result<Option<AdmissionBlock>, CacheError> {
+        let (stamp, pending): (i64, bool) = self
             .connection
             .query_row(
-                "SELECT abandoned_unix_ms FROM admission WHERE lookup_key = ?1",
+                "SELECT COALESCE(
+                     (SELECT abandoned_unix_ms FROM admission WHERE lookup_key = ?1), 0),
+                     EXISTS(SELECT 1 FROM admission_pending WHERE lookup_key = ?1)",
                 [lookup_key.to_string()],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
-            .optional()
             .map_err(CacheError::from)?;
-        if value.is_some_and(|stamp| stamp > 0) {
-            return Ok(true);
+        if stamp > 0 || self.stamp_was_refused_in_memory(lookup_key) {
+            return Ok(Some(AdmissionBlock::Abandoned));
         }
-        Ok(self.stamp_was_refused_in_memory(lookup_key))
+        Ok(pending.then_some(AdmissionBlock::PendingEvaluation))
+    }
+
+    /// Durably claims the right to serve one adaptive hit under a measured decision.
+    ///
+    /// The row is written before any cached output is restored. If it cannot be written, the
+    /// caller must run the command natively instead of serving the hit: a hit that cannot be
+    /// judged durably would be judged again on the next invocation. A row that is still present
+    /// later is a claim that was never cleared, and [`Self::admission_block`] refuses the record.
+    pub fn begin_admission_evaluation(&self, lookup_key: Hash) -> Result<(), CacheError> {
+        self.pending_write_allowed()?;
+        self.connection
+            .execute(
+                "INSERT INTO admission_pending (lookup_key, marked_unix_ms) VALUES (?1, ?2)",
+                params![lookup_key.to_string(), now_unix_ms().to_string()],
+            )
+            .map_err(CacheError::from)?;
+        Ok(())
+    }
+
+    /// Releases the pending evaluation after its decision is durably recorded.
+    ///
+    /// The caller must call this only after the cost history and, when the rule abandoned the
+    /// record, the abandonment stamp are committed. A failed clear leaves the record refused.
+    pub fn clear_admission_evaluation(&self, lookup_key: Hash) -> Result<(), CacheError> {
+        self.connection
+            .execute(
+                "DELETE FROM admission_pending WHERE lookup_key = ?1",
+                [lookup_key.to_string()],
+            )
+            .map_err(CacheError::from)?;
+        Ok(())
     }
 
     fn remember_refused_stamp(&self, lookup_key: Hash) {
@@ -1522,6 +1583,15 @@ impl Cache {
     fn record_write_allowed(&self) -> Result<(), CacheError> {
         match std::env::var_os("TRACEJIT_TEST_RECORD_FAIL") {
             Some(value) if !value.is_empty() => Err(CacheError::InjectedRecordWriteFailure),
+            _ => Ok(()),
+        }
+    }
+
+    /// The supervisor's fault-injection hook for the pending-evaluation claim. Unset in normal
+    /// use; it exists so a test can prove that a claim which cannot be written runs natively.
+    fn pending_write_allowed(&self) -> Result<(), CacheError> {
+        match std::env::var_os("TRACEJIT_TEST_PENDING_FAIL") {
+            Some(value) if !value.is_empty() => Err(CacheError::InjectedPendingFailure),
             _ => Ok(()),
         }
     }
@@ -1736,7 +1806,11 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), CacheError> {
              bootstrap_traces INTEGER NOT NULL
          );
          INSERT OR IGNORE INTO admission_budget (id, reserved_ns, bootstrap_traces) VALUES (1, 0, 0);
-         PRAGMA user_version=4;",
+         CREATE TABLE IF NOT EXISTS admission_pending (
+             lookup_key TEXT PRIMARY KEY NOT NULL,
+             marked_unix_ms TEXT NOT NULL
+         );
+         PRAGMA user_version=5;",
     )?;
     transaction.commit()?;
     // Older caches predate the deoptimisation counter; adding it is idempotent and ignored when
@@ -3470,6 +3544,40 @@ mod tests {
         // Another identity is not affected by the refusal.
         let other = Hash::from(blake3::hash(b"another-identity"));
         assert!(!reopened.is_abandoned(other).unwrap());
+    }
+
+    /// B19: a pending evaluation is durable, refuses the record, and is released only by a clear.
+    ///
+    /// The claim is written before an adaptive hit is served, so a later process can see it. A
+    /// claim that is never cleared must refuse the record: the decision that authorises reuse was
+    /// never recorded. The row outlives the handle that wrote it, which is the whole point.
+    #[test]
+    fn a_pending_evaluation_refuses_the_record_until_it_is_cleared() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let key = Hash::from(blake3::hash(b"pending-evaluation"));
+        assert_eq!(cache.admission_block(key).unwrap(), None);
+        cache.begin_admission_evaluation(key).unwrap();
+        assert_eq!(
+            cache.admission_block(key).unwrap(),
+            Some(AdmissionBlock::PendingEvaluation)
+        );
+        // A second claim is refused: the row is a claim, not a counter, and a concurrent
+        // invocation must not take over a decision another process has not recorded.
+        assert!(cache.begin_admission_evaluation(key).is_err());
+        drop(cache);
+        // The claim is durable: a new handle in the same process sees it, and so would a new
+        // process, because it is a row in the cache database.
+        let reopened = Cache::open(&root).unwrap();
+        assert_eq!(
+            reopened.admission_block(key).unwrap(),
+            Some(AdmissionBlock::PendingEvaluation)
+        );
+        let other = Hash::from(blake3::hash(b"another-pending-identity"));
+        assert_eq!(reopened.admission_block(other).unwrap(), None);
+        reopened.clear_admission_evaluation(key).unwrap();
+        assert_eq!(reopened.admission_block(key).unwrap(), None);
     }
 
     /// The exploration budget is charged and checked in one statement, and it is cumulative across
