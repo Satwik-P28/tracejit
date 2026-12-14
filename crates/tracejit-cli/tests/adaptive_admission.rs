@@ -189,6 +189,81 @@ fn an_expensive_repeated_command_is_admitted_then_reused_with_identical_output()
     let _ = fs::remove_dir_all(&cache);
 }
 
+/// B10: a completed native run keeps its result when bookkeeping fails.
+///
+/// The cache refuses every admission write (`TRACEJIT_TEST_ADMISSION_FAIL`). The policy still
+/// refuses this command (it is too short to repay a hit), so it runs natively, and the refusal path
+/// writes the cost history. The child's stdout, stderr and exit status must survive that failure,
+/// and the failure must be stated on the report and nowhere else.
+#[test]
+fn an_admission_write_failure_keeps_the_completed_native_result() {
+    let directory = scratch("bookkeeping");
+    let cache = scratch("bookkeeping-cache");
+    let script = directory.join("child.sh");
+    fs::write(
+        &script,
+        "#!/bin/sh\nprintf 'native-output'\nprintf 'native-error\\n' >&2\nexit 7\n",
+    )
+    .expect("write script");
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("chmod");
+    }
+
+    let mut reports = Vec::new();
+    for _ in 0..2 {
+        let output = support::isolated(Command::new(tracejit()))
+            .current_dir(&directory)
+            .args([
+                "run",
+                "--json",
+                "--admission",
+                "adaptive",
+                "--",
+                "./child.sh",
+            ])
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .env("TRACEJIT_TEST_ADMISSION_FAIL", "1")
+            .stdin(Stdio::null())
+            .output()
+            .expect("tracejit runs");
+        assert_eq!(
+            output.status.code(),
+            Some(7),
+            "the child's exit status must survive: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report = serde_json::from_slice::<Value>(&output.stdout).expect("JSON report");
+        assert_eq!(report["cache_decision"], "Skipped", "{report}");
+        assert_eq!(report["exit_code"], 7, "{report}");
+        assert_eq!(
+            bytes_of(&report, "stdout_bytes"),
+            b"native-output",
+            "{report}"
+        );
+        assert_eq!(
+            bytes_of(&report, "stderr_bytes"),
+            b"native-error\n",
+            "{report}"
+        );
+        let reason = report["decision_reason"].as_str().unwrap_or_default();
+        assert!(
+            reason.contains("admission cost history was not recorded"),
+            "the bookkeeping failure must be recorded: {reason:?}"
+        );
+        reports.push(report);
+    }
+    // The refused write leaves no sample behind, so both invocations are refused at G1. That is the
+    // stated consequence: the policy loses its measurement, never the user's result.
+    for report in &reports {
+        let reason = report["decision_reason"].as_str().unwrap_or_default();
+        assert!(reason.contains("G1"), "{reason}");
+    }
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
 const WRITER_SOURCE: &str = r#"
 #include <fcntl.h>
 #include <unistd.h>

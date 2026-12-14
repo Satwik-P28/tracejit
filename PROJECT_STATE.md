@@ -274,22 +274,33 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   harness definition `max(1, ceil((C-D)/(D-H)))`; both units are stated in the record.
 - Revision 2 replaced the imported B2 fit with **measurements of this host**
   (`calibrate_host.py`): a hit ceiling of 35.606 ms, a premium ceiling of 29.560 ms and a minimum
-  hit of 1.100 ms, asserted against the committed calibration by a unit test. A per-identity
-  measurement replaces the ceiling; there is no extrapolation gate. A refuted identity may spend one
-  budgeted exploration trace (2 s cumulative per cache, charged before it runs).
+  hit of 0.919 ms. Revision 3 calls them **estimates, not bounds**: three committed runs measured
+  35.606 / 22.652 / 29.028 ms (hit) and 29.560 / 9.020 / 14.942 ms (premium), the constants are the
+  largest hit, largest premium and smallest minimum of the three, and a unit test derives them from
+  the three evidence files. A per-identity measurement replaces the estimate; there is no
+  extrapolation gate. A refuted identity may spend one budgeted exploration trace (2 s cumulative per
+  cache, charged before it runs), and only when the charge can be repaid within 10 reuses.
 - Opt-in `--admission adaptive`: admit when `p (D - H) >= 1.25 (C - D)` with
   `p = (hits + 0.5)/(hits + deopts + 1)`, refusing with no direct sample, a run shorter than every
   measured hit, a measured hit dearer than the run, no observed repeat, or a failing margin. Default
   remains `never`; the decision only selects the existing direct or traced path.
-- Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,126.22 ms**
-  against never-admitting, **−373.65 ms** against always-admitting. The revision-1 evaluation on the
-  20 host-A rows is kept as a historical benchmark (+3,982.49 ms against always) and is no longer the
-  rule's basis.
+- Revision 3 closed the three blockers of the second review (`research/tj-admit-001-review.md`
+  §10–§17): a completed run keeps its result when a bookkeeping write fails (`an_admission_write_
+  failure_keeps_the_completed_native_result`); `direct_ns` is written only by a native execution,
+  with no blend (`the_direct_column_holds_only_the_native_sample`); and the first hit after a trace
+  judges the record once on measurement, retiring a loser permanently
+  (`measured_evidence_retires_a_record_the_rule_would_refuse`).
+- Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,109.44 ms**
+  against never-admitting, **−390.43 ms** against always-admitting, and one record abandoned. The
+  revision-1 evaluation on the 20 host-A rows is kept as a historical benchmark (+3,982.49 ms
+  against always) and is no longer the rule's basis.
 - End to end (5 workloads × 5 invocations × 3 rounds, fresh cache per arm): **225 invocations**, gate
   passed on every one for stdout bytes, **stderr bytes**, exit status and the **16 MiB restored output
-  file's content, mode and size** (9 restores per arm). `tiny-true` is refused and ends 8.98 ms better
-  than always; `small-gzip` is traced and ends 7.79 ms worse; totals are **+2,041.87 ms against
-  native** and −814.61 ms against always. This host's measured hits are 0.9–35.6 ms.
+  file's content, mode and size** (9 restores in the always arm, 3 in the adaptive arm, which abandons
+  after one hit). `tiny-true` is refused and ends 7.70 ms better than always; `file-writer` abandons
+  its record and ends **207.15 ms better than always**; `small-gzip` is traced, abandoned and ends
+  31.84 ms worse. Totals are **+1,159.68 ms better than native** and 775.93 ms worse than always. This
+  host's measured hits are 0.9–35.6 ms.
 - Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
   hit is 95.5 % restore, 26.01 of 27.24 ms; median per-hit share) is durable at `main` in
   `research/tj-restore-001/README.md` and `session.json` (merged as PR #91, `c0a24f7`).

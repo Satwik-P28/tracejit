@@ -28,6 +28,7 @@ from admission_rule import (
     BOOTSTRAP_BUDGET_NS,
     HOST_HIT_CEILING_NS,
     HOST_PREMIUM_CEILING_NS,
+    abandonment,
     bootstrap_charge_ns,
     decide,
     decide_b2_fit,
@@ -40,8 +41,14 @@ ARTIFACT = ROOT / "benchmarks/results/phaseaa/results.json"
 REPS = 5
 
 
-def simulate_local(direct_ns: float, cold_ns: float, hit_ns: float, reps: int = REPS) -> dict:
-    """One identity invoked `reps` times, with the local rule and one exploration budget."""
+def simulate_local(
+    direct_ns: float, cold_ns: float, hit_ns: float, reps: int = REPS, abandon: bool = True
+) -> dict:
+    """One identity invoked `reps` times, with the local rule and one exploration budget.
+
+    `abandon=False` reproduces revision 2, which served every later hit: the record states what
+    reconsideration costs and what it saves by comparing the two.
+    """
     total = direct_ns
     measured_cold = None
     measured_hit = None
@@ -51,16 +58,43 @@ def simulate_local(direct_ns: float, cold_ns: float, hit_ns: float, reps: int = 
     deopts = 0
     spent = 0
     traced = False
+    abandoned = False
     admit_at = None
     bootstrap_at = None
+    abandon_at = None
+    abandon_reason = None
     first_refusal_gate = None
     decisions = ["MEASURE"]
     for invocation in range(2, reps + 1):
+        if abandoned:
+            total += direct_ns
+            skips += 1
+            decisions.append("SKIP-ABANDONED")
+            continue
         if traced:
             total += hit_ns
             hits += 1
             measured_hit = hit_ns
-            decisions.append("HIT")
+            # Bounded reconsideration: one decision, taken on the first hit after the trace.
+            reason = (
+                abandonment(
+                    direct_ns=direct_ns,
+                    measured_cold_ns=measured_cold,
+                    measured_hit_ns=measured_hit,
+                    hits=hits,
+                    skips=skips,
+                    deopts=deopts,
+                )
+                if abandon and abandon_at is None
+                else None
+            )
+            if reason:
+                abandoned = True
+                abandon_at = invocation
+                abandon_reason = reason
+                decisions.append("HIT-ABANDON")
+            else:
+                decisions.append("HIT")
             continue
         charge = bootstrap_charge_ns(direct_ns)
         budget_ok = spent + charge <= BOOTSTRAP_BUDGET_NS
@@ -103,6 +137,8 @@ def simulate_local(direct_ns: float, cold_ns: float, hit_ns: float, reps: int = 
         "saving_vs_never_ms": round((never - total) / 1e6, 4),
         "admit_at": admit_at,
         "bootstrap_at": bootstrap_at,
+        "abandon_at": abandon_at,
+        "abandon_reason": abandon_reason,
         "first_refusal_gate": first_refusal_gate,
         "exploration_spent_ms": round(spent / 1e6, 4),
         "decisions": decisions,
@@ -166,6 +202,7 @@ def local_evaluation() -> dict:
         cold = row["cold_ms"] * 1e6
         hit = row["hit_ms"] * 1e6
         result = simulate_local(direct, cold, hit)
+        without = simulate_local(direct, cold, hit, abandon=False)
         rows.append(
             {
                 "workload": row["workload"],
@@ -173,6 +210,7 @@ def local_evaluation() -> dict:
                 "cold_ms": row["cold_ms"],
                 "hit_ms": row["hit_ms"],
                 "premium_ms": row["premium_ms"],
+                "policy_without_abandonment_ms": without["policy_ms"],
                 **result,
             }
         )
@@ -184,6 +222,10 @@ def local_evaluation() -> dict:
         "always_ms": round(sum(row["always_ms"] for row in rows), 4),
         "never_ms": round(sum(row["never_ms"] for row in rows), 4),
         "exploration_spent_ms": round(sum(row["exploration_spent_ms"] for row in rows), 4),
+        "abandoned": sum(1 for row in rows if row["abandon_at"] is not None),
+        "policy_without_abandonment_ms": round(
+            sum(row["policy_without_abandonment_ms"] for row in rows), 4
+        ),
     }
     totals["saving_vs_always_ms"] = round(totals["always_ms"] - totals["policy_ms"], 4)
     totals["saving_vs_never_ms"] = round(totals["never_ms"] - totals["policy_ms"], 4)
@@ -252,14 +294,15 @@ def main() -> int:
     historical = historical_evaluation()
 
     print("Part A — this host's measured matrix, local rule, %d invocations per identity\n" % local["reps"])
-    print("| workload | D ms | C ms | H ms | first decision | admit at | bootstrap at | policy ms | always ms | never ms | saving vs always |")
-    print("| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    print("| workload | D ms | C ms | H ms | first decision | admit at | bootstrap at | policy ms | always ms | never ms | saving vs always | abandon at |")
+    print("| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for row in local["rows"]:
         first = row["decisions"][1] if len(row["decisions"]) > 1 else "-"
         print(
             f"| {row['workload']} | {row['direct_ms']:.2f} | {row['cold_ms']:.2f} | {row['hit_ms']:.2f} | "
             f"{first} | {row['admit_at'] or '-'} | {row['bootstrap_at'] or '-'} | {row['policy_ms']:.2f} | "
-            f"{row['always_ms']:.2f} | {row['never_ms']:.2f} | {row['saving_vs_always_ms']:+.2f} |"
+            f"{row['always_ms']:.2f} | {row['never_ms']:.2f} | {row['saving_vs_always_ms']:+.2f} | "
+            f"{row['abandon_at'] or '-'} |"
         )
     totals = local["totals"]
     print()
@@ -270,6 +313,11 @@ def main() -> int:
     print(
         f"local net saving of the rule vs always: {totals['saving_vs_always_ms']:+.2f} ms "
         f"| vs never: {totals['saving_vs_never_ms']:+.2f} ms | exploration spent {totals['exploration_spent_ms']:.2f} ms"
+    )
+    print(
+        f"records abandoned after measurement: {totals['abandoned']}; without abandonment the rule "
+        f"would total {totals['policy_without_abandonment_ms']:.2f} ms "
+        f"({totals['policy_without_abandonment_ms'] - totals['policy_ms']:+.2f} ms)"
     )
     threshold = HOST_HIT_CEILING_NS + 2.5 * HOST_PREMIUM_CEILING_NS
     print(

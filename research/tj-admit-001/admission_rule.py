@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """The adaptive admission rule, in Python, mirroring crates/tracejit-core/src/admission_adaptive.rs.
 
-Revision 2. The rule no longer imports a cross-host cost model. Its estimates are two ceilings
+Revision 3. The rule no longer imports a cross-host cost model. Its estimates are two ceilings
 measured on this host by `calibrate_host.py`:
 
     HOST_HIT_CEILING_NS      the largest per-invocation hit cost measured here
     HOST_PREMIUM_CEILING_NS  the largest measured trace premium C - D here
+
+They are estimates, not bounds: three committed runs of the same matrix differ by up to 69.5 %
+(premium) and 36.4 % (hit). A measured premium that is negative is treated as unmeasured.
 
 A per-identity measurement replaces the ceiling once it exists. The rule decides one thing: pay
 for a trace now, or run the command directly. It never decides eligibility, never skips a guard and
@@ -48,12 +51,22 @@ import json
 from pathlib import Path
 
 EVIDENCE = Path(__file__).resolve().parent / "evidence"
-_CALIBRATION = json.loads((EVIDENCE / "host_calibration.json").read_text())
+# The three committed calibration runs. Their spread is the reason the constants are called
+# estimates: the premium moved by up to 69.5 % between them, the hit by up to 36.4 %.
+_CALIBRATION_RUNS = [
+    json.loads((EVIDENCE / name).read_text())
+    for name in ("host_calibration.json", "host_calibration_remeasure.json", "host_calibration_r3.json")
+]
 
-# Measured on this host, in ns: the largest hit, the largest premium, the smallest hit.
-HOST_HIT_CEILING_NS = float(_CALIBRATION["ceilings"]["hit_ns"])
-HOST_PREMIUM_CEILING_NS = float(_CALIBRATION["ceilings"]["premium_ns"])
-HOST_HIT_MIN_NS = float(_CALIBRATION["ceilings"]["hit_min_ns"])
+# Estimates of this host's costs, in ns. Not bounds: the largest hit and the largest premium of
+# the three committed runs, and the smallest hit minimum of the three. A fourth run can move them
+# either way. These values mirror the constants in admission_adaptive.rs.
+HOST_HIT_CEILING_NS = float(max(run["ceilings"]["hit_ns"] for run in _CALIBRATION_RUNS))
+HOST_PREMIUM_CEILING_NS = float(max(run["ceilings"]["premium_ns"] for run in _CALIBRATION_RUNS))
+HOST_HIT_MIN_NS = float(min(run["ceilings"]["hit_min_ns"] for run in _CALIBRATION_RUNS))
+# The horizon an exploration trace must be able to repay: this many reuses at the optimistic saving
+# (run time less the smallest hit). It decides only whether a trace is bought at all.
+BOOTSTRAP_HORIZON_REUSES = 10.0
 
 # Cumulative exploration budget per cache, in ns of direct runtime.
 BOOTSTRAP_BUDGET_NS = 2_000_000_000
@@ -99,7 +112,11 @@ def decide(
     if direct_ns is None or direct_ns <= 0:
         return _refuse("G1", "no measured direct cost for this identity", {}, bootstrap=False)
 
-    cold = float(measured_cold_ns) if measured_cold_ns else direct_ns + HOST_PREMIUM_CEILING_NS
+    # A measured premium is usable only when the trace really cost more than the run. A negative
+    # premium is timing noise, not a free win: it is treated as unmeasured, so the ceiling stands
+    # and the rule stays conservative instead of admitting on a measurement that says nothing.
+    measured_premium = bool(measured_cold_ns) and measured_cold_ns > direct_ns
+    cold = float(measured_cold_ns) if measured_premium else direct_ns + HOST_PREMIUM_CEILING_NS
     hit = float(measured_hit_ns) if measured_hit_ns else HOST_HIT_CEILING_NS
 
     observed = hits + skips + deopts
@@ -145,6 +162,16 @@ def decide(
                 numbers,
                 bootstrap=False,
             )
+        # A trace is bought only when it could pay: at the optimistic saving of the run time less
+        # the smallest hit measured here, it must repay its charge within the exploration horizon.
+        optimistic_saving = BOOTSTRAP_HORIZON_REUSES * (direct_ns - HOST_HIT_MIN_NS)
+        if optimistic_saving < bootstrap_charge_ns(direct_ns):
+            return _refuse(
+                "G5",
+                "too short to repay an exploration trace even at the smallest hit measured on this host",
+                numbers,
+                bootstrap=False,
+            )
         return {
             "admit": False,
             "bootstrap": True,
@@ -159,6 +186,39 @@ def decide(
         "reason": "one reuse repays the trace premium with the 25 % margin",
         "numbers": numbers,
     }
+
+
+def abandonment(
+    *,
+    direct_ns: float,
+    measured_cold_ns: float | None,
+    measured_hit_ns: float | None,
+    hits: int,
+    skips: int,
+    deopts: int,
+) -> str | None:
+    """Why measured evidence retires this record, if it does. Mirrors `abandonment` in Rust.
+
+    One decision per record: the caller stamps it abandoned, and an abandoned record is never
+    served and never retraced.
+    """
+    if not direct_ns or not measured_hit_ns:
+        return None
+    decision = decide(
+        direct_ns=direct_ns,
+        measured_cold_ns=measured_cold_ns,
+        measured_hit_ns=measured_hit_ns,
+        hits=hits,
+        skips=skips,
+        deopts=deopts,
+    )
+    if decision["admit"]:
+        return None
+    if measured_hit_ns >= direct_ns:
+        return "the measured hit is not cheaper than the native run"
+    if measured_cold_ns and measured_cold_ns > direct_ns:
+        return "one reuse does not repay the measured premium with the 25 % margin"
+    return None
 
 
 def _refuse(gate: str, reason: str, numbers: dict, *, bootstrap: bool) -> dict:

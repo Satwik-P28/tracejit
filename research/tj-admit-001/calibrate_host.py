@@ -9,9 +9,12 @@ profitable work. This script replaces the fit with two measured ceilings:
     HOST_HIT_CEILING_NS      the largest per-invocation hit cost measured on this host
     HOST_PREMIUM_CEILING_NS  the largest per-invocation trace premium (C - D) measured here
 
-Both are upper bounds over a fixed matrix of representative commands, measured as the report's
-`runtime_ns` (the child's own runtime, the same unit the cache stores). A ceiling over-estimates
-the cost for an identity the matrix does not cover, which makes the rule stricter, never looser.
+Both are estimates: the largest per-row medians of a fixed matrix of representative commands,
+measured as the report's `runtime_ns` (the child's own runtime, the same unit the cache stores).
+They are not bounds of the host. Three committed runs of this script moved the premium estimate by
+up to 69.5 % and the hit estimate by up to 36.4 %, and a fourth run could move them in either
+direction. The record prints every run's values beside the constants for that reason, and the
+constants are the largest (hit, premium) and the smallest (hit minimum) of the three runs.
 
 Every row is measured in a fresh cache directory. Repetitions are separate rounds; within a round
 one direct run and one cold traced run are followed by three hits, and the outputs of a
@@ -225,13 +228,13 @@ def measure(tracejit: Path, workspace: Path, rounds: int) -> list[dict]:
 
 
 def ceilings(rows_: list[dict]) -> dict:
-    """Upper bounds over the rows: the largest per-row median hit and the largest per-row median
-    premium.
+    """Estimates over the rows: the largest per-row median hit and the largest per-row median
+    premium, plus the smallest per-row median hit.
 
     A main-tier maximum over single samples is dominated by one noisy sample on this 2-vCPU VM (a
-    raw maximum read 42.9 ms for a hit whose median is 26.5 ms), so the ceiling uses per-row
-    medians: representative, and still an upper bound over the matrix. A re-measurement can differ,
-    and `--remeasure` reports by how much.
+    raw maximum read 42.9 ms for a hit whose median is 26.5 ms), so the estimate uses per-row
+    medians. It is still an estimate, not a bound: a re-measurement of the same matrix moved the
+    premium by up to 69.5 % and the hit by up to 36.4 % on this host.
     """
     hit_ns = max(int(round(statistics.median(row["raw_hits_ms"]) * 1e6)) for row in rows_)
     premium_ns = max(
@@ -258,6 +261,7 @@ def main() -> int:
     parser.add_argument("--tracejit", default=str(ROOT / "target/release/tracejit"))
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--remeasure", action="store_true")
+    parser.add_argument("--out", default="host_calibration.json", help="evidence file to write")
     args = parser.parse_args()
     tracejit = Path(args.tracejit).resolve()
     if not tracejit.exists():
@@ -286,6 +290,13 @@ def main() -> int:
         },
         "rows": measured,
         "ceilings": measurement,
+        "ceilings_note": (
+            "hit_ns and premium_ns are the largest per-row medians of this run; hit_min_ns is the "
+            "smallest. These are estimates of this host's costs, not bounds: three committed runs "
+            "differ by up to 69.5 % (premium) and 36.4 % (hit), and a further run can move them "
+            "either way. The constants in crates/tracejit-core/src/admission_adaptive.rs are the "
+            "largest hit and premium and the smallest hit minimum of the three committed runs."
+        ),
     }
 
     if args.remeasure:
@@ -305,7 +316,7 @@ def main() -> int:
         return 0
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE / "host_calibration.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (EVIDENCE / args.out).write_text(json.dumps(payload, indent=2) + "\n")
     print()
     print(f"host hit ceiling      {measurement['hit_ns']} ns")
     print(f"host premium ceiling  {measurement['premium_ns']} ns")
@@ -315,7 +326,7 @@ def main() -> int:
     print(f"pub const HOST_HIT_CEILING_NS: f64 = {measurement['hit_ns']:_}.0;")
     print(f"pub const HOST_PREMIUM_CEILING_NS: f64 = {measurement['premium_ns']:_}.0;")
     print(f"pub const HOST_HIT_MIN_NS: f64 = {measurement['hit_min_ns']:_}.0;")
-    print(f"wrote {EVIDENCE / 'host_calibration.json'}")
+    print(f"wrote {EVIDENCE / args.out}")
     shutil.rmtree(workspace)
     return 0
 

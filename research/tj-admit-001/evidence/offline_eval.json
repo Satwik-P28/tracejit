@@ -17,6 +17,7 @@
         "cold_ms": 2.669,
         "hit_ms": 1.117,
         "premium_ms": 2.245,
+        "policy_without_abandonment_ms": 2.12,
         "policy_ms": 2.12,
         "always_ms": 7.137,
         "never_ms": 2.12,
@@ -24,6 +25,8 @@
         "saving_vs_never_ms": 0.0,
         "admit_at": null,
         "bootstrap_at": null,
+        "abandon_at": null,
+        "abandon_reason": null,
         "first_refusal_gate": "G2",
         "exploration_spent_ms": 0.0,
         "decisions": [
@@ -40,6 +43,7 @@
         "cold_ms": 41.044,
         "hit_ms": 1.1,
         "premium_ms": -7.324,
+        "policy_without_abandonment_ms": 92.712,
         "policy_ms": 92.712,
         "always_ms": 45.444,
         "never_ms": 241.84,
@@ -47,6 +51,8 @@
         "saving_vs_never_ms": 149.128,
         "admit_at": null,
         "bootstrap_at": 2,
+        "abandon_at": null,
+        "abandon_reason": null,
         "first_refusal_gate": null,
         "exploration_spent_ms": 77.928,
         "decisions": [
@@ -63,6 +69,7 @@
         "cold_ms": 259.574,
         "hit_ms": 1.134,
         "premium_ms": -7.398,
+        "policy_without_abandonment_ms": 529.948,
         "policy_ms": 529.948,
         "always_ms": 264.11,
         "never_ms": 1334.86,
@@ -70,6 +77,8 @@
         "saving_vs_never_ms": 804.912,
         "admit_at": 2,
         "bootstrap_at": null,
+        "abandon_at": null,
+        "abandon_reason": null,
         "first_refusal_gate": null,
         "exploration_spent_ms": 0.0,
         "decisions": [
@@ -86,6 +95,7 @@
         "cold_ms": 55.014,
         "hit_ms": 2.886,
         "premium_ms": -5.049,
+        "policy_without_abandonment_ms": 123.734,
         "policy_ms": 123.734,
         "always_ms": 66.558,
         "never_ms": 300.31,
@@ -93,6 +103,8 @@
         "saving_vs_never_ms": 176.576,
         "admit_at": null,
         "bootstrap_at": 2,
+        "abandon_at": null,
+        "abandon_reason": null,
         "first_refusal_gate": null,
         "exploration_spent_ms": 89.622,
         "decisions": [
@@ -109,21 +121,24 @@
         "cold_ms": 73.555,
         "hit_ms": 35.606,
         "premium_ms": 29.56,
-        "policy_ms": 224.368,
+        "policy_without_abandonment_ms": 224.368,
+        "policy_ms": 241.146,
         "always_ms": 215.979,
         "never_ms": 219.975,
-        "saving_vs_always_ms": -8.389,
-        "saving_vs_never_ms": -4.393,
+        "saving_vs_always_ms": -25.167,
+        "saving_vs_never_ms": -21.171,
         "admit_at": null,
         "bootstrap_at": 2,
+        "abandon_at": 3,
+        "abandon_reason": "one reuse does not repay the measured premium with the 25 % margin",
         "first_refusal_gate": null,
         "exploration_spent_ms": 73.555,
         "decisions": [
           "MEASURE",
           "BOOTSTRAP",
-          "HIT",
-          "HIT",
-          "HIT"
+          "HIT-ABANDON",
+          "SKIP-ABANDONED",
+          "SKIP-ABANDONED"
         ]
       }
     ],
@@ -131,12 +146,14 @@
       "rows": 5,
       "admitted": 1,
       "bootstrapped": 3,
-      "policy_ms": 972.882,
+      "policy_ms": 989.66,
       "always_ms": 599.228,
       "never_ms": 2099.105,
       "exploration_spent_ms": 241.105,
-      "saving_vs_always_ms": -373.654,
-      "saving_vs_never_ms": 1126.223
+      "abandoned": 1,
+      "policy_without_abandonment_ms": 972.882,
+      "saving_vs_always_ms": -390.432,
+      "saving_vs_never_ms": 1109.445
     }
   },
   "historical_b2": {

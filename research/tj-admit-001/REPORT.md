@@ -1,14 +1,18 @@
 # TJ-ADMIT-001 — adaptive admission from measured host costs
 
-Status: research record, revision 2. Branch `feature/tj-admit-001-adaptive-admission`, based on
-`main` `ed18578`. Zero external spend; one local Linux x86_64 host (2 vCPU, kernel 7.0.0-38,
-glibc 2.39, Landlock ABI 8, ext4 workspace, `/tmp` overlayfs).
+Status: research record, revision 3. Branch `feature/tj-admit-001-adaptive-admission`, based on
+`main` `ed18578`; the cited restore record is on `main` `c0a24f7`. Zero external spend; one local
+Linux x86_64 host (2 vCPU, kernel 7.0.0-38, glibc 2.39, Landlock ABI 8, ext4 workspace, `/tmp`
+overlayfs).
 
-Revision 1 built the rule from the B2 cost model of another machine and was reviewed at `0ceaeca`
-(CHANGES REQUIRED, `research/tj-admit-001-review.md` on `review/tj-admit-001`). Revision 2 acts on
-that review: the estimates are now measured on the host the rule runs on, the unsupported
-extrapolation is gone, the correctness benchmark restores an output file and compares stderr, and
-the restore evidence ships with this record. Every number below was printed by a command in §10.
+Revision 1 built the rule from the B2 cost model of another machine. It was reviewed at `0ceaeca`
+(CHANGES REQUIRED). Revision 2 replaced the fit with host measurements. It was reviewed at `2fd7962`
+(CHANGES REQUIRED, `research/tj-admit-001-review.md` §10–§17 on `review/tj-admit-001`), which found
+three blocking items and two that needed honest handling. **Revision 3 closes all five** (§13): the
+cost history can no longer fail a completed run, `direct_ns` comes only from native executions, a
+measured loser is abandoned, the constants are called estimates with every run printed beside them,
+and a negative measured premium is treated as unmeasured. Every number below was printed by a command
+in §10.
 
 ## 0. Verdicts
 
@@ -18,8 +22,12 @@ the restore evidence ships with this record. Every number below was printed by a
 | Does the restore evidence hold up? | **yes, and it is merged**: `research/tj-restore-001/README.md` and `session.json` at `main` `c0a24f7` (§1.2) — median per-hit restore share **95.5 %**, 26.01 ms of a 27.24 ms median hit, over 39 hits |
 | Does the rule now use measured host costs instead of a cross-host fit? | **yes**: two ceilings measured here, plus per-identity measurements that replace them; nothing is extrapolated (§3) |
 | Does it stop the 14 net losses B2 found? | **yes offline**, as in revision 1: the revision-1 fit refuses all 14 and saves +3,982.49 ms over the 20 rows. That evaluation is kept as a historical benchmark only (§5.2) |
-| Does it pay on this host? | **partly**: offline on this host's own measured rows it is **+1,126.22 ms against never-admitting** and **−373.65 ms against always-admitting**; end to end it is +2,041.87 ms against native and −814.61 ms against always (§7) |
-| Does it flip a net loss end to end? | **it stops one**: `tiny-true` is a 31.71 ms loss under always and is refused, 8.98 ms better than always. `small-gzip` is traced and stays a loss (+54.35 ms over native); it is 7.79 ms worse than always. No workload becomes a win over native (§7.1) |
+| Does it pay on this host? | **partly**: offline on this host's own measured rows it is **+1,109.44 ms against never-admitting** and **−390.43 ms against always-admitting**; end to end it is **+1,159.68 ms better than native** and **−775.93 ms against always** (§7) |
+| Does it flip a net loss end to end? | **it stops two**: `tiny-true` is refused and ends 7.70 ms better than always; `file-writer` bootstraps, measures a 16 MiB hit, abandons the record and ends **207.15 ms better than always**. `small-gzip` is traced, measured, abandoned and still ends 31.84 ms worse than always; `mid-gzip` and `cpu-spin` stay wins over native (§7.1) |
+| Can a cache write failure destroy a completed run? | **no**: the report is built before the cost history is written, and a failed write is recorded on the report (exit status, stdout, stderr kept). Test `an_admission_write_failure_keeps_the_completed_native_result` injects the failure and passes (§6, §13.1) |
+| Does `direct_ns` describe not tracing? | **yes**: only a native execution writes it, with no blend; a trace and a hit leave the 97.35 ms sample at 97.35 ms (cache test `the_direct_column_holds_only_the_native_sample`, §13.2) |
+| Can a bad bootstrap be undone? | **yes, bounded**: the first hit after a trace measures `H`, the rule judges the record once, and a loser is stamped abandoned — never served and never retraced again. Bound: one decision per record, no second trace, one premium plus the hits served before the stamp (§13.3) |
+| Are the host constants bounds? | **no, estimates**: three committed runs measured a hit of 35.606 / 22.652 / 29.028 ms and a premium of 29.560 / 9.020 / 14.942 ms. The constants are the largest and smallest of the three, and the spread is printed beside them (§3.1) |
 | Is correctness affected? | **no measured difference**: 225 invocations, and after every one the adaptive and always arms matched native in stdout bytes, **stderr bytes**, exit status and the **content, mode and size of the restored 16 MiB output file** (§7.3) |
 
 ## 1. Evidence read first
@@ -106,39 +114,61 @@ quantities.
 | `gzip-stdout-4m` | 60.06 | 55.01 | 2.89 | −5.05 |
 | `write-16m` (16 MiB output, restored on every hit) | 43.99 | 73.55 | **35.61** | **+29.56** |
 
-Three rows show a **negative** premium: the traced run measured *faster* than the direct run. That is
-this host's noise, not a property of tracing, and it is reported rather than smoothed away. The
-constant that matters is a ceiling, so noise in the direction of "the premium is small" is the safe
-direction.
+Three rows show a **negative** premium: the traced run measured *faster* than the direct run. This is
+timing noise on a shared VM, not a property of tracing, and **it is not reproducible**: the second run
+of the same matrix measured no negative premium at all (all five positive: +2.171, +3.033, +1.116,
++8.190, +9.020 ms), and the third measured two (`spin-90ms` −1.36, `spin-700ms` −3.91 ms). Revision 2
+presented the three negatives as the host's noise and the spread as a separate paragraph, which read
+as if both were stable facts. Revision 3 says it plainly, and the model handles a negative sample in
+both places it can reach: the premium ceiling takes the largest premium, so a negative row cannot
+lower it, and an identity whose measured cold cost is at or below its measured native run is treated
+as **unmeasured** rather than as a free win (unit test
+`a_negative_measured_premium_is_treated_as_unmeasured`).
 
-Constants, all in ns, from the largest per-row medians of the matrix:
+Three runs of the same matrix, `--rounds 5` each, all committed:
+
+| run | file | tracejit sha256 | hit | premium | smallest hit |
+| --- | --- | --- | ---: | ---: | ---: |
+| 1 | `host_calibration.json` | `68a26360…` | 35.606 ms | 29.560 ms | 1.100 ms |
+| 2 | `host_calibration_remeasure.json` | `a03b955e…` | 22.652 ms | 9.020 ms | 0.919 ms |
+| 3 | `host_calibration_r3.json` | `ef435686…` | 29.028 ms | 14.942 ms | 0.979 ms |
+
+Constants, all in ns, from all three runs:
 
 | constant | value | meaning |
 | --- | ---: | --- |
-| `HOST_HIT_CEILING_NS` | 35.606 ms | the largest hit measured here: the 16 MiB restore |
-| `HOST_PREMIUM_CEILING_NS` | 29.560 ms | the largest premium measured here: the same 16 MiB restore |
-| `HOST_HIT_MIN_NS` | 1.100 ms | the smallest hit measured here |
+| `HOST_HIT_CEILING_NS` | 35.606 ms | the largest hit of the three runs (run 1: the 16 MiB restore) |
+| `HOST_PREMIUM_CEILING_NS` | 29.560 ms | the largest premium of the three runs (run 1, the same row) |
+| `HOST_HIT_MIN_NS` | 0.919 ms | the smallest hit of the three runs (run 2) |
 | `BOOTSTRAP_BUDGET_NS` | 2 s | cumulative exploration budget per cache |
+| `BOOTSTRAP_HORIZON_REUSES` | 10 | the horizon a bootstrap must be able to repay in |
 | `WRONG_COST_MARGIN` | 25 % | the cost of being wrong |
 
-The unit test `the_constants_match_the_committed_calibration` parses
-`evidence/host_calibration.json` and fails if any constant drifts from the measurement, so the numbers
-in the binary and in the record cannot separate.
+The unit test `the_constants_are_the_spread_of_the_three_committed_runs` parses all three files and
+derives the constants: the largest hit, the largest premium, the smallest hit minimum. It fails if any
+constant drifts, so the binary and this table cannot separate. It also asserts that at least one run
+measured a premium less than half the estimate, which is the property the word *estimate* stands for.
 
-**The spread of the measurement is larger than any tuning question here.** A second run
-(`calibrate_host.py --remeasure`, `evidence/host_calibration_remeasure.json`) measured a hit ceiling of
-22.652 ms and a premium ceiling of 9.020 ms: **−36.4 %** and **−69.5 %** against the constants. The
-constants are the larger of the runs, which is the conservative choice, and the residual risk of
-over-reserving is that the rule bootstraps an identity it could have admitted. On this 2-vCPU VM,
-timings of the same binary vary by ±30 %; the record states the spread instead of choosing a run that
-looks good.
+**These are estimates, not bounds, and the spread is larger than any tuning question here.** Between
+the three runs the premium estimate moved from 29.560 to 9.020 ms (**−69.5 %**) and the hit estimate from
+35.606 to 22.652 ms (**−36.4 %**); the third run landed at −49.5 % and −18.5 % against the constants.
+Nothing bounds the upward direction, so a fourth run could move them either way. Revision 2 called them
+upper bounds and argued that over-reserving can only make the rule stricter; that sentence is gone.
+When the estimates are too low the rule is eager for an identity it has not measured, and the limits on
+that exposure are the 25 % margin, the per-identity measurement that replaces the estimate, and the
+bootstrap budget. The smallest hit minimum is a particular example of the error: revision 2 used
+1.100 ms, which was the smallest hit of *one* run, not the smallest measurement.
 
 ### 3.2 The rule
 
 Notation, all measured, per invocation of one cache identity:
 
-* `D` — measured runtime of this identity (the cache's `direct_ns` sample; none → refuse).
-* `C` — this identity's measured cold cost, else `D + HOST_PREMIUM_CEILING_NS`.
+* `D` — measured runtime of this identity (the cache's `direct_ns` sample; none → refuse). **Only a
+  native execution writes it, and it is stored as measured**: no blend, no average, no traced
+  runtime. A cache test holds a 97.35 ms native sample at 97.35 ms across a 115.25 ms trace and a
+  2.05 ms hit (§13.2).
+* `C` — this identity's measured cold cost when it is above `D`, else `D + HOST_PREMIUM_CEILING_NS`.
+  A measured cold cost at or below the native run is timing noise and is treated as unmeasured.
 * `H` — this identity's measured hit cost, else `HOST_HIT_CEILING_NS`.
 * `p̂ = (hits + 0.5) / (hits + deopts + 1)` — a Jeffreys prior of 0.5. With no reuse history this is
   0.5, never 1, and it falls as invalidations accumulate.
@@ -165,10 +195,10 @@ G2 has two forms, and the difference is measured:
 
 * **with a measured hit**, `H` is this identity's hit, and `H ≥ D` is a permanent refusal — no repeat
   can repay a hit that costs more than the run;
-* **without one**, `H` is `HOST_HIT_MIN_NS`, not the ceiling. No hit measured on this host is cheaper
-  than 1.1 ms, so a native run below 1.1 ms cannot be repaid by any repeat. Using the minimum here and
-  the ceiling in G5 is deliberate: the minimum answers "is a hit *possible*", the ceiling answers "what
-  should I expect to pay".
+* **without one**, `H` is `HOST_HIT_MIN_NS`, not the ceiling. No hit measured on this host in three
+  runs is cheaper than 0.919 ms, so a native run below 0.919 ms cannot be repaid by any repeat. Using
+  the minimum here and the ceiling in G5 is deliberate: the minimum answers "is a hit *possible*", the
+  ceiling answers "what should I expect to pay".
 
 **There is no extrapolation gate.** Revision 1 gated the native runtime to a fitted domain and widened
 it by 2× to keep a 620 ms case admissible; the review showed the widening was unsupported, and no unit
@@ -187,6 +217,10 @@ and G3 but fails G5, and has **no cold sample of its own**, may spend **one expl
   exploration spend of one cache is bounded by construction;
 * it happens at most once per identity, because the trace writes `cold_ns`, and `cold_ns` ends the
   offer;
+* it is offered only when it could pay: at the optimistic saving of the run time less the smallest hit
+  measured here, the charge must be repaid within `BOOTSTRAP_HORIZON_REUSES` = 10 reuses. A 1 ms
+  command therefore gets a stated refusal, not a 30 ms trace (unit test
+  `a_millisecond_command_is_refused_without_an_exploration_trace`);
 * it is an admission decision like any other: it selects the existing traced path and nothing else.
 
 `admission_budget` (schema version 3) is the only new state. The check and the charge are one SQL
@@ -201,12 +235,14 @@ statement, so two concurrent invocations cannot both take the last of the budget
 | this identity's measured hit is not cheaper than its run | G2 | nothing: likewise |
 | the identity has never been invoked twice | G3 | one observed repetition |
 | one reuse does not repay the premium with the margin, and the exploration budget is spent | G5 | a cheaper hit, a smaller premium, or budget |
+| the run is too short for a trace to repay even at the smallest hit, within 10 reuses | G5 | a longer run, or a measured hit of its own |
+| this identity's record was abandoned after measurement (§13.3) | — | a cheaper hit for that identity; the stamp is not cleared |
 
 ## 4. Implementation behind an opt-in flag
 
 | file | change |
 | --- | --- |
-| `crates/tracejit-core/src/admission_adaptive.rs` | the pure rule, its measured constants, and 15 unit tests |
+| `crates/tracejit-core/src/admission_adaptive.rs` | the pure rule, its measured constants, the abandonment test, and 18 unit tests |
 | `crates/tracejit-core/src/lib.rs` | `Admission::Adaptive`; the decision point calls the rule where `auto` calls its threshold; the bootstrap reservation; the traced child's own runtime stored as the cold sample |
 | `crates/tracejit-cache/src/lib.rs` | `record_cold_cost` now creates the row it writes to and records the traced child's runtime; `reserve_admission_bootstrap` and the `admission_budget` table (schema 3) |
 | `crates/tracejit-cli/src/main.rs` | `--admission adaptive` (opt-in; default remains `never`) |
@@ -235,11 +271,15 @@ charged** are the row's measured `C` and `H`.
 | `spin-90ms` | 48.37 | 41.04 | 1.10 | BOOTSTRAP | — | 2 | 92.71 | 45.44 | 241.84 | **−47.27** |
 | `spin-700ms` | 266.97 | 259.57 | 1.13 | TRACE | 2 | — | 529.95 | 264.11 | 1334.86 | **−265.84** |
 | `gzip-stdout-4m` | 60.06 | 55.01 | 2.89 | BOOTSTRAP | — | 2 | 123.73 | 66.56 | 300.31 | **−57.18** |
-| `write-16m` | 43.99 | 73.56 | 35.61 | BOOTSTRAP | — | 2 | 224.37 | 215.98 | 219.97 | **−8.39** |
+| `write-16m` | 43.99 | 73.56 | 35.61 | BOOTSTRAP | — | 2 | 241.15 | 215.98 | 219.97 | **−25.17** |
 
-Totals over the five rows: rule **972.88 ms**, always **599.23 ms**, never **2,099.11 ms**. Net saving
-against never-admitting **+1,126.22 ms**; against always-admitting **−373.65 ms**. Exploration
-reserved: 241.11 ms of the 2 s budget.
+`write-16m` is the only row that is abandoned: at invocation 3, on measured evidence (§13.3).
+
+Totals over the five rows: rule **989.66 ms**, always **599.23 ms**, never **2,099.11 ms**. Net saving
+against never-admitting **+1,109.44 ms**; against always-admitting **−390.43 ms**. Exploration
+reserved: 241.10 ms of the 2 s budget. Without abandonment the same five rows total 972.88 ms, so the
+stamp costs **16.78 ms** in a five-invocation window — stated in §13.3 because it is a real cost, not a
+free safety property.
 
 What this says, including the bad parts:
 
@@ -251,13 +291,14 @@ What this says, including the bad parts:
   invocation 1 natively. That gap is exactly one direct run per identity. A session with guaranteed
   reuse is always-admitting's best case, and this comparison is therefore an upper bound for it, not a
   typical one.
-* **One bootstrap is a measured loss.** `write-16m` bootstraps at invocation 2 and is 8.39 ms worse
-  than always and 4.40 ms worse than never. Its hit (35.61 ms) is cheaper than its run (43.99 ms), but
-  only by 8.38 ms, so one reuse cannot repay the 29.56 ms premium: the gain is 4.19 ms against a
-  requirement of 36.95 ms. The ceilings cannot see that this identity's hit is nearly as dear as its
-  run; the bootstrap is the price of finding out, and the loss is one premium, bounded and reported.
-* The rule has no way to *abandon* a record after a bootstrap shows it to be a loser, because a
-  reusable record takes the hit path without a decision. `write-16m` is that case (§8.7).
+* **One bootstrap shows a measurement the estimates could not predict, and the record is retired.**
+  `write-16m` bootstraps at invocation 2, serves one hit at invocation 3 and is then abandoned. Its hit
+  (35.61 ms) is cheaper than its run (43.99 ms) but only by 8.38 ms, so one reuse cannot repay the
+  29.56 ms premium: the gain is 4.19 ms against a requirement of 36.95 ms. It ends 25.17 ms worse than
+  always and 21.18 ms worse than never — of which 8.39 ms is the pre-abandonment figure and 16.78 ms is
+  the cost of the stamp. That stamp is a choice with a price, stated in §13.3: serving the hit on every
+  later invocation would give back 8.38 ms each time, so retiring the record is only free if the session
+  is short and the policy's own one-reuse test is taken seriously.
 
 ### 5.2 Revision-1 historical benchmark (superseded, preserved)
 
@@ -307,19 +348,27 @@ The one-reuse horizon is kept for that bound, not for the total.
 
 ## 6. Tests
 
-* `cargo test -p tracejit-core admission_adaptive` — **15 passed**. Pinned: no sample → G1; a
+* `cargo test -p tracejit-core admission_adaptive` — **18 passed**. Pinned: no sample → G1; a
   sub-millisecond run → G2 with no bootstrap; a measured hit dearer than the run → G2; no repeat → G3;
   a 5 s runtime decided locally (no extrapolation gate); a 120 ms win admitted at the ceilings; an 80 ms
   identity bootstrapped at the ceilings and admitted once its own 1 ms hit is measured; a cold sample
   ends the bootstrap; observed deopts lower the reuse rate and refuse a win; the margin refuses a bare
-  break-even; the Jeffreys prior; the bootstrap charge covers the worst measured premium; **the four
-  constants equal the committed calibration**.
-* `cargo test -p tracejit-cli --test adaptive_admission` — **4 passed**, including
+  break-even; the Jeffreys prior; the bootstrap charge covers the worst measured premium; **the three
+  constants equal the largest and smallest of the three committed runs, and the spread is asserted**;
+  a negative measured premium is treated as unmeasured; a 0.99 ms command is refused without an
+  exploration trace; **measured evidence retires a record the rule would refuse, and keeps one it would
+  admit**.
+* `cargo test -p tracejit-cli --test adaptive_admission` — **5 passed**, including
+  `an_admission_write_failure_keeps_the_completed_native_result`: the admission table refuses every
+  write, and both invocations still return exit 7, `native-output`, `native-error`, and a report that
+  states the bookkeeping failure; and
   `a_restored_output_file_and_stderr_match_direct_execution`: three adaptive invocations (Skipped,
   Executed, Reused) on a program that writes a 4 MiB file and one stderr line, with the file removed
   before each one; after every invocation the file's bytes and mode, the stderr bytes, the stdout bytes
   and the exit status equal a direct run.
-* `cargo test -p tracejit-cache` — exit 0, including the two new tests
+* `cargo test -p tracejit-cache` — **57 passed**, including
+  `the_direct_column_holds_only_the_native_sample` (a 97.35 ms native sample survives a 115.25 ms trace
+  and a 2.05 ms hit unchanged), `abandonment_is_a_one_way_stamp`,
   `a_cold_cost_sample_creates_the_admission_row_it_needs` and
   `the_exploration_budget_is_cumulative_and_bounded`.
 * `cargo fmt --all -- --check` clean; `cargo clippy --workspace --all-targets --all-features -- -D
@@ -330,60 +379,70 @@ The one-reuse horizon is kept for that bound, not for the total.
 `python3 research/tj-admit-001/e2e_admission.py --reps 5 --rounds 3` — exit 0. Five workloads, five
 invocations per arm, three rounds, **a fresh cache and a fresh workspace per arm**. Outputs are removed
 before every invocation, so a hit restores them. Arms: native (no tracejit), `always`, `adaptive`. Host:
-the same 2-vCPU VM; binary sha256 `a03b955e025bfe3b2294fe55bca92c2d819f585c263e1554f73f649426ee8f1f`.
+the same 2-vCPU VM; binary sha256 `ef4356865fa48d8ff8f2ceb936f3788f3c825c5d42c55e2411ad8822a142323c`.
+
+The measurement was re-run because §13.2 changes `D` for every identity: the same harness, the same
+host, the same five workloads and the same 225 invocations.
 
 | workload | native total ms | always total ms | adaptive total ms | always − adaptive | adaptive − native | restored hits | adaptive decisions (round 0) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `tiny-true` (`/bin/true`) | 2.75 | 43.45 | 34.46 | **+8.98** | −31.71 | 0 | 5 × Skipped |
-| `small-gzip` (300 KB, `-9`) | 23.54 | 70.10 | 77.89 | **−7.79** | −54.35 | 9 | Skipped, Executed, 3 × Reused |
-| `mid-gzip` (23 MB, `-6`) | 849.55 | 538.66 | 725.54 | **−186.88** | +124.01 | 9 | Skipped, Executed, 3 × Reused |
-| `file-writer` (16 MiB output) | 112.84 | 263.14 | 269.74 | **−6.60** | −156.89 | 9 | Skipped, Executed, 3 × Reused |
-| `cpu-spin` (800 M iterations) | 3516.01 | 732.87 | 1355.18 | **−622.32** | +2160.82 | 9 | Skipped, Executed, 3 × Reused |
-| **sum** | **4504.69** | **1648.21** | **2462.82** | **−814.61** | **+2041.87** | 36 | |
+| `tiny-true` (`/bin/true`) | 2.68 | 53.29 | 45.59 | **+7.70** | +42.91 | 0 | 5 × Skipped |
+| `small-gzip` (300 KB, `-9`) | 19.71 | 60.33 | 92.17 | **−31.84** | +72.46 | 3 | Skipped, Skipped, Executed, Reused, Skipped |
+| `mid-gzip` (23 MB, `-6`) | 719.42 | 495.97 | 663.15 | **−167.19** | −56.27 | 9 | Skipped, Executed, 3 × Reused |
+| `file-writer` (16 MiB output) | 100.64 | 556.21 | 349.06 | **+207.15** | +248.42 | 3 | Skipped, Executed, Reused, Skipped, Skipped |
+| `cpu-spin` (800 M iterations) | 3062.95 | 803.98 | 1595.75 | **−791.76** | −1467.20 | 9 | Skipped, Executed, 3 × Reused |
+| **sum** | **3905.40** | **1969.79** | **2745.72** | **−775.93** | **+1159.68** | 24 | |
 
-Each cell is the sum of five invocations, median of three rounds; the sum row adds those medians.
+Each cell is the sum of five invocations, median of three rounds; the sum row adds those medians. Signs:
+`always − adaptive` positive means adaptive is faster; `adaptive − native` positive means adaptive is
+slower than running the command directly.
 
 Per-round totals, so the spread is visible (this VM is shared; medians of three are reported):
 
 | workload | always totals | adaptive totals |
 | --- | --- | --- |
-| `tiny-true` | 50.72, 30.59, 43.45 | 38.80, 29.67, 34.46 |
-| `small-gzip` | 366.84, 70.10, 62.63 | 70.53, 98.94, 77.89 |
-| `mid-gzip` | 538.66, 532.54, 557.40 | 999.40, 589.46, 725.54 |
-| `file-writer` | 263.14, 575.66, 260.53 | 263.67, 269.74, 580.74 |
-| `cpu-spin` | 697.54, 732.87, 864.16 | 1355.18, 5791.92, 1325.76 |
+| `tiny-true` | 65.37, 44.73, 53.29 | 40.10, 45.59, 56.33 |
+| `small-gzip` | 282.46, 60.33, 57.07 | 87.04, 92.17, 447.83 |
+| `mid-gzip` | 544.21, 495.97, 458.98 | 619.78, 670.04, 663.15 |
+| `file-writer` | 740.57, 304.36, 556.21 | 281.54, 349.06, 506.10 |
+| `cpu-spin` | 803.98, 1103.26, 691.15 | 1595.75, 1253.31, 2762.30 |
 
 ### 7.1 Does it stop a loss? One of the two
 
-`tiny-true` is a 31.71 ms loss under always-admitting. The rule refuses it (G2: 0.42 ms is shorter than
-every hit measured here) and ends 8.98 ms better than always. That is the only workload where the rule
-beats always, and it is the case the rule exists for: a command that can never repay a trace.
+`tiny-true` is a 50.6 ms loss under always-admitting. The rule refuses it at G2 every time (its
+measured run is shorter than every hit measured here) and ends 7.70 ms better than always. It is still
+42.91 ms worse than native, because tracejit's own startup (about 7–9 ms per invocation here) is paid
+whether or not the cache is used.
 
-`small-gzip` is also a loss under always-admitting, and the rule **traces** it: 4.7 ms per run is above
-G2's measured minimum, one reuse does not repay the ceilings, so it bootstraps at invocation 2. It ends
-at 77.89 ms, 7.79 ms worse than always and 54.35 ms worse than native. Tracing it was the wrong
-decision, and the reason is that a 4.7 ms command cannot pay tracejit's own startup (about 5–7 ms per
-invocation here) under any policy: only the native arm avoids that cost.
+`small-gzip` is also a loss under always-admitting, and the rule **traces** it: one bootstrap at
+invocation 3, one hit, then abandonment. It ends at 92.17 ms, **31.84 ms worse than always**, and the
+bootstrap is the whole loss. A 4 ms command cannot pay tracejit's startup under any policy that opens
+the cache; only the native arm avoids that cost.
 
-`mid-gzip` and `cpu-spin` are wins for always (538.66 against 849.55; 732.87 against 3516.01) and the
-rule keeps most of them (+124.01 and +2160.82 against native) but pays one direct run, so it is 186.88
-and 622.32 ms behind always. `file-writer` is a loss under both arms: its hit restores 16 MiB and is
-nearly as dear as the run that produced it (35.61 against 43.99 ms in the calibration matrix), and the
-rule's bootstrap makes it 6.60 ms worse than always.
+`file-writer` is the case the second review asked about, and the abandonment changed its sign. Its
+16 MiB hit is dear per use, so the rule serves one hit, measures that one reuse cannot repay the
+premium, and retires the record. It ends **207.15 ms better than always** and 248.42 ms worse than
+native. Revision 2 served every later hit here and ended 6.60 ms worse than always (§13.3 states what
+the stamp costs in the offline window, where it loses 16.78 ms).
 
-**Verdict.** Offline against this host's own measured rows the rule is +1,126.22 ms against
-never-admitting and −373.65 ms against always-admitting; end to end it is +2,041.87 ms against native
-and −814.61 ms against always. It stops one measured loss and traces another one. It is a
-conservative, safe policy that pays against never-admitting on every workload above the wrapper floor,
-and it cannot beat a policy that knows the reuse will come, because it must measure the first
-invocation natively.
+`mid-gzip` and `cpu-spin` are wins for always (495.97 against 719.42; 803.98 against 3062.95) and the
+rule keeps both — it is **56.27 and 1467.20 ms faster than native** — but pays one direct run, so it is
+167.19 and 791.76 ms behind always.
+
+**Verdict.** Offline against this host's own measured rows the rule is +1,109.44 ms against
+never-admitting and −390.43 ms against always-admitting; end to end it is **+1,159.68 ms better than
+native** and **775.93 ms worse than always**. It stops two measured losses (`tiny-true`, `file-writer`)
+and keeps tracing one (`small-gzip`) that would be cheaper run directly. It is a conservative, safe
+policy that pays against native on every workload above the wrapper floor, and it cannot beat a policy
+that knows the reuse will come, because it must measure the first invocation natively.
 
 ### 7.2 What would be needed to make it pay more
 
 The remaining loss against always is structural, not a calibration error: one direct run per identity,
-plus the wrapper floor for commands under about 10 ms. Only a bootstrap-free first decision could close
-it, and that is what `always` already is. The two knobs that do exist are the ceilings (a
-re-measurement read 36.4 % and 69.5 % lower, §3.1) and the exploration budget (2 s per cache).
+the wrapper floor for commands under about 10 ms, and the abandonment of a record whose hit cannot
+repay its premium. Only a bootstrap-free first decision could close the first two, and that is what
+`always` already is. The knobs that do exist are the estimates (two re-measurements read 36.4 % and
+69.5 % lower, §3.1), the exploration budget (2 s per cache) and the decision to abandon.
 
 ### 7.3 Correctness
 
@@ -391,8 +450,8 @@ Harness path, per invocation of the adaptive and always arms: the JSON report's 
 `stderr_bytes` and `exit_code` are compared with the native arm's bytes and status, and every declared
 output file is compared with `sha256`, `mode` and `size`. 5 workloads × 5 invocations × 3 rounds × 3
 arms = **225 invocations**; the gate passed on every one, and the file-producing workload restored its
-16 MiB output **9 times per arm** (3 rounds × 3 hits after the cold run), each byte-identical with the
-same mode.
+16 MiB output **9 times in the always arm and 3 in the adaptive arm** (which abandons after one hit),
+each byte-identical with the same mode.
 
 That is the check revision 1 claimed and did not perform: its four workloads declared no output files
 and its harness had no stderr field. Both are now exercised, in the harness and in the CLI test.
@@ -403,8 +462,8 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
    restore — so it over-reserves for identities with small outputs. A bootstrap replaces it, at the
    price of one trace, and the budget bounds the total.
 2. **The end of the session.** The horizon is one reuse. If the admitted invocation is the last, the
-   premium is lost. `file-writer` shows the related case: a bootstrap that measures a losing identity
-   cannot be taken back, because a stored record takes the hit path without a decision.
+   premium is lost, and no later measurement can bring it back. A bootstrap that measures a loser is
+   retired at the first hit after it (§13.3), which bounds the loss but does not recover the premium.
 3. **Restore-weighted hits.** A hit that restores a large file can cost more than the run that produced
    the file (§1.2, 26.01 of 27.24 ms). The rule prices that only through a measurement, never from `D`.
 4. **Dependency bytes.** B2 §4 (B5) shows guard cost grows with dependency bytes, not with `D`. The
@@ -418,8 +477,10 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
    the program turns out to be ineligible (randomness, unsupported output filesystem), the trace bought
    nothing. Observed in the CLI test's first run, which used `/tmp` (overlayfs) and was refused for its
    output file.
-8. **Deopt cycles.** Both evaluations assume every post-trace invocation reuses the input. A cycle of
-   admit → hit → invalidate → admit pays the premium again, once per cycle.
+8. **Deopt cycles.** Both evaluations assume every post-trace invocation reuses the input, except
+   where §13.3 abandons the record. A cycle of admit → hit → invalidate → admit pays the premium again,
+   once per cycle. An abandonment also does not re-open the question: the stamp is permanent, so an
+   identity whose hit later becomes cheap in the same cache is not served again.
 
 ## 9. Negative results preserved
 
@@ -434,9 +495,16 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
 * The first attempt at a host ceiling used the maximum over raw samples and read 42.931 ms for a hit
   whose median is 26.53 ms, and 50.939 ms for a premium whose median is 22.55 ms. A single noisy sample
   on this VM set the bound, so the ceiling uses per-row medians. Disclosed rather than dropped.
-* Three rows of the calibration matrix show a negative premium (§3.1): on this host the traced run is
-  sometimes faster than the direct one. Kept in the table.
-* The rule bootstraps `small-gzip` and `write-16m` and both end worse than always (§5.1, §7.1).
+* Three rows of the first calibration run show a negative premium (§3.1): on this host the traced run is
+  sometimes faster than the direct one. **They do not reproduce**: the second run measured none, the
+  third measured two. Kept in every table, and treated as unmeasured at the identity level.
+* Revision 2 bootstrapped `small-gzip` and `write-16m` and both ended worse than always (§7). Revision 3
+  still traces `small-gzip` and still loses 31.84 ms to always on it, because that command cannot pay
+  tracejit's startup under any policy that opens the cache.
+* **Abandonment has a price and it is measured.** On `write-16m` the stamp costs 16.78 ms in the
+  five-invocation offline window (241.15 ms against 224.37 ms), because serving the already-paid hit
+  would save 8.38 ms on every later use. The stamp is a policy choice — its own one-reuse test must be
+  taken seriously — not a free safety property (§13.3).
 
 ## 10. Reproduction
 
@@ -455,7 +523,31 @@ python3 research/tj-admit-001/e2e_admission.py --reps 5 --rounds 3
 
 Evidence: `research/tj-admit-001/evidence/reproduction.json` (B2), `restore_share.json`,
 `tj-restore-001-session.json` (a byte-identical copy of the merged session), `host_calibration.json`,
-`host_calibration_remeasure.json`, `offline_eval.json`, `e2e.json`.
+`host_calibration_remeasure.json`, `host_calibration_r3.json`, `offline_eval.json`, `e2e.json`.
+
+## 10.1 The revision-3 run, as printed
+
+```
+python3 research/tj-admit-001/calibrate_host.py --rounds 5 --out host_calibration_r3.json   # exit 0
+  true             D     0.43 ms  C     2.99 ms  H     0.98 ms  premium    +2.56 ms
+  spin-90ms        D    38.12 ms  C    36.75 ms  H     0.98 ms  premium    -1.36 ms
+  spin-700ms       D   266.58 ms  C   262.68 ms  H     1.02 ms  premium    -3.91 ms
+  gzip-stdout-4m   D    46.06 ms  C    55.64 ms  H     2.68 ms  premium    +9.58 ms
+  write-16m        D    35.70 ms  C    50.64 ms  H    29.03 ms  premium   +14.94 ms
+  host hit ceiling 29028000 ns | host premium ceiling 14942000 ns | host hit minimum 979000 ns
+
+python3 research/tj-admit-001/evaluate_rule.py                                           # exit 0
+  local totals: rule 989.66 ms | always 599.23 ms | never 2099.11 ms
+  local net saving of the rule vs always: -390.43 ms | vs never: +1109.44 ms
+  records abandoned after measurement: 1; without abandonment the rule would total 972.88 ms (-16.78 ms)
+
+cargo test -p tracejit-core admission_adaptive        # 18 passed
+cargo test -p tracejit-cli --test adaptive_admission  # 5 passed
+cargo test -p tracejit-cache --lib                    # 57 passed
+```
+
+The e2e table of §7 is this build: `python3 research/tj-admit-001/e2e_admission.py --reps 5 --rounds 3`,
+exit 0, correctness gate passed, binary sha256 `ef435686…`.
 
 ## 11. Disposition of the review's findings
 
@@ -463,35 +555,151 @@ Evidence: `research/tj-admit-001/evidence/reproduction.json` (B2), `restore_shar
 | --- | --- |
 | **B1** correctness gate never checked output files or stderr | **fixed**: a 16 MiB file-producing workload and a stderr line, compared per invocation (`sha256`, mode, size, stderr bytes); the CLI test does the same for a restored 4 MiB file (§7.3, §6) |
 | **B2** a measured sample could not move `max(fit, sample)` | **fixed**: the fit is gone; a per-identity measurement **replaces** the ceiling, and §7.2 of revision 1 is removed. The revision-1 threshold (424 ms, independent of any measurement) is recorded here as the reason for the change |
-| **B3** G2 was an unconditional 38.18 ms floor | **fixed**: G2 is the measured minimum hit (1.1 ms) before a sample and the exact comparison after it; the false claim that a sample below `D` could pass G2 is gone with the floor |
+| **B3** G2 was an unconditional 38.18 ms floor | **fixed**: G2 is the measured minimum hit (0.919 ms) before a sample and the exact comparison after it; the false claim that a sample below `D` could pass G2 is gone with the floor |
 | **B4** two controls could never fire | **fixed**: the 6 ms hit floor and the lower extrapolation bound are deleted with the fit |
 | **B5** the 2× tolerance was tuned to a case | **fixed**: removed, with no test pinning an unsupported admit; §9 keeps the record |
 | **B6** the 95.5 % number lived on an unmerged branch | **fixed**: §1.2 now cites `research/tj-restore-001/README.md` and `session.json` at `main` `c0a24f7` (merged as PR #91), names the build, states the statistic, and ships a byte-identical session copy that `verify_restore_share.py` recomputes |
 | **B7** the offline evaluation assumes a perfect hit rate | **stated** in §5 and §8.8; not modelled |
 | **B8** `p̂` from one sample is a prior; one event flips it | **stated**: the formula is unchanged on purpose (a skip is a decision, not reuse evidence), the prior is named as a Jeffreys prior, and a unit test shows one deopt cycle refusing a win |
-| **B9** the stored "direct" sample is a blend; `record_cold_cost` was a bare UPDATE | **partly fixed**: `record_cold_cost` now creates its row, uses the traced child's runtime and has a test; the 3:1 blend of `direct_ns` is unchanged and recorded in §8 |
-| **B10** a refused run can abort after the child ran | **open, unchanged**: the refusal path still writes an admission row, so a cache write failure can turn a completed native run into an error report |
+| **B9** the stored "direct" sample is a blend; `record_cold_cost` was a bare UPDATE | **fixed**: the blend is gone. `record_native_direct` is the only writer of `direct_ns` and only a native execution calls it; `record_hit` and `record_cold` have their own columns. Cache test `the_direct_column_holds_only_the_native_sample`; the e2e measurement was re-run because `D` changed for every identity (§13.2) |
+| **B10** a refused run can abort after the child ran | **fixed**: the report is built before the cost history is written, and a failed write is recorded on the report (`reasons` and `decision_reason`), never raised. CLI test `an_admission_write_failure_keeps_the_completed_native_result` injects a failure on every admission write and keeps exit 7 with the child's bytes (§13.1) |
 | **B11** PROJECT_STATE said 240 invocations and 1–10 ms hits | **fixed**: 225 invocations, and the measured hits of this host stated as 0.9–35.6 ms |
 | **B12** "the five admitted rows" | **fixed**: "the five rows with a negative saving" (§5.2) |
 | **B13** measured quantities quoted as predictions | **fixed**: row 7 and row 18 now quote the rule's inputs (§5.2) |
 | **B14** §0 called two refused workloads "profitable" | **fixed**: §0 and §7.1 agree that only `mid-gzip` was profitable |
 | **B15** §7 labelled totals as medians and inverted its sign column | **fixed**: the table says "total of five invocations, median of three rounds", and the column is `always − adaptive` with its direction stated |
+| **B16** (second review) no abandonment and no bounded reconsideration after a bootstrap | **fixed**: the first hit after a trace is judged on measurement; a record the rule would refuse is stamped abandoned and is never served or retraced again. Bound: one decision per record, no second trace, one premium plus the hits served before the stamp. Unit test `measured_evidence_retires_a_record_the_rule_would_refuse`, cache test `abandonment_is_a_one_way_stamp`, and live evidence in `e2e.json` (§13.3) |
+| **B17** (second review) the constants were called bounds | **fixed**: all three runs are printed beside the constants, the constants are the largest and smallest of the three, and the text says they are estimates that a fourth run can move either way. Unit test `the_constants_are_the_spread_of_the_three_committed_runs` derives them from the three files (§3.1) |
+| **B18** (second review) the three negative-premium rows do not reproduce | **fixed**: §3.1 states that run 2 measured none and run 3 measured two, and a measured cold cost at or below the native run is treated as unmeasured rather than as a free win. Unit test `a_negative_measured_premium_is_treated_as_unmeasured` (§13.5) |
 
 The four decisions of record are implemented: a bootstrap trace is allowed, budgeted and bounded (§3.3);
 host-local `C`/`H` are measured and required by a unit test (§3.1); measured values replace the fit
 (§3.2); and the 2× tolerance is dropped (§3.2, §9).
 
-## 12. Recheck of the open items, against the merged restore evidence
+## 12. Recheck of the open items after revision 3
 
-The four items open in revision 2 are rechecked here. None is closed by the correction, and one gains
-a measured cross-link.
+The four items open in revision 2 are rechecked here, against the code and the measurements of this
+revision.
 
 | item | state | basis |
 | --- | --- | --- |
-| **B10** a refusal writes an admission row, so a cache write failure can abort a completed native run | **still open, unchanged** | `run_direct` calls `cache.record_admission(...)?` after the child has exited and before the report is returned, so a full or read-only cache turns a successful run into an error. `admission = never` opens no cache at all, so `adaptive` is exposed where `never` is not. The restore record says nothing about it. |
-| **`direct_ns` is a 3:1 blend** | **still open, unchanged** | `record_admission` keeps `(3 · old + new) / 4`, and the cold path passes `record.baseline_runtime_ns`, which is the *traced* run's runtime. `D` therefore carries traced cost. Changing the blend changes every identity's view, so it needs its own measurement. |
-| **No abandonment after a bootstrap** | **still open, with a new measured cross-link** | `write-16m` bootstraps and then keeps taking the hit path (§5.1). The merged record measures that such a hit's restore can be elided: 27.902 → 5.604 ms median with `--elide-identical-restore` (§1.2). So the losing case is reducible *outside* the rule — but `adaptive` may not assume a flag the caller did not set, and it still cannot stop using a stored record. |
-| **The ceilings need a second host** | **still open** | `research/tj-restore-002` exists only on `research/tj-restore-002-independent-host` (head `18d8a64`, not on `main`) and reproduces the restore elision on a second **workspace**, not a second host's `C`/`H`. No second host has measured the ceilings, so `HOST_*` remains this host's measurement. |
+| **B10** a refusal writes an admission row, so a cache write failure can abort a completed native run | **closed** | the report is built first; the write is attempted on the report and a failure is appended to `reasons` and `decision_reason`. CLI test injects a failure on every admission write and keeps exit 7, stdout, stderr (§13.1) |
+| **`direct_ns` is a 3:1 blend** | **closed** | only `record_native_direct` writes `direct_ns`, with no blend; `record_hit` and `record_cold` write their own columns. Cache test, plus a re-run of both evaluations (§13.2) |
+| **No abandonment after a bootstrap** | **closed** | the first hit after a trace is judged on measurement; a loser is stamped abandoned and is never served or retraced again. Bound: one decision per record, no second trace. Live in `e2e.json` on `file-writer` and `small-gzip` (§13.3) |
+| **The ceilings need a second host** | **still open, by nature** | `research/tj-restore-002` exists only on `research/tj-restore-002-independent-host` (head `18d8a64`, not on `main`) and reproduces the restore elision on a second **workspace**, not a second host's `C`/`H`. Three runs of *this* host now state the spread, which is the honest substitute, but no second host has measured the constants |
 
 Unchanged: **`adaptive` is opt-in and the default remains `never`.** Making it the default still needs
 the wrapper-floor decision for commands under about 10 ms.
+
+## 13. Revision 3: the three blockers and the two findings
+
+The second review (`research/tj-admit-001-review.md` §10–§17 at `61019cb`) confirmed the revision-2
+correction and ruled three items blocking and two "acceptable only if handled honestly". Each is
+answered here with the code, the test and the number.
+
+### 13.1 B10 — a completed run keeps its result when bookkeeping fails
+
+`run_direct` now builds the whole `RunReport` — stdout, stderr, exit status, termination — and only
+then attempts the admission write. A failure is turned into a sentence on the report:
+
+```
+admission cost history was not recorded: injected admission write failure
+```
+
+appended to `reasons` and to `decision_reason`, and the run returns `Ok`. The same rule now covers the
+other three bookkeeping writes: the hit path (`record_hit`), the traced path (`record_cold`, which also
+counts a deopt), and the hit-path abandonment stamp. None of them can replace a completed execution
+with an error.
+
+The test is `an_admission_write_failure_keeps_the_completed_native_result`. A shell child prints
+`native-output`, writes `native-error` to stderr and exits 7; the cache refuses every admission write;
+two adaptive invocations each return **exit 7** with those bytes and a report that names the failure.
+Because the write failed, no cost sample exists, so both invocations are refused at G1 — the policy
+loses its measurement, not the user's result. That is the trade the review asked for.
+
+### 13.2 B9 — the direct estimate comes only from native executions
+
+The 3:1 blend is removed. `Cache` now has three writers, each with its own column:
+
+| writer | column | who may call it |
+| --- | --- | --- |
+| `record_native_direct` | `direct_ns` = this native sample, `skips + 1` | only `run_direct`, the native path |
+| `record_hit` | `hit_ns` = this hit sample, `hits + 1` | the hit path |
+| `record_cold` | `cold_ns`, `deopts` | the traced path |
+
+The reviewed head measured the old behaviour exactly: 97.35 ms native became 101.83 ms after one traced
+run and 105.18 ms after one hit, 8.0 % above the only native run ever measured. The cache test
+`the_direct_column_holds_only_the_native_sample` reproduces those numbers against the new API and
+asserts that `direct_ns` stays **97,352,770 ns** while `cold_ns` is 115,248,717 and `hit_ns` is
+2,050,000.
+
+This changes `D` for every identity, so both evaluations were re-measured on this build. Offline the
+rule moved from +1,126.22 / −373.65 ms (against never / always) to **+1,109.44 / −390.43 ms**; end to end
+it moved from +2,041.87 / −814.61 ms (against native / always) to **+1,159.68 better than native /
+775.93 ms worse than always**. The end-to-end change is dominated by §13.3, not by this one.
+
+### 13.3 B16 — abandonment, and the bound
+
+A bootstrap can measure an identity whose record cannot repay. Revision 3 answers with one decision
+per record:
+
+1. the hit is served and its cost is recorded;
+2. `admission_adaptive::abandonment` judges the record on the **measured** numbers;
+3. if it refuses — the measured hit is not cheaper than the run, or one reuse of the measured hit
+   cannot repay the measured premium with the 25 % margin — the record is stamped abandoned;
+4. from then on the admission block sees the stamp and calls `run_direct`, so the identity is **never
+   served and never retraced** again. The stamp is a one-way write in SQLite, tested by
+   `abandonment_is_a_one_way_stamp`, and it survives later native samples.
+
+**The bound.** A record is judged at most once, because the first refusal ends its life; no second
+trace is ever bought for the same identity, because the cold sample already exists and the budget is
+per cache; and the excess over the best alternative is one premium plus the hits served between the
+trace and the stamp — one hit in both measured cases. Unbounded service is gone: nothing serves a
+record forever.
+
+**What it costs, stated plainly.** For `write-16m` the premium is already paid, so serving its
+35.61 ms hit would save 8.38 ms on every later invocation. Retiring the record instead makes each of
+those invocations pay 43.99 ms. In the five-invocation offline window that is **16.78 ms** (241.15 ms
+with the stamp against 224.37 ms without), and on `file-writer` end to end it is the opposite sign:
+retiring the record ends **207.15 ms better than always**, where revision 2 ended 6.60 ms worse. The
+stamp is a policy choice — the rule's own one-reuse test must be honoured — and this record carries its
+price rather than hiding it.
+
+**Live evidence.** `e2e.json` shows it, not just a simulation: `file-writer` decides
+`Skipped, Executed, Reused, Skipped, Skipped` in all three rounds, and the fourth and fifth invocations
+carry `adaptive admission abandoned this identity: its measured hit cost was not below its native
+runtime, so neither a hit nor a second trace can pay; running natively`. `small-gzip` does the same
+(nine stamps in total across the run for `file-writer` and two for `small-gzip`).
+
+### 13.4 B17 — the constants are estimates
+
+Every measured value is printed next to the constants (§3.1): hit 35.606 / 22.652 / 29.028 ms, premium
+29.560 / 9.020 / 14.942 ms, smallest hit 1.100 / 0.919 / 0.979 ms. The constants are the largest hit,
+the largest premium and the smallest hit minimum of the three, and the unit test derives them from the
+three committed files. Three claims are corrected:
+
+* "An upper bound, never a prediction" is gone from the code; the text says estimate and says a fourth
+  run can move it either way;
+* `HOST_HIT_MIN_NS` was 1.100 ms, which was not the smallest measurement (0.919 ms). It is 0.919 ms
+  now;
+* the evidence note claimed three runs while two were committed. Three are committed now, and the note
+  names the rule that derives the constants.
+
+One consequence is visible in the rule: with 0.919 ms as the floor, a 0.99 ms command is no longer
+refused at G2. It would have been handed a bootstrap trace worth thirty times its run, so the bootstrap
+now has a second bound — it is offered only when the charge can be repaid within
+`BOOTSTRAP_HORIZON_REUSES` = 10 reuses at the optimistic saving. Test
+`a_millisecond_command_is_refused_without_an_exploration_trace`.
+
+### 13.5 B18 — the negative-premium rows, and what the model does with them
+
+Run 1 measured three negative premiums (`spin-90ms` −7.324, `spin-700ms` −7.398, `gzip-stdout-4m`
+−5.049 ms); run 2 measured none; run 3 measured two (`spin-90ms` −1.36, `spin-700ms` −3.91 ms). §3.1
+now says so, with the per-row values of all three runs in the evidence files beside it. The model handles
+a negative sample in the two places it can reach it:
+
+* the premium estimate takes the largest premium of the matrix, so a negative row cannot lower it;
+* an identity whose measured cold cost is at or below its measured native run is treated as
+  **unmeasured**, so the estimate stands and `G5` keeps its margin. Without that, a crossing of two
+  timings would read as "the trace is free" and pass `G5` with no margin at all (unit test
+  `a_negative_measured_premium_is_treated_as_unmeasured`).
