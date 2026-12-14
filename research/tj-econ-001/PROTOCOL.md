@@ -2,7 +2,9 @@
 
 Status: **frozen before any run of this study.** This file and the two scripts beside it are one
 freeze commit, and that commit is the last commit before the first measured run. Nothing in §1–§8
-changes after the freeze; corrections go to §9 as dated amendments.
+changes after the freeze; corrections go to §9 as dated amendments. **The scripts in that commit
+are the pilot harness.** The harness that produced the study evidence is the amended version
+committed with the result; §9 A1 records the change and `REPORT.md` §8 records the provenance.
 
 | item | value |
 | --- | --- |
