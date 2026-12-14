@@ -725,7 +725,8 @@ a moved start, and no new claim rests on where the window begins.
 I read the whole diff in a detached worktree of `refs/pull/91/head`, plus the head's call sites,
 `elision_fallback_failure`, `open_destination`, `validate_output_precondition`, the three changed
 tests and `tracejit-core`'s retrace rule. No Rust toolchain is on this host, so nothing was built,
-no test ran, and no `fmt` or `clippy` result is mine. `main` stayed at `ed18578`.
+no test ran, and no `fmt` or `clippy` result is mine. I made no commit on `main`; the local branch is
+`30cb163` and `origin/main` is `ed18578`, neither touched by this review.
 
 ### 11.1 B5, line by line: the false remedy is gone
 
@@ -848,8 +849,8 @@ is explicit and the divergence is the one it forbids; whether N10's hang is acce
 flag used in untrusted workspaces, which should at least be disclosed; and whether the flag may ever
 default on while §2's window stands.
 
-Branch `review/tj-restore-001`; this section is one new commit on top of `448ca98`. No PR was opened
-and `main` is still `ed18578`.
+Branch `review/tj-restore-001`; this section is one new commit on top of `448ca98`. No PR was opened,
+and I did not touch `main` (local `30cb163`, `origin/main` `ed18578`).
 
 What I could not check: no Rust toolchain here, so no build, no `cargo test` (71 cache, 98
 integration), no `fmt` and no `clippy`; the 71 is an inventory, not a run; the N13 and N14 mutation
