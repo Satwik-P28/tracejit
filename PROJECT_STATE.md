@@ -334,9 +334,10 @@ Bounded campaign on dependency precision, plus the corrective release gate.
 - Branch `research/tj-econ-001-cost-decomposition`, branch point `main` `082cc98` (`origin/main`
   is `b8ea79c`, four merges ahead). Protocol text frozen at `90d69c0` before the study run;
   amendment A1 (timing arm uses the default presentation, not `--json`) written before it. The
-  harness that produced the evidence is the version committed in `9afbf98`, not the freeze version;
-  the pilot in `evidence/pilot-raw.json` is the only committed support for A1's chronology. Zero
-  spend, no product change, nothing merged.
+  harness that produced the evidence is the version committed in `9afbf98`, not the freeze version.
+  No commit shows that harness existing before the measurement; the freeze covers `PROTOCOL.md`
+  only. The pilot in `evidence/pilot-raw.json` is the only committed support for A1's chronology.
+  Zero spend, no product change, nothing merged.
 - Eight benign local workloads on synthetic instances (fixed LCG stream, 64 KiB/1 MiB/16 MiB).
   Four admitted: `/bin/true` and `gzip -c` at three sizes. Four refused: `gzip -kf` for `getrandom`;
   `wc`, `cat`, `sed` because they `fstat` the stdout pipe the supervisor gives them (the refusal

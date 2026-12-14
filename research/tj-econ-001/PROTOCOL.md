@@ -3,8 +3,11 @@
 Status: **frozen before any run of this study.** This file and the two scripts beside it are one
 freeze commit, and that commit is the last commit before the first measured run. Nothing in §1–§8
 changes after the freeze; corrections go to §9 as dated amendments. **The scripts in that commit
-are the pilot harness.** The harness that produced the study evidence is the amended version
-committed with the result; §9 A1 records the change and `REPORT.md` §8 records the provenance.
+are the pilot harness.** The evidence came from the harness committed in `9afbf98`, not from that
+pilot harness; its amended form has no commit before the measurement, and no commit shows that
+harness existing before the measurement. The pilot in `evidence/pilot-raw.json` is the only
+committed support for A1's chronology. **The freeze covers `PROTOCOL.md` only**, not the two
+scripts. §9 A1 records the change and `REPORT.md` §8 records the provenance.
 
 | item | value |
 | --- | --- |
@@ -142,7 +145,8 @@ Two causes, both in the harness and the presentation, not in the engine:
 2. `--json` serializes the captured stdout as a JSON byte array. On the 16 MiB workload that
    presentation took 579.7 ms of a 633.2 ms hit, while the engine's own `runtime_ns` was 16.1 ms.
    That cost belongs to the JSON format, not to the hit path, and it would dominate the
-   decomposition.
+   decomposition. Note: that figure is one pilot invocation, not a median as §1 requires; the ten
+   warm pilot medians are 694.499 ms hit, 625.778 ms presentation and 18.470 ms `runtime_ns`.
 
 Therefore the study has two arms:
 
@@ -163,5 +167,9 @@ timed warm run, not on `cache_decision` from the timed runs themselves. Gate 2's
 is unchanged but is never exercised, because every admitted workload writes stdout only.
 
 The amended harness is committed with the evidence in the result commit (`9afbf98`); it has no
-commit of its own before the measurement. The freeze at `90d69c0` covers `PROTOCOL.md` and the two
-scripts as they stood there, and those scripts cannot produce the committed evidence.
+commit of its own before the measurement. The freeze at `90d69c0` holds `PROTOCOL.md` and the two
+pilot scripts; the freeze guarantee covers `PROTOCOL.md` only, and those scripts cannot produce the
+committed evidence.
+
+Note, recorded after the run: the repair chain rewrote A1 in place, so its pre-run wording at
+`9afbf98` (blob `495cd997…`, saying the gates were unchanged) no longer exists in this file.
