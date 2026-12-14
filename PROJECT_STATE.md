@@ -290,17 +290,27 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   with no blend (`the_direct_column_holds_only_the_native_sample`); and the first hit after a trace
   judges the record once on measurement, retiring a loser permanently
   (`measured_evidence_retires_a_record_the_rule_would_refuse`).
+- Revision 4 closed the four blockers of the third review (`research/tj-admit-001-review.md`
+  §18–§26): a stamp whose write is refused is remembered in memory and refuses the record for the life
+  of the process (`a_refused_stamp_refuses_the_record_for_the_life_of_the_process`); two record numbers
+  now match their evidence (the run-3 calibration sha is `e650df1a…`, and the revision-4 run writes
+  three stamps per abandoning identity, not nine); the short-command CLI test accepts the gate the rule
+  actually produces and passed 6 of 6 in five full-file runs; and a refused record write keeps a
+  restored hit (`a_record_write_failure_keeps_the_restored_hit`). Every measuring policy honours the
+  stamp, and `abandonment` ignores a sample older than 30 days. The branch merges `main` `c0a24f7`;
+  only `.gitignore` conflicted and both sides are kept.
 - Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,109.44 ms**
   against never-admitting, **−390.43 ms** against always-admitting, and one record abandoned. The
   revision-1 evaluation on the 20 host-A rows is kept as a historical benchmark (+3,982.49 ms
   against always) and is no longer the rule's basis.
 - End to end (5 workloads × 5 invocations × 3 rounds, fresh cache per arm): **225 invocations**, gate
   passed on every one for stdout bytes, **stderr bytes**, exit status and the **16 MiB restored output
-  file's content, mode and size** (9 restores in the always arm, 3 in the adaptive arm, which abandons
-  after one hit). `tiny-true` is refused and ends 7.70 ms better than always; `file-writer` abandons
-  its record and ends **207.15 ms better than always**; `small-gzip` is traced, abandoned and ends
-  31.84 ms worse. Totals are **+1,159.68 ms better than native** and 775.93 ms worse than always. This
-  host's measured hits are 0.9–35.6 ms.
+  file's content, mode and size** (12 restores in the always arm, 3 in the adaptive arm, which abandons
+  after one hit). `file-writer` abandons its record and ends **49.62 ms better than always** (2 of 3
+  rounds; round 2 loses 254.98 ms); `tiny-true` is refused and ends 3.21 ms worse than always, which is
+  tracejit's own startup; `small-gzip` is traced, abandoned and ends 49.31 ms worse. Totals are
+  **+1,246.54 ms better than native** and 974.46 ms worse than always. This host's measured hits are
+  0.9–35.6 ms.
 - Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
   hit is 95.5 % restore, 26.01 of 27.24 ms; median per-hit share) is durable at `main` in
   `research/tj-restore-001/README.md` and `session.json` (merged as PR #91, `c0a24f7`).

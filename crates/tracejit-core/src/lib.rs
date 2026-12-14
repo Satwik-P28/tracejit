@@ -93,8 +93,6 @@ pub enum Admission {
 /// Public so the admission test can state the rule in the same units the policy uses instead of
 /// hard-coding a millisecond value next to a wall-clock assumption about the host.
 pub const HIT_COST_FLOOR_NS: u64 = 6_000_000;
-/// Stale cost samples are discarded rather than trusted forever.
-const ADMISSION_SAMPLE_TTL_MS: u128 = 30 * 24 * 60 * 60 * 1000;
 
 fn admission_is_profitable(cost: &AdmissionCost) -> bool {
     let hit = cost.hit_ns.max(HIT_COST_FLOOR_NS);
@@ -470,16 +468,20 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         });
         let mut run_without_cache = options.admission == Admission::Never;
         let mut reason: String = "admission policy disabled caching for this run".into();
-        // An identity that measured evidence has abandoned is never served again, and never
-        // retraced: its measured hit is not cheaper than its run, so both would lose again. The
-        // stamp is a one-way write (`Cache::abandon_admission`), and that is what bounds the
-        // reconsideration: it is decided at most once per record and cannot oscillate.
-        if options.admission == Admission::Adaptive && cache.is_abandoned(lookup_key)? {
+        // An identity whose measured evidence abandoned its record is never served again, and
+        // never retraced: its measured hit is not cheaper than its run, so both would lose again.
+        // The stamp is a one-way write in SQLite (`Cache::abandon_admission`), and that is what
+        // bounds the reconsideration: the decision is taken at most once per record and cannot
+        // oscillate. Every measuring policy honours the stamp, because it is a property of the
+        // record, not of the adaptive policy that wrote it (review finding B24). A stamp whose
+        // write was refused is remembered for the life of the process, so a read-only cache still
+        // refuses the record instead of serving and judging it again (B19).
+        if options.admission != Admission::Never && cache.is_abandoned(lookup_key)? {
             return run_direct(
                 &prepared,
                 Some(&cache),
                 Some(lookup_key),
-                "adaptive admission abandoned this identity: its measured hit cost was not below \
+                "the admission policy abandoned this identity: its measured hit cost was not below \
                  its native runtime, so neither a hit nor a second trace can pay; running natively",
                 options.contract,
             );
@@ -505,7 +507,8 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             // A changed executable, environment or contract is a different identity, so it has its
             // own (usually absent) cost sample and is re-examined from scratch.
             let cost = cache.admission_cost(lookup_key)?.filter(|cost| {
-                now_unix_ms().saturating_sub(cost.updated_ms) <= ADMISSION_SAMPLE_TTL_MS
+                now_unix_ms().saturating_sub(cost.updated_ms)
+                    <= admission_adaptive::ADMISSION_SAMPLE_TTL_MS
             });
             match cost {
                 None => {
@@ -793,13 +796,13 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 // so writing a row on every one of its hits is pure warm path cost; `never` never
                 // reaches a hit. Skip the read and upsert. This is bookkeeping after the hit has
                 // already been produced: a failure is recorded on the report, never raised.
-                let mut bookkeeping_error: Option<String> = None;
+                let mut bookkeeping_errors: Vec<String> = Vec::new();
                 if options.admission != Admission::Always {
                     if let Err(error) =
                         cache.record_hit(lookup_key, u64::try_from(runtime_ns).unwrap_or(u64::MAX))
                     {
-                        bookkeeping_error =
-                            Some(format!("admission cost history was not recorded: {error}"));
+                        bookkeeping_errors
+                            .push(format!("admission cost history was not recorded: {error}"));
                     }
                 }
                 let persist_decision = candidate.last_decision.decision != CacheDecision::Reused;
@@ -811,7 +814,14 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 };
                 if persist_decision {
                     let mark = Instant::now();
-                    cache.put_execution(&candidate)?;
+                    // Bookkeeping on the record, after the hit has been restored. A refusal here
+                    // used to replace a completed hit with exit 1, no output and no report, even
+                    // though the workspace already held the canonical bytes (review finding B22).
+                    // The hit is the user's result; the record write is not part of it.
+                    if let Err(error) = cache.put_execution(&candidate) {
+                        bookkeeping_errors
+                            .push(format!("the execution record was not persisted: {error}"));
+                    }
                     phases.decision_persist_ns = phase_elapsed(timing, mark);
                 }
                 // Optional reuse certificate for independent structural verification. Emission
@@ -828,24 +838,23 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 if timing {
                     report.phases = Some(phases);
                 }
-                if let Some(error) = bookkeeping_error {
-                    report.reasons.push(error);
-                }
-                // Bounded reconsideration. The hit is served and its measured cost is now in the
-                // history, so the record can be judged on measurement instead of an estimate. One
-                // decision is enough: an abandoned record is never served again (the check above
-                // the admission rule sends every later invocation down the native path), so the
-                // decision cannot repeat or oscillate.
+                report.reasons.extend(bookkeeping_errors); // Bounded reconsideration. The hit is served and its measured cost is now in the
+                                                           // history, so the record can be judged on measurement instead of an estimate. One
+                                                           // decision is enough: an abandoned record is never served again (the check above
+                                                           // the admission rule sends every later invocation down the native path), so the
+                                                           // decision cannot repeat or oscillate.
                 if options.admission == Admission::Adaptive {
                     if let Ok(Some(cost)) = cache.admission_cost(lookup_key) {
-                        if let Some(reason) = admission_adaptive::abandonment(&cost) {
+                        if let Some(reason) = admission_adaptive::abandonment(&cost, now_unix_ms())
+                        {
                             match cache.abandon_admission(lookup_key) {
                                 Ok(()) => report.reasons.push(format!(
                                     "adaptive admission abandons this record for later \
                                      invocations: {reason}"
                                 )),
                                 Err(error) => report.reasons.push(format!(
-                                    "adaptive admission could not abandon this record: {error}"
+                                    "adaptive admission could not abandon this record: {error}; \
+                                     this process will not serve it again"
                                 )),
                             }
                         }
@@ -1656,15 +1665,24 @@ fn store_outcome(
             decided_unix_ms: now_unix_ms(),
         },
     };
-    cache.put_execution(&record)?;
-    Ok(report_from_record(
+    // The result is assembled before the record is written, for the same reason `run_direct`
+    // builds its report first: a record that cannot be stored must not replace the result of a run
+    // that already happened (review finding B22). The traced path wrote the record with `?` until
+    // revision 4.
+    let mut report = report_from_record(
         &record,
         RunKind::Executed,
         record.baseline_runtime_ns,
         guard_report,
         outcome.stdout,
         outcome.stderr,
-    ))
+    );
+    if let Err(error) = cache.put_execution(&record) {
+        report
+            .reasons
+            .push(format!("the execution record was not persisted: {error}"));
+    }
+    Ok(report)
 }
 
 /// Fault-injection knobs owned by the supervisor, never by the command under test.
@@ -1686,6 +1704,7 @@ fn store_outcome(
 const SUPERVISOR_INSTRUMENTATION: &[&str] = &[
     "TRACEJIT_TEST_RESTORE_FAIL_PATH",
     "TRACEJIT_TEST_RESTORE_PAUSE_PATH",
+    "TRACEJIT_TEST_RECORD_FAIL",
     "TRACEJIT_TEST_RESTORE_PAUSE_MARKER",
     "TRACEJIT_TEST_RESTORE_PAUSE_AT",
     "TRACEJIT_TEST_PRE_RESTORE_MUTATE_PATH",

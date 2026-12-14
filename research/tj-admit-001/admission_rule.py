@@ -196,12 +196,17 @@ def abandonment(
     hits: int,
     skips: int,
     deopts: int,
+    sample_age_ms: int = 0,
 ) -> str | None:
     """Why measured evidence retires this record, if it does. Mirrors `abandonment` in Rust.
 
     One decision per record: the caller stamps it abandoned, and an abandoned record is never
-    served and never retraced.
+    served and never retraced. The stamp is permanent, so the sample it rests on must be current:
+    a sample older than the decision's own 30-day limit retires nothing (`ADMISSION_SAMPLE_TTL_MS`
+    in Rust). The simulation judges a sample it has just measured, so its age is zero.
     """
+    if sample_age_ms > ADMISSION_SAMPLE_TTL_MS:
+        return None
     if not direct_ns or not measured_hit_ns:
         return None
     decision = decide(
@@ -219,6 +224,9 @@ def abandonment(
     if measured_cold_ns and measured_cold_ns > direct_ns:
         return "one reuse does not repay the measured premium with the 25 % margin"
     return None
+
+
+ADMISSION_SAMPLE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 
 def _refuse(gate: str, reason: str, numbers: dict, *, bootstrap: bool) -> dict:

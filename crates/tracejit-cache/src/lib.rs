@@ -1,11 +1,12 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tempfile::NamedTempFile;
 use tracejit_effects::{DeterminismClass, EffectRecord, ExecutionIdentity, Hash, Trace};
@@ -37,6 +38,10 @@ pub enum CacheError {
     /// The caller records it; a completed execution must never depend on it.
     #[error("injected admission write failure")]
     InjectedAdmissionFailure,
+    /// A fault-injection hook (`TRACEJIT_TEST_RECORD_FAIL`) refused an execution-record write.
+    /// The caller records it; a completed execution must never depend on it.
+    #[error("injected record write failure")]
+    InjectedRecordWriteFailure,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -352,6 +357,23 @@ pub struct Cache {
     interrupted_restore: bool,
 }
 
+/// Records whose abandonment stamp a write refused, for the life of this process.
+///
+/// The stamp is what bounds reconsideration: an abandoned record is never served again. A cache
+/// that reads but cannot write (a full disk, a read-only file system) cannot hold that stamp, and
+/// a record judged a loser would be served and judged again on the next invocation. Remembering the
+/// refusal here refuses the record for the rest of this process instead, so one process serves it
+/// at most once. The memory is not durable: a later process can serve the record once more while
+/// the stamp keeps failing. `research/tj-admit-001/REPORT.md` §13.3 states that limit.
+fn refused_stamps() -> &'static Mutex<HashSet<String>> {
+    static REFUSED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    REFUSED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn stamp_memory_key(root: &Path, lookup_key: Hash) -> String {
+    format!("{}|{lookup_key}", root.display())
+}
+
 impl Cache {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self, CacheError> {
         let root = root.into();
@@ -523,6 +545,7 @@ impl Cache {
     }
 
     pub fn put_execution(&mut self, record: &StoredExecution) -> Result<(), CacheError> {
+        self.record_write_allowed()?;
         let json = serde_json::to_vec(record)?;
         let record_path = self.executions.join(format!("{}.json", record.id));
         atomic_write(&record_path, &json)?;
@@ -1169,23 +1192,35 @@ impl Cache {
     /// lose again. The stamp is written once and never cleared: an abandoned record is not served
     /// and not retraced, so the decision cannot oscillate.
     pub fn abandon_admission(&self, lookup_key: Hash) -> Result<(), CacheError> {
-        self.admission_write_allowed()?;
         let stamp = now_unix_ms().to_string();
-        self.connection.execute(
-            "INSERT INTO admission
-                 (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts, abandoned_unix_ms,
-                  updated_unix_ms)
-             VALUES (?1, 0, 0, 0, 0, 0, 0, ?2, ?2)
-             ON CONFLICT(lookup_key) DO UPDATE SET
-                 abandoned_unix_ms=CASE
-                     WHEN abandoned_unix_ms = 0 THEN excluded.abandoned_unix_ms
-                     ELSE abandoned_unix_ms END",
-            params![lookup_key.to_string(), stamp],
-        )?;
-        Ok(())
+        let result = self.admission_write_allowed().and_then(|()| {
+            self.connection
+                .execute(
+                    "INSERT INTO admission
+                         (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts,
+                          abandoned_unix_ms, updated_unix_ms)
+                     VALUES (?1, 0, 0, 0, 0, 0, 0, ?2, ?2)
+                     ON CONFLICT(lookup_key) DO UPDATE SET
+                         abandoned_unix_ms=CASE
+                             WHEN abandoned_unix_ms = 0 THEN excluded.abandoned_unix_ms
+                             ELSE abandoned_unix_ms END",
+                    params![lookup_key.to_string(), stamp],
+                )
+                .map_err(CacheError::from)
+        });
+        if result.is_err() {
+            // The stamp did not persist, so the durable state cannot refuse the record. Refuse it
+            // in this process instead: the record was judged a loser on measurement, and serving
+            // it again would lose again.
+            self.remember_refused_stamp(lookup_key);
+        }
+        result.map(|_| ())
     }
 
     /// Whether measured evidence has abandoned this identity's record.
+    ///
+    /// A stamp whose write failed is remembered for the life of this process (see
+    /// [`refused_stamps`]), so a refused stamp still refuses the record here.
     pub fn is_abandoned(&self, lookup_key: Hash) -> Result<bool, CacheError> {
         let value: Option<i64> = self
             .connection
@@ -1196,7 +1231,23 @@ impl Cache {
             )
             .optional()
             .map_err(CacheError::from)?;
-        Ok(value.is_some_and(|stamp| stamp > 0))
+        if value.is_some_and(|stamp| stamp > 0) {
+            return Ok(true);
+        }
+        Ok(self.stamp_was_refused_in_memory(lookup_key))
+    }
+
+    fn remember_refused_stamp(&self, lookup_key: Hash) {
+        if let Ok(mut refused) = refused_stamps().lock() {
+            refused.insert(stamp_memory_key(&self.root, lookup_key));
+        }
+    }
+
+    fn stamp_was_refused_in_memory(&self, lookup_key: Hash) -> bool {
+        refused_stamps()
+            .lock()
+            .map(|refused| refused.contains(&stamp_memory_key(&self.root, lookup_key)))
+            .unwrap_or(false)
     }
 
     /// The supervisor's fault-injection hook for the admission table. Unset in normal use; it
@@ -1204,6 +1255,15 @@ impl Cache {
     fn admission_write_allowed(&self) -> Result<(), CacheError> {
         match std::env::var_os("TRACEJIT_TEST_ADMISSION_FAIL") {
             Some(value) if !value.is_empty() => Err(CacheError::InjectedAdmissionFailure),
+            _ => Ok(()),
+        }
+    }
+
+    /// The supervisor's fault-injection hook for the execution record. Unset in normal use; it
+    /// exists so a test can prove that a refused record write never replaces a completed result.
+    fn record_write_allowed(&self) -> Result<(), CacheError> {
+        match std::env::var_os("TRACEJIT_TEST_RECORD_FAIL") {
+            Some(value) if !value.is_empty() => Err(CacheError::InjectedRecordWriteFailure),
             _ => Ok(()),
         }
     }
@@ -2664,6 +2724,56 @@ mod tests {
             cache.admission_cost(key).unwrap().expect("row").direct_ns,
             12_000_000
         );
+    }
+
+    /// B19: a stamp that cannot be written still refuses the record, for the life of this process.
+    ///
+    /// A cache that reads but cannot write is a real state (a full disk). The stamp is the only
+    /// bound on reconsideration, so its failure must not mean the record keeps being served. The
+    /// refusal is remembered in memory: the record is refused from now on, including through a new
+    /// `Cache` handle opened in the same process. The durable row stays unstamped, which is the
+    /// honest limit of a read-only database, and §13.3 of the record states what that costs across
+    /// processes.
+    #[test]
+    fn a_refused_stamp_refuses_the_record_for_the_life_of_the_process() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let key = Hash::from(blake3::hash(b"refused-stamp"));
+        cache.record_native_direct(key, 100_000).unwrap();
+        cache.record_hit(key, 5_000_000).unwrap();
+        assert!(!cache.is_abandoned(key).unwrap());
+        // A database that can be read but not written: the stamp write is refused for real.
+        cache
+            .connection
+            .execute_batch("PRAGMA query_only=ON")
+            .unwrap();
+        let error = cache.abandon_admission(key).unwrap_err();
+        assert!(
+            matches!(error, CacheError::Database(_)),
+            "expected a refused write, got {error}"
+        );
+        // The durable row holds no stamp, so only the in-memory refusal can refuse it.
+        let durable: i64 = cache
+            .connection
+            .query_row(
+                "SELECT abandoned_unix_ms FROM admission WHERE lookup_key = ?1",
+                [key.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(durable, 0, "the refused write must not stamp the row");
+        assert!(
+            cache.is_abandoned(key).unwrap(),
+            "a refused stamp must still refuse the record in this process"
+        );
+        drop(cache);
+        // The memory belongs to the process, not to one handle: a later open still refuses it.
+        let reopened = Cache::open(&root).unwrap();
+        assert!(reopened.is_abandoned(key).unwrap());
+        // Another identity is not affected by the refusal.
+        let other = Hash::from(blake3::hash(b"another-identity"));
+        assert!(!reopened.is_abandoned(other).unwrap());
     }
 
     /// The exploration budget is charged and checked in one statement, and it is cumulative across

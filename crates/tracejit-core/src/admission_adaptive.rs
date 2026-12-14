@@ -69,6 +69,16 @@
 //! stamps the record abandoned ([`abandonment`]). An abandoned record is never served and never
 //! retraced, so the decision is taken at most once per record and cannot oscillate. The cost of a
 //! bad bootstrap is therefore bounded by the premium it paid plus the hits served before the stamp.
+//!
+//! Revision 4 makes that bound true when the stamp cannot be written. The stamp is a SQLite write,
+//! and a cache that reads but cannot write (a full disk, a read-only file system) refuses it. The
+//! cache remembers such a refusal for the life of the process, so the record is still refused
+//! there: one process serves it at most once. The memory is not durable, so while the write keeps
+//! failing a later process can serve the record once more; the record states that limit rather than
+//! claiming a bound the storage cannot hold. Two smaller corrections come with it: every measuring
+//! policy honours the stamp (it belongs to the record, not to `adaptive`), and the sample the stamp
+//! rests on is subject to the same 30-day limit as the decision itself
+//! ([`ADMISSION_SAMPLE_TTL_MS`]).
 
 use tracejit_cache::AdmissionCost;
 
@@ -92,6 +102,11 @@ pub const BOOTSTRAP_HORIZON_REUSES: f64 = 10.0;
 /// at `D + HOST_PREMIUM_CEILING_NS` before it runs, so the total exploration spend of one cache is
 /// bounded by this number even though the estimate before the trace cannot be exact.
 pub const BOOTSTRAP_BUDGET_NS: u64 = 2_000_000_000;
+
+/// The oldest cost sample the rule or the abandonment judgement will use, in ms. A sample older
+/// than this is discarded: an estimate this old says nothing about this host today, and the stamp
+/// is permanent, so the number it rests on must be current.
+pub const ADMISSION_SAMPLE_TTL_MS: u128 = 30 * 24 * 60 * 60 * 1000;
 
 /// Jeffreys prior pseudo-count for the reuse rate.
 pub const PRIOR_ALPHA: f64 = 0.5;
@@ -195,8 +210,16 @@ impl AdaptiveDecision {
 ///
 /// The decision is taken once per record: the caller stamps the record abandoned, and an abandoned
 /// record is never served and never retraced, so the choice cannot oscillate. That one-way stamp
-/// is the bound on reconsideration.
-pub fn abandonment(cost: &AdmissionCost) -> Option<String> {
+/// is the bound on reconsideration; when its write is refused, the cache refuses the record in
+/// memory for the life of the process instead.
+///
+/// `now_ms` is the current time, used for one purpose: a sample older than
+/// [`ADMISSION_SAMPLE_TTL_MS`] is not judged, because the stamp is permanent and a stale number
+/// must not end a record for good.
+pub fn abandonment(cost: &AdmissionCost, now_ms: u128) -> Option<String> {
+    if now_ms.saturating_sub(cost.updated_ms) > ADMISSION_SAMPLE_TTL_MS {
+        return None;
+    }
     if cost.direct_ns == 0 || cost.hit_ns == 0 || decide(Some(cost)).admit {
         return None;
     }
@@ -348,6 +371,9 @@ fn refuse(
 mod tests {
     use super::*;
 
+    /// A fixed clock for the tests, so a sample can be fresh or stale on purpose.
+    const TEST_NOW_MS: u128 = 1_700_000_000_000;
+
     fn cost(direct_ms: f64, hits: u64, skips: u64, deopts: u64) -> AdmissionCost {
         AdmissionCost {
             direct_ns: (direct_ms * 1e6) as u64,
@@ -356,7 +382,7 @@ mod tests {
             hits,
             skips,
             deopts,
-            updated_ms: 0,
+            updated_ms: TEST_NOW_MS,
         }
     }
 
@@ -570,14 +596,18 @@ mod tests {
         let mut good = cost(80.0, 3, 1, 0);
         good.hit_ns = 2_000_000;
         good.cold_ns = 82_000_000;
-        assert_eq!(abandonment(&good), None, "a profitable record must be kept");
+        assert_eq!(
+            abandonment(&good, TEST_NOW_MS),
+            None,
+            "a profitable record must be kept"
+        );
 
         // `write-16m` from the committed calibration: a 43.995 ms run, a 35.606 ms hit and a
         // 29.56 ms premium. One reuse gains 8.39 ms against the 36.95 ms the margin requires.
         let mut writer = cost(43.995, 3, 1, 0);
         writer.hit_ns = 35_606_000;
         writer.cold_ns = 73_555_000;
-        let reason = abandonment(&writer).expect("the measured loser must be retired");
+        let reason = abandonment(&writer, TEST_NOW_MS).expect("the measured loser must be retired");
         assert!(
             reason.contains("does not repay the measured premium"),
             "{reason}"
@@ -587,12 +617,35 @@ mod tests {
         let mut loser = cost(20.0, 3, 1, 0);
         loser.hit_ns = 25_000_000;
         loser.cold_ns = 45_000_000;
-        let reason = abandonment(&loser).expect("a dear hit must retire the record");
+        let reason = abandonment(&loser, TEST_NOW_MS).expect("a dear hit must retire the record");
         assert!(reason.contains("not cheaper"), "{reason}");
 
         // No measurement yet: nothing to retire.
-        assert_eq!(abandonment(&cost(20.0, 0, 1, 0)), None);
-        assert_eq!(abandonment(&cost(0.0, 1, 0, 0)), None);
+        assert_eq!(abandonment(&cost(20.0, 0, 1, 0), TEST_NOW_MS), None);
+        assert_eq!(abandonment(&cost(0.0, 1, 0, 0), TEST_NOW_MS), None);
+    }
+
+    /// B25: the stamp is permanent, so the sample it rests on must be current. A sample older than
+    /// the limit `decide` applies cannot retire a record for good.
+    #[test]
+    fn a_stale_sample_does_not_retire_a_record() {
+        let mut writer = cost(43.995, 3, 1, 0);
+        writer.hit_ns = 35_606_000;
+        writer.cold_ns = 73_555_000;
+        assert!(
+            abandonment(&writer, TEST_NOW_MS).is_some(),
+            "a current sample must retire the record"
+        );
+        assert_eq!(
+            abandonment(&writer, TEST_NOW_MS + ADMISSION_SAMPLE_TTL_MS + 1),
+            None,
+            "a month-old sample must not retire a record for good"
+        );
+        assert_eq!(
+            abandonment(&writer, TEST_NOW_MS + ADMISSION_SAMPLE_TTL_MS),
+            abandonment(&writer, TEST_NOW_MS),
+            "the limit is inclusive"
+        );
     }
 
     /// The exploration trace is bounded at both ends: it costs at most one premium, and it is

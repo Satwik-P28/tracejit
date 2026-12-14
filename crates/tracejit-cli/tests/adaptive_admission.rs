@@ -118,10 +118,16 @@ fn a_cheap_command_is_refused_and_still_runs_natively() {
             reason.contains("adaptive admission refused"),
             "expected a stated refusal, got {reason:?}"
         );
-        // With no cost sample the rule refuses at G1; after one direct run at G2, because the
-        // predicted hit (38 ms) is dearer than `/bin/true`.
+        // Which cost gate refuses this command depends on what the host measured. With no sample
+        // the rule refuses at G1. With a sample, `/bin/true` is normally refused at G2, because a
+        // hit cannot be cheaper than a run this short. On a loaded host the measured run can pass
+        // the 0.919 ms hit minimum, and the refusal is then G5: the trace cannot repay itself
+        // within ten reuses. All three are refusals by this rule; the property under test is that
+        // the command runs natively and no trace is bought, not which gate said so. The old
+        // assertion accepted only G1/G2 and failed 2 of 5 file runs at `cf41fe4` (B21). The floor
+        // is not widened: a measured run below it is still refused at G2.
         assert!(
-            reason.contains("G1") || reason.contains("G2"),
+            ["G1", "G2", "G5"].iter().any(|gate| reason.contains(gate)),
             "unexpected gate in {reason:?}"
         );
     }
@@ -396,6 +402,110 @@ fn a_restored_output_file_and_stderr_match_direct_execution() {
     assert_eq!(reports[1]["cache_decision"], "Executed", "{}", reports[1]);
     // The third invocation is the restored hit: it restores the 4 MiB file and the stderr line.
     assert_eq!(reports[2]["cache_decision"], "Reused", "{}", reports[2]);
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+/// B22: a refused record write keeps a restored hit.
+///
+/// The third invocation is the first hit after the trace. It restores the 4 MiB file and the stderr
+/// line, and then updates the record's decision; the cache refuses that write
+/// (`TRACEJIT_TEST_RECORD_FAIL`). Before revision 4 the hit exited 1 with no output and no report,
+/// although the workspace already held the canonical bytes. The result must be reported, and the
+/// failure stated on it.
+#[test]
+fn a_record_write_failure_keeps_the_restored_hit() {
+    let directory = scratch_on_workspace("record-fail");
+    fs::write(directory.join("writer.c"), WRITER_SOURCE).expect("write source");
+    let compiled = Command::new("cc")
+        .current_dir(&directory)
+        .args(["-O2", "-o", "writer", "writer.c"])
+        .status()
+        .expect("cc runs");
+    assert!(compiled.success(), "cc failed");
+
+    let native = Command::new("./writer")
+        .current_dir(&directory)
+        .stdin(Stdio::null())
+        .output()
+        .expect("native run");
+    assert!(native.status.success());
+    let expected_bytes = fs::read(directory.join("out.bin")).expect("native output file");
+    assert_eq!(expected_bytes.len(), 4 * 1024 * 1024);
+
+    let cache = scratch_on_workspace("record-fail-cache");
+    let mut last = Value::Null;
+    for invocation in 0..3 {
+        let output_path = directory.join("out.bin");
+        if output_path.exists() {
+            fs::remove_file(&output_path).expect("remove output before the invocation");
+        }
+        let mut command = Command::new(tracejit());
+        command.current_dir(&directory).args([
+            "run",
+            "--json",
+            "--admission",
+            "adaptive",
+            "--",
+            "./writer",
+        ]);
+        if invocation == 2 {
+            command.env("TRACEJIT_TEST_RECORD_FAIL", "1");
+        }
+        let output = support::isolated(command)
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .stdin(Stdio::null())
+            .output()
+            .expect("tracejit runs");
+        assert!(
+            output.status.success(),
+            "invocation {invocation}: a refused record write must not change the exit status: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            !output.stdout.is_empty(),
+            "invocation {invocation}: the report must still be printed"
+        );
+        let report = serde_json::from_slice::<Value>(&output.stdout).expect("JSON report");
+        assert_eq!(
+            fs::read(&output_path).expect("output file after the invocation"),
+            expected_bytes,
+            "invocation {invocation}: the output file differs from direct execution"
+        );
+        assert_eq!(
+            bytes_of(&report, "stdout_bytes"),
+            native.stdout,
+            "invocation {invocation}: stdout differs"
+        );
+        assert_eq!(
+            bytes_of(&report, "stderr_bytes"),
+            native.stderr,
+            "invocation {invocation}: stderr differs"
+        );
+        assert_eq!(
+            report["exit_code"],
+            native.status.code().unwrap_or(1),
+            "invocation {invocation}: exit status differs"
+        );
+        last = report;
+    }
+
+    assert_eq!(last["cache_decision"], "Reused", "{last}");
+    assert_eq!(last["kind"], "Reused", "{last}");
+    let decision_reason = last["decision_reason"].as_str().unwrap_or_default();
+    assert!(
+        decision_reason.contains("all guards passed and cached outputs were restored"),
+        "the hit must still be reported as a hit: {decision_reason:?}"
+    );
+    let reasons = last["reasons"].as_array().expect("reasons array");
+    assert!(
+        reasons.iter().any(|reason| reason
+            .as_str()
+            .unwrap_or_default()
+            .contains("the execution record was not persisted")),
+        "the refused write must be stated: {last}"
+    );
 
     let _ = fs::remove_dir_all(&directory);
     let _ = fs::remove_dir_all(&cache);
