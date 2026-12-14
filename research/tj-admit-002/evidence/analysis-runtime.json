@@ -1,8 +1,8 @@
 {
   "study": "TJ-ADMIT-002",
-  "unit": "child runtime, startup excluded (product unit; post-hoc, see PROTOCOL \u00a711)",
+  "unit": "child runtime, startup excluded (product unit; post-hoc, see PROTOCOL \u00a711 A1)",
+  "aggregation": "one aggregation for all four arms: per round, native = 5 D, always = C + 4 H, both adaptive arms from the same D, C and H; median of three rounds; interval min..max",
   "reps": 5,
-  "aggregation": "per-round sum of 5 invocations; median of 3 rounds; interval = min..max of the rounds",
   "thresholds": {
     "win": 0.95,
     "loss": 1.05
@@ -13,6 +13,7 @@
     "hit_min_ns": 919000.0,
     "source": "committed host-A constants in research/tj-admit-001/admission_rule.py"
   },
+  "borrowed_hit_min_sensitivity": null,
   "hosts": [
     {
       "role": "host-a",
@@ -31,6 +32,12 @@
         "premium_ns": 127211152,
         "hit_min_ns": 3188031.5
       },
+      "ceilings_local_with_skipped_calibration_rows": {
+        "hit_ns": 27535256.0,
+        "premium_ns": 127211152,
+        "hit_min_ns": 3188031.5
+      },
+      "skipped_calibration_rows": [],
       "ceilings_borrowed": {
         "hit_ns": 35606000.0,
         "premium_ns": 29560000.0,
@@ -46,13 +53,6 @@
               550.106,
               585.794,
               390.285
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -61,28 +61,6 @@
               100.553,
               95.76,
               85.789
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 294.204,
-            "totals_ms": [
-              294.204,
-              316.936,
-              236.687
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused"
             ]
           },
           "adaptive_borrowed": {
@@ -115,17 +93,32 @@
               "HIT"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 294.204,
+            "totals_ms": [
+              294.204,
+              316.936,
+              236.687
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Reused",
+              "Reused"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "win",
             "adaptive_borrowed": "win",
-            "adaptive_local": "win"
+            "adaptive_local": "win",
+            "adaptive_real": "win"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 82.59,
-            "adaptive_real": 46.52,
             "adaptive_borrowed": 61.91,
-            "adaptive_local": 61.91
+            "adaptive_local": 61.91,
+            "adaptive_real": 46.52
           }
         },
         {
@@ -136,13 +129,6 @@
               27.386,
               23.62,
               24.883
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -151,28 +137,6 @@
               15.716,
               17.615,
               33.049
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 100.157,
-            "totals_ms": [
-              100.157,
-              93.908,
-              175.27
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -205,17 +169,32 @@
               "SKIPG5"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 100.157,
+            "totals_ms": [
+              100.157,
+              93.908,
+              175.27
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "loss",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 29.21,
-            "adaptive_real": -302.51,
             "adaptive_borrowed": -6.53,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -302.51
           }
         },
         {
@@ -226,13 +205,6 @@
               17.131,
               21.0,
               14.475
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -241,28 +213,6 @@
               56.971,
               52.264,
               53.349
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 54.952,
-            "totals_ms": [
-              51.897,
-              88.235,
-              54.952
-            ],
-            "decisions": [
-              "Skipped",
-              "Skipped",
-              "Skipped",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -295,17 +245,32 @@
               "SKIPG5"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 54.952,
+            "totals_ms": [
+              51.897,
+              88.235,
+              54.952
+            ],
+            "decisions": [
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "loss",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "tie",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": -211.42,
-            "adaptive_real": -220.78,
             "adaptive_borrowed": 0.0,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -220.78
           }
         },
         {
@@ -316,13 +281,6 @@
               47.408,
               48.793,
               58.334
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -331,28 +289,6 @@
               23.777,
               22.798,
               21.887
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 135.814,
-            "totals_ms": [
-              135.814,
-              235.27,
-              134.276
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -385,17 +321,32 @@
               "SKIPG5"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 135.814,
+            "totals_ms": [
+              135.814,
+              235.27,
+              134.276
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "win",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 53.28,
-            "adaptive_real": -178.35,
             "adaptive_borrowed": 34.69,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -178.35
           }
         },
         {
@@ -406,13 +357,6 @@
               74.259,
               97.982,
               70.289
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -421,28 +365,6 @@
               359.481,
               306.117,
               284.382
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 311.202,
-            "totals_ms": [
-              641.567,
-              311.202,
-              272.297
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -475,17 +397,32 @@
               "SKIPG5"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 311.202,
+            "totals_ms": [
+              641.567,
+              311.202,
+              272.297
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "loss",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "loss",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": -312.23,
-            "adaptive_real": -319.08,
             "adaptive_borrowed": -112.72,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -319.08
           }
         }
       ],
@@ -493,9 +430,14 @@
         "holdout_measured": 5,
         "holdout_not_measured": 0,
         "local_wins": 1,
+        "local_ties": 4,
         "local_losses": 0,
+        "current_wins": 2,
+        "current_losses": 2,
         "local_not_worse_than_borrowed": 4,
-        "correctness_failures": 0
+        "correctness_failures": 0,
+        "criterion_1_no_loss": true,
+        "criterion_2_at_least_4_of_5": true
       },
       "failures": []
     },
@@ -512,10 +454,18 @@
       "git_commit": "8c2dc9bf25c31c0a2b7af4abc802fc6aec3354b2",
       "cost_unit": "wall clock ns from outside the whole process, process startup included",
       "ceilings_local": {
+        "hit_ns": 6663134.5,
+        "premium_ns": 21747277,
+        "hit_min_ns": 3073392.5
+      },
+      "ceilings_local_with_skipped_calibration_rows": {
         "hit_ns": 35542000.0,
         "premium_ns": 176083069,
         "hit_min_ns": 3073392.5
       },
+      "skipped_calibration_rows": [
+        "cal-writer-8m"
+      ],
       "ceilings_borrowed": {
         "hit_ns": 35606000.0,
         "premium_ns": 29560000.0,
@@ -531,13 +481,6 @@
               442.739,
               444.782,
               449.896
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -546,28 +489,6 @@
               97.792,
               98.621,
               96.558
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 216.711,
-            "totals_ms": [
-              216.269,
-              223.455,
-              216.711
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused"
             ]
           },
           "adaptive_borrowed": {
@@ -594,23 +515,38 @@
             ],
             "decisions": [
               "MEASURE",
-              "BOOTSTRAP",
+              "TRACE",
               "HIT",
               "HIT",
               "HIT"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 216.711,
+            "totals_ms": [
+              216.269,
+              223.455,
+              216.711
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Reused",
+              "Reused"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "win",
             "adaptive_borrowed": "win",
-            "adaptive_local": "win"
+            "adaptive_local": "win",
+            "adaptive_real": "win"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 78.01,
-            "adaptive_real": 51.28,
             "adaptive_borrowed": 58.33,
-            "adaptive_local": 58.33
+            "adaptive_local": 58.33,
+            "adaptive_real": 51.28
           }
         },
         {
@@ -621,13 +557,6 @@
               23.1,
               22.878,
               22.824
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -636,28 +565,6 @@
               19.172,
               18.338,
               18.34
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 59.573,
-            "totals_ms": [
-              54.316,
-              59.573,
-              73.172
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -690,17 +597,32 @@
               "SKIPG5"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 59.573,
+            "totals_ms": [
+              54.316,
+              59.573,
+              73.172
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "loss",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 19.84,
-            "adaptive_real": -160.39,
             "adaptive_borrowed": -16.37,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -160.39
           }
         },
         {
@@ -716,13 +638,6 @@
               56.344,
               57.551,
               57.38
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -731,28 +646,6 @@
               25.406,
               25.533,
               26.07
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 104.484,
-            "totals_ms": [
-              96.694,
-              104.484,
-              120.49
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -771,31 +664,46 @@
             ]
           },
           "adaptive_local": {
-            "median_ms": 57.38,
+            "median_ms": 54.592,
             "totals_ms": [
-              56.3436,
-              57.5513,
-              57.3797
+              53.9249,
+              54.5921,
+              55.1136
             ],
             "decisions": [
               "MEASURE",
-              "SKIPG5",
-              "SKIPG5",
-              "SKIPG5",
-              "SKIPG5"
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 104.484,
+            "totals_ms": [
+              96.694,
+              104.484,
+              120.49
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
             ]
           },
           "verdict": {
             "always": "win",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "tie",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 55.5,
-            "adaptive_real": -82.09,
             "adaptive_borrowed": 4.86,
-            "adaptive_local": 0.0
+            "adaptive_local": 4.86,
+            "adaptive_real": -82.09
           }
         },
         {
@@ -808,9 +716,14 @@
         "holdout_measured": 3,
         "holdout_not_measured": 2,
         "local_wins": 1,
+        "local_ties": 2,
         "local_losses": 0,
-        "local_not_worse_than_borrowed": 2,
-        "correctness_failures": 18
+        "current_wins": 1,
+        "current_losses": 1,
+        "local_not_worse_than_borrowed": 3,
+        "correctness_failures": 18,
+        "criterion_1_no_loss": true,
+        "criterion_2_at_least_4_of_5": false
       },
       "failures": [
         "ho-copy-2m: round 0 always: first decision 'Ineligible' is not a cold miss",
@@ -850,6 +763,12 @@
         "premium_ns": 24969959,
         "hit_min_ns": 2686050.0
       },
+      "ceilings_local_with_skipped_calibration_rows": {
+        "hit_ns": 9452717.0,
+        "premium_ns": 24969959,
+        "hit_min_ns": 2686050.0
+      },
+      "skipped_calibration_rows": [],
       "ceilings_borrowed": {
         "hit_ns": 35606000.0,
         "premium_ns": 29560000.0,
@@ -865,13 +784,6 @@
               391.77,
               391.727,
               391.471
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -880,28 +792,6 @@
               85.762,
               85.173,
               85.619
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 183.831,
-            "totals_ms": [
-              183.831,
-              191.172,
-              181.991
-            ],
-            "decisions": [
-              "Skipped",
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused"
             ]
           },
           "adaptive_borrowed": {
@@ -934,17 +824,32 @@
               "HIT"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 183.831,
+            "totals_ms": [
+              183.831,
+              191.172,
+              181.991
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Reused",
+              "Reused"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "win",
             "adaptive_borrowed": "win",
-            "adaptive_local": "win"
+            "adaptive_local": "win",
+            "adaptive_real": "win"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 78.14,
-            "adaptive_real": 53.07,
             "adaptive_borrowed": 58.41,
-            "adaptive_local": 58.41
+            "adaptive_local": 58.41,
+            "adaptive_real": 53.07
           }
         },
         {
@@ -955,13 +860,6 @@
               20.548,
               20.434,
               20.598
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -970,28 +868,6 @@
               16.686,
               16.763,
               16.344
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 32.385,
-            "totals_ms": [
-              32.385,
-              32.401,
-              32.377
-            ],
-            "decisions": [
-              "Skipped",
-              "Skipped",
-              "Skipped",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -1024,17 +900,32 @@
               "SKIPG5"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 32.385,
+            "totals_ms": [
+              32.385,
+              32.401,
+              32.377
+            ],
+            "decisions": [
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "tie",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 18.8,
-            "adaptive_real": -57.61,
             "adaptive_borrowed": 0.0,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -57.61
           }
         },
         {
@@ -1045,13 +936,6 @@
               5.689,
               5.663,
               5.978
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -1060,28 +944,6 @@
               19.726,
               21.174,
               22.512
-            ],
-            "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
-            ]
-          },
-          "adaptive_real": {
-            "median_ms": 18.049,
-            "totals_ms": [
-              17.756,
-              18.095,
-              18.049
-            ],
-            "decisions": [
-              "Skipped",
-              "Skipped",
-              "Skipped",
-              "Skipped",
-              "Skipped"
             ]
           },
           "adaptive_borrowed": {
@@ -1114,17 +976,32 @@
               "SKIPG2"
             ]
           },
+          "adaptive_real": {
+            "median_ms": 18.049,
+            "totals_ms": [
+              17.756,
+              18.095,
+              18.049
+            ],
+            "decisions": [
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped"
+            ]
+          },
           "verdict": {
             "always": "loss",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "tie",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": -272.19,
-            "adaptive_real": -217.26,
             "adaptive_borrowed": 0.0,
-            "adaptive_local": 0.0
+            "adaptive_local": 0.0,
+            "adaptive_real": -217.26
           }
         },
         {
@@ -1135,13 +1012,6 @@
               44.957,
               44.932,
               45.271
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -1150,13 +1020,36 @@
               22.393,
               22.057,
               22.641
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 44.745,
+            "totals_ms": [
+              44.7453,
+              44.6123,
+              45.1012
             ],
             "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 44.745,
+            "totals_ms": [
+              44.7453,
+              44.6123,
+              45.1012
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
             ]
           },
           "adaptive_real": {
@@ -1174,47 +1067,17 @@
               "Skipped"
             ]
           },
-          "adaptive_borrowed": {
-            "median_ms": 44.745,
-            "totals_ms": [
-              44.7453,
-              44.6123,
-              45.1012
-            ],
-            "decisions": [
-              "MEASURE",
-              "BOOTSTRAP",
-              "HIT-ABANDON",
-              "SKIP-ABANDONED",
-              "SKIP-ABANDONED"
-            ]
-          },
-          "adaptive_local": {
-            "median_ms": 44.745,
-            "totals_ms": [
-              44.7453,
-              44.6123,
-              45.1012
-            ],
-            "decisions": [
-              "MEASURE",
-              "BOOTSTRAP",
-              "HIT-ABANDON",
-              "SKIP-ABANDONED",
-              "SKIP-ABANDONED"
-            ]
-          },
           "verdict": {
             "always": "win",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "tie",
-            "adaptive_local": "tie"
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": 50.19,
-            "adaptive_real": -60.56,
             "adaptive_borrowed": 0.47,
-            "adaptive_local": 0.47
+            "adaptive_local": 0.47,
+            "adaptive_real": -60.56
           }
         },
         {
@@ -1225,13 +1088,6 @@
               68.716,
               69.589,
               70.307
-            ],
-            "decisions": [
-              "native",
-              "native",
-              "native",
-              "native",
-              "native"
             ]
           },
           "always": {
@@ -1240,13 +1096,36 @@
               132.953,
               123.54,
               132.366
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 107.945,
+            "totals_ms": [
+              107.9455,
+              89.9709,
+              108.7214
             ],
             "decisions": [
-              "Executed",
-              "Reused",
-              "Reused",
-              "Reused",
-              "Reused"
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 107.945,
+            "totals_ms": [
+              107.9455,
+              89.9709,
+              108.7214
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
             ]
           },
           "adaptive_real": {
@@ -1264,47 +1143,17 @@
               "Skipped"
             ]
           },
-          "adaptive_borrowed": {
-            "median_ms": 107.945,
-            "totals_ms": [
-              107.9455,
-              89.9709,
-              108.7214
-            ],
-            "decisions": [
-              "MEASURE",
-              "BOOTSTRAP",
-              "HIT-ABANDON",
-              "SKIP-ABANDONED",
-              "SKIP-ABANDONED"
-            ]
-          },
-          "adaptive_local": {
-            "median_ms": 107.945,
-            "totals_ms": [
-              107.9455,
-              89.9709,
-              108.7214
-            ],
-            "decisions": [
-              "MEASURE",
-              "BOOTSTRAP",
-              "HIT-ABANDON",
-              "SKIP-ABANDONED",
-              "SKIP-ABANDONED"
-            ]
-          },
           "verdict": {
             "always": "loss",
-            "adaptive_real": "loss",
             "adaptive_borrowed": "loss",
-            "adaptive_local": "loss"
+            "adaptive_local": "loss",
+            "adaptive_real": "loss"
           },
-          "saving_vs_native_pct": {
+          "delta_pct": {
             "always": -90.21,
-            "adaptive_real": -163.01,
             "adaptive_borrowed": -55.12,
-            "adaptive_local": -55.12
+            "adaptive_local": -55.12,
+            "adaptive_real": -163.01
           }
         }
       ],
@@ -1312,61 +1161,77 @@
         "holdout_measured": 5,
         "holdout_not_measured": 0,
         "local_wins": 1,
+        "local_ties": 3,
         "local_losses": 1,
+        "current_wins": 1,
+        "current_losses": 1,
         "local_not_worse_than_borrowed": 5,
-        "correctness_failures": 0
+        "correctness_failures": 0,
+        "criterion_1_no_loss": false,
+        "criterion_2_at_least_4_of_5": true
       },
       "failures": []
     }
   ],
   "cross_host": {
     "per_workload": {
-      "ho-spin-250": {
-        "delta_pct": {
-          "host-a": 61.91,
-          "host-b": 58.33,
-          "host-c": 58.41
+      "ho-copy-2m": {
+        "class": {
+          "host-a": "tie",
+          "host-b": null,
+          "host-c": "tie"
         },
-        "same_sign": true
+        "same_win_status": true
       },
       "ho-digest-3m": {
-        "delta_pct": {
-          "host-a": 0.0,
-          "host-b": 0.0,
-          "host-c": 0.0
+        "class": {
+          "host-a": "tie",
+          "host-b": "tie",
+          "host-c": "tie"
         },
-        "same_sign": true
-      },
-      "ho-copy-2m": {
-        "delta_pct": {
-          "host-a": 0.0,
-          "host-b": null,
-          "host-c": 0.0
-        },
-        "same_sign": false
+        "same_win_status": true
       },
       "ho-gzip-1m5": {
-        "delta_pct": {
-          "host-a": 0.0,
-          "host-b": 0.0,
-          "host-c": 0.47
+        "class": {
+          "host-a": "tie",
+          "host-b": "tie",
+          "host-c": "tie"
         },
-        "same_sign": false
+        "same_win_status": true
+      },
+      "ho-spin-250": {
+        "class": {
+          "host-a": "win",
+          "host-b": "win",
+          "host-c": "win"
+        },
+        "same_win_status": true
       },
       "ho-writer-32m": {
-        "delta_pct": {
-          "host-a": 0.0,
+        "class": {
+          "host-a": "tie",
           "host-b": null,
-          "host-c": -55.12
+          "host-c": "loss"
         },
-        "same_sign": false
+        "same_win_status": true
       }
     },
-    "same_sign_workloads": 2,
-    "workloads": 5,
+    "same_win_status_on_hosts_that_measured_every_row": {
+      "agree": 3,
+      "workloads": 3
+    },
+    "same_win_status_on_valid_hosts": {
+      "agree": 5,
+      "workloads": 5
+    },
+    "valid_hosts": [
+      "host-a",
+      "host-c"
+    ],
     "hosts_meeting_frozen_criteria": [
       "host-a"
     ],
+    "criterion_3_met_on_valid_hosts": true,
     "reproduces": false
   }
 }
