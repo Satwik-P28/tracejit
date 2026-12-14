@@ -393,5 +393,265 @@ refuses everything below a 424 ms native runtime whatever the host measures.
   change, and the only path to a rule that pays on a host with 1–3 ms hits.
 * Whether `adaptive` may ever pay one bootstrap trace for a first hit sample (D3), which is pointless
   under `max()` and a real trade only after D2.
-* Whether the 2× extrapolation band stays (D4), and whether a research record may pin a behaviour with
-  a unit test that no measurement supports.
+* Whether the 2× extrapolation band stays (D4), and whether a research record may pin a behaviour with a unit test that no measurement supports.
+
+---
+
+# Second review — head `2fd7962`
+
+| field | value |
+| --- | --- |
+| repository | `Satwik-P28/tracejit` |
+| PR | #92, still draft, branch `feature/tj-admit-001-adaptive-admission` |
+| reviewed head | `2fd7962` |
+| base | `ed18578`; `main` is now `c0a24f7` (PR #91 merged) |
+| record under review | `research/tj-admit-001/REPORT.md`, revision 2, with scripts and `evidence/` |
+| reviewer scope | read only: no edit to the PR branch, no push to it, no merge, no change to `main` |
+| method | detached worktree `.review-pr92b` at `2fd7962`. Three one-line mutations were applied to that copy, run, and reverted; `git status --porcelain` was empty after each |
+
+This section answers the consultant's ruling: three findings block a merge, two are acceptable only if they
+are handled honestly, and nothing from the first review may be weakened. Each item gets FIXED, PARTIAL or
+OPEN. B9 and B10 keep their first-review numbers; the abandonment finding is new and is numbered B16.
+
+## 10. What I ran at this head
+
+| command | result |
+| --- | --- |
+| `cargo test -p tracejit-core admission_adaptive` | **15 passed**, 0 failed |
+| `cargo test -p tracejit-cli --test adaptive_admission` | **4 passed**, 0 failed |
+| mutation A: one extra byte on the restored stderr | test **failed** at `adaptive_admission.rs:302`, "invocation 2: stderr differs from direct execution"; reverted |
+| mutation C: `restore_outputs` returns `Ok(())` before restoring | test **failed** at `adaptive_admission.rs:293`, "output file after the invocation: NotFound"; reverted |
+| `python3 research/tj-admit-001/verify_restore_share.py` | exit 0; both arms recomputed (0.9499 off, 0.7842 on) |
+| `sha256sum` of the shipped session copy | `b44e9875…fcdf0`, byte-identical to `main`'s `research/tj-restore-001/session.json` |
+| `calibrate_host.py --rounds 5` (a third run, my build `326e3f52…`) | exit 0; §13 below |
+| three live experiments (§12) | B10, the `direct_ns` blend, and one refused and reused run |
+
+I did **not** re-run `e2e_admission.py`: the record's run used binary `a03b955e…`, and a rebuild cannot
+reproduce that hash. I checked the committed `evidence/e2e.json` instead (§14). I did not run `cargo
+fmt` or clippy; those two claims are not verified by me. The worktree was reverted after every mutation,
+and no file of the PR branch was changed.
+
+## 11. The correction the author made: **B6 is FIXED**
+
+| claim in §1.2 | what is on `main` `c0a24f7` | verdict |
+| --- | --- | --- |
+| `research/tj-restore-001/README.md`, 28,453 bytes, blob `58693b6…` | 28,453 bytes, blob `58693b6114af3d5043b922916ca8fd98f1d2b9b0` | correct |
+| `session.json`, 30,564 bytes, blob `60c1018…` | 30,564 bytes, blob `60c1018b153042e3bbfbc63249c762343b443eb9` | correct |
+| `measure.py` blob `b9ee2d90…`, `workload.c` blob `1f78eeb8…` | present with those blobs | correct |
+| "median per-hit restore share 95.5 %, 26.01 ms of a 27.24 ms median hit, over 39 hits" | README line 20: "the restore was 26.01 ms of a 27.24 ms median hit (95.5 %)", attributed to TJ-EXP-002's 39 hits | correct |
+| "the median of the per-sample ratios, not the ratio of the two medians" | README line 216 says exactly that | correct |
+| "`verify_restore_share.py` recomputes both arms" | exit 0, 0.9499 off and 0.7842 on, matching the README table | correct |
+
+The record no longer cites a substitute. It states what the evidence supports and what it does not
+("it does not give a hit intercept for a cost model"). **B6 is closed.** The branch does not contain the
+cited file, because the file lives on `main` and the branch was cut before PR #91; that is correct for a
+merge into `main`, and it means the branch alone cannot show the file.
+
+## 12. The three findings the consultant ruled blocking
+
+### B10 — a cache write failure still aborts a completed native run. **OPEN. Blocking.**
+
+`run_direct` calls `cache.record_admission(…)?` after the child has exited. The `?` returns the error to
+the caller, so the `RunReport` that carries the child's stdout, stderr and status is never built. Nothing
+in this head changes that, and REPORT §11 and §12 both record it as open.
+
+I reproduced it. A trigger on the `admission` table raises an error on every write (the parent process is
+root, so file permissions cannot be used). The child is a shell script that prints a line, writes a marker
+file and exits 0:
+
+| run | policy | tracejit exit | child ran (marker file) | stderr |
+| --- | --- | ---: | --- | --- |
+| 1, builds the cache row | `adaptive` | 0 | yes | empty |
+| 2, same cache and child | `adaptive` | **1** | **yes** | `tracejit: cache database failed: injected admission write failure` |
+| 3, same cache and child | `never` | 0 | yes | empty |
+
+The child succeeded in all three runs. Run 2 lost its result: no JSON report, no stdout, exit 1. Run 3
+succeeds because `never` opens no cache. **A completed native execution must keep its result when the
+bookkeeping fails**; it does not. No test pins the property. The fix is small: log or ignore the error on
+the post-execution write and return the report.
+
+### B9 — the "direct" estimate is still mostly traced runtimes. **OPEN. Blocking.**
+
+`record_admission` keeps its 3:1 blend into the column called `direct_ns`, and the value it blends in is
+`baseline_runtime_ns` — the **traced** child's runtime — on three of the four call sites: the cold path
+(`store_outcome`), the bootstrap path (same), and the hit path, which passes
+`candidate.baseline_runtime_ns`. Only `run_direct` passes a native measurement. So the rule's `D` is not
+"the measured native runtime of this identity".
+
+Measured on a 100 M-iteration spin program, one cache, three invocations:
+
+| invocation | decision | runtime reported | stored `direct_ns` | stored `cold_ns` |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Skipped (native) | 97.35 ms | 97,352,770 | 0 |
+| 2 | Executed (budgeted bootstrap trace) | 115.25 ms | **101,826,756** = (3·97,352,770 + 115,248,717)/4 | 115,248,717 |
+| 3 | Reused (hit 2.05 ms) | 2.05 ms | **105,182,246** = (3·101,826,756 + 115,248,717)/4 | 115,248,717 |
+
+The arithmetic matches to the unit. After three invocations the stored "direct" cost is 105.18 ms, 8.0 %
+above the only native run ever measured, and the single native sample carries weight 9/16. On a hit, the
+traced baseline is blended in again. **Direct-runtime measurements must come only from native
+executions.** The cold cost already has its own column, so the fix is to write `direct_ns` only from
+`run_direct`; but it changes every identity's `D`, so it needs its own measurement before it lands.
+
+### B16 — no abandonment and no bounded reconsideration after a bootstrap. **OPEN. Blocking.** (new number)
+
+The first review raised this in §4 and §7.1 of the record without numbering it as a finding. The
+consultant ruled on it and I agree: it blocks merge.
+
+The admission rule is consulted only when no reusable record exists (`if measuring && !reusable`). Once a
+record is stored, every later invocation takes the hit path and no policy runs. A bootstrap can therefore
+measure an identity whose hit is not cheaper than its run or whose premium does not repay, and the record
+is still served forever. `write-16m` is the case: it bootstraps at invocation 2, its hit is 35.61 ms
+against a 43.99 ms run and a 29.56 ms premium, one reuse cannot repay that (4.19 ms of gain against a
+36.95 ms requirement), and it ends **6.60 ms worse than always** end to end and 4.40 ms worse than never in
+§5.1's offline table. My
+run 3 above shows the same shape: after the trace, the third invocation was `Reused` with no decision
+shown, whatever the measured costs say.
+
+Nothing in the code counts hits since the bootstrap, reconsiders a stored record, or stops serving it.
+`--elide-identical-restore` reduces such a hit (27.902 → 5.604 ms in the merged record) but `adaptive` may
+not assume a flag the caller did not set. **A bootstrap must be followed by bounded reconsideration.**
+Without it, one bad bootstrap is a permanent, undisclosed cost, and the record's own §5.1 says so.
+
+## 13. The two findings that must be handled honestly
+
+### B17 — the ceilings are uncertain estimates, but the record and the code still call them bounds. **PARTIAL.**
+
+The record discloses the spread in §3.1 and §7.2, which is the honest part. It is not enough:
+
+* `admission_adaptive.rs` still says the hit ceiling is "An upper bound, never a prediction" and that the
+  ceilings "cannot extrapolate and … can only make the rule stricter". After a 69.5 % drop on re-measurement
+  that sentence is not supportable, and the argument that a refused identity is merely over-reserved rests
+  on it.
+* A third run on this host (mine, `--rounds 5`) measured a **premium ceiling of 20.546 ms (−30.5 %)** and a
+  **hit ceiling of 33.828 ms (−5.0 %)** against the committed constants. So a run can move them down by
+  another third, and nothing in the record bounds the upward direction. They are estimates from two
+  sessions, not bounds of the host.
+* `HOST_HIT_MIN_NS` is 1.100 ms while the same runs measured 0.919 and 1.060 ms. The minimum is not a
+  minimum of the measurements, and the record's "the constants are the larger of the runs" does not hold
+  for it.
+* `evidence/host_calibration.json` says `ceilings_note`: "The record compares three calibration runs and
+  uses the largest ceilings of the three". Two runs are committed (`68a26360…`, `a03b955e…`), and the
+  first attempt is described but not committed. The count is unbacked.
+
+What would settle it: call them estimates, print the three (or more) measured values beside each constant,
+and say that a fourth run could move them in either direction. No test asserts the spread, so the unit test
+that pins the constants makes them look like facts.
+
+### B18 — the three negative-premium rows do not reproduce. **PARTIAL.**
+
+The rows are in the table and in §9, so they are not hidden. But "three negative-premium rows" describes
+one session, not this host:
+
+| run | binary | negative premiums | premium ceiling |
+| --- | --- | ---: | ---: |
+| committed calibration | `68a26360…` | **3** of 5 (`spin-90ms` −7.324, `spin-700ms` −7.398, `gzip` −5.049) | 29.560 ms |
+| committed remeasure | `a03b955e…` | **0** of 5 (all positive: +3.033, +1.116, +8.190 …) | 9.020 ms |
+| my third run | `326e3f52…` | **1** of 5 (`spin-90ms` −1.664) | 20.546 ms |
+
+The author's own second run already shows none of the three, and the record does not say so: it presents
+the negatives as the host's noise and the spread as a separate paragraph, which reads as if both were
+stable facts. The per-row direct and cold medians move just as far (`write-16m` direct 43.995 → 32.357 →
+16.966 ms; cold 73.555 → 41.377 → 35.381 ms), so the rows that set the constants are the rows that move
+most.
+
+The model handles a negative row correctly for the ceiling (it takes the largest premium, so a negative
+row cannot lower it). It does not handle one at the identity level: a measured `cold_ns` below `direct_ns`
+makes `W = C − D` negative, so G5 passes with no margin at all, and no test covers that case. Fix: say in
+§3.1 that the remeasure measured no negative premium, and treat a negative measured premium as
+"unmeasured" rather than as a free win.
+
+## 14. Nothing from the first review is weakened
+
+| first-review item | this head | evidence |
+| --- | --- | --- |
+| B2: a measured sample could not move `max(fit, sample)` | **fixed, still** | the fit is not in the rule; `decide` uses `cost.cold_ns` / `cost.hit_ns` when they are non-zero. `a_measured_hit_sample_replaces_the_ceiling` asserts that the same inputs bootstrap without the sample and are admitted with it, and it passes |
+| B3: G2 was an unconditional 38.18 ms floor | **fixed, still** | G2 before a sample is `HOST_HIT_MIN_NS` = 1.1 ms; after one it is the measured hit. No test admits a run shorter than every measured hit |
+| B4: two controls could never fire | **fixed, still** | the 6 ms floor and the lower extrapolation bound are deleted |
+| B5: the 2× tolerance | **gone, still** | no `2.0 *` band, no extrapolation gate, no test pinning one. `a_runtime_far_above_the_historical_fit_range_is_decided_locally` replaces it and passes |
+| B1: no output file and no stderr in the correctness gate | **fixed, still** | see below |
+| B11: `PROJECT_STATE` said 240 invocations and 1–10 ms hits | **fixed** | now 225 invocations and 0.9–35.6 ms |
+| B12–B15: four editorial errors | **fixed** | "the five rows with a negative saving"; row 7 and row 18 quote the rule's inputs (177.90 / 104.62 / 41.68 / 15.80 / 130.77 and 107.76 / 134.70); §0 and §7.1 agree that only `mid-gzip` pays; §7's labels and sign column are corrected |
+
+The correctness gate is not weakened. In `evidence/e2e.json`, `file-writer` declares `out.bin` with
+16,777,216 bytes, mode `0644` and sha256 `ca380018…`, and that state is **identical in all 45 invocations**
+of that workload across the three arms and three rounds — including the 9 restored hits per arm. The
+23-byte stderr line of that workload is compared on every invocation too; the other four workloads emit
+nothing on stderr, so one workload carries that clause. Every workload has exactly one distinct stdout
+hash across all arms and invocations.
+
+The CLI test is load-bearing, not decorative: one extra byte on the restored stderr fails it (mutation A),
+and skipping the restore fails it (mutation C). The published-metadata check lives inside `restore_outputs`
+(line 824), so a skipped restore is not caught by a later gate: the file was missing after the invocation,
+which is only possible if the hit was served without restoring it, and the test catches exactly that.
+
+## 15. New editorial findings at this head
+
+* **The `run_direct` comment contradicts its next line.** It says "No cache is open on the ordinary native
+  path, so there is no cost history to update", then writes the cost history when a cache is passed. That
+  comment is also the source of B10's framing.
+* **The remeasure is not a re-measurement of the same binary.** §3.1 compares two runs that used
+  `68a26360…` and `a03b955e…`. The record does not say the binary changed. It should, since a build can
+  change the traced runtime.
+* **The e2e gate compares the report's own bytes.** `invoke()` hashes `report["stdout_bytes"]` and
+  `report["stderr_bytes"]`, which are tracejit's claims about the child, not the bytes the wrapper wrote.
+  The output file is checked on disk, so the file clause is independent; the stream clauses trust the
+  report. Non-blocking, and it is what the first review asked for, but it is worth one sentence in §7.3.
+* **`ceilings_note` says three runs; two are committed** (see B17).
+
+## 16. Verdict for head `2fd7962`
+
+**CHANGES REQUIRED.**
+
+**Merge clearance is not granted for `2fd7962`.**
+
+The correction the author made is right: the restore record is merged, the 95.5 % is quoted correctly,
+verified from `main` by its blob hashes, and reproduced from a byte-identical session copy. The first
+review's blockers B1–B5 stay fixed, the host-local calibration still replaces the fit, the 2× tolerance is
+still gone, and both correctness tests fail when the property they guard is broken. That is real progress.
+
+What blocks a merge is the consultant's three items, and none of them moved in this head:
+
+1. **B10** — a completed native run still dies when the bookkeeping write fails. I showed it live: exit 1
+   with the child's output lost, where `--admission never` exits 0 on the same cache. The fix is a few lines
+   and needs one test.
+2. **B9** — the "direct" cost is still 3:1 traced. I measured the stored value to the unit: 97.35 ms
+   native becomes 105.18 ms after one trace and one hit. The fix is a few lines, but it changes every
+   identity's `D`, so it needs a fresh measurement of the offline and end-to-end numbers.
+3. **B16** — a bootstrap that measures a loser still has no way to stop serving the record. `write-16m`
+   loses 6.60 ms against always end to end (4.40 ms against never offline), and the record says the rule
+   cannot see it.
+
+B17 and B18 do not block, but they must be handled plainly: the constants are estimates with a disclosed
+spread, not bounds, and the "three negative-premium rows" is one session's noise that the author's own
+remeasure does not reproduce.
+
+After 1–3 are fixed I would expect ACCEPT WITH CHANGES; the rule is safe (it cannot change output) and it
+is now honest about what it cannot see. B17 and B18 should be corrected in the same revision.
+
+## 17. What I found, and what only the owner can decide
+
+**What I found.** At `2fd7962` the record's own numbers check out and its weakest correction is fixed: the
+restore record is on `main`, its statistic is quoted exactly, and the shipped copy reproduces. The first
+review's blockers stay closed, and the correctness gate now fails when the output file or the stderr is
+wrong — I broke each one on purpose and the test caught it. What does not hold is the failure path and the
+cost input: a run that succeeded is still thrown away when a cache write fails (measured), the "direct"
+cost is still mostly traced runtime (measured), a losing record is still served forever (read from the code
+and shown by the `write-16m` case), the ceilings still move by a third between runs and are still called
+bounds, and the three negative-premium rows appear in only one of the three runs that exist.
+
+**What only the owner can decide.**
+
+* **B10: may bookkeeping fail a user's command?** My view: no. Correctness first, and the wrapper should
+  never replace a completed result with an error. The owner must confirm that a cache failure is a logged
+  event, not an exit code.
+* **B9: may a direct-cost estimate include traced runtimes?** My view: no, because the decision is "trace or
+  not" and the estimate must describe not tracing. The owner decides whether that fix waits for its own
+  measurement or blocks this PR; either way, the constant that feeds G1/G5 changes for every identity.
+* **B16: is a disclosed, bounded loss acceptable before abandonment exists?** `write-16m` loses 6.60 ms
+  against always on a 16 MiB output. The owner must decide whether a v1 opt-in policy may ship with that
+  case stated and unbounded in time, or whether bounded reconsideration is required first. I would require
+  it: a policy that cannot drop a record has no way back from a bad bootstrap.
+* **B17: may the record call the constants estimates and keep the bootstrap?** The bootstrap spends real
+  time against an estimate that moved 69.5 % once. The owner decides whether the 2 s budget is the right
+  response to that uncertainty, or whether a measured premium per identity should come before the budget.
+
