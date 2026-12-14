@@ -1262,3 +1262,316 @@ command, so a losing record is still served and judged anew on every invocation,
 re-admitted. Measured, three times in a row, with the stamp refused and the column at 0. The fix is
 a paragraph in §13.3 and §8.9 and a decision about the CLI message; it changes no rule. B28, B29 and
 B30 are the smaller items to take with it.
+# Fifth review — head `b2f313d`
+
+Reviewed on 2026-12-14. Head under review: `b2f313da843211ee6298023312fe3bc8b103fa5e` on
+`feature/tj-admit-001-adaptive-admission`. This section reviews that head only, against what §27–§35
+required. Nothing on the PR branch was edited, pushed, merged or checked out.
+
+## 36. What I verified at this head
+
+* **API first, before any diff.** `GET /repos/Satwik-P28/tracejit/pulls/92` (HTTP 200): `state open`,
+  `draft true`, `merged false`, `head.sha b2f313da843211ee6298023312fe3bc8b103fa5e`, `head.ref
+  feature/tj-admit-001-adaptive-admission`, `base.sha c0a24f780dd5929e1b42946cd8b20c236b4a9c3c`,
+  `commits 10`, `changed_files 24`, `mergeable true`, `mergeable_state unstable`. The fetched branch
+  is the same sha, and its commit list is `0ceaeca`, `869ae2d`, `7255132`, `2fd7962`, `cf41fe4`,
+  `78878af`, `6c9300b`, `c6d842c`, `31b69c1`, `b2f313d` — ten commits, as the API says. `origin/main`
+  is still `c0a24f780dd5929e1b42946cd8b20c236b4a9c3c`, so `main` was not rewritten. `git merge-tree
+  --write-tree b2f313d c0a24f7` exits **0**.
+* **The head after the code commit changes one file.** `git diff --stat 31b69c1 b2f313d` is
+  `REPORT.md` only (+2 / −3). That matters for the harness: the measured tree `31b69c1` carries the
+  same source as the head I built.
+* **A detached worktree**, `.review-pr92e`, at `b2f313d`. The PR branch was never checked out. The
+  review branch is clean at the end apart from this review file.
+* **Checks I ran myself** in that worktree (`cargo build --release`, then the project's own gate):
+
+| check | this host | the record | verdict |
+| --- | --- | --- | --- |
+| `cargo build --release --workspace` | exit 0 | exit 0 | matches |
+| `cargo fmt --all -- --check` | exit 0 | clean | matches |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 | exit 0 | matches |
+| `cargo test --workspace` | **469 passed, 0 failed, 1 ignored** (29 result lines) | 469 | matches |
+| `cargo test -p tracejit-cli --test linux_integration -- --test-threads=1` | **98 passed** | 98 | matches |
+| `cargo test -p tracejit-cache --lib` | **79 passed** | 79 | matches |
+| `cargo test -p tracejit-core admission_adaptive` | **19 passed** | 19 | matches |
+| `cargo test -p tracejit-cli --test adaptive_admission`, three full runs | **10 passed, 0 failed** in each | 10, two runs | matches |
+| `e2e_admission.py --reps 5 --rounds 3` on my own binary | 225 invocations, gate **passed** | 225, gate passed | matches |
+| `evaluate_rule.py`, `reproduce_b2.py`, `verify_restore_share.py` | 0, 0, 0; each JSON byte-identical to the committed one | 0, unchanged | matches |
+
+* **One counting trap, for the next reader.** The `linux_integration` binary runs one nested
+  `cargo test` and prints its own result line ("1 passed; 97 filtered out"). A naive sum over the
+  workspace log therefore reads 470. The true total is 469, and the record's number is right.
+* **The binary sha is not reproducible off-tree.** My build of the same tree hashes `d19c7ff8…`, not
+  the record's `8cfcc910…`, because a Rust binary embeds its build path. What is checkable is the
+  tree, and `31b69c1..b2f313d` changes no source, so the record's claim that the harness binary is the
+  code at this head is supported; the sha itself I take from its file.
+* **Live experiments on my own release build** (`.lab5/`): two C children (one 17 ms / 16 MiB, one
+  300 ms / 4 KiB), run under `adaptive` with a real SQLite `RAISE(ABORT)` trigger, a paused restore
+  killed with `SIGKILL`, a read-only database file, a read-only cache directory, and a child that
+  reads a regular file from inherited descriptor 0.
+
+## 37. B19 — durable pre-use authorisation. **CLOSED**
+
+**The four things B19 asked for, each measured.**
+
+1. **Persist before serving.** `begin_admission_evaluation` is called at
+   `crates/tracejit-core/src/lib.rs` ~824, before `cache.restore_outputs` (~831); the row is in
+   `admission_pending` (schema 5, `crates/tracejit-cache/src/lib.rs` ~1806). Measured: with the
+   process paused at the `after-intent` restore boundary, the database held `pending=1` while
+   `out.bin` had not been written yet.
+2. **Native fallback when the claim cannot be written.** With a trigger
+   `BEFORE INSERT ON admission_pending … RAISE(ABORT, 'injected pending failure')`, three consecutive
+   adaptive processes against one cache:
+
+| invocation | decision | kind | exit | out.bin | hits | pending |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `Skipped` | `Executed` | 0 | 4096 B, `c93eee2d…`, mode 644 | 1 | 0 |
+| 2 | `Skipped` | `Executed` | 0 | same bytes | 1 | 0 |
+| 3 | `Skipped` | `Executed` | 0 | same bytes | 1 | 0 |
+
+   Each report says "adaptive admission could not record the pending evaluation that authorises a
+   hit (…injected pending failure); running natively…". The hit counter did not move. After the
+   trigger was dropped, the next adaptive process **served the record** (`Reused`, hits 1 → 2), so a
+   refused claim does not retire a healthy record. That is the right trade: no hit, no loss.
+3. **Clear only after the decision is committed.** The clear is gated on
+   `cost_history_recorded && abandonment_recorded` (core ~962). Two cases: the ordinary hit clears
+   (`pending` 0 after the hit, `stamped` 1 when the rule abandons, measured), and a refused cost
+   history or a refused stamp leaves the row in place.
+4. **No readmission, across a restart or after write access returns.** I killed a process with
+   `SIGKILL` at the `after-intent` boundary. The row stayed (`pending=1`), and three later adaptive
+   processes never served that record:
+
+| after the kill | decision | reason |
+| --- | --- | --- |
+| 1 | `Executed` | "previous multi-output restore was interrupted; refusing HIT until a clean execution" |
+| 2 | `Skipped` | "a pending admission evaluation for this identity was never cleared…" |
+| 3 | `Skipped` | same |
+
+   `hits` stayed 1 and `pending` stayed 1 in every one; `out.bin` was the native bytes each time. The
+   record's tests do the same across five processes each, with the counter read from the database
+   (`crates/tracejit-cli/tests/adaptive_admission.rs` ~619 and ~682); I read them and ran them three
+   times green. They are real process boundaries, not one process with several handles.
+
+**The claim itself holds.** Since the refusal is a row another process can see, the bound no longer
+depends on process lifetime, which is what §28 measured as missing at `c6d842c`.
+
+**Three qualifications, one of which the record gets wrong.**
+
+* **One trace still happens after a killed restore.** The first invocation after the kill is
+  *executed* — because the interrupted-restore recovery runs before the admission block (core ~423)
+  and must re-execute to repair a mixed workspace. It does not serve the hit, so the invariant "never
+  reused" holds, but §15.1's "so neither a hit nor a second trace can pay" is not exact in that one
+  window. B33.
+* **A read-only database file behaves exactly as the record says.** `chmod 444` on `db.sqlite3` (with
+  a writable directory) left one recorded hit; two adaptive invocations were `Skipped`/`Executed`,
+  exit 0, with the claim refusal on the report and `out.bin` byte-identical. So "an adaptive cache
+  that cannot be written serves no hits and the command still runs" is **true for the case that can
+  actually happen**.
+* **A read-only file system does not.** With the whole cache directory `chmod 555`, `always`, `auto`
+  and `adaptive` all exit **1** with "cache database failed: attempt to write a readonly database" and
+  no report and no `out.bin`; only `--admission never` runs. The failure is at `Cache::open`
+  (`journal_mode=WAL`, the migration stamp), so it predates this revision and is not caused by the
+  claim — but §13.3's "(a full disk, a read-only file system)" and §15.1's "the command still runs,
+  natively, with the same bytes" describe a case where the command does **not** run. B31.
+
+**Is the consequence acceptable?** Yes, both halves.
+
+* **A killed process retires its identity.** One identity loses its warm record; every later run is a
+  native run with the same bytes, and it is reported. The alternative — a lease or a timeout on the
+  claim — reintroduces exactly the oscillation the stamp exists to stop, because a second process
+  could then judge the same record again after the lease expires. The cost is one premium per killed
+  hit, and it is fail-closed. Stated in §13.3, §15.1 and §8.9.
+* **An unwritable cache serves no adaptive hits.** That is the price of a decision that must be
+  durable before it is taken. It costs hits, never correctness, and the command still runs in the
+  configuration where a write can fail while reads succeed. Stated, and measured above.
+
+## 38. B28 — `always` and the stamp. **CLOSED, and the premise was mine**
+
+My §32 sentence — "It also makes **`always`** honour it" — was **wrong**. The admission block,
+including the check, sits inside `if options.admission != Admission::Always`, and that was already
+true at `c6d842c`: `git show c6d842c:crates/tracejit-core/src/lib.rs` puts the same guard above the
+same block. I read a diff hunk without its enclosing `if`, and I did not test `always` against a
+stamped record before writing it down. The record's §15.2 is right: nothing changed in the code,
+because nothing needed to change.
+
+**Is the resolution right?** Yes. Honouring a stamp in `always` to match a help string would be the
+wrong direction on both sides: it would change a documented policy that never consults measured cost,
+and the string would then have to be rewritten anyway. The test
+`always_does_not_consult_the_abandonment_stamp` (test ~765) now pins the behaviour against the help
+text, which is the useful outcome of a wrong premise.
+
+**One sentence is still missing.** `always` also ignores the *pending* row, because the whole block is
+skipped: a record whose claim was never cleared is still served by `always`. That follows from the
+design (`always` does not judge, so it has no decision to make durable), but §13.3 and §14.1 say
+"every measuring policy" without saying that `always` is not one of them, and a reader of §15.1's
+"a record with an outstanding claim is never reused" will think otherwise. Add "for the measuring
+policies; `always` never reads this state" once. Covered by B33.
+
+## 39. B29 — both writes are non-fatal. **CLOSED**, but the reachability reason is false
+
+**The fix is in.** Both former `?` sites build their reason and put the refusal on the report:
+`cache.put_execution(&candidate)` on the inherited-stream deopt (core ~864) and on the
+pre-enforcement deoptimisation (core ~1080). The test
+`a_refused_record_write_before_an_enforced_retrace_keeps_the_run` (~847) creates a `Guarded` record,
+changes its input, runs `--enforce` with `TRACEJIT_TEST_RECORD_FAIL`, and asserts exit 0, a printed
+report, `Deoptimized`, the retraced bytes, and both notes. It passes here, three runs out of three.
+
+**The claim that the second site cannot be reached is wrong.** §15.3 says "this tree classifies a read
+from inherited descriptor 0 as `not replayable` … so that guard cannot be produced here", and cites
+`docs/audits/PHASE2D_DIRECT_COMPATIBILITY.md`. The tracer models that read:
+`crates/tracejit-trace/src/linux.rs` ~3367 takes `FdState::InheritedFile` on fd 0 with a recorded
+stdin stream, accumulates its offsets, and pushes an `InheritedStream` effect; the "not replayable"
+message two arms below (~3385) is for an inherited descriptor **other than 0**, or for fd 0 with no
+stdin stream. Measured: a child that reads `data.txt` from fd 0 and writes `out.bin`, run with
+`--admission always` and `< data.txt`, is `Guarded`, `eligible_for_reuse true`, and its stored
+`record_json` contains
+
+```
+{"InheritedStream": {"path": "…/.lab5/work/data.txt", "expected_hash": […], "fingerprint": {…}, …}}
+```
+
+and the next two runs are `Reused` with the 18-byte output restored. So the guard is produced here, on
+this tree, from an ordinary shell redirect. (The audit line for `tr` predates this modelling, or
+describes a different read.)
+
+**What is still true.** The *failure* branch needs `verify_inherited_stream_offsets` to pass and
+`apply_inherited_stream_offsets` to fail, and those run back to back in the supervisor; I did not
+reach it either, and no test does.
+
+**Is an inspected fix acceptable?** For this change, yes — it is the same three lines as the tested
+site, it cannot serve a wrong result, and the branch it changes ends with a retrace either way. What
+is **not** acceptable is the stated reason, because it turns "not tested" into "cannot be tested".
+The site is reachable, and a test is possible without a new hook: the file description is the
+caller's, so a second process can share and drain it between the two calls, which is a real user
+scenario, not an artefact. If that is too contrived, say plainly that the site is reachable and
+untested. B32.
+
+## 40. B30 — the three record items. **CLOSED**
+
+1. **The cache count names its tree.** §6 prints 79 for this head and says "Revision 4 printed 58:
+   that is the pre-merge count at `78878af`, and 78 on the merged tree". 58/78/79 are now attributed.
+2. **§0 names the one workload.** It says the net is `cpu-spin` alone, prints "53.53 + 71.93 + 166.07
+   − 2.15" = 289.38 ms for the other four, and §7.1 names all four. Recomputed from `e2e.json`: the
+   four unrounded deltas sum to **289.39 ms**, so the parenthesised sum of the printed cells is right
+   and the 0.01 is rounding, not an error.
+3. **§13.3 states the stamp-visibility rule** — a stamp written after the last invocation of a round
+   cannot be shown in that round — and names the ten abandoned-reason invocations by workload. The
+   file holds exactly that: `file-writer` 6, `small-gzip` 2, `mid-gzip` 2.
+
+## 41. The numbers against the committed file
+
+**They hold, cell by cell.** Recomputed from `evidence/e2e.json` with the record's method (sum of five
+invocations, median of three rounds):
+
+| workload | native | always | adaptive | always − adaptive | adaptive − native | reused (always / adaptive) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tiny-true` | 2.37 | 47.29 | 55.90 | −8.61 | +53.53 | 12 / 0 |
+| `small-gzip` | 20.13 | 58.49 | 92.06 | −33.57 | +71.93 | 12 / 4 |
+| `mid-gzip` | 682.40 | 518.69 | 680.25 | −161.56 | −2.15 | 12 / 7 |
+| `file-writer` | 79.96 | 437.14 | 246.04 | +191.11 | +166.07 | 12 / 3 |
+| `cpu-spin` | 3073.06 | 633.08 | 1291.08 | −657.99 | −1781.98 | 12 / 9 |
+| **sum** | **3857.92** | **1694.70** | **2365.32** | **−670.62** | **−1492.60** | 60 / 23 |
+
+Every cell equals §7's table, including the per-round totals and the totals of the five invocations in
+each round. The two headline claims follow: adaptive is **1,492.60 ms better than native** and
+**670.62 ms worse than always**. `file-writer` is **191.11 ms better than always** on two of three
+rounds (round 0 loses 24.67 ms, rounds 1 and 2 win 198.59 and 213.28) — exactly what §0 and §7.1 say.
+`mid-gzip` is 2.15 ms better than native. `cpu-spin` alone supplies the net: it saves 1,781.98 ms
+while the other four lose 289.39 ms. `file-writer`'s 12 restored hits in the always arm and 3 in the
+adaptive arm match §7.3. I found no cell, sum, count or sign that the file does not support.
+
+**My own harness run moves the signs, as the record says it will.** On my host, while other work ran
+beside it: `tiny-true` always − adaptive **+16.7** (not −8.61), `file-writer` **+476.3**,
+`mid-gzip` **−421.6**, `cpu-spin` **−512.1**. The gate passed on all 225 invocations and every
+restored output matched. Three points are now on record (revision 4, revision 5, mine) with different
+per-workload signs; §7.1's "the signs move with the host" is the correct reading, and no claim in §0
+rests on a single run.
+
+## 42. The two fail-closed consequences
+
+* **A killed process retires the identity.** Acceptable, for the reason in §37: the alternative is a
+  lease that lets a second process judge the same record again. The record says it plainly in §13.3
+  ("a process killed between the claim and the clear retires that identity from reuse") and §8.9.
+  One correction: §15.1's "neither a hit nor a second trace can pay" is not exact for the very
+  invocation that repairs the interrupted restore (B33).
+* **A cache that cannot be written serves no hits.** Acceptable, and measured for a read-only database
+  file: no hits, exit 0, identical bytes. Not stated plainly for a read-only *file system*, where the
+  run fails at open for every caching policy (B31). The record's own §8.9 lists "a full disk, a
+  read-only file system" as the same case; they are not the same.
+
+## 43. The missing red run
+
+The record says the new tests were not run against `c6d842c`. That gap does **not** block, for two
+reasons. First, the new tests cannot compile at `c6d842c`: `admission_counts` selects from
+`admission_pending`, which does not exist there, and the file's `rusqlite` dev-dependency was added in
+this revision. Second, the red state it would show is already on record from the same experiment: §28
+of this review drove the refused stamp at `c6d842c` and measured three consecutive invocations serving
+and re-judging the same record. The post-fix state is now measured with a real database error (§37).
+A red run of the *old code with the new tests* would add nothing that these two do not already say.
+
+## 44. New findings at this head
+
+### B31 — the read-only file system is described as a native run. **Non-blocking, open.**
+
+§15.1 ("the command still runs, natively, with the same bytes"), §13.3 ("a full disk, a read-only file
+system") and §8.9 describe one case; measured, there are two. A read-only **database file** with a
+writable directory gives the described behaviour (exit 0, native, no hits). A read-only **cache
+directory** makes `always`, `auto` and `adaptive` exit 1 at `Cache::open` with no report and no
+output; `--admission never` is the only policy that runs. The failure is pre-existing and not caused
+by the claim, but the parenthetical and the consequence sentence must separate the two, or drop the
+file-system case.
+
+### B32 — the inherited-stream site is reachable, and §15.3 says it is not. **Non-blocking, open.**
+
+See §39. The `InheritedStream` guard is produced by a read from inherited fd 0 at a regular file on
+this tree; I read it out of the stored record. Either test the site (a second process sharing the
+description is enough) or state that it is reachable and untested, and remove the `not replayable`
+reason and the `PHASE2D` citation.
+
+### B33 — two sentences that are exact only outside one window. **Non-blocking, open.**
+
+1. §15.1's "neither a hit nor a second trace can pay" — the first invocation after a killed restore
+   *does* trace, through the interrupted-restore recovery at core ~423, before the admission block.
+   It serves no hit and the record stays retired, so the invariant is intact; the sentence is not.
+2. §13.3/§14.1's "every measuring policy honours the stamp" should add that `always` never reads the
+   stamp **or** the pending row, because its block is skipped entirely. A record with an uncleared
+   claim is still served by `always`, and a reader of §15.1 will not expect that.
+
+## 45. What did not move
+
+The diff from `c6d842c` touches `tracejit-cache` (the table, `AdmissionBlock`, begin/clear, the
+fault-injection hook, one cache test), `tracejit-core` (the block, the release helper, two non-fatal
+writes), the CLI tests, `Cargo.toml`/`Cargo.lock` for `rusqlite`, `PROJECT_STATE.md`, `REPORT.md` and
+the new `e2e.json`. It touches no classification, no guard, no restore check, no cache key, no
+admission constant, no threshold and no typestate gate; `admission_adaptive.rs` is byte-identical. The
+new writes can refuse a hit; none can permit one. I found no benchmark weakened and no safety rule
+relaxed. The schema bump is additive: `PRAGMA user_version < 5` runs the same batch that creates
+`admission_pending` with `IF NOT EXISTS` inside its transaction, so a v4 cache gains the table and
+keeps its records; I read that path rather than building a v4 binary to test it.
+
+## 46. Verdict for head `b2f313d`
+
+| item | state |
+| --- | --- |
+| **B19** the abandonment bound is false while the stamp write fails | **CLOSED** — a durable claim before the restore, cleared only after the decision, refused-claim runs natively with the bytes and loses nothing, and an uncleared claim is never reused across processes, across a restart and after write access returns. Measured with a real trigger, a real `SIGKILL` and a read-only database file; their tests use five processes each and read the counter from the cache |
+| **B28** `always` and the stamp | **CLOSED** — my premise was wrong; `always` never read the stamp at `c6d842c` either, nothing changed, and the new test pins it against the help text. Keep the behaviour, keep the help |
+| **B29** two `put_execution` calls abort a result | **CLOSED** — both sites are non-fatal and state the refusal; the pre-enforcement site is tested and green. The inherited-stream site is **reachable**, not unreachable as §15.3 says (B32) |
+| **B30** three record items | **CLOSED** — the cache count names its tree, §0 names `cpu-spin` and the 289.38 ms of the other four, §13.3 states the stamp-visibility rule and the ten reasons match the file |
+| **B20, B21, B22** | still closed; nothing here moves them |
+| **B10, B9, B16, B17, B18, B23–B26** | still closed; nothing here moves them |
+| **B31, B32, B33** | new, non-blocking, record text only |
+
+**Verdict: ACCEPT WITH CHANGES for `b2f313d`.**
+
+**Merge clearance is granted.** Nothing in this revision blocks a merge. The code is sound, every
+check the record lists reproduces on my host, every number recomputes from the committed file, and the
+one claim four reviews were blocked on — that a losing record cannot be served again when its
+bookkeeping cannot be written — is now true, durable and measured across processes. No safety rule
+moved and no benchmark was weakened.
+
+The three findings are text: one consequence sentence that describes the wrong failure mode of a
+read-only cache (B31), one false reason for not testing a reachable site (B32), and two sentences that
+are exact everywhere except in one recovery window and for one policy (B33). None of them changes what
+the product does, and none touches a rule, a check or a number. They must be corrected before this
+record is cited, and B32 is the one I would not leave: it converts "we did not test this" into "this
+cannot be tested", which is the kind of sentence that stops the next person from testing it.
