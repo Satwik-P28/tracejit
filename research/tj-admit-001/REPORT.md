@@ -395,7 +395,9 @@ the same 2-vCPU VM; binary sha256 `300c6aa7fb6c581bfa2d912ff944faf6c46b30d5dbd69
 Revision 4 re-ran the whole matrix on the revision-4 build: the reviewer could not re-run the harness,
 and a record that cites a binary must cite one this tree built. Same harness, same host, same five
 workloads, same 225 invocations. This host is shared, so the totals move between runs; §7.1 names the
-round where a sign changes.
+round where a sign changes. The run was made at commit `78878af`, the revision-4 commit, before the
+merge with `main`; the merge brings the merged TJ-RESTORE-001 cache changes and no admission change,
+and the checks in §14.7 were run again on the merged tree.
 
 | workload | native total ms | always total ms | adaptive total ms | always − adaptive | adaptive − native | reused invocations | adaptive decisions (round 0) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -870,10 +872,12 @@ TJ-RESTORE-001 block (`.tjrestore001/`, `.tmpdir/`) and this branch's `.tj-admit
 ### 14.7 Checks on this head
 
 `cargo fmt --all -- --check` clean; `cargo clippy --workspace --all-targets --all-features -- -D
-warnings` exit 0; `cargo test --workspace` **444 passed, 0 failed, 1 ignored** (29 result lines,
-including `linux_integration`'s 97); `cargo test -p tracejit-cli --test linux_integration --
---test-threads=1` **97 passed**; `cargo test -p tracejit-core admission_adaptive` **19 passed**;
-`cargo test -p tracejit-cli --test adaptive_admission` **6 passed**, five file runs in a row with no
-failure; `cargo test -p tracejit-cache --lib` **58 passed**. The harness is §7: exit 0, 225 invocations,
-correctness gate passed. `evaluate_rule.py`, `reproduce_b2.py` and `verify_restore_share.py` exit 0, and
+warnings` exit 0. On the revision-4 branch commit `78878af`: `cargo test --workspace` **444 passed, 0
+failed, 1 ignored** (29 result lines, including `linux_integration`'s 97), and `cargo test -p tracejit-cli
+--test linux_integration -- --test-threads=1` **97 passed**. On the merged tree `6c9300b` the same four
+commands printed **465 passed, 0 failed, 1 ignored** and **98 passed**; the difference is the
+TJ-RESTORE-001 tests that `main` brings. `cargo test -p tracejit-core admission_adaptive` **19
+passed**; `cargo test -p tracejit-cli --test adaptive_admission` **6 passed**, five file runs in a row
+with no failure; `cargo test -p tracejit-cache --lib` **58 passed**. The harness is §7: exit 0, 225
+invocations, correctness gate passed. `evaluate_rule.py`, `reproduce_b2.py` and `verify_restore_share.py` exit 0, and
 `offline_eval.json`, `reproduction.json` and `restore_share.json` are unchanged by this revision.
