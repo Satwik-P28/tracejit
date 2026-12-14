@@ -4,17 +4,23 @@ A mathematics and prior-art study, not a build. It asks whether budget-constrain
 materialisation can choose what to keep so that total execution plus reuse cost is lower than
 established caching and recomputation algorithms achieve, under a fixed storage budget.
 
-**Decision: REVISE.** The optimality half is answered — yes, but only by deciding on sets,
-with a 25 % gap on the smallest fully enumerated witness and an unbounded gap against the
-whole per-item class. The practical half is a runtime claim about an implemented selector,
-which this work order forbids. No candidate was implemented and no runtime was measured.
+**Decision: REVISE.** The optimality half is answered, under a **charged store**: on the
+smallest fully enumerated witness `OPT = 4` where the five non-item comparators pay 7 and the
+exact per-item rule pays 5, and the gap against the whole per-item class is unbounded. The
+practical half is a runtime claim about an implemented selector, which this work order
+forbids. No candidate was implemented and no runtime was measured or claimed.
+
+Revision 1's two witnesses do **not** survive the charged store and their
+"minimal separating instance" claim is withdrawn (`REPORT.md` §4).
 
 | | |
 | --- | --- |
 | Base | `main` `8d9077009672c159029c2bf7d90165c063492e80` |
-| Freeze commit | `8a19eadf4b98d42234f3951ebd8a3aff7807df71`, before every enumerated run |
-| Amendment A-1 | `298215a29eb8d38016652b85684e457e3164d474`, before its own run |
+| Freeze commit (revision 1) | `8a19eadf4b98d42234f3951ebd8a3aff7807df71` |
+| Amendment A-1 freeze | `298215a29eb8d38016652b85684e457e3164d474` |
+| Amendment A-2 freeze (charged model) | `ec1e118589b2707ae5041aa31dbfae994ca7d1e2` |
 | Protocol sha256 at freeze | `3b3cf19c1976bf4afbc222bdb4acef098d177c48d753f50c185fd942dbd5e522` |
+| Protocol sha256 after A-2 | `282008cb37731c41124b5abb9635a94633d23b64a6ff9f92bfcd863fe4be4420` |
 | Product code | not modified |
 | Spend | zero, synthetic integer instances only |
 
@@ -22,14 +28,16 @@ which this work order forbids. No candidate was implemented and no runtime was m
 
 | file | content |
 | --- | --- |
-| `PROTOCOL.md` | frozen protocol: question, gates, comparators, search space, caps, decision rules |
-| `MODEL.md` | formal statement, four model variants, the four complexity facts, given versus modelled |
+| `PROTOCOL.md` | frozen protocol: question, gates, comparators, search space, caps, decision rules; §11 holds amendments A-1 and A-2 |
+| `MODEL.md` | revision 2: formal statement with the charged objective, four model variants, the complexity facts, the assumptions named, fine-grained scope |
 | `PRIOR_ART.md` | the prior-art screen with URLs, and the four work-order premises it corrects |
-| `enumerate.py` | frozen deterministic enumerator: exact oracle, seven comparators, lexicographic search, census, family |
+| `enumerate.py` | frozen revision-1 enumerator (`C₁`): exact oracle, comparators, search, census, family |
 | `enumerate_strict.py` | amendment A-1: the four stronger predicates, importing the frozen definitions |
-| `evidence/results.json` | primary run: search result, census, family table |
-| `evidence/results-strict.json` | A-1 run: the strict witness and every admissible set of it |
-| `REPORT.md` | the study: statement, prior art, both witnesses, what the enumeration covers, census, bounds, complexity, what is not settled |
+| `enumerate_charged.py` | amendment A-2: the charged objective, the declared key order, the charged per-item value, the stratified census |
+| `evidence/results.json` | revision-1 primary run (`C₁`), unchanged |
+| `evidence/results-strict.json` | revision-1 A-1 witness (`C₁`), unchanged |
+| `evidence/results-charged.json` | revision-2 run: both v1 witnesses under `C`, the two charged witnesses, the stratified census, the family |
+| `REPORT.md` | the study, including §12, the point-by-point answer to review rv99 |
 | `decision.md` | decision, gate table, why not another label, what a reviewer should check |
 
 ## Reproduce
@@ -37,13 +45,15 @@ which this work order forbids. No candidate was implemented and no runtime was m
 ```sh
 python3 research/tj-cache-001/enumerate.py --out research/tj-cache-001/evidence
 python3 research/tj-cache-001/enumerate_strict.py --out research/tj-cache-001/evidence
+python3 research/tj-cache-001/enumerate_charged.py --out research/tj-cache-001/evidence
 ```
 
-Deterministic, standard library only; about 25 s and 2 s in this workspace.
+Deterministic, standard library only. No timing is reported.
 
 ## Not claimed
 
 Nothing here is a runtime measurement, a speedup, or a statement about tracejit's engine,
 admission rule or performance. No screened system is said to be deficient: all seven are
 online by design and none claims optimality. No found instance is claimed to occur in a real
-build graph.
+build graph. No `LB2` or submodularity claim is made: the probe found no admissible triple,
+so `LB2` is withdrawn.

@@ -7,26 +7,32 @@ total execution plus reuse cost is lower than established caching and recomputat
 algorithms achieve, under a fixed storage budget?* — has a two-part answer, and the parts
 point in different directions.
 
-**The optimality half is answered: yes, and only by deciding on sets.** An explicit
-3-node instance (§4 of `REPORT.md`) has `OPT = 4` where every one of the seven screened
-comparators pays 5 or more, and the exact per-item knapsack strictly prefers a set with a
-*better* per-item score that still costs more. On the family of §7 the gap against the whole
-per-item class is `k+1`, unbounded. So "can it be lower" is yes.
+**The optimality half is answered: yes, but only under a charged store, and the gap is
+small.** With the fill charged — the ordinary reading, adopted as amendment A-2 — both
+revision-1 witnesses stop separating (`REPORT.md` §4): the strict one becomes `{1}:7,
+{0}:7, {2}:6, ∅:6`, so its optimum is `∅` and `never` attains it. The "minimal separating
+instance" claim for those two instances is **withdrawn**.
 
-**The practical half cannot be answered here, and is not answered by the mathematics.** The
-advantage exists only for set-aware selection; set-aware exact selection contains 0/1
-knapsack (weakly NP-hard), its eviction variant is strongly NP-hard (Chrobak et al. 2012),
-and its working-set feasibility question is PSPACE-complete (Gilbert–Lengauer–Tarjan 1980).
-The remaining claim — that an *implementable* selector wins on *real* workloads — is a
-runtime claim about a reviewed candidate, which this work order forbids and which no number
-in this record supports.
+A charged-model witness does exist. On a 3-node DAG with one edge `1→2`, `c = [1,2,1]`,
+`h = m = 0`, `B = 1`, `W = [2,2,0]`, `OPT = 4` where `never`, `all`, `roots`, `lru` and
+`belady` pay 7 and the exact per-item rule pays 5; the per-item knapsack strictly prefers a
+set with a **larger** `Σu'` (2 against 1), so no tie-break recovers the optimum. A second
+witness has `u'(v) = 0` for the node the optimum keeps (`REPORT.md` §5). The gap against the
+whole per-item class is unbounded, with ratio `T(k+1)/(T+k+1)`, i.e. about `k/2` at `T = k`.
+
+**The practical half cannot be answered here.** Set-aware exact selection contains 0/1
+knapsack on edgeless instances (weakly NP-hard), its eviction variant is strongly NP-hard
+(Chrobak et al. 2012), and its working-set feasibility question is PSPACE-complete
+(Gilbert–Lengauer–Tarjan 1980). The remaining claim — that an *implementable* selector wins
+on *real* workloads — is a runtime claim about a reviewed candidate, which this work order
+forbids and which no number in this record supports.
 
 So the question is **REVISE**d as follows, and this is the successor work order I would
 defend:
 
-> **Does a set-aware selector that (a) computes the exact single-query cost by the
-> `O(|E|·B²)` DAG knapsack of `MODEL.md` §5.1, and (b) couples queries by the marginal
-> greedy of §8, keep its advantage over exact per-item knapsack on a real build graph, at a
+> **Does a set-aware selector that (a) computes the exact single-query cost by the tree DP of
+> `MODEL.md` §5.1 (stated for `T = 1` only), and (b) couples queries by a marginal greedy over
+> the fill, keep its advantage over exact per-item knapsack on a real build graph, at a
 > per-decision cost of at most `X`?**
 
 That question needs an implementation and a measurement. It is not this session.
@@ -35,50 +41,58 @@ That question needs an implementation and a measurement. It is not this session.
 
 | label | why not |
 | --- | --- |
-| **BLOCKED** | Nothing was blocked. The base is pinned, the protocol is frozen in `8a19ead` before every run, both enumerations ran, and the evidence is committed |
-| **KILL** | The evidence does not kill the question: a separating instance exists, the per-item class has an unbounded gap, and the strongest screened rule is strictly wrong on 19.32 % of 200,000 instances |
-| **DEVELOP** | No polynomial selector attaining or approximating `OPT` within a stated factor was found. The only exact selectors are exhaustive or pseudopolynomial, and no approximation guarantee survives the screen |
-| **READY_FOR_INDEPENDENT_REVIEW** | The mathematics here is not the whole question. Approximability of the static overlapping case (§10.2) is open, and the practical claim needs a runtime study. Sending this for review as a finished answer would overstate it |
+| **BLOCKED** | Nothing was blocked. The base is pinned, three protocol freezes predate their runs (`8a19ead`, `298215a`, `ec1e118`), both enumerations ran, and the evidence is committed |
+| **KILL** | The evidence does not kill the question: charged separating instances exist, the per-item class has an unbounded gap, and the exact per-item rule is wrong on 39.07 % of the densest census stratum |
+| **DEVELOP** | No polynomial selector attaining or approximating `OPT` within a stated factor was found. The only exact selectors are exhaustive or pseudopolynomial, the tree DP is exact for one query only, and no approximation guarantee survives the screen |
+| **READY_FOR_INDEPENDENT_REVIEW** | Not this label: the review at `da1f3ce` found seven blockers, all fixed here, and this head has not been reviewed. Approximability of the static case with edges is open, and the practical claim needs a runtime study |
 
-## Gate table (fixed in `PROTOCOL.md` §2)
+## Gate table
+
+Fixed in `PROTOCOL.md` §11 A-2 **before** the charged run. `u'(v) = (c(v)−h(v))·uses(v) − c(v) − m(v)`.
 
 | gate | required | measured | status |
 | --- | --- | --- | --- |
-| H1: optimal set contains a node with `u(v) ≤ 0` | 1 instance | 1 (A-1, `u = [1,0,1]`, `v = 1`) | pass |
-| H2: every comparator strictly worse than `OPT` | 1 instance | 2 (primary at index 12,529; A-1 at index 39,097) | pass |
-| H3: unbounded per-item ratio | grows in `k` | `k+1`, exact for `k ≤ 8`, `T ≤ 8`; analytic for all `k` | pass |
-| Primary witness exhibits H1 | — | **no** (tie in `u`; disclosed before A-1) | recorded, superseded by A-1 |
-| Protocol frozen before any enumerated run | yes | `8a19ead` predates both evidence files | pass |
-| Amendment frozen before its own run | yes | `298215a` predates `results-strict.json` | pass |
+| Q1 every comparator strictly worse than `OPT` | 1 instance | 2 (pass A at declared-order index 45,396; pass B at 45,504) | pass |
+| Q2 optimum unique | 1 instance | yes in both | pass |
+| Q3 `Σu'` of the per-item knapsack set strictly larger than of the optimum | 1 instance | `2 > 1` (pass A), `1 > 0` (pass B) | pass |
+| Q4 a node with `u'(v) ≤ 0` inside the optimum | 1 instance | 1 (pass B, `u'(2) = 0`) | pass |
+| H1–H3 of the frozen protocol (`C₁`) | as recorded | met at `298215a`; both witnesses now labelled `C₁` and **not** claimed to separate under `C` | recorded, superseded |
+| H3 unbounded per-item ratio | grows in `k` | corrected to `T(k+1)/(T+k+1)`; exact for `k ≤ 8`, `T ≤ 8`; analytic for all `k` | pass, formula corrected |
+| Protocol frozen before every enumerated run | yes | `8a19ead`, `298215a` and `ec1e118` each predate the evidence their run wrote | pass |
+| Declared key order implemented | yes | `enumerate_charged.py` nests `n, |E|, B, T, c, h, m, topology, W` in that order | pass |
+| Census composition declared | yes | four strata, 50,000 each, all capped; two further design defects disclosed in `REPORT.md` §6.4–§6.5 | pass, with limits |
 | Product code, default, guard changed | none | none | pass |
-| Runtime measured or claimed | none | none | pass |
+| Runtime measured or claimed | none | **none is claimed now.** Revision 1 recorded wall times against its own protocol; A-2 removed them and records the correction | corrected |
 | Spend | zero | zero | pass |
 
 ## Protocol status
 
-**Amended-protocol study.** The primary search ran under the frozen protocol. A-1 was added
-after the primary result was read, with its four predicates fixed before its own run, and the
-primary result is kept and reported beside it. No frozen value in `PROTOCOL.md` §1–§10 was
-edited. The primary enumerator's missing early exit is disclosed in `REPORT.md` §3 and
-changed no outcome.
+**Amended-protocol study, twice amended.** The primary search ran under the frozen protocol.
+A-1 was added after the primary result was read. A-2 was added after the independent review
+found that the objective never charged a materialised node's own compute; it changes the
+model, the comparators' per-item estimate, the search order and the census design, and it was
+frozen at `ec1e118` before the charged run. No value in `PROTOCOL.md` §1–§10 was edited; each
+amendment is a new section. The revision-1 evidence stays in the tree, unchanged and labelled
+`C₁`. The primary enumerator's missing early exit is still disclosed (`REPORT.md` §4).
 
 ## What an independent reviewer should check first
 
-1. `MODEL.md` Lemma 1 and §5.1–§5.4: whether the four variants and the four hardness
-   mappings are stated correctly, and whether the tree DP is claimed only where it is exact.
-2. The comparator definitions in `PROTOCOL.md` §4 and `enumerate.py`: whether any of the
-   seven is weaker than the family it stands for. This is the weakest link in the study, and
-   `REPORT.md` §10.5 says so.
-3. The §4 witness by hand: four admissible sets, costs 4, 5, 5, 6.
-4. Whether `REPORT.md` §8's `LB2` should be stated at all, given that it rests on an
-   unproved submodularity.
+1. The charged cost in `enumerate_charged.py::total` against the words of `MODEL.md` §2: is
+   "fill `closure(S)` once, discard the scratch, then serve each query from `S` alone" what
+   the code does, and is it the ordinary reading?
+2. The collapse in `REPORT.md` §4: four costs per instance, recomputed by hand.
+3. The two charged witnesses in §5: every admissible set, and that the per-item score
+   ordering really contradicts the cost ordering.
+4. The census in §6, including the two defects it discloses: the edgeless stratum is
+   degenerate by construction, and every sampled instance has `B = 1`.
+5. That no claim of separation is still attached to either `C₁` witness.
 
 ## Resources
 
 | | |
 | --- | --- |
-| Enumerated instances | 2,000,000 (primary stage 3, cap) + 39,097 (A-1) + 200,000 (census) |
-| Subset evaluations | ≈ 17.9 M |
-| Wall time of the two runs | ≈ 21 s and ≈ 2 s, both in this workspace |
-| Files created | 10, all under `research/tj-cache-001/`; plus one section of `PROJECT_STATE.md` |
-| Disk added | under 200 KB |
+| Instances actually evaluated | 542,526 — 12,529 (v1 primary, up to the find) + 39,097 (A-1) + 200,000 (v1 census) + 45,396 (A-2 pass A) + 45,504 (A-2 pass B) + 200,000 (A-2 census) |
+| Set costs | about 2.2–4.3 M, because each instance has 4–8 admissible subsets. Revision 1's "≈ 17.9 M subset evaluations" was wrong: it multiplied the *examined* count by 8.95, and most of those instances were never costed |
+| Wall time | **not reported**. No timing is measured or claimed anywhere in this record |
+| Files | 12 under `research/tj-cache-001/`, plus one section of `PROJECT_STATE.md` |
+| Disk added | under 220 KB |

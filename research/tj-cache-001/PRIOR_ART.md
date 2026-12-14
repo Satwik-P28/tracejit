@@ -125,10 +125,10 @@ budget keep".
   pathwidth is the *orientation-minimised* version of register sufficiency; for a **given**
   DAG the two are not equal.
   H. L. Bodlaender, J. R. Gilbert, H. Hafsteinsson, T. Kloks, "Approximating treewidth,
-  pathwidth, and minimum elimination tree height", *WG* 1991, LNCS 570, pp. 1–12,
-  [doi:10.1007/3-540-55121-2_1](https://link.springer.com/chapter/10.1007/3-540-55121-2_1):
-  `O(log n)` and `O(log² n)` approximations, and no absolute approximation unless P = NP.
-  **This paper contains no pebbling result.**
+  pathwidth, and minimum elimination tree height", *J. Algorithms* 18(2):238–255, 1995,
+  [doi:10.1006/jagm.1995.1009](https://doi.org/10.1006/jagm.1995.1009); preliminary version
+  *WG* 1991, LNCS 570, pp. 1–12. `O(log n)` and `O(log² n)` approximations, and no absolute
+  approximation unless P = NP. **This paper contains no pebbling result.**
 
 ## 4. Offline caching with a known future
 
@@ -158,8 +158,12 @@ budget keep".
   J. Sgall, *Algorithmica* 79(2):319–339, 2017
   ([arXiv:1506.07905](https://arxiv.org/abs/1506.07905)).
 - **Approximation for general caching.** Best published offline ratio is **4**, by
-  A. Bar-Noy, R. Bar-Yehuda, A. Freund, J. Naor, B. Schieber, *J. Algorithms* 38, 2001
-  (local ratio); `O(log k)` by S. Irani, *STOC* 1997 (OFMA); `O(log(M+C))` by S. Albers,
+  A. Bar-Noy, R. Bar-Yehuda, A. Freund, J. Naor, B. Schieber, "A unified approach to
+  approximating resource allocation and scheduling", *J. ACM* 48(5):1069–1090, 2001,
+  [doi:10.1145/502102.502107](https://dl.acm.org/doi/10.1145/502102.502107) (local ratio;
+  preliminary version STOC 2000, pp. 735–744). An earlier draft of this screen gave the venue
+  as *J. Algorithms* 38, which does not match the record; `O(log k)` by S. Irani, *STOC* 1997
+  (OFMA); `O(log(M+C))` by S. Albers,
   S. Arora, S. Khanna, *SODA* 1999; `O(1)` with constant-factor extra memory. No FPTAS,
   because the problem is strongly NP-hard. Bounds without an exact algorithm:
   D. S. Berger, N. Beckmann, M. Harchol-Balter, "Practical bounds on optimal caching with
@@ -169,10 +173,12 @@ budget keep".
 ## 5. Premises of the work order that the screen did not support
 
 1. **"Bounded treewidth implies a bounded pebbling number."** False as stated. The complete
-   binary tree with edges toward the root has treewidth and pathwidth 1, and black pebbling
-   price exactly `h+2` for height `h` (Nordström's survey, §4.2). The defensible relations
-   are §3's: depth `d` and maximum in-degree `ℓ` give a strategy with `dℓ+1` pebbles, and
-   pathwidth equals the pebble demand minimised over orientations.
+   binary tree with edges toward the root has treewidth 1 and black pebbling price exactly
+   `h+2` for height `h` (Nordström's survey, §4.2), so the pebbling number is unbounded while
+   the treewidth is 1. Its pathwidth is **not** 1: `pw(T_h) = ⌈h/2⌉`. Revision 1 wrote
+   `tw = pw = 1`, which was wrong; the refutation needs only `tw = 1`. The defensible
+   relations are §3's: depth `d` and maximum in-degree `ℓ` give a strategy with `dℓ+1`
+   pebbles, and pathwidth equals the pebble demand minimised over orientations.
 2. **A "Bodlaender–Gilbert" pebbling paper does not exist.** Their joint paper is the
    WG'91 treewidth/pathwidth approximation above.
 3. **"Black-white pebbling is PSPACE-complete (Gilbert–Lengauer–Tarjan)."** The 1980 result

@@ -880,40 +880,50 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 ## TJ-CACHE-001 budgeted materialisation (`research/tj-cache-001`, decision REVISE)
 
 - Mathematics and prior-art study, no product change, no candidate implemented, no runtime
-  measured, zero spend. Protocol frozen at `8a19ead` before every enumerated run; amendment A-1
-  frozen at `298215a` before its own run. Protocol sha256 at freeze
-  `3b3cf19c1976bf4afbc222bdb4acef098d177c48d753f50c185fd942dbd5e522`.
-- Formal statement: a DAG with sizes, compute, reuse and materialisation costs, a budget `B`,
-  a known workload `W`; choose a set `S` with `Σs ≤ B`; `C(S) = Σ_t E(r_t,S) + Σ_S m(v)`, with
-  `E` the exact recursion of `MODEL.md` Lemma 1. Four variants: static (enumerated), eviction,
-  working set, dynamic.
-- Prior-art outcome: all seven deployed build caches screened are online and claim no
-  optimality (ccache, sccache, Bazel, BuildXL, Firebuild, Nix, Buck2/DICE). Offline theory
-  splits: equal-size paging is optimal (Belady; Mattson et al.), weighted caching is
-  polynomial offline, **variable-size caching is strongly NP-hard offline** (Chrobak et al.
-  2012, sizes `{1,2,3}` in Folwarczný–Sgall 2017, best ratio 4), chain checkpointing is
-  optimal (Revolve; Aupy et al. 2016), DAG reversal under a memory bound is NP-complete
-  (Naumann 2009), pebbling feasibility is PSPACE-complete (Gilbert–Lengauer–Tarjan 1980).
-  Corrections recorded: bounded treewidth does **not** bound the pebbling number; there is no
-  "Bodlaender–Gilbert" pebbling paper; black-white PSPACE is Hertel–Pitassi; no
+  measured or claimed, zero spend. Three freezes, each before the run it governs: protocol
+  `8a19ead`, A-1 `298215a`, A-2 `ec1e118`. Protocol sha256 at freeze
+  `3b3cf19c1976bf4afbc222bdb4acef098d177c48d753f50c185fd942dbd5e522`; after A-2
+  `282008cb37731c41124b5abb9635a94633d23b64a6ff9f92bfcd863fe4be4420`.
+- Formal statement, revision 2 (amendment A-2, after the independent review at `da1f3ce`):
+  a DAG with sizes, compute, reuse and write costs, a budget `B`, a known workload `W`; choose
+  `S` with `Σs ≤ B`; the store is **charged**,
+  `C(S) = Σ_{closure(S)} c(v) + Σ_S m(v) + Σ_t E(r_t,S)`, with one fill pass whose scratch is
+  discarded. Revision 1's pre-populated reading is kept as the labelled variant `C₁`, and the
+  frozen evidence is labelled that way.
+- Prior art: all seven deployed build caches screened are online and claim no optimality
+  (ccache, sccache, Bazel, BuildXL, Firebuild, Nix, Buck2/DICE). Equal-size paging is optimal
+  (Belady; Mattson et al.), weighted caching is polynomial offline, **variable-size caching is
+  strongly NP-hard offline** (Chrobak et al. 2012; sizes `{1,2,3}` in Folwarczný–Sgall 2017;
+  best ratio 4, Bar-Noy et al., *J. ACM* 48(5), 2001), chain checkpointing is optimal (Revolve;
+  Aupy et al. 2016), DAG reversal under a memory bound is NP-complete (Naumann 2009), pebbling
+  feasibility is PSPACE-complete (Gilbert–Lengauer–Tarjan 1980). Corrections recorded: bounded
+  treewidth does **not** bound the pebbling number (the binary tree has `tw = 1`, `pw = ⌈h/2⌉`);
+  there is no "Bodlaender–Gilbert" pebbling paper; black-white PSPACE is Hertel–Pitassi; no
   "Fiat–Rosen 2012 caching with recomputation" exists.
-- Two witnesses, both 3 nodes, budget 1, exact by enumerating all admissible sets: the frozen
-  search's first separating instance (index 12,529, `OPT 2`, best comparator 3, gap 1.50, but
-  decided by a **tie** in the per-item value and it does not exhibit H1), and the A-1 strict
-  witness (index 39,097, `c=[2,1,1] h=[1,0,0] m=[1,1,0] B=1 W=[0,1,2]`, `OPT 4` at `{1}`,
-  every comparator ≥ 5, gap 1.25, and the exact per-item knapsack strictly prefers a set whose
-  `Σu` is larger and whose cost is higher, so no tie-break can rescue it).
-- Census over 200,000 instances: exact per-item knapsack is optimal on **80.68 %** and wrong on
-  19.32 %; LRU 49.35 %, Belady 51.01 %, roots 57.68 %, store-all 36.12 %. The saving function
-  passed **815,088** diminishing-return checks with **0** violations (evidence for
-  submodularity, no proof).
-- Family `F(k,T)` (leaves + root, `c=h=1`, `B=1`, root repeated `T` times): `OPT = T`, every
-  per-item rule pays `T(k+1)`, ratio `k+1` — unbounded. Verified for `k ≤ 8`, `T ≤ 8`.
-- Bounds: `UB = C(∅)` and every screened policy; `LB1 = max_t min_S [E(r_t,S) + Σ_S m]` (valid,
-  weak: `OPT/LB1 = 2` on the strict witness, `∞` where `h=0`); `LB2 = C(∅) − FK(Δ)` valid only
-  if the saving is submodular (tight on both witnesses). No constant-factor guarantee for the
-  composite survived the screen.
-- Complexity: one target on a tree is exact in `O(|E|·B²)`; the static problem contains 0/1
-  knapsack (weakly NP-hard); eviction is strongly NP-hard; working-set feasibility is
-  PSPACE-complete. All hardness is inherited; the mappings are this study's.
-- Nothing merged. Draft PR only. `REPORT.md` §11 lists the prohibited claims.
+- Revision 1's two witnesses **do not survive the charged store**: strict `{1}:7 {0}:7 {2}:6
+  ∅:6`, primary `{1}:5 {0}:4 {2}:5 ∅:5`, so `never` or a screened rule attains `OPT` in each.
+  Their "minimal separating instance" claim is withdrawn; they remain as the `C₁` record.
+- Charged witnesses, first in the declared key order `(n, |E|, B, T, c, h, m, topology, W)`:
+  pass A at index 45,396 — 3 nodes, edge `1→2`, `c=[1,2,1]`, `h=m=0`, `B=1`, `W=[2,2,0]`,
+  `OPT 4` at `{2}`, `never`/`all`/`roots`/`lru`/`belady` 7, `density`/`knapsack` 5, `Σu' 2 > 1`,
+  gap 1.25; pass B at 45,504 — `m=[0,1,1]`, `OPT 5`, every comparator ≥ 6, and a node with
+  `u' = 0` inside the optimum, gap 1.20.
+- Census, charged, stratified 50,000 per `|E|` (all four capped): the exact per-item rule is
+  optimal on 100 % at `|E| = 0` (degenerate by construction: `uses ≡ 1` forces `u' ≤ 0`),
+  **98.35 %** at `|E| = 1`, **84.58 %** at `|E| = 2`, **60.93 %** at `|E| = 3`; `never` 88.51 /
+  49.16 / 13.09 %. Every sampled instance has `B = 1`, so the census says nothing about
+  `B ≥ 2`. The edgeless additivity identity passed 245,024 set-cost checks with 0 violations.
+  The submodularity probe found **0 admissible triples**, so revision 1's 815,088 checks are
+  not evidence and `LB2` is **withdrawn**.
+- Family `F(k,T)` (leaves + root, `c=h=1`, `B=1`, root repeated `T` times), charged:
+  `OPT = T+k+1` for `T ≥ 2`, no-store `T(k+1)`, ratio `T(k+1)/(T+k+1)` — unbounded, about
+  `k/2` at `T = k`. Verified for `k ≤ 8`, `T ≤ 8`. `roots`, `lru` and `belady` are optimal
+  there, so the gap is against the per-item class only.
+- Bounds: `UB1 = C(∅)`, `UB2` = best screened rule; `LB1` valid but 0 or 1 on these instances;
+  `LB2` withdrawn. No constant-factor guarantee for the composite survived the screen.
+- Complexity: exact `O(|E|·B²)` only for **one** query on a tree; the edgeless static case is
+  exactly 0/1 knapsack (weak NP-hard); no additive identity holds once a closure has an edge;
+  eviction is strongly NP-hard; working-set feasibility is PSPACE-complete. All hardness is
+  inherited; the mappings are this study's.
+- Nothing merged. Draft PR #99; the review is draft PR #100. `REPORT.md` §11 lists prohibited
+  claims and §12 answers review rv99 blocker by blocker.

@@ -1,69 +1,86 @@
 # TJ-CACHE-001 — budgeted materialisation in an execution DAG
 
+Revision 2 of this record, after the independent review at `da1f3ce` (blob `2001d159…`,
+sha256 `dd0f4818…`, draft PR #100). Every blocker in that review is answered where it
+belongs; §12 is the point-by-point response. Amendment A-2 (`ec1e118`) changed the model
+before the new run: the store is now charged, and it was not in revision 1.
+
 ## Decision: REVISE
 
-Short answer to the owner's question. **Yes, a budgeted selector can have strictly lower
-total cost than every established rule screened here — but only by deciding on sets, not on
-results, and the gain costs a complexity price that no screened result removes.** The
-smallest fully enumerated witness is a 3-node, 1-edge, budget-1 DAG with a 25 % gap; on a
-3-node DAG with budget 1 and 3 queries the gap is 50 %. For the whole class of rules that
-value a result by its own statistics the gap is **unbounded** (`k+1` on the family of §7).
-The question must be revised because the remaining half — "lower than established algorithms
-achieve, in practice" — is a runtime claim about an implemented selector, which this work
-order forbids, and the optimality half is already answered by known hardness results.
+The owner's question: *can budget-constrained materialisation choose what to keep so that
+total execution plus reuse cost is lower than established caching and recomputation
+algorithms achieve, under a fixed storage budget?*
+
+**Yes, but the gap is smaller than revision 1 reported, and it does not come from the
+mechanism revision 1 named.** With the store charged — the ordinary reading, and the one
+adopted here — every witness of revision 1 stops separating (B5, §4). A charged-model
+witness does exist: on a 3-node, one-edge DAG with budget 1 and 3 queries, `OPT = 4` where
+`never`, `all`, `roots`, `lru` and `belady` pay 7 and the exact per-item rule pays 5 (§5).
+A second witness has a zero-valued node inside the optimum (§5.2). Against the whole per-item
+class the gap is still unbounded, but the ratio is `T(k+1)/(T+k+1)`, about half of what
+revision 1 printed, and it needs `k ≥ 2, T ≥ 2` (§7).
+
+The question still needs REVISE, for the same reason as before: the optimality half is
+answered and the practical half is a runtime claim about an implemented selector, which this
+work order forbids. §10 lists what is still not settled.
 
 | | |
 | --- | --- |
 | Base | `main` `8d9077009672c159029c2bf7d90165c063492e80` |
 | Branch | `freebuff/a6878335a9a57324c87b56d4` |
-| **Freeze commit** (predates every enumerated run) | `8a19eadf4b98d42234f3951ebd8a3aff7807df71` |
-| Amendment commit A-1 (predates the strict run) | `298215a29eb8d38016652b85684e457e3164d474` |
-| Protocol sha256 at freeze | `3b3cf19c1976bf4afbc222bdb4acef098d177c48d753f50c185fd942dbd5e522` |
-| Protocol sha256 after A-1 | `b788fb8f407f92b59a9725399c3178b3f9da797fbe8bc1b7f79c16430980f5e8` |
-| A-1 enumerator sha256 | `b5e05af3b7b2635392dcde9a1478ef059d1e272c4a0db7660d45271e62487dfa` |
-| Evidence sha256 | `results.json` `73248196…`, `results-strict.json` `064765ca…` |
-| Model / prior-art / enumerator sha256 at freeze | `f00afb47…`, `b9f0dc24…`, `d7b6e578…` (full values in the freeze commit) |
-| Product code | not modified. No crate, guard, classifier, admission rule or default |
-| Candidate | **none implemented**. The only code is a cost oracle, seven comparators and a search |
-| Runtime | **none measured**. Every number below is a model cost, not a timing |
+| Freeze commit (revision 1) | `8a19eadf4b98d42234f3951ebd8a3aff7807df71` |
+| Amendment A-1 freeze | `298215a29eb8d38016652b85684e457e3164d474` |
+| Amendment A-2 freeze (charged model) | `ec1e118589b2707ae5041aa31dbfae994ca7d1e2` |
+| Protocol sha256 at freeze / after A-1 | `3b3cf19c…` / `b788fb8f…` |
+| Protocol sha256 after A-2 | `282008cb37731c41124b5abb9635a94633d23b64a6ff9f92bfcd863fe4be4420` |
+| `MODEL.md` sha256 after A-2 (revision 2) | `82e3ed047f71940fa8b90c2c5bb4d1f678de736473e99ce87be53a30f8ba820e` |
+| `enumerate_charged.py` sha256 | `1a023bb15a652f4b1929a44df65648fa666b95829e58f2cf2d8cd1dc3495de16` |
+| Product code | not modified |
+| Candidate | none implemented. The only code is a cost oracle, comparators and searches |
+| Runtime | **not measured and not claimed**. Revision 1 recorded wall times against its own protocol; they are removed and the gate row is corrected (§12, B6) |
 | Spend | zero. Synthetic integer instances, no network, no dataset |
 
 ## 1. Formal statement
 
-Full statement: `MODEL.md`. The part that matters:
+Full statement: `MODEL.md` revision 2. The paragraph that matters:
 
-- **Input** `(D, W, B)` with `D = (V,E)` a finite DAG, `s(v)` bytes, `c(v)` compute cost,
-  `h(v)` reuse cost, `m(v)` materialisation cost, `B` the storage budget, and
-  `W = (r_1,…,r_T)` an ordered query workload of known targets.
-- **Decision**: a materialisation `S ⊆ V` with `Σ_{v∈S} s(v) ≤ B`.
-- **Cost**: `C(S) = Σ_t E(r_t,S) + Σ_{v∈S} m(v) + Σ_{v∈S} e(v)`, where
-  `E(r,S) = f(r)`, `f(v) = h(v)` if `v ∈ S` else `c(v) + Σ_{p∈pred(v)} f(p)`; `e` is the
-  eviction term of the dynamic variant.
-- **`OPT = min{C(S) : S admissible}`**, and `BMD` is the decision form `OPT ≤ K`.
-- **Constraints**: budget; exactness (recomputation is exact in this model, so the
-  constraint forbids only substituted or stale values); causality.
+- **Input** `(D, W, B)`: a finite DAG `D = (V,E)`; `s(v)` bytes; `c(v)` compute cost;
+  `h(v)` reuse cost; `m(v)` write cost; budget `B`; workload `W = (r₁,…,r_T)` of known
+  targets.
+- **Decision**: `S ⊆ V` with `Σ_{v∈S} s(v) ≤ B`.
+- **Objective (charged, primary)**:
+  `C(S) = Σ_{v∈closure(S)} c(v) + Σ_{v∈S} m(v) + Σ_t E(r_t,S)`, with
+  `E(r,S) = f(r)`, `f(v) = h(v)` if `v ∈ S` else `c(v) + Σ_{p∈pred(v)} f(p)`.
+  Reading: the store starts empty, one fill pass computes `closure(S)` and writes `S`, its
+  scratch is discarded, and each query then serves from `S` alone.
+- **Objective (revision 1, documented variant)**: `C₁(S) = Σ_{v∈S} m(v) + Σ_t E(r_t,S)`.
+  It never charges a materialised node's own compute, i.e. the store is pre-populated. The
+  frozen v1 evidence is labelled with this variant.
 - **Complexity measure**: `|V| + |E| + T` with `s,c,h,m,B` in binary; parameters `n`, `T`, `B`.
-- **Given by the system**: `D`, `s`, `c`, `h`, `m`, `e`, `B`. **Modelled**: additivity of
-  costs, a known workload, a set rather than a schedule, exact reuse, a scalar cost, and no
-  invalidation. `MODEL.md` §6 names each assumption and `MODEL.md` §7 fixes the scope limit:
-  this is the **fine-grained** model, not whole-command reuse, where a command's own cost
-  already contains its inputs' cost.
+- **Given by the system**: `D`, `s`, `h`, `m`, `e`, `B`, and a per-node `c`. **Modelled**:
+  the charged fill; a fine-grained `c` (a measured command time must be decomposed first);
+  additive scalar costs; submodularity of the saving (unproved, and no longer used); a
+  known static workload; a set rather than a schedule; exact reuse; no invalidation.
+  `MODEL.md` §6 names all nine and §7 fixes the scope: this is the fine-grained model, not
+  whole-command reuse.
 
 ## 2. Prior-art outcome
 
-Full screen with URLs: `PRIOR_ART.md`.
+Full screen with URLs: `PRIOR_ART.md`. Corrected after the review: the treewidth/pathwidth
+example, the Venue for the 4-approximation, the page-size attribution, and the
+Bodlaender–Gilbert–Hafsteinsson–Kloks record.
 
-**Build caches.** ccache (approximate mtime LRU), sccache (in-process LRU), Bazel (mtime-age
-+ size GC, no eviction before 7.4), BuildXL (LRU + TTL per store), Firebuild (unusable-first,
-then recency, 20 % under a soft limit), Nix (reachability GC; binary caches are the
+**Build caches.** ccache (mtime LRU), sccache (in-process LRU), Bazel (mtime-age and size
+GC; no eviction before 7.4), BuildXL (LRU + TTL per store), Firebuild (unusable-first, then
+recency, 20 % under a soft limit), Nix (reachability GC; binary-cache retention is the
 operator's policy), Buck2/DICE (memory-pressure LRU over paged values). All seven are
-**online** and **none claims optimality**; none takes a known future workload as input.
+**online** and **none claims optimality**.
 
 **Recomputation and checkpointing.** Exact on chains: Revolve (Griewank 1992), optimality by
 Grimm–Pottier–Rostaing-Schmidt 1996, two storage levels by Aupy–Herrmann–Hovland–Robert
 (SISC 2016). Hard on DAGs: call-tree reversal (Naumann 2008) and DAG reversal under a memory
-and cost bound (Naumann, JDA 2009) are NP-complete; practice uses MILP (Checkmate, MLSys
-2020; Moccasin, ICML 2023) with no worst-case guarantee.
+and cost bound (Naumann, *J. Discrete Algorithms* 2009) are NP-complete; practice uses MILP
+(Checkmate, MLSys 2020; Moccasin, ICML 2023) with no worst-case guarantee.
 
 **Pebbling and space.** Register sufficiency is NP-complete (Sethi 1975, GJ [PO1]); the black
 pebble game is PSPACE-complete for in-degree ≤ 2 (Gilbert–Lengauer–Tarjan 1980); black-white
@@ -71,218 +88,296 @@ is PSPACE-complete for unbounded fan-in (Hertel–Pitassi 2010); the red-blue tr
 PSPACE-complete (Demaine–Liu, SPAA 2018). Pathwidth equals the pebble demand **minimised over
 orientations** (Bodlaender, TCS 1998), so it is not the pebble demand of a given DAG.
 
-**Offline caching.** Belady MIN with the optimality proof of Mattson et al. (1970) is optimal
-for equal-size pages and unit fetch cost; weighted caching with unit sizes is polynomial
-offline (min-cost flow); **variable-size caching is strongly NP-hard offline** (Chrobak et
-al., *Algorithmica* 2012; sizes `{1,2,3}` in Folwarczný–Sgall 2017), best known ratio **4**
-(Bar-Noy et al. 2001), no FPTAS.
+**Offline caching.** Belady MIN, with the optimality proof of Mattson et al. (1970), is
+optimal for equal-size pages with unit fetch cost. Weighted caching with unit sizes is
+polynomial offline. **Variable-size caching is strongly NP-hard offline**: Chrobak,
+Woeginger, Makino, Xu, *Algorithmica* 63(4), 2012, whose proof needs pages larger than half
+the cache, strengthened to page sizes `{1,2,3}` by Folwarczný–Sgall, *Algorithmica* 79(2),
+2017. Best known offline ratio 4: Bar-Noy, Bar-Yehuda, Freund, Naor, Schieber, "A unified
+approach to approximating resource allocation and scheduling", *J. ACM* 48(5):1069–1090,
+2001. No FPTAS, because the problem is strongly NP-hard.
 
-**Four premises of the work order that the screen did not support** (`PRIOR_ART.md` §5):
-bounded treewidth does **not** bound the pebbling number (binary tree: `tw = pw = 1`,
-pebbling `h+2`); there is no "Bodlaender–Gilbert" pebbling paper; black-white PSPACE is
-Hertel–Pitassi, not GLT; and no "caching with recomputation (Fiat–Rosen 2012)" result exists
-to cite.
+**Four premises of the work order that the screen did not support**, with the correction the
+review forced:
 
-**What is left open.** Budgeted selection over a general DAG with a known workload where the
-value of keeping a result is a function of the **set**, and where the budget may also hold
-live values. General caching has no DAG coupling; checkpointing has no cross-query
-persistence and no reuse cost; pebbling is feasibility; build caches are online. The
-composite is what this study enumerated.
+1. Bounded treewidth does not bound the pebbling number, and bounded pathwidth does not
+   either. The refutation is the complete binary tree `T_h`: `tw(T_h) = 1` while
+   `Peb(T_h) = h+2` is unbounded. Revision 1 also wrote `pw = 1`, which is **false**:
+   `pw(T_h) = ⌈h/2⌉` (B7).
+2. There is no "Bodlaender–Gilbert" pebbling paper. Their joint paper is the
+   treewidth/pathwidth approximation: *J. Algorithms* 18(2):238–255, 1995 (the WG'91
+   abstract is a preliminary version).
+3. Black-white PSPACE is Hertel–Pitassi, not Gilbert–Lengauer–Tarjan, and it needs unbounded
+   fan-in; the 1980 black game is the in-degree ≤ 2 result.
+4. No "Fiat–Rosen 2012 caching with recomputation" paper exists. The real Fiat–Rosen record
+   is SODA 1997, an online access-graph heuristic.
 
-## 3. Primary counterexample (frozen protocol, first separating instance)
+**What is left open** is the composite: budgeted selection over a general DAG with a known
+workload, where the value of keeping a result is a function of the set. General caching has no
+DAG coupling; checkpointing has no cross-query persistence and no reuse cost; pebbling is
+feasibility; build caches are online.
 
-Found by the frozen search at key-order index **12,529** of the declared order.
+## 3. What revision 1 claimed, and what holds
+
+Revision 1 reported two separating instances and an 80.68 % census. With the store charged
+(§4), the two instances stop separating, and the census number changes shape (§6). What
+survives is the existence of separating instances under the charged model (§5), the
+unbounded gap against the per-item class with a smaller ratio (§7), and the exactness of the
+per-instance optimum, which is unaffected because it never depended on the objective's form.
+
+## 4. Revision 1's witnesses under the charged model (B5)
+
+Both revision-1 witnesses are 3-node, one-edge instances with budget 1 and `W = [0,1,2]`.
+The v1 costs are the committed ones; the charged costs are computed by
+`enumerate_charged.py`, whose v1 branch reproduces the committed v1 costs for both instances
+set by set (`v1_witnesses_under_v2`, field `cost_v1_by_set`).
+
+**Strict witness** (`c=[2,1,1]`, `h=[1,0,0]`, `m=[1,1,0]`):
+
+| `S` | `C₁` (v1) | `C` (charged) |
+| --- | --- | --- |
+| `{1}` | 4 (**OPT**) | 7 |
+| `{0}` | 5 | 7 |
+| `{2}` | 5 | 6 |
+| `∅` | 6 | **6 (OPT)** |
+
+The charged optimum is `∅` or `{2}`, both 6, and `never` attains it. **The separation is
+gone.** The reviewer's numbers (7, 7, 6, 6) are exactly right.
+
+**Primary witness** (`c=[1,2,1]`, `h=[0,0,0]`, `m=[0,0,0]`):
+
+| `S` | `C₁` (v1) | `C` (charged) |
+| --- | --- | --- |
+| `{1}` | 2 (**OPT**) | 5 |
+| `{0}` | 3 | **4 (OPT)** |
+| `{2}` | 4 | 5 |
+| `∅` | 5 | 5 |
+
+The charged optimum is `{0}` at 4, and four comparators (`all`, `roots`, `density`,
+`knapsack`) find it. **That separation is gone too.**
+
+So revision 1's headline — a 1.25 gap on the strict witness and a 1.5 gap on the primary one
+— **rests on an assumption that revision 1 did not state**, and does not survive the
+ordinary reading. The "smallest separating instance" claim for either witness is
+**withdrawn**. The witnesses are kept in the record only as the demonstration of what the
+uncharged reading buys, and both are labelled `C₁`.
+
+## 5. Charged-model witnesses (amendment A-2)
+
+A-2 fixed four predicates before its run: `Q1` every comparator strictly worse than `OPT`,
+`Q2` unique optimum, `Q3` the exact per-item knapsack set has a **strictly larger** charged
+per-item score `Σu'` than the optimum, so no tie-break in the per-item class recovers it,
+and `Q4` the optimum contains a node with `u'(v) ≤ 0`. `u'(v) = (c(v)−h(v))·uses(v) − c(v) − m(v)`.
+The search implements the declared key order `(n, |E|, B, T, c, h, m, topology, W)` by loop
+nesting (B4), so the claims below are "first in that order", not "smallest".
+
+**5.1 Pass A (`Q1∧Q2∧Q3`).** First in the declared order at index **45,396** (45,396
+instances examined, no cap reached).
 
 | | |
 | --- | --- |
-| DAG | `n = 3`, one edge `0 → 1`. Node 2 has no edges |
-| `c` | `[1, 2, 1]` |
-| `h` | `[0, 0, 0]` |
-| `m` | `[0, 0, 0]` |
-| `s` | `[1, 1, 1]` |
-| `B` | `1` |
-| `W` | `[0, 1, 2]` |
-| independent value `u` | `[2, 2, 1]` |
+| DAG | `n = 3`, one edge `1 → 2`. Node 0 is isolated |
+| costs | `c = [1,2,1]`, `h = [0,0,0]`, `m = [0,0,0]`, `s = [1,1,1]` |
+| budget, workload | `B = 1`, `W = [2,2,0]` |
+| uses | `[1,2,2]` |
+| `u'` | `[0,2,1]` |
 
-- `OPT = 2`, unique set `{1}`: query 0 pays `c(0)=1`, query 1 pays `h(1)=0`, query 2 pays
-  `c(2)=1`. Keeping node 1 also removes the need for its predecessor in query 1.
-- Every comparator loses: `never` 5, `all` 3, `roots` 3, `density` 3, `knapsack` 3, `lru` 4,
-  `belady` 4. Best comparator `3`, gap `3/2 = 1.50`.
-- **Weakness, recorded before A-1:** `u(0) = u(1) = 2`. The four set-valued comparators lose
-  through a **tie broken by node id**, not through a strictly wrong estimate. So this witness
-  satisfies H2 but **not H1** (no zero-value node in the optimum), and a different tie-break
-  would remove it. It is reported for completeness, not as the counterexample.
-- The primary run reached the 2,000,000-instance cap because the search loop had no early
-  exit after the find (a defect of the frozen enumerator, disclosed here). It does not change
-  which instance is first: all indices below 12,529 were examined before it.
+All admissible sets, exactly:
 
-## 4. Strict counterexample (amendment A-1)
+| `S` | `C(S)` | `Σu'` | |
+| --- | --- | --- | --- |
+| `{2}` | **4** | 1 | **OPT**, unique |
+| `{1}` | 5 | 2 | the per-item maximum |
+| `{0}` | 7 | 0 | |
+| `∅` | 7 | 0 | `never` |
 
-A-1 fixed four predicates **before** its run: every comparator strictly worse, unique
-optimum, a zero-value node in the optimum, and the exact per-item knapsack set having a
-**strictly larger** independent value than the optimum. Found at index **39,097**; the search
-stopped at the find and no cap was reached.
+`C({2}) = fill(closure{1,2}) + 2·h(2) + c(0) = 3 + 0 + 1 = 4`. Comparators: `all` 7,
+`roots` 7, `lru` 7, `belady` 7, `density` 5, `knapsack` 5, `never` 7. The best comparator
+pays 5, `Σu'({1}) = 2 > 1 = Σu'({2})`, so **Q1, Q2 and Q3 hold**; the gap is `5/4 = 1.25`.
 
-| | |
-| --- | --- |
-| DAG | `n = 3`, one edge `0 → 1` |
-| `c` | `[2, 1, 1]` |
-| `h` | `[1, 0, 0]` |
-| `m` | `[1, 1, 0]` |
-| `s` | `[1, 1, 1]`, `B = 1` |
-| `W` | `[0, 1, 2]` |
-| `u` | `[1, 0, 1]` (`u(1) = (1−0)·1 − 1 = 0`) |
+The mechanism is not the one revision 1 described. Here every item has a positive per-item
+score; the per-item rule is wrong because it prices the *root's* coverage of its cheap
+ancestor at zero, so it prefers a mid-DAG node with a higher own score.
 
-All four admissible sets, exactly:
+**5.2 Pass B (`+Q4`).** First at index **45,504**, the next cost variant of the same shape:
+`m = [0,1,1]`, everything else as §5.1. `u' = [0,1,0]`.
 
-| `S` | `C(S)` | `Σ u` |
-| --- | --- | --- |
-| `{1}` (**OPT**) | **4** | 0 |
-| `{0}` | 5 | 1 |
-| `{2}` | 5 | 1 |
-| `∅` | 6 | 0 |
+| `S` | `C(S)` | `Σu'` | |
+| --- | --- | --- | --- |
+| `{2}` | **5** | 0 | **OPT**, unique; `u'(2) = 0` |
+| `{1}` | 6 | 1 | the per-item maximum |
+| `{0}` | 7 | 0 | |
+| `∅` | 7 | 0 | |
 
-`OPT = 4` with `S = {1}`: `c(0) + h(1) + c(2) + m(1) = 2 + 0 + 1 + 1`. The exact per-item
-knapsack maximises `u`, picks `{0}` with `Σu = 1`, and pays 5. Every comparator pays 5 or
-more; the gap is `5/4 = 1.25`. Because the knapsack's `Σu` is **strictly** larger than the
-optimum's, **no tie-break rule can rescue the per-item class**: a rule that maximises `u`
-must prefer a set that costs more.
+`Q1`–`Q4` all hold. The optimum contains a node whose **own** per-item score is zero; only
+its sub-DAG makes it worth keeping. Gap `6/5 = 1.20`. So the charged model **does** admit the
+"H1 shape" that revision 1 sought, at a smaller gap.
 
-Why the per-item estimate is wrong here: `u(1) = (c(1) − h(1))·uses(1) − m(1) = 0`, because
-its own reuse cost equals its own compute cost and it must be written once. What `u` cannot
-see is that keeping node 1 also removes its predecessor from query 1. The saving of keeping a
-node is the cost of the sub-DAG it subsumes, which is a function of the **set**.
+**5.3 What the search covers.** Every admissible subset is costed exactly, so `OPT` is exact
+per instance. The space is the frozen one: `n = 3`, `|E| ∈ {1,2,3}`, `B ∈ {1,2,3}`,
+`T ∈ {2,3}`, `c ≤ 3`, `0 ≤ h ≤ c`, `m ∈ {0,1}`, `s ≡ 1`, every node used. **No `n = 4`
+instance was examined**: stage 4 runs only if stage 3 finds nothing, and stage 3 did find
+something (review finding, N8). Both witnesses sit at `|E| = 1`, `B = 1`, `T = 2`.
 
-## 5. What the enumeration covers
+## 6. Census, by stratum (B3)
 
-- **Decision space**: every subset `S ⊆ V` with `Σ s(v) ≤ B`, all `2^n` of them (`8` at
-  `n = 3`, `16` at `n = 4`), each with the exact `C(S)`. The optimum is therefore exact — not
-  a sample, not a heuristic, not a bound.
-- **Instance space**: `PROTOCOL.md` §5 — `n ∈ {3,4}`, `|E| ≤ 3`, `s ≡ 1`, `c ≤ 3`,
-  `h ≤ c`, `m ∈ {0,1}`, `B ≤ 3`, `T ≤ 3`, every node used by some query. The search is
-  lexicographic in `(n, |E|, B, T, c, h, m, topology, W)`.
-- **Not covered**: `n > 4`; sizes other than 1; `c > 3`; `T > 3`; the eviction and
-  working-set variants (`MODEL.md` §5.3–§5.4, which are hard for known reasons, not
-  enumerated here). The minimality claim is **relative to this key order and this space**.
+The revision-1 census was 104,976 edgeless instances plus 95,024 from the single edge set
+`{0→1}`, with no `|E| ≥ 2` instance and the last block cut mid-way. A-2 replaced it with a
+declared stratified sample: up to 50,000 covered instances per stratum `|E| = 0,1,2,3`, in the
+declared order, charged objective.
 
-## 6. Census: how often each screened rule is optimal
+| stratum | instances | `knapsack` = `density` | `never` | `belady` | `lru` | `all` | `roots` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `\|E\| = 0` | 50,000 (capped) | 100.00 % | 100.00 % | 12.64 % | 12.71 % | 12.79 % | 12.79 % |
+| `\|E\| = 1` | 50,000 (capped) | **98.35 %** | 88.51 % | 22.48 % | 22.48 % | 21.92 % | 23.18 % |
+| `\|E\| = 2` | 50,000 (capped) | **84.58 %** | 49.16 % | 38.35 % | 38.35 % | 33.39 % | 54.15 % |
+| `\|E\| = 3` | 50,000 (capped) | **60.93 %** | 13.09 % | 52.59 % | 52.59 % | 35.60 % | 55.77 % |
 
-200,000 covered instances at `n = 3` (cap reached, `exhausted: false` in the evidence).
+Three things this table can support, and one it cannot:
 
-| rule | instances where `cost = OPT` | fraction |
-| --- | --- | --- |
-| `knapsack` (exact per-item) | 161,368 | **80.68 %** |
-| `density` (greedy per-item) | 161,368 | 80.68 % |
-| `roots` | 115,351 | 57.68 % |
-| `belady` | 102,019 | 51.01 % |
-| `lru` | 98,707 | 49.35 % |
-| `all` | 72,248 | 36.12 % |
-| `never` | 13,932 | 6.97 % |
+1. **Supported**: the per-item rule's error rate grows with the number of edges, from 1.65 %
+   at `|E| = 1` to 39.07 % at `|E| = 3`. Its error is a property of the DAG.
+2. **Supported**: `density` and `knapsack` are the same measurement (identical counts in
+   every stratum), because `s ≡ 1`. The screen has **six** distinct rules, not seven
+   (review finding, N5); `PROTOCOL.md` §10's "seven" is corrected by A-2.
+3. **Supported**: the edgeless identity of `MODEL.md` §5.2 holds exactly — 245,024 set-cost
+   checks over the 50,000 edgeless instances, **0 violations** — so the weak-hardness
+   sub-case is real, not asserted.
+4. **Not supported, and stated as a defect of the design**: the `|E| = 0` stratum is
+   degenerate. `covers_all` plus edgeless closures force every node to appear exactly once
+   across the workload, so every `u'(v) ≤ 0` and `never` is optimal by construction. Its
+   100 % is not evidence about anything except the identity it was used to check. The same
+   criticism applies to the revision-1 census's edgeless half, which supplied the 80.68 %.
+5. Also disclosed: every one of the 200,000 sampled instances has `B = 1`, because each
+   stratum's cap is reached inside the first budget block. The census says **nothing** about
+   `B ≥ 2`. A better design would stratify on `(|E|, B)` jointly; that is a limitation of
+   this study, not a result.
 
-Two readings, both needed. The exact per-item knapsack is a **good** rule — optimal on four
-instances in five — so "established algorithms are bad" is false as a blanket statement. It
-is **strictly wrong on 19.32 %** of the space, and §7 shows the error is unbounded in
-magnitude. LRU is optimal about half the time; Belady, the offline-optimal paging rule, is
-optimal barely more often, because its exchange argument needs a fault to cost one item,
-while here a fault costs a whole sub-DAG.
+**Submodularity: withdrawn.** A-2 restricted the diminishing-return probe to `|E| ≥ 1` for
+the reason the review gave (on edgeless instances the saving is modular, so those checks were
+equalities by construction, N10). The probe then found **no admissible triple at all**: with
+`s ≡ 1` and `B = 1`, no `S ⊂ T` has both `S∪{v}` and `T∪{v}` admissible, so the count is
+**0 checks, 0 violations**. The 815,088 checks of revision 1 are therefore not evidence, and
+`LB2` is **withdrawn** (§8). This is a null result, and it is reported as one.
 
-**Structural probe.** `815,088` diminishing-return triples `(S ⊂ T, v ∉ T)` were checked
-over the same instances; the saving function `g(S) = C(∅) − C(S)` had **0 violations** of
-`g(S∪{v}) − g(S) ≥ g(T∪{v}) − g(T)`. That is evidence for submodularity on this space, not a
-proof (see §10).
+## 7. Unbounded gap for the per-item class, charged
 
-## 7. Unbounded gap for the per-item class
+Family `F(k,T)`: leaves `l₁..l_k`, root `r` with `pred(r) = {l₁..l_k}`; `c = h = 1`, `s = 1`,
+`m = 0`, `B = 1`; workload `r` repeated `T` times.
 
-Family `F(k,T)`: leaves `l_1..l_k`, root `r` with `pred(r) = {l_1..l_k}`; all `c = h = 1`,
-`s = 1`, `m = 0`, `B = 1`; workload `r` repeated `T` times.
+- `u'(v) = (1−1)·T − 1 − 0 = −1` for **every** node, so every rule that admits a node only
+  when `u'(v) > 0` admits nothing and pays `T(k+1)`.
+- Keeping the root costs the fill (`k+1`) plus `T` hits: `T + k + 1`.
+- For `k ≥ 2` and `T ≥ 2`, `T + k + 1 < T(k+1)`, so the ratio is `T(k+1)/(T+k+1) > 1`.
+  With `T = k` it is `k(k+1)/(2k+1) ≈ k/2`, **unbounded**.
+- At `T = 1` the fill never pays and `OPT = k+1` (no store); at `k = 1, T = 2` the ratio is
+  exactly 1. Revision 1's closed form `OPT = T` and ratio `k+1` were wrong for the charged
+  model; the evidence file `closed_form_opt` field is `T+k+1` and its 8 mismatches are exactly
+  the `T = 1` rows.
 
-- `OPT = T`: keep the root, every query pays `h(r) = 1`.
-- No-store: `T(k+1)`.
-- Every `u(v) = (c(v) − h(v))·uses(v) − m(v) = 0`, so **every rule that admits a node only
-  when `u(v) > 0` admits nothing** and pays `T(k+1)`.
-- Ratio `T(k+1)/T = k+1`, **unbounded in `k`**.
-
-Verified by exact enumeration for every `k ≤ 8`, `T ≤ 8` (`evidence/results.json.family`):
-`OPT = T` and `no_store = T(k+1)` on all 64 rows, ratio `k+1` exactly. The field
-`closed_form_opt` in the evidence file records a mis-derived value `k+T`; the correct closed
-form is `OPT = T`, which every row confirms. `roots`, `lru` and `belady` are **optimal** on
-this family, so the unbounded gap is against the per-item class only, and that must be said
-wherever the number is quoted.
+Verified by exact enumeration for every `k ≤ 8`, `T ≤ 8` (64 rows): `OPT = T+k+1` and
+`no_store = T(k+1)` for every `T ≥ 2`, and `roots`, `lru`, `belady` all attain `OPT` on every
+row. So the unbounded gap is **against the per-item class only**, and the claim must be quoted
+that way.
 
 ## 8. Bounds
 
-For an instance `I`:
-
 | bound | statement | valid |
 | --- | --- | --- |
-| `UB1` | `C(∅)` — feasible set | always |
-| `UB2` | `min` over the seven screened policies — each is a feasible set | always |
-| `EXACT` | exhaustive enumeration over all admissible sets | only for small `n` |
+| `UB1` | `C(∅)` — a feasible set | always |
+| `UB2` | `min` over the six distinct screened rules — each a feasible set | always |
+| `EXACT` | every admissible set, enumerated | `n = 3` instances only; no `n = 4` instance was examined |
 | `LB1` | `max_t min_{S admissible} [E(r_t,S) + Σ_{v∈S} m(v)]` | always: the total dominates one query |
-| `LB2` | `C(∅) − FK(Δ)` with `Δ_v = C(∅) − C({v})` and `FK` the fractional knapsack on `Δ/s` | **if `g` is submodular** (checked, not proved) |
+| `LB2` | `C(∅) − FK(Δ)` | **withdrawn**: it needed submodularity, which is now unbacked (§6) |
 
-Measured on the two witnesses:
+Measured under the charged objective (every value recomputed from the instance, not quoted):
 
-| instance | `OPT` | `LB1` | `LB2` | `UB2` | `OPT/LB1` | `OPT/LB2` | `UB2/OPT` |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| primary (§3) | 2 | 0 | 2 | 3 | unbounded | 1.00 | 1.50 |
-| strict (§4) | 4 | 2 | 4 | 5 | 2.00 | 1.00 | 1.25 |
+| instance | `OPT` | `LB1` | `UB2` | `OPT/LB1` | `UB2/OPT` |
+| --- | --- | --- | --- | --- | --- |
+| pass A (§5.1) | 4 | **0** | 5 | undefined | 1.25 |
+| pass B (§5.2) | 5 | **1** | 6 | 5.00 | 1.20 |
+| `F(8,8)` (§7) | 17 | **1** | 17 | 17.0 | 1.00 |
 
-`LB1` is weak, and it collapses on the primary witness (`LB1 = 0`): it charges nothing for a
-write that is shared across queries, and nothing for a hit when `h = 0`. `LB2` is tight on both witnesses, but it rests on submodularity, which is verified
-here only by exhausting a finite space. **No constant-factor approximation for the composite
-problem survived the screen.** The 4-approximation for general caching (Bar-Noy et al. 2001)
-does not transfer, because it treats items as unrelated, and here an item's value depends on
-which other items are kept. If `g` is submodular **and** `m ≡ 0` (so `g` is also monotone),
-the classical `(1−1/e)` bound for monotone submodular maximisation under a knapsack constraint
-applies (Sviridenko, *Oper. Res. Lett.* 32(1):41–43, 2004). With `m > 0`, monotonicity fails,
-so that bound does not apply either.
+`LB1` is very weak, and worse here than in revision 1: on pass A one query can be served at
+zero cost by a set that stores its own target, so the bound is 0 and carries nothing. It
+charges nothing shared, nothing for the fill, and nothing for the queries after the cheapest
+one. Only `UB2` is informative, and it is what §5 reports as the gap. No constant-factor
+approximation for the composite survived the screen: the 4-approximation for general caching
+(Bar-Noy et al., *J. ACM* 48(5), 2001) treats items as unrelated, and here an item's value
+depends on which other items are kept.
 
 ## 9. Complexity: in `P` or hard
 
-| variant | result | source of the reduction |
+| variant | result | source |
 | --- | --- | --- |
-| one target, tree closure | exact in `O(|E|·B²)` by min-plus knapsack over the DAG (`MODEL.md` §5.1) | mine; the recursion is the standard tree knapsack |
-| static, disjoint closures | **exactly 0/1 knapsack** ⇒ weakly NP-hard (`MODEL.md` §5.2) | Karp's reduction is known; the instantiation is mine |
-| static, overlapping closures | weakly NP-hard; **approximability open here** (§10) | — |
-| eviction between queries | **strongly NP-hard**, no FPTAS (`MODEL.md` §5.3) | Chrobak et al. 2012; the mapping to this model is mine |
-| working set, no recomputation | **PSPACE-complete** (`MODEL.md` §5.4) | Gilbert–Lengauer–Tarjan 1980; the mapping is the identity |
-| working set, cost version | **PSPACE-complete** trade-off | Demaine–Liu, SPAA 2018 |
+| one target, tree closure, **`T = 1`** | exact `O(|E|·B²)` (`MODEL.md` §5.1) | mine; standard tree knapsack |
+| one target, tree closure, `T ≥ 2` | **not** covered by that DP: the fill is shared, so the state must be a set | — |
+| static, **edgeless** | exactly 0/1 knapsack with values `u'` (`MODEL.md` §5.2) ⇒ weakly NP-hard | Karp's reduction is known; the instantiation is mine |
+| static, any edge | the additive identity **fails**; no per-item reduction exists (`MODEL.md` §5.2, worked example) | — |
+| eviction between queries | strongly NP-hard, no FPTAS | Chrobak et al. 2012, mapping mine; sizes `{1,2,3}` from Folwarczný–Sgall 2017 |
+| working set, no recomputation | PSPACE-complete | Gilbert–Lengauer–Tarjan 1980; mapping is the identity |
+| working set, cost version | PSPACE-complete trade-off | Demaine–Liu, SPAA 2018 |
 | closest published relative | DAG reversal with a memory bound and a cost bound is NP-complete | Naumann, *J. Discrete Algorithms* 7(4), 2009 |
 
-So the problem is **not** in polynomial time in general, and the hardness is not new: it is
-inherited from knapsack, from general caching, and from pebbling. What is new in this study
-is only the explicit composition and the two witnesses.
+Revision 1's §5.1 (`OPT = min(K(r,B), h(r))`) and §5.2 (an additive chain identity) were both
+wrong as printed; §5.1 of `MODEL.md` now charges `c(r) + m(r) + h(r)` in the materialised
+branch and checks `s(r) ≤ B`, and §5.2 is restricted to edgeless instances with a worked
+counterexample for chains (review findings B2 and B1). The `O(|E|·B²)` claim now holds for
+one query only.
 
 ## 10. What I could not settle
 
-1. **Submodularity of `g`.** 0 violations in 815,088 checks; no proof. If it holds, `LB2` and
-   (with `m ≡ 0`) the `(1−1/e)` guarantee apply; if it fails somewhere outside the space, both
-   are void.
-2. **Approximability of the static overlapping case.** No guarantee better than the trivial
-   ones was found, and no strong hardness either: the static model contains knapsack only
-   weakly, so an FPTAS is not excluded by that reduction alone. Whether a PTAS exists is open
-   here.
-3. **Whether any of this survives on real workloads.** That needs an implemented selector,
-   a real DAG and measured `c`, `h`, `m` — exactly what this work order forbids.
-4. **The frequency of separation against the strongest screened rule** is 19.32 % on 200,000
-   synthetic instances of at most 3 nodes. I cannot say what it is for a real build graph.
-5. **No instance shows an unbounded gap against the whole screened set.** The family of §7 is
-   unbounded only against the per-item class; `roots`, `lru` and `belady` are optimal there.
+1. **Approximability of the static case with edges.** No guarantee better than the trivial
+   ones, and no strong hardness either: the reduction gives only weak hardness, through the
+   edgeless sub-case. Whether a PTAS exists is open here.
+2. **Submodularity of `g`.** No evidence now (§6). Both `LB2` and the `(1−1/e)` bound that
+   would follow (Sviridenko 2004, for monotone submodular under a knapsack constraint) are
+   unavailable until someone proves it.
+3. **Whether any of this survives on a real build graph.** That needs an implemented
+   selector, a real DAG and measured costs — what this order forbids.
+4. **Why the per-item rule's error rate rises with `|E|`** (1.65 % → 39.07 %). The trend is
+   measured; I have no model for it.
+5. **`B ≥ 2` and `n = 4`.** Not sampled by the census and not searched, so nothing here is a
+   statement about them.
+6. **No instance shows an unbounded gap against the whole screened set.** `roots`, `lru` and
+   `belady` are optimal on the family; the unbounded gap is against the per-item class only.
 
 ## 11. Prohibited claims
 
-No runtime, speedup or throughput claim is made or supported by this document. No claim is
-made about tracejit's engine, its admission rule or its performance. No claim is made that
-any screened system is deficient: all seven are online by design and none claims optimality.
-No claim is made that the found instances occur in practice.
+No runtime, speedup or throughput claim is made or supported. No claim is made about
+tracejit's engine, admission rule or performance. No screened system is said to be deficient:
+all seven are online by design and none claims optimality. No found instance is claimed to
+occur in practice. No claim is made that revision 1's witnesses are wrong as recomputed —
+they are correct under `C₁` and are labelled as such; what was wrong was not naming the
+assumption that made them work.
 
-## 12. Reproduction
+## 12. Response to review rv99
+
+| id | response |
+| --- | --- |
+| **B5** charged fill | Fixed before the new run. `MODEL.md` revision 2 makes the charged objective primary, revision 1's objective is kept as the labelled `C₁` variant, and `§6.1` names the assumption. Both v1 witnesses **collapse** under the charged reading (§4) and the "smallest separating instance" claim for them is **withdrawn**. Two charged witnesses are found and enumerated exactly (§5). The `k+1` family survives with a smaller, corrected ratio (§7). |
+| **B1** saving identity | Fixed. §5.2 is restricted to edgeless instances, where the identity is proved and then checked on 245,024 set costs with 0 violations. For any closure with an edge the identity fails; a charged worked example is given. The weak-hardness claim is re-stated as coming from the edgeless sub-case only. The `REPORT.md` §9 row is corrected. Note: on the review's own chain the `{0}` saving is 1 under `C₁`, which the formula matches; the identity fails on `{1}` there (3 versus 1). The blocker stands either way. |
+| **B2** tree DP | Fixed. The standalone `h(r)` term is removed; the materialised branch is `c(r) + m(r) + h(r)` and checks `s(r) ≤ B`. The review's counterexample now returns 1. The `O(|E|·B²)` claim is limited to `T = 1`. |
+| **B3** census | Fixed. Stratified by `|E|` with 50,000 per stratum, all four strata present, composition reported, and two further design defects disclosed (§6.4–§6.5): the edgeless stratum is degenerate by construction, and every sampled instance has `B = 1`. The 80.68 % headline is replaced by the per-stratum table. |
+| **B4** key order | Fixed. `enumerate_charged.py` nests its loops in the declared order and reports the position in that order. The claims are "first in the declared order", not "smallest". The v1 indices 12,529 and 39,097 are no longer used for any minimality claim. |
+| **B6** timing | Fixed. Every wall time is removed from `REPORT.md`, `README.md` and `decision.md`; the gate row is corrected; A-2 §11.8 records the contradiction and the removal. No timing is claimed anywhere. |
+| **B7** pathwidth | Fixed. The refutation now rests on `tw(T_h) = 1` alone, and the false `pw = 1` is replaced by `pw(T_h) = ⌈h/2⌉`. |
+
+Notes: N1 (the `e` term is not a constant offset) and N2 (the Lemma 1 wording) and N3 (a
+measured `c` must be decomposed) are fixed in `MODEL.md` §2, Lemma 1 and §6.2. N4 is fixed in
+`MODEL.md` §6.4, with the `LB2` consequence reported in §6 and §8. N5 is fixed in §6.2 and
+A-2 §11.7. N6 and N6b are fixed in `PRIOR_ART.md` §4 and §3. N1b is fixed in `MODEL.md` §5.3.
+N7 is fixed by §5's wording. N8 is stated in §5.3. N9 is discharged by withdrawing `LB2`.
+N10 is fixed and its null result reported (§6). N11 is corrected in `decision.md`'s resources.
+
+## 13. Reproduction
 
 ```sh
 python3 research/tj-cache-001/enumerate.py --out research/tj-cache-001/evidence
 python3 research/tj-cache-001/enumerate_strict.py --out research/tj-cache-001/evidence
+python3 research/tj-cache-001/enumerate_charged.py --out research/tj-cache-001/evidence
 ```
 
-Both are deterministic, standard-library only, and finished in 20.9 s and 2 s here.
-`evidence/results.json` and `evidence/results-strict.json` are the committed outputs.
+Deterministic, standard library only. `evidence/results.json` and
+`evidence/results-strict.json` are the revision-1 (`C₁`) outputs and are unchanged;
+`evidence/results-charged.json` is the revision-2 output. No timing is reported.
