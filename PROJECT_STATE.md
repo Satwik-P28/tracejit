@@ -809,3 +809,58 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - 77/77 native probes agree; 39/39 sequences classified; verifier rejects 26/26 tamper cases.
 - Amended-protocol measurement (A-1 fixture encoding, A-2 state reconstruction); superseded runs kept.
 - No production, admission or guard change.
+
+## TJ-RESTORE-001 (draft PR #91, branch `feature/tj-restore-001-elide-identical-restore`)
+
+- Implements B1/TJ-EXP-002's H2 as an **opt-in** restore-tier elision: `--elide-identical-restore`
+  (default off; `RestorePolicy::default()` is the unmodified restore, verified by an integration
+  test). The decision is per output and fail-closed: content digest over a whole read, type,
+  permission bits, uid, gid, `nlink == 1`, size taken from the CAS object (the record stores none),
+  dense block allocation, `mtime`, and the artifact schema/shape gates `stage_output` applies;
+  `atime` is re-applied from the record, never compared. `ctime` and the inode are reproduced by
+  neither path, so an output whose metadata this record guards is never elided (insurance: such a
+  record cannot hit either way), and a file whose timestamps cannot be re-applied is restored.
+- **One file description.** The comparison opens the destination once (`O_NOFOLLOW|O_NONBLOCK`),
+  `fstat`s it,
+  hashes that descriptor, `set_times` on it and `fstat`s it again, then confirms the name resolves
+  to that inode. The honest residual, in the record: a writer that already holds the destination
+  open is not detected. A same-size write before `set_times` is masked by the elision's own
+  `set_times`, and one after the second `fstat` is never read again, so the exposure lasts as long
+  as that writer holds the inode, including after the hit is reported — not "the comparison read".
+  No check on this path closes it: a second read only moves the point at which the writer acts, and
+  `flock` is advisory. The remedy is the default path, whose rename publishes a new inode. With the
+  flag on this is an accepted limit, not a defect a later check is expected to fix. `O_NONBLOCK`
+  makes a destination swapped for a FIFO after the validation `lstat` a refusal by the `fstat`
+  instead of a blocked `open` (N10, pinned by `a_destination_swapped_for_a_fifo_is_refused_without_
+  waiting`). The validation open in `validate_output_precondition` is shared with the default path
+  and still has that window; it is named in the record, not fixed.
+- **All or nothing over the output set.** The recorded timestamps are re-applied to every match
+  before anything is materialized; if a materialization then fails, they are put back through the
+  same descriptors. If one re-application fails, every match is put back and the whole output set is
+  restored in one transaction, so the hit is either fully reused, fully restored, or left as found
+  (except `ctime`, which no path can set). The failed-fallback path is pinned by a test. A
+  fallback that fails and cannot roll back keeps the class it failed with: an `OutputPrecondition`
+  stays retraceable, anything else is fatal.
+- **Class mapping and path pinned:** a failed fallback that was an `OutputPrecondition` stays one
+  (core retraces it) and anything else becomes `RestorationRollback` (core treats it as fatal); a
+  unit test calls the mapping directly. The `OutputPrecondition` arm keeps the path the *fallback*
+  refused, not the elided output's (B6, fourth review), because `tracejit-core` decides fatality
+  from that path and a refused recorded deletion must stay fatal
+  (`docs/FINAL_CORRECTNESS_CONTRACT.md:187`).
+- **Known limit:** a hard kill during the timestamp re-application leaves those outputs carrying the
+  recorded timestamps with no restore intent (the fallback and the materialized set do write one).
+  They already hold the recorded bytes, so no stale content is served; the residue is `atime` and
+  `ctime`. Recording an intent for the elided outputs is a design change, so this is documented, not
+  fixed. The three B1 mutations are pinned: the name-to-inode check, the descriptor digest and the
+  read bound each have a test.
+- One live session, one release build (`sha256 4a7eff8a…`, before the fourth review's two production
+  edits: `O_NONBLOCK` on the comparison open, and the fallback's path in the failed-fallback error),
+  50 hits per arm, order off/on/on/off:
+  median hit **29.423 → 7.120 ms** (difference 22.303 ms), median restore **27.902 → 5.604 ms**
+  (difference 22.298 ms), median restore share **0.9499 → 0.7842**; the comparison is 20.08 % of the
+  restore it replaces. Sign stable in both orderings. The comparison is inside `cas_restore_ns`; no
+  phase boundary moved.
+- No guard, admission rule, permission check, sandbox or cache-key change.   `cargo test --workspace`
+  green including all 98 `linux_integration` tests; 73 cache unit tests. Record:
+  `research/tj-restore-001/README.md`, review at `research/tj-restore-001-review.md` (branch
+  `review/tj-restore-001`).

@@ -72,6 +72,21 @@ struct RunArgs {
     /// state the policy it exercises without threading a flag through every invocation.
     #[arg(long, value_enum, default_value_t = AdmissionArg::Never, env = "TRACEJIT_ADMISSION")]
     admission: AdmissionArg,
+    /// Skip the restore of an output that already holds the recorded post-state.
+    ///
+    /// Off by default, and it changes nothing else: guards, admission, permissions and the
+    /// restore of every other output are exactly what they are without it. The decision is per
+    /// file. Content, permission bits, file type, uid, gid, link count, size, block count and
+    /// mtime must match the record; the access time is re-applied from the record; a file whose
+    /// path this record observed through a metadata guard, or one whose timestamps cannot be
+    /// re-applied, is restored as usual.
+    ///
+    /// The comparison reads the destination in full, on one descriptor, and the timestamps are set
+    /// through that same descriptor. A process that already holds the destination open can still
+    /// write to it after the read: the hit then reuses those bytes. The default path is not
+    /// affected, because it publishes a new inode.
+    #[arg(long)]
+    elide_identical_restore: bool,
     #[arg(long)]
     verbose: bool,
     #[arg(long)]
@@ -252,6 +267,7 @@ fn run_cli(cli: Cli, process_startup_ns: u64, cli_parse_ns: u64) -> Result<i32> 
                 cache_root: Cache::default_root(),
                 contract: args.contract.map(Into::into),
                 admission: args.admission.into(),
+                elide_identical_restore: args.elide_identical_restore,
             })?;
             let present_started = Instant::now();
             present_report(&report, args.json, args.verbose)?;
