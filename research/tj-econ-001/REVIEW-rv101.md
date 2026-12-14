@@ -4,7 +4,7 @@
 | --- | --- |
 | Review head | `9afbf989b183aa26e7d83874cd7f09c5c78c0379` |
 | Base (branch point) | `082cc980f2c5b3e8840a7f6a1176cb06ec8552ff` |
-| Base (`origin/main` at review) | `c8785ff3a3f9adb829254f7b46d74be1f0b0c9d3` (one merge ahead: PR #94) |
+| Base (`origin/main` at review) | `b8ea79c236f48a5f280fdb55429f22ee3e86b259` (four merges ahead) |
 | Reviewer | independent review; did not run TJ-ECON-001 |
 | Work done | re-ran `analyze.py` on the committed `evidence/raw.json`; recomputed every median, share and break-even from the raw rows; diffed protocol and harness between `90d69c0` and `9afbf98`; read `crates/tracejit-core/src/lib.rs` |
 | Spend | zero. No paid API, no network target, no experiment re-run |
@@ -14,10 +14,13 @@ refusals are rule-based, and the defect in the startup field is disclosed honest
 labels are not supported as written; all seven are text or label fixes and none needs a new run.
 They are listed as B1–B7 in §8.
 
-Correction to the review brief: `origin/main` is one merge ahead of the branch point, but the delta
-is `research/tj-admit-001/REPORT.md` only (PR #94), not `research/tj-cost-001/`. No file of this
-branch is touched by that merge, so the branch is one merge behind and conflict-free, not stale in a
-way that matters.
+Correction to the review brief: `origin/main` is `b8ea79c`, four merges ahead of the branch point
+(PRs #94, #95, #96 and the internal merge `327c548`), not one merge ahead. The delta is 19 files:
+`research/tj-admit-001/REPORT.md`, `research/tj-admit-002/*`, `research/tj-cost-001/*` and
+`.github/workflows/tj-admit-002.yml` — wider than "only `research/tj-cost-001/`". None of those
+files is touched by this branch, so the merge is conflict-free, but the branch should merge `main`
+before its record is treated as current: `main` now carries two other cost records
+(`research/tj-cost-001/`, `research/tj-admit-002/`) and TJ-ECON-001 does not refer to either.
 
 ---
 
@@ -272,3 +275,6 @@ break-even is first claimed, not only in §5. Record the build commit of the mea
   `cache HIT` in stderr is equivalent to `cache_decision = Reused`. The report's §3 probe is
   labelled a probe and not a measured row, and is taken as reported.
 - Did not review `PROJECT_STATE.md` beyond the added TJ-ECON-001 block.
+- Did not compare TJ-ECON-001 with `research/tj-cost-001/` or `research/tj-admit-002/`, both of which
+  are now on `main`. Worth one line from the author on whether the three records agree about the
+  usability of the startup field, since TJ-ECON-001 calls it unusable at this scale.
