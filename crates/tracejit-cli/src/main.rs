@@ -181,6 +181,9 @@ enum AdmissionArg {
     /// Phase 2H's threshold policy, kept for before/after comparison.
     #[value(name = "auto-v1")]
     AutoV1,
+    /// B2's measured cost model plus the observed reuse rate: trace only when one reuse repays
+    /// the predicted trace premium with a 25 % margin.
+    Adaptive,
     /// Never trace or reuse; always run the command directly.
     Never,
 }
@@ -191,6 +194,7 @@ impl From<AdmissionArg> for Admission {
             AdmissionArg::Always => Self::Always,
             AdmissionArg::Auto => Self::Auto,
             AdmissionArg::AutoV1 => Self::AutoLegacy,
+            AdmissionArg::Adaptive => Self::Adaptive,
             AdmissionArg::Never => Self::Never,
         }
     }

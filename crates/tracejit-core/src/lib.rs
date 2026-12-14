@@ -1,3 +1,4 @@
+pub mod admission_adaptive;
 mod admission_research;
 mod certificate;
 
@@ -78,6 +79,10 @@ pub enum Admission {
     Auto,
     /// Phase 2H's policy: measure, then trace when `direct >= 2 x max(hit, 6 ms)`.
     AutoLegacy,
+    /// B2's measured cost model plus the observed reuse rate: trace only when one reuse repays
+    /// the predicted trace premium with a 25 % margin. Opt-in; see
+    /// [`admission_adaptive`].
+    Adaptive,
     /// Never trace or reuse; run the command directly.
     Never,
 }
@@ -460,8 +465,11 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 && candidate.contract.as_deref() == options.contract.map(|contract| contract.id())
         });
         let mut run_without_cache = options.admission == Admission::Never;
-        let mut reason = "admission policy disabled caching for this run";
-        let measuring = matches!(options.admission, Admission::Auto | Admission::AutoLegacy);
+        let mut reason: String = "admission policy disabled caching for this run".into();
+        let measuring = matches!(
+            options.admission,
+            Admission::Auto | Admission::AutoLegacy | Admission::Adaptive
+        );
         if measuring && !reusable {
             // A record that was classified ineligible has already answered the question: tracing
             // this identity again cannot produce a reusable entry, so pay for it once, not forever.
@@ -471,7 +479,8 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                     .all(|candidate| !candidate.classification.cache_eligible())
             {
                 run_without_cache = true;
-                reason = "admission policy: the recorded classification is not eligible for reuse";
+                reason = "admission policy: the recorded classification is not eligible for reuse"
+                    .into();
             }
         }
         if measuring && !reusable && !run_without_cache {
@@ -483,16 +492,26 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
             match cost {
                 None => {
                     run_without_cache = true;
-                    reason = "admission policy is measuring this command before deciding whether to cache";
+                    reason = if options.admission == Admission::Adaptive {
+                        admission_adaptive::decide(None).reason()
+                    } else {
+                        "admission policy is measuring this command before deciding whether to cache".into()
+                    };
                 }
                 Some(cost) => {
-                    let profitable = match options.admission {
-                        Admission::AutoLegacy => admission_is_profitable(&cost),
-                        _ => admission_is_worth_tracing(&cost),
+                    let (profitable, refusal) = match options.admission {
+                        Admission::AutoLegacy => (admission_is_profitable(&cost), None),
+                        Admission::Adaptive => {
+                            let decision = admission_adaptive::decide(Some(&cost));
+                            (decision.admit, Some(decision.reason()))
+                        }
+                        _ => (admission_is_worth_tracing(&cost), None),
                     };
                     if !profitable {
                         run_without_cache = true;
-                        reason = "admission policy estimates that a trace cannot repay itself for this identity";
+                        reason = refusal.unwrap_or_else(|| {
+                            "admission policy estimates that a trace cannot repay itself for this identity".into()
+                        });
                     }
                 }
             }
@@ -502,7 +521,7 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                 &prepared,
                 Some(&cache),
                 Some(lookup_key),
-                reason,
+                &reason,
                 options.contract,
             );
         }
@@ -1172,6 +1191,7 @@ fn execute_and_store(
     mut decision_reason: Option<String>,
     sandbox: Option<SandboxPolicy>,
 ) -> Result<RunReport, CoreError> {
+    let cold_started = Instant::now();
     let outcome = match trace_command(prepared.trace_request(sandbox.clone())) {
         Ok(outcome) => outcome,
         Err(TraceError::Spawn(error)) if sandbox.is_some() => {
@@ -1182,14 +1202,20 @@ fn execute_and_store(
         }
         Err(error) => return Err(error.into()),
     };
-    store_outcome(
+    let cold_wall_ns = u64::try_from(cold_started.elapsed().as_nanos()).unwrap_or(u64::MAX);
+    let report = store_outcome(
         prepared,
         &mut cache,
         lookup_key,
         guard_report,
         decision_reason,
         outcome,
-    )
+    )?;
+    // The only place the traced invocation's own wall cost is known. The adaptive admission rule
+    // uses it instead of the B2 fit as soon as one exists. It is a cost sample, not an observation
+    // of the program, so it can never influence reuse.
+    cache.record_cold_cost(lookup_key, cold_wall_ns)?;
+    Ok(report)
 }
 
 fn store_outcome(

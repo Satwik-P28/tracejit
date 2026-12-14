@@ -1142,6 +1142,21 @@ impl Cache {
         Ok(())
     }
 
+    /// Records the wall cost of a traced (cold) invocation for one identity.
+    ///
+    /// The admission row is created by `record_admission`; this only fills the cold sample, which
+    /// no other path can measure. It is a cost observation, never part of a cache key.
+    pub fn record_cold_cost(&self, lookup_key: Hash, cold_ns: u64) -> Result<(), CacheError> {
+        if cold_ns == 0 {
+            return Ok(());
+        }
+        self.connection.execute(
+            "UPDATE admission SET cold_ns = ?2, updated_unix_ms = ?3 WHERE lookup_key = ?1",
+            params![lookup_key.to_string(), cold_ns, now_unix_ms().to_string()],
+        )?;
+        Ok(())
+    }
+
     pub fn stats(&self) -> Result<CacheStats, CacheError> {
         let executions =
             self.connection

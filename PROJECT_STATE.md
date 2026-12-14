@@ -266,6 +266,32 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   not claimed for real workloads. Report: `PHASE15_REPORT.md`; evidence: `research/evidence15/`;
   reproduction: `bash research/reproduce15.sh`.
 
+## TJ-ADMIT-001 — adaptive admission (`feature/tj-admit-001-adaptive-admission`)
+
+- B2 reproduces exactly from `benchmarks/results/phaseaa/results.json` (sha256 `9fa3e85f…`):
+  `C = 95.93 + 1.119 D`, `H = 38.18 + 0.048 D`, 14 of 20 timed rows are net losses, and
+  `gcc-noopt-compile` needs 128 repeats after the cold run (129 invocations). Break-even is the
+  harness definition `max(1, ceil((C-D)/(D-H)))`; the two definitions are stated separately in the
+  record so the gcc figure is unambiguous.
+- The rule is implemented opt-in as `--admission adaptive`: predict `C` and `H` from the B2 fit (or
+  a measured sample), take `p = (hits + 0.5)/(hits + deopts + 1)`, and admit only when
+  `p (D - H) >= 1.25 (C - D)`, i.e. one reuse repays the premium with a 25 % margin. Refuses with
+  no direct sample, a hit not cheaper than the run, no observed repeat, an extrapolation beyond
+  2× the fitted native range, or a failing margin. Default remains `never`; the decision only
+  selects the existing direct or traced path, so it cannot change output.
+- Offline over all 20 committed rows: all 14 losses and the 128-repeat gcc row are refused; the
+  rule also refuses two clear wins (the B2 fit over-predicts their cold premium) and one marginal
+  win. Net **+3,982.49 ms** against always-admitting and +2,752.66 ms against never-admitting.
+  Every refused win is reported, not tuned away.
+- End to end on this host (4 workloads × 5 invocations × 3 rounds, fresh cache per arm): 240
+  invocations, **correctness gate passed** (stdout, exit status and outputs identical to native).
+  The rule does **not** flip a net loss into a win here: the two loss workloads stay losses, and
+  one becomes 13.07 ms worse than always, because this host's measured hit cost (1–10 ms) is an
+  order of magnitude below the B2 fit (38–80 ms). Host-local calibration is the open next step.
+- Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. TJ-RESTORE-001 and
+  TJ-RESTORE-002 are **not present in any ref**; the restore-dominates-a-hit finding is represented
+  by `research/tj-exp-002-live-session.md` (restore 95.5 % of the hit).
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands
