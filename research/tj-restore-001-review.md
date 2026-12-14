@@ -856,3 +856,150 @@ What I could not check: no Rust toolchain here, so no build, no `cargo test` (71
 integration), no `fmt` and no `clippy`; the 71 is an inventory, not a run; the N13 and N14 mutation
 failures and B6's double race are read from the code, not observed; the FIFO hang is POSIX semantics,
 not a run; and the writer window is unchanged and still not observed.
+
+---
+
+## 12. Fifth review at `b070ee6`: B6 and N10 are fixed, nothing blocks
+
+### 12.0 What I read
+
+One commit on top of §11's head: `3b7dfbd..b070ee6`, `b070ee64c84612f14f75083fa93870f272be82e2`,
+3 files +123/−21 — `PROJECT_STATE.md` +18/−9, `crates/tracejit-cache/src/lib.rs` +88/−5,
+`research/tj-restore-001/README.md` +17/−7. `lib.rs` has exactly two production edits: the open
+flag (`:2167`) and the `OutputPrecondition` arm of `elision_fallback_failure` (`:2516-2521`). The
+rest is two doc-comment blocks (11 lines) and two new tests (66 lines). The five removed `lib.rs`
+lines are the two old doc lines, the old `custom_flags` line and the two old arm lines, so no test
+line was removed or changed. `session.json`, `linux_integration.rs`, `crates/tracejit-core` and
+`crates/tracejit-cli/src/main.rs` are untouched. The cache crate has 73 `#[test]` functions at
+this head (71 at `3b7dfbd`), none `#[ignore]`, and `README.md:250` and `PROJECT_STATE.md:813` both
+say 73.
+
+I read the whole diff and the head's call sites in a detached worktree of `refs/pull/91/head`, plus
+`tracejit-core`'s retrace rule. I did not check out or edit the PR branch, made no push to it, and
+touched neither `main` (`30cb163`) nor `origin/main` (`ed18578`).
+
+### 12.1 B6: FIXED
+
+The arm now destructures the fallback's own path:
+
+```rust
+match fallback {
+    CacheError::OutputPrecondition { path: refused, .. } => CacheError::OutputPrecondition {
+        path: refused.clone(),
+        reason,
+    },
+```
+
+Core reads that field and only that field: `tracejit-core/src/lib.rs:829-843` binds
+`CacheError::OutputPrecondition { path, .. }` and sets `deletion` when `candidate.outputs` holds an
+output with `output.path == *path && output.content.is_none()`; `deletion` returns the error, and
+everything else retraces.
+
+| question | answer |
+| --- | --- |
+| does core's fatality decision read this path? | yes: `output.path == *path` uses the error's field, nothing else |
+| does a refused recorded deletion stay fatal? | yes. The fallback is `restore_materialized`, which does not re-run `validate_output_precondition` (that runs once, at `:799`, before the policy split), so the deletion refusal that can arrive as the fallback error comes from `verify_published_metadata` (`:5563`; deletion branches `:5570-5582`: "the deleted output cannot be re-inspected after restore" and "the deleted output is present after restore"), each built with `path: output.path.clone()`. With the fix core sees a recorded deletion and returns the error, the same outcome the default path gives for the same refusal. Before it, the mapping replaced that path with the elided file's, core found `content: Some`, and retraced over the substituted deletion path |
+| is a refused replacement still retraced? | yes: the path is the replacement's, `content` is `Some`, `deletion` is false, and core records a refusal and retraces, as the default path does |
+| is the class still the fallback's? | yes, the mapping still keys on `fallback` only; `RestorationRollback` stays fatal, and `with_rollback_note` keeps an existing path |
+| is the elided path still visible? | yes, in the reason: `{elision}` and `{fallback}` both format through `CacheError`'s Display (`lib.rs:30-31`, "cached output precondition failed at {path}: {reason}"), so the operator sees both paths while core reads the fallback's |
+
+This is a change to the value that decides the class, not a renamed class or a moved window.
+**B6 is FIXED.** It cannot change the default path: `elision_fallback_failure` has one production
+caller, `:860`, on the elision path.
+
+### 12.2 N10: FIXED for the site §11 named
+
+`open_destination` (`:2161-2170`) now opens `O_RDONLY|O_NOFOLLOW|O_NONBLOCK` (`:2167`). A
+destination swapped for a FIFO after the validation returns from `open` at once with a descriptor;
+`compare_open_destination` (`:2196`) calls `descriptor.metadata()` first and `post_state_mismatch`
+refuses "not a regular file of the recorded type" before `hash_descriptor` is reached, so the
+answer is `NotApplicable` and no read happens on the FIFO. On a regular file the kernel ignores
+`O_NONBLOCK`, so the open, the `fstat`, the bounded digest read and `set_times` are unchanged, and
+the descriptor is still the one file description the whole decision uses. An `open` error was
+already mapped to `NotApplicable` (`:1293-1296`), so every remaining open error still fails closed.
+**N10 is FIXED.**
+
+### 12.3 The two tests the author cites
+
+| test | fails if its fix is removed? | catches the defect returning elsewhere? |
+| --- | --- | --- |
+| `a_refused_fallback_names_the_path_the_fallback_refused` (`:4737`) | **yes.** Restoring `path: path.to_path_buf()` makes `assert_eq!(path, refused)` fail (the value is `work/out.bin`) and `assert_ne!(path, elided)` fail. The two-path fixture is exactly what the class test lacks, because it builds both errors from one `Path::new("work/out.bin")` | **no.** It calls `elision_fallback_failure` directly: it cannot see a caller that hands it a different error, a change to core's rule at `:829-843`, or a new construction site. No test drives `restore_outputs` through core's deletion decision, so the end-to-end abort is pinned nowhere. The regression surface is small — `:860` is the only production call — but the test pins the function, not the outcome |
+| `a_destination_swapped_for_a_fifo_is_refused_without_waiting` (`:4426`) | **yes, from reading.** Without `O_NONBLOCK` the spawned thread blocks in `open(O_RDONLY)` on a FIFO with no writer, `recv_timeout(10 s)` returns `Err`, and `.expect` panics, so the test fails in about ten seconds instead of hanging the suite. `Cache` holds a `Connection` and a `Cell`, so it is `Send` and the closure compiles | **no.** It calls `destination_matches_post_state`, so it never enters `validate_output_precondition`: the residual hang in §12.4 would pass it. Its `assert!(refused)` half is also weaker than the timeout — if the type check were removed, `hash_descriptor`'s `EAGAIN` on a non-blocking FIFO is mapped to `NotApplicable` too — so the timeout is the real pin, and the test's doc comment says so |
+
+Both tests fail when their fix is reverted, which is what the author claims. Neither would catch the
+same defect in a different place.
+
+### 12.4 The shared validation open: correctly deferred, not blocking
+
+`validate_output_precondition` (`:1772`) `lstat`s, refuses a non-regular file and a multi-linked one,
+then opens the destination write-only at `:1823-1831`. A FIFO swapped in after the `lstat` blocks
+that open (a writer-less `O_WRONLY` open waits for a reader). The function runs for every output on
+every restore, at `:799` before the policy split, so both paths carry the window.
+
+It is **not** blocking for this PR, and the reason is provenance, not the author's framing:
+`git show ed18578:crates/tracejit-cache/src/lib.rs` carries the identical `lstat`-then-write-open at
+`main:1543-1571`, reason string included. This branch neither adds that open nor widens the window
+between its check and its `open`; the default restore has had it since before the PR. A pre-existing
+hang on `main` is not a regression this PR has to repair, and refusing clearance over it would be
+refusing clearance for `main`.
+
+Deferral is acceptable here because the record says what the code does: §7 item 8 calls it "the
+second blocking open, on the shared path", says it is "shared with the default path and still blocks,
+on both paths", and calls it "named here, not fixed". It does not present a pre-existing default-path
+hang as an elision limit, which is the failure that would make a deferral wrong.
+
+It is still a real defect and should be tracked on its own: the fix is one flag (`O_NONBLOCK` on that
+open; a writer-less `O_WRONLY|O_NONBLOCK` returns `ENXIO`, which the existing `map_err` already turns
+into an `OutputPrecondition`) plus a test, and unlike §12.3's FIFO test it would cover the default
+path. Severity: a hang, no wrong byte, needs the race. I advise its own issue, fixed before the flag
+is ever default-on — not a change to this PR.
+
+### 12.5 N11, N17 and the old measurement
+
+**N11 — still open, non-blocking.** Unchanged: `a_failed_fallback_puts_back_the_timestamps_the_elision_applied`
+still fails the fallback inside `stage_output` through the negative recorded `atime`, and
+`TRACEJIT_TEST_RESTORE_FAIL_PATH` still appears only in the hook and its doc (`:950`, `:2972`,
+`:3003`, `:3076`); no test sets it. The ordering N11 asked for — a put-back after a failure inside
+the fallback's own apply loop — has no test. The class mapping is tested directly, the rollback is
+the one the default path uses, and no behaviour here is unread, so this is coverage, not a defect.
+
+**N17 — still open, non-blocking.** This commit does not touch the two phrases §11 named, so they are
+as broad as they were: "Only publishing a new inode closes it" and "which is why this flag is
+opt-in". Neither is a false remedy.
+
+**The measurement — acceptable for this merge.** The figures come from a binary built before the two
+production edits. Both edits are off the work of a successful hit: `O_NONBLOCK` is ignored for a
+regular file (same syscalls, same bytes read), and the error arm runs only on a restore that already
+failed. So the numbers describe the same work — but that is my reading, not a run, and
+`4a7eff8a…` is not this head's binary. The record now says so in both places (README §4 "Not
+re-measured after the fourth review"; `PROJECT_STATE.md` "before the fourth review's two production
+edits"), which is what a record has to do when the build and the claim part company. Two conditions:
+re-run before the flag defaults on or before a release quotes these numbers, and CI green on
+`b070ee6`.
+
+Nit, non-blocking: `PROJECT_STATE.md` has a triple space in "change.   `cargo test --workspace`"
+and breaks "`fstat`s it," onto its own line mid-sentence.
+
+### 12.6 Verdict for `b070ee64c84612f14f75083fa93870f272be82e2`
+
+**ACCEPT.** Merge clearance is **granted** for exactly this head, provided the owner's CI run (fmt,
+clippy, `cargo test --workspace`, the 98 `linux_integration` tests) is green on it: there is no Rust
+toolchain here and I ran nothing.
+
+Blocking: none. B6 is fixed at the value core reads, so a refused recorded deletion is fatal again
+and a refused replacement is still retraced; N10 is fixed where §11 raised it; both are pinned by
+tests that fail when the fix is reverted.
+
+Non-blocking and carried forward: §7 item 8 (the shared validation open, pre-existing on `main` and
+now disclosed), N11 (a mid-apply fallback test), N17 (two phrases broader than the code), the two
+test-precision notes in §12.3, and the re-measurement condition in §12.5.
+
+What only the owner can decide: whether the shared validation open gets its own issue now or waits —
+I advise its own issue, because it affects the default path today; whether a session runs on this
+head before the flag is ever default-on; and whether the flag may default on while §2's writer
+window stands.
+
+What I could not check: no Rust toolchain here, so no build, no `cargo test` (73 cache, 98
+integration), no `fmt` and no `clippy`; the 73 and the 98 are inventories, not runs; the two mutation
+failures and the FIFO non-wait are read from the code and from POSIX semantics, not observed; the
+writer window is unchanged and still not observed.
