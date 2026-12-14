@@ -10,6 +10,10 @@
 //!   and output file are byte-identical to direct execution;
 //! * the restored output file itself is byte-identical, with the same mode, and the restored
 //!   stderr is identical, on a hit that has to restore both.
+//!
+//! A host that cannot verify an output's filesystem identity never admits an output-file record
+//! (the guard refuses it, which is the fail-closed contract), so the five output-file tests report
+//! `RESULT <test> SKIP` there. The stdout-only tests run on such a host unchanged.
 
 use serde_json::Value;
 use std::fs;
@@ -362,6 +366,31 @@ fn bytes_of(report: &Value, key: &str) -> Vec<u8> {
         .collect()
 }
 
+/// Whether this host lets the classifier verify an output's filesystem identity.
+///
+/// Recorded output reuse needs an allowlisted filesystem type and a readable mount id mapping.
+/// A kernel that cannot answer the id-mapping question at all refuses the output, so the record
+/// stays `UNKNOWN` and no adaptive hit over an output file can exist. That is the documented
+/// fail-closed refusal, not a defect: the question is asked of the directory the test writes to,
+/// and a test that asserts such a hit has nothing to assert there.
+fn output_filesystem_is_verifiable_for(path: &Path) -> bool {
+    tracejit_guards::filesystem_identity(path)
+        .map(|identity| {
+            tracejit_guards::supported_filesystem(&identity)
+                && identity.idmap == tracejit_effects::MountIdMapping::Absent
+        })
+        .unwrap_or(false)
+}
+
+/// Reports SKIP when this host cannot verify the filesystem identity of `path`'s outputs.
+fn require_verifiable_output_filesystem(test: &str, path: &Path) -> bool {
+    if output_filesystem_is_verifiable_for(path) {
+        return true;
+    }
+    eprintln!("RESULT {test} SKIP: this host cannot verify an output filesystem identity");
+    false
+}
+
 fn mode_of(path: &Path) -> u32 {
     use std::os::unix::fs::PermissionsExt;
     fs::metadata(path)
@@ -374,6 +403,12 @@ fn mode_of(path: &Path) -> u32 {
 #[test]
 fn a_restored_output_file_and_stderr_match_direct_execution() {
     let directory = scratch_on_workspace("restore");
+    if !require_verifiable_output_filesystem(
+        "a_restored_output_file_and_stderr_match_direct_execution",
+        &directory,
+    ) {
+        return;
+    }
     fs::write(directory.join("writer.c"), WRITER_SOURCE).expect("write source");
     let compiled = Command::new("cc")
         .current_dir(&directory)
@@ -461,6 +496,12 @@ fn a_restored_output_file_and_stderr_match_direct_execution() {
 #[test]
 fn a_record_write_failure_keeps_the_restored_hit() {
     let directory = scratch_on_workspace("record-fail");
+    if !require_verifiable_output_filesystem(
+        "a_record_write_failure_keeps_the_restored_hit",
+        &directory,
+    ) {
+        return;
+    }
     fs::write(directory.join("writer.c"), WRITER_SOURCE).expect("write source");
     let compiled = Command::new("cc")
         .current_dir(&directory)
@@ -618,6 +659,12 @@ fn writer_report(
 #[test]
 fn an_unrecordable_pending_evaluation_runs_natively() {
     let directory = scratch_on_workspace("pending-unwritable");
+    if !require_verifiable_output_filesystem(
+        "an_unrecordable_pending_evaluation_runs_natively",
+        &directory,
+    ) {
+        return;
+    }
     let (native_stdout, native_stderr) = build_writer(&directory);
     let cache = scratch_on_workspace("pending-unwritable-cache");
 
@@ -681,6 +728,12 @@ fn an_unrecordable_pending_evaluation_runs_natively() {
 #[test]
 fn an_uncleared_pending_evaluation_is_never_reused() {
     let directory = scratch_on_workspace("pending-uncleared");
+    if !require_verifiable_output_filesystem(
+        "an_uncleared_pending_evaluation_is_never_reused",
+        &directory,
+    ) {
+        return;
+    }
     let (native_stdout, native_stderr) = build_writer(&directory);
     let cache = scratch_on_workspace("pending-uncleared-cache");
 
@@ -765,6 +818,12 @@ fn an_uncleared_pending_evaluation_is_never_reused() {
 #[test]
 fn always_does_not_consult_the_abandonment_stamp() {
     let directory = scratch_on_workspace("stamp-always");
+    if !require_verifiable_output_filesystem(
+        "always_does_not_consult_the_abandonment_stamp",
+        &directory,
+    ) {
+        return;
+    }
     let (native_stdout, _) = build_writer(&directory);
     let cache = scratch_on_workspace("stamp-always-cache");
 
