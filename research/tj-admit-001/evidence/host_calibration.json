@@ -1,0 +1,279 @@
+{
+  "statistic": "per-invocation report runtime_ns (the child's own runtime, the unit the cache stores); median over rounds, one direct run and one cold traced run followed by three hits per round",
+  "rounds": 5,
+  "tracejit_sha256": "68a263601dadebc3ae0b001a5b796e67a7a9ab00070c805549ad206f465e8894",
+  "host": {
+    "platform": "Linux x86_64",
+    "kernel": "7.0.0-38-generic",
+    "cpus": 2
+  },
+  "rows": [
+    {
+      "workload": "true",
+      "argv": [
+        "/bin/true"
+      ],
+      "outputs": [],
+      "direct_ms": 0.424,
+      "cold_ms": 2.669,
+      "hit_ms": 1.117,
+      "premium_ms": 2.245,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        1.164,
+        1.14,
+        1.105,
+        1.117,
+        1.329,
+        1.185,
+        1.178,
+        0.969,
+        1.079,
+        0.945,
+        0.963,
+        0.922,
+        1.169,
+        1.127,
+        1.099
+      ],
+      "raw_direct_ms": [
+        0.402,
+        0.431,
+        0.424,
+        0.448,
+        0.404
+      ],
+      "raw_cold_ms": [
+        2.669,
+        2.64,
+        2.765,
+        2.813,
+        2.571
+      ]
+    },
+    {
+      "workload": "spin-90ms",
+      "argv": [
+        "./spin-s"
+      ],
+      "outputs": [],
+      "direct_ms": 48.368,
+      "cold_ms": 41.044,
+      "hit_ms": 1.1,
+      "premium_ms": -7.324,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        1.205,
+        1.18,
+        1.14,
+        1.039,
+        2.648,
+        1.1,
+        4.795,
+        1.033,
+        8.701,
+        1.018,
+        1.03,
+        1.048,
+        1.281,
+        1.084,
+        1.005
+      ],
+      "raw_direct_ms": [
+        29.241,
+        36.617,
+        48.368,
+        66.544,
+        50.49
+      ],
+      "raw_cold_ms": [
+        41.044,
+        32.899,
+        37.306,
+        42.33,
+        51.484
+      ]
+    },
+    {
+      "workload": "spin-700ms",
+      "argv": [
+        "./spin-l"
+      ],
+      "outputs": [],
+      "direct_ms": 266.972,
+      "cold_ms": 259.574,
+      "hit_ms": 1.134,
+      "premium_ms": -7.398,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        1.083,
+        2.402,
+        3.076,
+        1.176,
+        2.151,
+        1.079,
+        1.213,
+        1.134,
+        1.129,
+        1.025,
+        1.129,
+        0.98,
+        2.126,
+        1.034,
+        4.032
+      ],
+      "raw_direct_ms": [
+        317.445,
+        251.149,
+        266.972,
+        312.136,
+        228.424
+      ],
+      "raw_cold_ms": [
+        297.696,
+        232.685,
+        248.817,
+        259.574,
+        286.715
+      ]
+    },
+    {
+      "workload": "gzip-stdout-4m",
+      "argv": [
+        "/bin/gzip",
+        "-9",
+        "-n",
+        "-c",
+        "medium.txt"
+      ],
+      "outputs": [],
+      "direct_ms": 60.062,
+      "cold_ms": 55.014,
+      "hit_ms": 2.886,
+      "premium_ms": -5.049,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        2.667,
+        2.393,
+        2.562,
+        3.563,
+        2.553,
+        3.567,
+        2.701,
+        3.155,
+        4.271,
+        2.718,
+        14.838,
+        3.484,
+        2.905,
+        2.886,
+        2.634
+      ],
+      "raw_direct_ms": [
+        63.555,
+        53.311,
+        60.063,
+        49.783,
+        60.062
+      ],
+      "raw_cold_ms": [
+        55.762,
+        54.649,
+        54.343,
+        55.014,
+        64.071
+      ]
+    },
+    {
+      "workload": "write-16m",
+      "argv": [
+        "./writer"
+      ],
+      "outputs": [
+        "out.bin"
+      ],
+      "direct_ms": 43.995,
+      "cold_ms": 73.555,
+      "hit_ms": 35.606,
+      "premium_ms": 29.56,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        35.293,
+        27.68,
+        39.257,
+        36.86,
+        29.096,
+        35.606,
+        37.884,
+        30.474,
+        37.769,
+        58.885,
+        45.09,
+        37.239,
+        33.805,
+        35.09,
+        31.101
+      ],
+      "raw_direct_ms": [
+        45.473,
+        49.859,
+        43.995,
+        35.273,
+        42.839
+      ],
+      "raw_cold_ms": [
+        82.405,
+        73.555,
+        73.629,
+        50.303,
+        54.659
+      ]
+    }
+  ],
+  "ceilings": {
+    "hit_ns": 35606000,
+    "premium_ns": 29560000,
+    "hit_min_ns": 1100000
+  },
+  "ceilings_note": "hit_ns and premium_ns are the largest per-row medians of the matrix; hit_min_ns is the smallest per-row median hit. The record compares three calibration runs and uses the largest ceilings of the three (see REPORT section 3)."
+}

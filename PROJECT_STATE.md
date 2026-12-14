@@ -266,6 +266,69 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   not claimed for real workloads. Report: `PHASE15_REPORT.md`; evidence: `research/evidence15/`;
   reproduction: `bash research/reproduce15.sh`.
 
+## TJ-ADMIT-001 — adaptive admission (`feature/tj-admit-001-adaptive-admission`)
+
+- B2 reproduces exactly from `benchmarks/results/phaseaa/results.json` (sha256 `9fa3e85f…`):
+  `C = 95.93 + 1.119 D`, `H = 38.18 + 0.048 D`, 14 of 20 timed rows are net losses, and
+  `gcc-noopt-compile` needs 128 repeats after the cold run (129 invocations). Break-even is the
+  harness definition `max(1, ceil((C-D)/(D-H)))`; both units are stated in the record.
+- Revision 2 replaced the imported B2 fit with **measurements of this host**
+  (`calibrate_host.py`): a hit ceiling of 35.606 ms, a premium ceiling of 29.560 ms and a minimum
+  hit of 0.919 ms. Revision 3 calls them **estimates, not bounds**: three committed runs measured
+  35.606 / 22.652 / 29.028 ms (hit) and 29.560 / 9.020 / 14.942 ms (premium), the constants are the
+  largest hit, largest premium and smallest minimum of the three, and a unit test derives them from
+  the three evidence files. A per-identity measurement replaces the estimate; there is no
+  extrapolation gate. A refuted identity may spend one budgeted exploration trace (2 s cumulative per
+  cache, charged before it runs), and only when the charge can be repaid within 10 reuses.
+- Opt-in `--admission adaptive`: admit when `p (D - H) >= 1.25 (C - D)` with
+  `p = (hits + 0.5)/(hits + deopts + 1)`, refusing with no direct sample, a run shorter than every
+  measured hit, a measured hit dearer than the run, no observed repeat, or a failing margin. Default
+  remains `never`; the decision only selects the existing direct or traced path.
+- Revision 3 closed the three blockers of the second review (`research/tj-admit-001-review.md`
+  §10–§17): a completed run keeps its result when a bookkeeping write fails (`an_admission_write_
+  failure_keeps_the_completed_native_result`); `direct_ns` is written only by a native execution,
+  with no blend (`the_direct_column_holds_only_the_native_sample`); and the first hit after a trace
+  judges the record once on measurement, retiring a loser permanently
+  (`measured_evidence_retires_a_record_the_rule_would_refuse`).
+- Revision 4 closed the four blockers of the third review (`research/tj-admit-001-review.md`
+  §18–§26): a stamp whose write is refused is remembered in memory and refuses the record for the life
+  of the process (`a_refused_stamp_refuses_the_record_for_the_life_of_the_process`); two record numbers
+  now match their evidence (the run-3 calibration sha is `e650df1a…`, and the revision-4 run writes
+  three stamps per abandoning identity, not nine); the short-command CLI test accepts the gate the rule
+  actually produces and passed 6 of 6 in five full-file runs; and a refused record write keeps a
+  restored hit (`a_record_write_failure_keeps_the_restored_hit`). Every measuring policy honours the
+  stamp, and `abandonment` ignores a sample older than 30 days. The branch merges `main` `c0a24f7`;
+  only `.gitignore` conflicted and both sides are kept.
+- Revision 5 closed the fourth review (`research/tj-admit-001-review.md` §27–§35). **B19 was still open**: a
+  process-local refusal bounds nothing when `tracejit run` is one process per command, and the reviewer
+  measured three invocations serving a refused record. An adaptive hit now writes a durable **pending
+  evaluation** to the cache before any output is restored (`admission_pending`, schema 5); if that write
+  fails the command runs natively, and the claim is cleared only after the decision is committed
+  (`an_unrecordable_pending_evaluation_runs_natively`, `an_uncleared_pending_evaluation_is_never_reused`,
+  both across five separate processes, plus `a_pending_evaluation_refuses_the_record_until_it_is_cleared`).
+  Both remaining `put_execution` calls are non-fatal
+  (`a_refused_record_write_before_an_enforced_retrace_keeps_the_run`); B28 was a wrong premise (`always`
+  never reads the stamp, `always_does_not_consult_the_abandonment_stamp`); and §0 now says the net figure
+  is `cpu-spin` alone. No admission rule, guard, constant or threshold changed.
+- Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,109.44 ms**
+  against never-admitting, **−390.43 ms** against always-admitting, and one record abandoned. The
+  revision-1 evaluation on the 20 host-A rows is kept as a historical benchmark (+3,982.49 ms
+  against always) and is no longer the rule's basis.
+- End to end (5 workloads × 5 invocations × 3 rounds, fresh cache per arm): **225 invocations**, gate
+  passed on every one for stdout bytes, **stderr bytes**, exit status and the **16 MiB restored output
+  file's content, mode and size** (12 restores in the always arm, 3 in the adaptive arm, which abandons
+  after one hit). The revision-5 run prints: `file-writer` abandons its record and ends **191.11 ms
+  better than always** (2 of 3 rounds; round 0 loses 24.67 ms); `tiny-true` is refused and ends 8.61 ms
+  worse than always, which is tracejit's own startup; `small-gzip` is traced, abandoned and ends 33.57 ms
+  worse. Totals are **+1,492.60 ms better than native** and 670.62 ms worse than always, and that net is
+  `cpu-spin` alone: the other four lose 289.38 ms together. This host's measured hits are 0.9–35.6 ms.
+  The revision-4 run's figures are kept in the record (§7, §14.7).
+- Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
+  hit is 95.5 % restore, 26.01 of 27.24 ms; median per-hit share) is durable at `main` in
+  `research/tj-restore-001/README.md` and `session.json` (merged as PR #91, `c0a24f7`).
+  `verify_restore_share.py` recomputes that record's arms (0.9499 off, 0.7842 on) from a
+  byte-identical session copy shipped in `evidence/`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands

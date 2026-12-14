@@ -1,11 +1,12 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tempfile::NamedTempFile;
 use tracejit_effects::{DeterminismClass, EffectRecord, ExecutionIdentity, Hash, Trace};
@@ -33,6 +34,28 @@ pub enum CacheError {
     UnsafeRoot { path: PathBuf, reason: String },
     #[error("output restoration failed after mutating the workspace: {reason}")]
     RestorationRollback { reason: String },
+    /// A fault-injection hook (`TRACEJIT_TEST_ADMISSION_FAIL`) refused an admission-table write.
+    /// The caller records it; a completed execution must never depend on it.
+    #[error("injected admission write failure")]
+    InjectedAdmissionFailure,
+    /// A fault-injection hook (`TRACEJIT_TEST_RECORD_FAIL`) refused an execution-record write.
+    /// The caller records it; a completed execution must never depend on it.
+    #[error("injected record write failure")]
+    InjectedRecordWriteFailure,
+    /// A fault-injection hook (`TRACEJIT_TEST_PENDING_FAIL`) refused the durable pending-evaluation
+    /// write that authorises an adaptive hit. The caller runs the command natively instead.
+    #[error("injected pending-evaluation write failure")]
+    InjectedPendingFailure,
+}
+
+/// Why a record must not be reused, from the durable admission state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AdmissionBlock {
+    /// Measured evidence wrote the abandonment stamp: the record is never served again.
+    Abandoned,
+    /// A pending evaluation was written before a hit and never cleared: the decision that
+    /// authorises reuse is not durable, so the record is never served again.
+    PendingEvaluation,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -231,7 +254,7 @@ pub struct QueryTimings {
 
 /// Bumped when the SQLite schema changes, so `Cache::open` runs the migration batch once instead
 /// of on every invocation.
-const CACHE_SCHEMA_VERSION: i64 = 2;
+const CACHE_SCHEMA_VERSION: i64 = 5;
 
 /// Alternate guarded records retained for one command identity. Inputs are guards, not part of
 /// the lookup key, so alternating between two versions of an input must not evict the first
@@ -398,6 +421,23 @@ pub struct Cache {
     last_query: Cell<QueryTimings>,
     /// Set when open found a leftover restore intent whose writer pid is no longer alive.
     interrupted_restore: bool,
+}
+
+/// Records whose abandonment stamp a write refused, for the life of this process.
+///
+/// The stamp is what bounds reconsideration: an abandoned record is never served again. A cache
+/// that reads but cannot write (a full disk, a read-only file system) cannot hold that stamp, and
+/// a record judged a loser would be served and judged again on the next invocation. Remembering the
+/// refusal here refuses the record for the rest of this process instead, so one process serves it
+/// at most once. The memory is not durable: a later process can serve the record once more while
+/// the stamp keeps failing. `research/tj-admit-001/REPORT.md` §13.3 states that limit.
+fn refused_stamps() -> &'static Mutex<HashSet<String>> {
+    static REFUSED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    REFUSED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn stamp_memory_key(root: &Path, lookup_key: Hash) -> String {
+    format!("{}|{lookup_key}", root.display())
 }
 
 impl Cache {
@@ -571,6 +611,7 @@ impl Cache {
     }
 
     pub fn put_execution(&mut self, record: &StoredExecution) -> Result<(), CacheError> {
+        self.record_write_allowed()?;
         let json = serde_json::to_vec(record)?;
         let record_path = self.executions.join(format!("{}.json", record.id));
         atomic_write(&record_path, &json)?;
@@ -1346,58 +1387,244 @@ impl Cache {
             .map_err(CacheError::from)
     }
 
-    /// Records one observed cost sample. Averages are a simple 3:1 blend, so a policy decision is
-    /// interpretable from the stored numbers and does not depend on model state elsewhere.
-    pub fn record_admission(
+    /// Records one native direct-runtime sample for this identity.
+    ///
+    /// **Only a native execution may call this.** `direct_ns` is the estimate of what running the
+    /// command without a trace costs, so a traced runtime must never enter it. Revision 2 blended
+    /// every sample 3:1 into this column, including the traced child's runtime, and after one trace
+    /// and one hit the stored "direct" cost was 8 % above the only native run ever measured. The
+    /// sample is stored as measured: no blend, no average, no model state elsewhere.
+    /// A cost observation is never part of a cache key.
+    pub fn record_native_direct(&self, lookup_key: Hash, direct_ns: u64) -> Result<(), CacheError> {
+        self.admission_write_allowed()?;
+        self.connection.execute(
+            "INSERT INTO admission
+                 (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts, updated_unix_ms)
+             VALUES (?1, ?2, 0, 0, 0, 1, 0, ?3)
+             ON CONFLICT(lookup_key) DO UPDATE SET
+                 direct_ns=excluded.direct_ns,
+                 skips=skips + 1,
+                 updated_unix_ms=excluded.updated_unix_ms",
+            params![lookup_key.to_string(), direct_ns, now_unix_ms().to_string()],
+        )?;
+        Ok(())
+    }
+
+    /// Records the measured cost of one served hit. The row is created when it is absent.
+    pub fn record_hit(&self, lookup_key: Hash, hit_ns: u64) -> Result<(), CacheError> {
+        self.admission_write_allowed()?;
+        self.connection.execute(
+            "INSERT INTO admission
+                 (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts, updated_unix_ms)
+             VALUES (?1, 0, ?2, 0, 1, 0, 0, ?3)
+             ON CONFLICT(lookup_key) DO UPDATE SET
+                 hit_ns=excluded.hit_ns,
+                 hits=hits + 1,
+                 updated_unix_ms=excluded.updated_unix_ms",
+            params![lookup_key.to_string(), hit_ns, now_unix_ms().to_string()],
+        )?;
+        Ok(())
+    }
+
+    /// Records the measured cost of a traced (cold) invocation for one identity.
+    ///
+    /// This fills the cold sample, which no other path can measure, and counts a deoptimisation.
+    /// It is a cost observation, never part of a cache key. The row is created when it is absent,
+    /// so a traced invocation that had no admission row still leaves the sample behind; a bare
+    /// `UPDATE` used to change zero rows and report success.
+    pub fn record_cold(
         &self,
         lookup_key: Hash,
-        direct_ns: u64,
         cold_ns: u64,
-        hit_ns: Option<u64>,
-        skipped: bool,
         deoptimized: bool,
     ) -> Result<(), CacheError> {
-        let previous = self.admission_cost(lookup_key)?;
-        let blend = |old: u64, new: u64| {
-            if old == 0 {
-                new
-            } else {
-                old.saturating_mul(3).saturating_add(new) / 4
-            }
-        };
-        let old = previous.unwrap_or_default();
-        let direct = blend(old.direct_ns, direct_ns);
-        let hit = match hit_ns {
-            Some(value) => blend(old.hit_ns, value),
-            None => old.hit_ns,
-        };
-        let cold = if cold_ns == 0 { old.cold_ns } else { cold_ns };
-        let hits = old.hits + u64::from(hit_ns.is_some());
-        let skips = old.skips + u64::from(skipped);
-        let deopts = old.deopts + u64::from(deoptimized);
+        if cold_ns == 0 && !deoptimized {
+            return Ok(());
+        }
+        self.admission_write_allowed()?;
         self.connection.execute(
-            "INSERT INTO admission (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts, updated_unix_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+            "INSERT INTO admission
+                 (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts, updated_unix_ms)
+             VALUES (?1, 0, 0, ?2, 0, 0, ?3, ?4)
              ON CONFLICT(lookup_key) DO UPDATE SET
-               direct_ns=excluded.direct_ns,
-               hit_ns=excluded.hit_ns,
-               cold_ns=excluded.cold_ns,
-               hits=excluded.hits,
-               skips=excluded.skips,
-               deopts=excluded.deopts,
-               updated_unix_ms=excluded.updated_unix_ms",
+                 cold_ns=CASE WHEN excluded.cold_ns = 0 THEN cold_ns ELSE excluded.cold_ns END,
+                 deopts=deopts + excluded.deopts,
+                 updated_unix_ms=excluded.updated_unix_ms",
             params![
                 lookup_key.to_string(),
-                direct,
-                hit,
-                cold,
-                hits,
-                skips,
-                deopts,
+                cold_ns,
+                u64::from(deoptimized),
                 now_unix_ms().to_string()
             ],
         )?;
         Ok(())
+    }
+
+    /// Marks this identity's record abandoned after measured evidence showed that serving it would
+    /// lose again. The stamp is written once and never cleared: an abandoned record is not served
+    /// and not retraced, so the decision cannot oscillate.
+    pub fn abandon_admission(&self, lookup_key: Hash) -> Result<(), CacheError> {
+        let stamp = now_unix_ms().to_string();
+        let result = self.admission_write_allowed().and_then(|()| {
+            self.connection
+                .execute(
+                    "INSERT INTO admission
+                         (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts,
+                          abandoned_unix_ms, updated_unix_ms)
+                     VALUES (?1, 0, 0, 0, 0, 0, 0, ?2, ?2)
+                     ON CONFLICT(lookup_key) DO UPDATE SET
+                         abandoned_unix_ms=CASE
+                             WHEN abandoned_unix_ms = 0 THEN excluded.abandoned_unix_ms
+                             ELSE abandoned_unix_ms END",
+                    params![lookup_key.to_string(), stamp],
+                )
+                .map_err(CacheError::from)
+        });
+        if result.is_err() {
+            // The stamp did not persist, so the durable state cannot refuse the record. Refuse it
+            // in this process instead: the record was judged a loser on measurement, and serving
+            // it again would lose again.
+            self.remember_refused_stamp(lookup_key);
+        }
+        result.map(|_| ())
+    }
+
+    /// Whether measured evidence has abandoned this identity's record.
+    ///
+    /// A stamp whose write failed is remembered for the life of this process (see
+    /// [`refused_stamps`]), so a refused stamp still refuses the record here.
+    pub fn is_abandoned(&self, lookup_key: Hash) -> Result<bool, CacheError> {
+        Ok(matches!(
+            self.admission_block(lookup_key)?,
+            Some(AdmissionBlock::Abandoned)
+        ))
+    }
+
+    /// Why this identity's record must not be reused, from durable state, in one query.
+    ///
+    /// The abandonment stamp is written by measured evidence. The pending evaluation is a durable
+    /// claim written *before* an adaptive hit that needs a decision (see
+    /// [`Self::begin_admission_evaluation`]); a claim that was never cleared means the decision
+    /// that authorises reuse was never recorded, so the record is refused from then on. Both are
+    /// durable and survive the process, which is the point: `tracejit run` is one process per
+    /// command, so a refusal held only in memory bounds nothing (review finding B19).
+    pub fn admission_block(&self, lookup_key: Hash) -> Result<Option<AdmissionBlock>, CacheError> {
+        let (stamp, pending): (i64, bool) = self
+            .connection
+            .query_row(
+                "SELECT COALESCE(
+                     (SELECT abandoned_unix_ms FROM admission WHERE lookup_key = ?1), 0),
+                     EXISTS(SELECT 1 FROM admission_pending WHERE lookup_key = ?1)",
+                [lookup_key.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .map_err(CacheError::from)?;
+        if stamp > 0 || self.stamp_was_refused_in_memory(lookup_key) {
+            return Ok(Some(AdmissionBlock::Abandoned));
+        }
+        Ok(pending.then_some(AdmissionBlock::PendingEvaluation))
+    }
+
+    /// Durably claims the right to serve one adaptive hit under a measured decision.
+    ///
+    /// The row is written before any cached output is restored. If it cannot be written, the
+    /// caller must run the command natively instead of serving the hit: a hit that cannot be
+    /// judged durably would be judged again on the next invocation. A row that is still present
+    /// later is a claim that was never cleared, and [`Self::admission_block`] refuses the record.
+    pub fn begin_admission_evaluation(&self, lookup_key: Hash) -> Result<(), CacheError> {
+        self.pending_write_allowed()?;
+        self.connection
+            .execute(
+                "INSERT INTO admission_pending (lookup_key, marked_unix_ms) VALUES (?1, ?2)",
+                params![lookup_key.to_string(), now_unix_ms().to_string()],
+            )
+            .map_err(CacheError::from)?;
+        Ok(())
+    }
+
+    /// Releases the pending evaluation after its decision is durably recorded.
+    ///
+    /// The caller must call this only after the cost history and, when the rule abandoned the
+    /// record, the abandonment stamp are committed. A failed clear leaves the record refused.
+    pub fn clear_admission_evaluation(&self, lookup_key: Hash) -> Result<(), CacheError> {
+        self.connection
+            .execute(
+                "DELETE FROM admission_pending WHERE lookup_key = ?1",
+                [lookup_key.to_string()],
+            )
+            .map_err(CacheError::from)?;
+        Ok(())
+    }
+
+    fn remember_refused_stamp(&self, lookup_key: Hash) {
+        if let Ok(mut refused) = refused_stamps().lock() {
+            refused.insert(stamp_memory_key(&self.root, lookup_key));
+        }
+    }
+
+    fn stamp_was_refused_in_memory(&self, lookup_key: Hash) -> bool {
+        refused_stamps()
+            .lock()
+            .map(|refused| refused.contains(&stamp_memory_key(&self.root, lookup_key)))
+            .unwrap_or(false)
+    }
+
+    /// The supervisor's fault-injection hook for the admission table. Unset in normal use; it
+    /// exists so a test can prove that a bookkeeping failure never replaces a completed result.
+    fn admission_write_allowed(&self) -> Result<(), CacheError> {
+        match std::env::var_os("TRACEJIT_TEST_ADMISSION_FAIL") {
+            Some(value) if !value.is_empty() => Err(CacheError::InjectedAdmissionFailure),
+            _ => Ok(()),
+        }
+    }
+
+    /// The supervisor's fault-injection hook for the execution record. Unset in normal use; it
+    /// exists so a test can prove that a refused record write never replaces a completed result.
+    fn record_write_allowed(&self) -> Result<(), CacheError> {
+        match std::env::var_os("TRACEJIT_TEST_RECORD_FAIL") {
+            Some(value) if !value.is_empty() => Err(CacheError::InjectedRecordWriteFailure),
+            _ => Ok(()),
+        }
+    }
+
+    /// The supervisor's fault-injection hook for the pending-evaluation claim. Unset in normal
+    /// use; it exists so a test can prove that a claim which cannot be written runs natively.
+    fn pending_write_allowed(&self) -> Result<(), CacheError> {
+        match std::env::var_os("TRACEJIT_TEST_PENDING_FAIL") {
+            Some(value) if !value.is_empty() => Err(CacheError::InjectedPendingFailure),
+            _ => Ok(()),
+        }
+    }
+
+    /// Reserves `charge_ns` of the adaptive admission exploration budget.
+    ///
+    /// Returns `false` when the charge would take the cumulative reservation past `budget_ns`. The
+    /// check and the write are one statement, so two concurrent invocations cannot both take the
+    /// last of the budget. The reservation is what bounds exploration spend per cache; it is a
+    /// policy quantity and is never part of a cache key.
+    pub fn reserve_admission_bootstrap(
+        &self,
+        charge_ns: u64,
+        budget_ns: u64,
+    ) -> Result<bool, CacheError> {
+        let reserved = self.connection.execute(
+            "UPDATE admission_budget
+                 SET reserved_ns = reserved_ns + ?1, bootstrap_traces = bootstrap_traces + 1
+             WHERE id = 1 AND reserved_ns + ?1 <= ?2",
+            params![charge_ns, budget_ns],
+        )?;
+        Ok(reserved == 1)
+    }
+
+    /// `(reserved_ns, bootstrap_traces)` for the adaptive admission exploration budget.
+    pub fn admission_bootstrap_budget(&self) -> Result<(u64, u64), CacheError> {
+        self.connection
+            .query_row(
+                "SELECT reserved_ns, bootstrap_traces FROM admission_budget WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .map_err(CacheError::from)
     }
 
     pub fn stats(&self) -> Result<CacheStats, CacheError> {
@@ -1570,15 +1797,32 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), CacheError> {
              hits INTEGER NOT NULL,
              skips INTEGER NOT NULL,
              deopts INTEGER NOT NULL DEFAULT 0,
+             abandoned_unix_ms INTEGER NOT NULL DEFAULT 0,
              updated_unix_ms TEXT NOT NULL
          );
-         PRAGMA user_version=2;",
+         CREATE TABLE IF NOT EXISTS admission_budget (
+             id INTEGER PRIMARY KEY CHECK (id = 1),
+             reserved_ns INTEGER NOT NULL,
+             bootstrap_traces INTEGER NOT NULL
+         );
+         INSERT OR IGNORE INTO admission_budget (id, reserved_ns, bootstrap_traces) VALUES (1, 0, 0);
+         CREATE TABLE IF NOT EXISTS admission_pending (
+             lookup_key TEXT PRIMARY KEY NOT NULL,
+             marked_unix_ms TEXT NOT NULL
+         );
+         PRAGMA user_version=5;",
     )?;
     transaction.commit()?;
     // Older caches predate the deoptimisation counter; adding it is idempotent and ignored when
     // the column already exists.
     let _ = connection.execute(
         "ALTER TABLE admission ADD COLUMN deopts INTEGER NOT NULL DEFAULT 0",
+        [],
+    );
+    // Schema 4 adds the abandonment stamp. A record abandoned on measured evidence is never
+    // served again; the stamp is not part of any cache key.
+    let _ = connection.execute(
+        "ALTER TABLE admission ADD COLUMN abandoned_unix_ms INTEGER NOT NULL DEFAULT 0",
         [],
     );
     Ok(())
@@ -3193,6 +3437,174 @@ mod tests {
         ));
     }
 
+    /// A traced invocation can be the first thing the cache ever records for an identity, and the
+    /// cold sample used to be a bare `UPDATE` that changed zero rows and reported success.
+    #[test]
+    fn a_cold_cost_sample_creates_the_admission_row_it_needs() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let key = Hash::from(blake3::hash(b"cold-sample-creates-row"));
+        cache.record_cold(key, 41_000_000, false).unwrap();
+        let cost = cache.admission_cost(key).unwrap().expect("row created");
+        assert_eq!(cost.cold_ns, 41_000_000);
+        assert_eq!(cost.direct_ns, 0);
+        assert_eq!(cost.hits, 0);
+        // A later direct sample must not erase the measured cold cost.
+        cache.record_native_direct(key, 30_000_000).unwrap();
+        let cost = cache.admission_cost(key).unwrap().expect("row present");
+        assert_eq!(cost.cold_ns, 41_000_000);
+        assert_eq!(cost.direct_ns, 30_000_000);
+        assert_eq!(cost.skips, 1);
+    }
+
+    /// The direct column is the native sample, exactly, whatever else is recorded. Revision 2
+    /// blended every sample into it, so one trace and one hit moved a 97.35 ms native run to
+    /// 105.18 ms; a direct estimate must describe not tracing.
+    #[test]
+    fn the_direct_column_holds_only_the_native_sample() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let key = Hash::from(blake3::hash(b"direct-is-native-only"));
+        cache.record_native_direct(key, 97_352_770).unwrap();
+        cache.record_cold(key, 115_248_717, false).unwrap();
+        cache.record_hit(key, 2_050_000).unwrap();
+        let cost = cache.admission_cost(key).unwrap().expect("row present");
+        assert_eq!(
+            cost.direct_ns, 97_352_770,
+            "a traced or hit sample moved it"
+        );
+        assert_eq!(cost.cold_ns, 115_248_717);
+        assert_eq!(cost.hit_ns, 2_050_000);
+        assert_eq!(cost.hits, 1);
+        assert_eq!(cost.skips, 1);
+    }
+
+    #[test]
+    fn abandonment_is_a_one_way_stamp() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let key = Hash::from(blake3::hash(b"abandonment-is-sticky"));
+        assert!(!cache.is_abandoned(key).unwrap());
+        cache.abandon_admission(key).unwrap();
+        assert!(cache.is_abandoned(key).unwrap());
+        // A later native sample keeps the stamp: abandonment is not a per-invocation flag.
+        cache.record_native_direct(key, 12_000_000).unwrap();
+        assert!(cache.is_abandoned(key).unwrap());
+        assert_eq!(
+            cache.admission_cost(key).unwrap().expect("row").direct_ns,
+            12_000_000
+        );
+    }
+
+    /// B19: a stamp that cannot be written still refuses the record, for the life of this process.
+    ///
+    /// A cache that reads but cannot write is a real state (a full disk). The stamp is the only
+    /// bound on reconsideration, so its failure must not mean the record keeps being served. The
+    /// refusal is remembered in memory: the record is refused from now on, including through a new
+    /// `Cache` handle opened in the same process. The durable row stays unstamped, which is the
+    /// honest limit of a read-only database, and §13.3 of the record states what that costs across
+    /// processes.
+    #[test]
+    fn a_refused_stamp_refuses_the_record_for_the_life_of_the_process() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let key = Hash::from(blake3::hash(b"refused-stamp"));
+        cache.record_native_direct(key, 100_000).unwrap();
+        cache.record_hit(key, 5_000_000).unwrap();
+        assert!(!cache.is_abandoned(key).unwrap());
+        // A database that can be read but not written: the stamp write is refused for real.
+        cache
+            .connection
+            .execute_batch("PRAGMA query_only=ON")
+            .unwrap();
+        let error = cache.abandon_admission(key).unwrap_err();
+        assert!(
+            matches!(error, CacheError::Database(_)),
+            "expected a refused write, got {error}"
+        );
+        // The durable row holds no stamp, so only the in-memory refusal can refuse it.
+        let durable: i64 = cache
+            .connection
+            .query_row(
+                "SELECT abandoned_unix_ms FROM admission WHERE lookup_key = ?1",
+                [key.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(durable, 0, "the refused write must not stamp the row");
+        assert!(
+            cache.is_abandoned(key).unwrap(),
+            "a refused stamp must still refuse the record in this process"
+        );
+        drop(cache);
+        // The memory belongs to the process, not to one handle: a later open still refuses it.
+        let reopened = Cache::open(&root).unwrap();
+        assert!(reopened.is_abandoned(key).unwrap());
+        // Another identity is not affected by the refusal.
+        let other = Hash::from(blake3::hash(b"another-identity"));
+        assert!(!reopened.is_abandoned(other).unwrap());
+    }
+
+    /// B19: a pending evaluation is durable, refuses the record, and is released only by a clear.
+    ///
+    /// The claim is written before an adaptive hit is served, so a later process can see it. A
+    /// claim that is never cleared must refuse the record: the decision that authorises reuse was
+    /// never recorded. The row outlives the handle that wrote it, which is the whole point.
+    #[test]
+    fn a_pending_evaluation_refuses_the_record_until_it_is_cleared() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let key = Hash::from(blake3::hash(b"pending-evaluation"));
+        assert_eq!(cache.admission_block(key).unwrap(), None);
+        cache.begin_admission_evaluation(key).unwrap();
+        assert_eq!(
+            cache.admission_block(key).unwrap(),
+            Some(AdmissionBlock::PendingEvaluation)
+        );
+        // A second claim is refused: the row is a claim, not a counter, and a concurrent
+        // invocation must not take over a decision another process has not recorded.
+        assert!(cache.begin_admission_evaluation(key).is_err());
+        drop(cache);
+        // The claim is durable: a new handle in the same process sees it, and so would a new
+        // process, because it is a row in the cache database.
+        let reopened = Cache::open(&root).unwrap();
+        assert_eq!(
+            reopened.admission_block(key).unwrap(),
+            Some(AdmissionBlock::PendingEvaluation)
+        );
+        let other = Hash::from(blake3::hash(b"another-pending-identity"));
+        assert_eq!(reopened.admission_block(other).unwrap(), None);
+        reopened.clear_admission_evaluation(key).unwrap();
+        assert_eq!(reopened.admission_block(key).unwrap(), None);
+    }
+
+    /// The exploration budget is charged and checked in one statement, and it is cumulative across
+    /// identities, so two admissions cannot both take the last of the budget.
+    #[test]
+    fn the_exploration_budget_is_cumulative_and_bounded() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        assert_eq!(cache.admission_bootstrap_budget().unwrap(), (0, 0));
+        assert!(cache
+            .reserve_admission_bootstrap(600_000_000, 1_000_000_000)
+            .unwrap());
+        assert!(cache
+            .reserve_admission_bootstrap(400_000_000, 1_000_000_000)
+            .unwrap());
+        assert_eq!(
+            cache.admission_bootstrap_budget().unwrap(),
+            (1_000_000_000, 2)
+        );
+        // The third charge would pass the cap, so it is refused and nothing is added.
+        assert!(!cache.reserve_admission_bootstrap(1, 1_000_000_000).unwrap());
+        assert_eq!(
+            cache.admission_bootstrap_budget().unwrap(),
+            (1_000_000_000, 2)
+        );
+    }
+
     /// Admission INTEGER columns use rusqlite `fallible_uint` (u64 ↔ i64 try_from).
     /// Values in 0..=i64::MAX round-trip bit-exactly; above i64::MAX fails closed on write
     /// (same convention as rusqlite 0.32).
@@ -3202,9 +3614,8 @@ mod tests {
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let key = Hash::from(blake3::hash(b"admission-u64-roundtrip"));
 
-        cache
-            .record_admission(key, i64::MAX as u64, 0, Some(42), false, false)
-            .unwrap();
+        cache.record_native_direct(key, i64::MAX as u64).unwrap();
+        cache.record_hit(key, 42).unwrap();
         let cost = cache.admission_cost(key).unwrap().expect("row present");
         assert_eq!(cost.direct_ns, i64::MAX as u64);
         assert_eq!(cost.hit_ns, 42);
@@ -3215,10 +3626,10 @@ mod tests {
             over > i64::MAX as u64,
             "precondition: sample exceeds signed INTEGER domain"
         );
-        // Fresh key so blend cannot shrink the out-of-range sample before ToSql.
+        // A fresh key, so no earlier row can hide a failed insert.
         let over_key = Hash::from(blake3::hash(b"admission-u64-over-max"));
         let err = cache
-            .record_admission(over_key, over, 0, None, false, false)
+            .record_native_direct(over_key, over)
             .expect_err("u64 > i64::MAX must fail closed on write");
         assert!(
             matches!(err, CacheError::Database(_)),
@@ -5197,7 +5608,9 @@ mod tests {
             .connection
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        // The migration stamps the schema version this binary writes, whatever it is. Version 3
+        // added the adaptive admission exploration budget.
+        assert_eq!(version, CACHE_SCHEMA_VERSION);
         let count: i64 = cache
             .connection
             .query_row("SELECT COUNT(*) FROM executions", [], |row| row.get(0))

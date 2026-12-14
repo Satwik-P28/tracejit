@@ -21,6 +21,9 @@ benchmarks/results/phase-sample.json
 
 proptest-regressions/
 
+# TJ-ADMIT-001 end-to-end harness scratch
+.tj-admit-e2e/
+
 # Phase AE benchmark scratch (never committed)
 .phaseae-scratch/
 .phaseae-rootfs/
@@ -38,3 +41,6 @@ benchmarks/declared_input/target/
 # TJ-RESTORE-001 session scratch (per-session caches and workspaces, never committed)
 .tjrestore001/
 .tmpdir/
+
+# TJ-ADMIT-001 host-calibration scratch (per-host caches and workspaces, never committed)
+.tj-admit-calibrate/
