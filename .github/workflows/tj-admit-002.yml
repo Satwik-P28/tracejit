@@ -4,12 +4,9 @@ name: TJ-ADMIT-002 cross-host measurement
 # no code path, sets no default and touches no admission rule. The protocol is
 # research/tj-admit-002/PROTOCOL.md; the evidence files are artifacts.
 
+# One measurement per frozen harness. Later commits to the record must not start a second run:
+# a re-run would be a fresh measurement, not a better answer to the frozen protocol.
 on:
-  push:
-    branches: [research/tj-admit-002-cross-host]
-    paths:
-      - '.github/workflows/tj-admit-002.yml'
-      - 'research/tj-admit-002/**'
   workflow_dispatch:
 
 permissions:
