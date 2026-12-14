@@ -166,4 +166,26 @@ except one section of `PROJECT_STATE.md`.
 
 ## 11. Amendments
 
-None at freeze.
+**A-1 (2026-12-14). Strict separating instance, added after the primary run was read.**
+
+The primary run (§6) found a separating instance at search index 12,529 on which every
+comparator of §4 costs more than `OPT`. Two defects of that witness are recorded here, in
+the same terms as the run:
+
+* its separation is decided by a **tie** in the independent value (`u = [2, 2, 1]`, and the
+  four set-valued comparators all break the tie toward the lower id), so a different
+  tie-break would remove it; and
+* it does **not** exhibit H1: no node of its optimal set has `u(v) ≤ 0`.
+
+So `enumerate_strict.py` is added, with four predicates fixed **before it is run**:
+P1 = §2 H2 (every comparator strictly worse), P2 = the optimal set is unique, P3 = §2 H1
+(the optimal set contains a node with `u(v) ≤ 0`), P4 = the exact per-item knapsack set has
+**strictly larger** independent value than the optimal set, so no tie-break rule can rescue
+the per-item class. The search order, the space, the caps and every comparator are imported
+from the frozen `enumerate.py`, not copied, so no rule can drift. Stage 4 (`n = 4`) runs
+only if stage 3 finds nothing.
+
+The primary result is not withdrawn or re-run. Both results are reported side by side, and
+this amendment makes the study an **amended-protocol** study, not an untouched
+preregistered one. No frozen value in §1–§10 changes. The sha256 of the amended file is
+stated in `REPORT.md`; the sha256 of the frozen file is in the freeze commit.
