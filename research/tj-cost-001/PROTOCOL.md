@@ -139,8 +139,37 @@ disagrees with the earlier value, both numbers stand and the record says so.
 
 ## 10. Amendments
 
-None.
-
 A single mechanics run of `features.py` and a one-row smoke run of `analyze_cost.py` were executed
 before this freeze to check that the report fields exist and the scripts run. Their output is not
 committed and no label, feature or coefficient comes from them.
+
+### A1 — 2026-12-14, after the independent review of head `1d5d5fc`
+
+Post-hoc. It changes no number, no cut, no feature and no threshold in §1–§9, and it cannot upgrade
+or downgrade a result. It records four things the frozen text left open or wrong.
+
+**The label's construction (§1).** §1 fixes `R = (C + 4H) / (5D)` and says the unit is never mixed
+inside a row, but it names no unit and no sample for `D`. Three constructions are defensible and
+are now graded side by side in `REPORT.md` §4 and `evidence/analysis.json`: child runtime with `D`
+= the adaptive arm's first invocation (the construction this record first published), wall clock
+with the same `D`, and wall clock with `D` = the median of the five native runs. The third is
+primary, because it is the only one a frozen definition names: TJ-ADMIT-002 froze wall clock as its
+primary unit and defined `D` as the median of the five native runs, and its child-runtime analysis
+is its A1, added after its primary analysis was seen. The grade moves with the construction:
+rotation 2 reads 12/18, 18/18 and 9/18.
+
+**The workload gate (§7).** "At least 4 of 5" is not defined on the held-out splits of 9, 6 and 19
+workloads. Two readings are printed for every rotation: the literal count (agreement >= 4) and the
+fraction (agreement / workloads >= 0.8). Under the literal count all three rotations pass the
+workload gate; under the fraction none does. The record gives both and states which reading the
+verdict uses. A future freeze must write the gate as a fraction with an explicit denominator, or as
+counts fixed per split size, before any fit is run.
+
+**Provenance (§2).** The labels were measured in `8c2dc9b`, four commits before this protocol. The
+freeze is a true ancestor of the result and of the three scripts' output, but it postdates the data
+it grades. This protocol does not precede its labels.
+
+**The smoke-run sentence above.** As frozen, neither script has a single-row mode, so a one-row
+smoke run of the frozen `analyze_cost.py` was not possible. The mechanics checks were made against
+copies and are not runs of the frozen files. No feature value, coefficient or number in this record
+comes from them.
