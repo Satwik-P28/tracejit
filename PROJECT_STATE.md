@@ -271,26 +271,28 @@ Bounded campaign on dependency precision, plus the corrective release gate.
 - B2 reproduces exactly from `benchmarks/results/phaseaa/results.json` (sha256 `9fa3e85f…`):
   `C = 95.93 + 1.119 D`, `H = 38.18 + 0.048 D`, 14 of 20 timed rows are net losses, and
   `gcc-noopt-compile` needs 128 repeats after the cold run (129 invocations). Break-even is the
-  harness definition `max(1, ceil((C-D)/(D-H)))`; the two definitions are stated separately in the
-  record so the gcc figure is unambiguous.
-- The rule is implemented opt-in as `--admission adaptive`: predict `C` and `H` from the B2 fit (or
-  a measured sample), take `p = (hits + 0.5)/(hits + deopts + 1)`, and admit only when
-  `p (D - H) >= 1.25 (C - D)`, i.e. one reuse repays the premium with a 25 % margin. Refuses with
-  no direct sample, a hit not cheaper than the run, no observed repeat, an extrapolation beyond
-  2× the fitted native range, or a failing margin. Default remains `never`; the decision only
-  selects the existing direct or traced path, so it cannot change output.
-- Offline over all 20 committed rows: all 14 losses and the 128-repeat gcc row are refused; the
-  rule also refuses two clear wins (the B2 fit over-predicts their cold premium) and one marginal
-  win. Net **+3,982.49 ms** against always-admitting and +2,752.66 ms against never-admitting.
-  Every refused win is reported, not tuned away.
-- End to end on this host (4 workloads × 5 invocations × 3 rounds, fresh cache per arm): 240
-  invocations, **correctness gate passed** (stdout, exit status and outputs identical to native).
-  The rule does **not** flip a net loss into a win here: the two loss workloads stay losses, and
-  one becomes 13.07 ms worse than always, because this host's measured hit cost (1–10 ms) is an
-  order of magnitude below the B2 fit (38–80 ms). Host-local calibration is the open next step.
-- Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. TJ-RESTORE-001 and
-  TJ-RESTORE-002 are **not present in any ref**; the restore-dominates-a-hit finding is represented
-  by `research/tj-exp-002-live-session.md` (restore 95.5 % of the hit).
+  harness definition `max(1, ceil((C-D)/(D-H)))`; both units are stated in the record.
+- Revision 2 replaced the imported B2 fit with **measurements of this host**
+  (`calibrate_host.py`): a hit ceiling of 35.606 ms, a premium ceiling of 29.560 ms and a minimum
+  hit of 1.100 ms, asserted against the committed calibration by a unit test. A per-identity
+  measurement replaces the ceiling; there is no extrapolation gate. A refuted identity may spend one
+  budgeted exploration trace (2 s cumulative per cache, charged before it runs).
+- Opt-in `--admission adaptive`: admit when `p (D - H) >= 1.25 (C - D)` with
+  `p = (hits + 0.5)/(hits + deopts + 1)`, refusing with no direct sample, a run shorter than every
+  measured hit, a measured hit dearer than the run, no observed repeat, or a failing margin. Default
+  remains `never`; the decision only selects the existing direct or traced path.
+- Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,126.22 ms**
+  against never-admitting, **−373.65 ms** against always-admitting. The revision-1 evaluation on the
+  20 host-A rows is kept as a historical benchmark (+3,982.49 ms against always) and is no longer the
+  rule's basis.
+- End to end (5 workloads × 5 invocations × 3 rounds, fresh cache per arm): **225 invocations**, gate
+  passed on every one for stdout bytes, **stderr bytes**, exit status and the **16 MiB restored output
+  file's content, mode and size** (9 restores per arm). `tiny-true` is refused and ends 8.98 ms better
+  than always; `small-gzip` is traced and ends 7.79 ms worse; totals are **+2,041.87 ms against
+  native** and −814.61 ms against always. This host's measured hits are 0.9–35.6 ms.
+- Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
+  hit is 95.5 % restore, 26.01 of 27.24 ms) is reproducible in-tree: the raw TJ-EXP-002 session ships
+  as `evidence/tj-exp-002-session.json` with `verify_restore_share.py`.
 
 ## Known limitations
 

@@ -7,7 +7,9 @@
 //! * a cheap command is refused (its predicted hit is dearer than running it) and every
 //!   invocation still produces exactly the native bytes;
 //! * an expensive repeated command is admitted, then reused, and its stdout, stderr, exit status
-//!   and output file are byte-identical to direct execution.
+//!   and output file are byte-identical to direct execution;
+//! * the restored output file itself is byte-identical, with the same mode, and the restored
+//!   stderr is identical, on a hit that has to restore both.
 
 use serde_json::Value;
 use std::fs;
@@ -45,6 +47,22 @@ int main(void) {
 
 fn tracejit() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tracejit"))
+}
+
+/// A scratch directory on the workspace filesystem. `std::env::temp_dir()` is often an overlayfs,
+/// which the output-filesystem allowlist refuses, so a test that needs a recorded output file must
+/// keep its workspace where TraceJIT can restore to it.
+fn scratch_on_workspace(name: &str) -> PathBuf {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "tracejit-adaptive-{name}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    fs::create_dir_all(&path).expect("scratch dir");
+    path
 }
 
 fn scratch(name: &str) -> PathBuf {
@@ -166,6 +184,143 @@ fn an_expensive_repeated_command_is_admitted_then_reused_with_identical_output()
             "exit status differs: {report}"
         );
     }
+
+    let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+const WRITER_SOURCE: &str = r#"
+#include <fcntl.h>
+#include <unistd.h>
+
+/* Allocation-free on purpose (the glibc malloc path reads getrandom). Writes a 4 MiB output file,
+ * one line to stderr and one to stdout, so a restored hit has to reproduce all three. */
+static unsigned char buffer[65536];
+
+int main(void) {
+    for (unsigned long long i = 0; i < 60000000ULL; i++) {
+        __asm__ volatile("" ::: "memory");
+    }
+    int fd = open("out.bin", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) {
+        return 2;
+    }
+    for (int block = 0; block < 64; block++) {
+        for (int i = 0; i < 65536; i++) {
+            buffer[i] = (unsigned char)(block * 31 + i * 7);
+        }
+        ssize_t written = 0;
+        while (written < 65536) {
+            ssize_t count = write(fd, buffer + written, 65536 - written);
+            if (count <= 0) {
+                return 3;
+            }
+            written += count;
+        }
+    }
+    if (close(fd) != 0) {
+        return 4;
+    }
+    if (write(2, "writer: 4 MiB written\n", 22) != 22) {
+        return 5;
+    }
+    return write(1, "ok\n", 3) == 3 ? 0 : 6;
+}
+"#;
+
+fn bytes_of(report: &Value, key: &str) -> Vec<u8> {
+    report[key]
+        .as_array()
+        .unwrap_or_else(|| panic!("missing {key} array in {report}"))
+        .iter()
+        .map(|value| value.as_u64().expect("byte") as u8)
+        .collect()
+}
+
+fn mode_of(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path)
+        .expect("output metadata")
+        .permissions()
+        .mode()
+        & 0o7777
+}
+
+#[test]
+fn a_restored_output_file_and_stderr_match_direct_execution() {
+    let directory = scratch_on_workspace("restore");
+    fs::write(directory.join("writer.c"), WRITER_SOURCE).expect("write source");
+    let compiled = Command::new("cc")
+        .current_dir(&directory)
+        .args(["-O2", "-o", "writer", "writer.c"])
+        .status()
+        .expect("cc runs");
+    assert!(compiled.success(), "cc failed");
+
+    // The native run defines what the program produces, and it is the pre-state every hit starts
+    // from: the output is removed before each invocation, so the hit has to restore it.
+    let native = Command::new("./writer")
+        .current_dir(&directory)
+        .stdin(Stdio::null())
+        .output()
+        .expect("native run");
+    assert!(native.status.success());
+    let expected_bytes = fs::read(directory.join("out.bin")).expect("native output file");
+    let expected_mode = mode_of(&directory.join("out.bin"));
+    assert_eq!(expected_bytes.len(), 4 * 1024 * 1024);
+
+    let cache = scratch_on_workspace("restore-cache");
+    let mut reports = Vec::new();
+    for invocation in 0..3 {
+        let output_path = directory.join("out.bin");
+        if output_path.exists() {
+            fs::remove_file(&output_path).expect("remove output before the invocation");
+        }
+        let output = support::isolated(Command::new(tracejit()))
+            .current_dir(&directory)
+            .args(["run", "--json", "--admission", "adaptive", "--", "./writer"])
+            .env("TRACEJIT_CACHE_DIR", &cache)
+            .stdin(Stdio::null())
+            .output()
+            .expect("tracejit runs");
+        assert!(
+            output.status.success(),
+            "tracejit failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report = serde_json::from_slice::<Value>(&output.stdout).expect("JSON report");
+        assert_eq!(
+            fs::read(&output_path).expect("output file after the invocation"),
+            expected_bytes,
+            "invocation {invocation}: the output file differs from direct execution"
+        );
+        assert_eq!(
+            mode_of(&output_path),
+            expected_mode,
+            "invocation {invocation}: the output file mode differs from direct execution"
+        );
+        assert_eq!(
+            bytes_of(&report, "stderr_bytes"),
+            native.stderr,
+            "invocation {invocation}: stderr differs from direct execution"
+        );
+        assert_eq!(
+            bytes_of(&report, "stdout_bytes"),
+            native.stdout,
+            "invocation {invocation}: stdout differs from direct execution"
+        );
+        assert_eq!(
+            report["exit_code"],
+            native.status.code().unwrap_or(1),
+            "invocation {invocation}: exit status differs"
+        );
+        reports.push(report);
+    }
+
+    assert_eq!(reports[0]["cache_decision"], "Skipped", "{}", reports[0]);
+    assert_eq!(reports[1]["cache_decision"], "Executed", "{}", reports[1]);
+    // The third invocation is the restored hit: it restores the 4 MiB file and the stderr line.
+    assert_eq!(reports[2]["cache_decision"], "Reused", "{}", reports[2]);
 
     let _ = fs::remove_dir_all(&directory);
     let _ = fs::remove_dir_all(&cache);

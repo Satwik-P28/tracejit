@@ -179,7 +179,7 @@ pub struct QueryTimings {
 
 /// Bumped when the SQLite schema changes, so `Cache::open` runs the migration batch once instead
 /// of on every invocation.
-const CACHE_SCHEMA_VERSION: i64 = 2;
+const CACHE_SCHEMA_VERSION: i64 = 3;
 
 /// Alternate guarded records retained for one command identity. Inputs are guards, not part of
 /// the lookup key, so alternating between two versions of an input must not evict the first
@@ -1142,19 +1142,57 @@ impl Cache {
         Ok(())
     }
 
-    /// Records the wall cost of a traced (cold) invocation for one identity.
+    /// Records the measured cost of a traced (cold) invocation for one identity.
     ///
-    /// The admission row is created by `record_admission`; this only fills the cold sample, which
-    /// no other path can measure. It is a cost observation, never part of a cache key.
+    /// This only fills the cold sample, which no other path can measure. It is a cost observation,
+    /// never part of a cache key. The row is created when it is absent, so a traced invocation that
+    /// had no recorded admission row (or wrote one and failed) still leaves the sample behind; a
+    /// bare `UPDATE` used to change zero rows and report success.
     pub fn record_cold_cost(&self, lookup_key: Hash, cold_ns: u64) -> Result<(), CacheError> {
         if cold_ns == 0 {
             return Ok(());
         }
         self.connection.execute(
-            "UPDATE admission SET cold_ns = ?2, updated_unix_ms = ?3 WHERE lookup_key = ?1",
+            "INSERT INTO admission
+                 (lookup_key, direct_ns, hit_ns, cold_ns, hits, skips, deopts, updated_unix_ms)
+             VALUES (?1, 0, 0, ?2, 0, 0, 0, ?3)
+             ON CONFLICT(lookup_key) DO UPDATE SET
+                 cold_ns=excluded.cold_ns,
+                 updated_unix_ms=excluded.updated_unix_ms",
             params![lookup_key.to_string(), cold_ns, now_unix_ms().to_string()],
         )?;
         Ok(())
+    }
+
+    /// Reserves `charge_ns` of the adaptive admission exploration budget.
+    ///
+    /// Returns `false` when the charge would take the cumulative reservation past `budget_ns`. The
+    /// check and the write are one statement, so two concurrent invocations cannot both take the
+    /// last of the budget. The reservation is what bounds exploration spend per cache; it is a
+    /// policy quantity and is never part of a cache key.
+    pub fn reserve_admission_bootstrap(
+        &self,
+        charge_ns: u64,
+        budget_ns: u64,
+    ) -> Result<bool, CacheError> {
+        let reserved = self.connection.execute(
+            "UPDATE admission_budget
+                 SET reserved_ns = reserved_ns + ?1, bootstrap_traces = bootstrap_traces + 1
+             WHERE id = 1 AND reserved_ns + ?1 <= ?2",
+            params![charge_ns, budget_ns],
+        )?;
+        Ok(reserved == 1)
+    }
+
+    /// `(reserved_ns, bootstrap_traces)` for the adaptive admission exploration budget.
+    pub fn admission_bootstrap_budget(&self) -> Result<(u64, u64), CacheError> {
+        self.connection
+            .query_row(
+                "SELECT reserved_ns, bootstrap_traces FROM admission_budget WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .map_err(CacheError::from)
     }
 
     pub fn stats(&self) -> Result<CacheStats, CacheError> {
@@ -1329,7 +1367,13 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), CacheError> {
              deopts INTEGER NOT NULL DEFAULT 0,
              updated_unix_ms TEXT NOT NULL
          );
-         PRAGMA user_version=2;",
+         CREATE TABLE IF NOT EXISTS admission_budget (
+             id INTEGER PRIMARY KEY CHECK (id = 1),
+             reserved_ns INTEGER NOT NULL,
+             bootstrap_traces INTEGER NOT NULL
+         );
+         INSERT OR IGNORE INTO admission_budget (id, reserved_ns, bootstrap_traces) VALUES (1, 0, 0);
+         PRAGMA user_version=3;",
     )?;
     transaction.commit()?;
     // Older caches predate the deoptimisation counter; adding it is idempotent and ignored when
@@ -2510,6 +2554,53 @@ mod tests {
             cache.get_bytes(first),
             Err(CacheError::CorruptObject { .. })
         ));
+    }
+
+    /// A traced invocation can be the first thing the cache ever records for an identity, and the
+    /// cold sample used to be a bare `UPDATE` that changed zero rows and reported success.
+    #[test]
+    fn a_cold_cost_sample_creates_the_admission_row_it_needs() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let key = Hash::from(blake3::hash(b"cold-sample-creates-row"));
+        cache.record_cold_cost(key, 41_000_000).unwrap();
+        let cost = cache.admission_cost(key).unwrap().expect("row created");
+        assert_eq!(cost.cold_ns, 41_000_000);
+        assert_eq!(cost.direct_ns, 0);
+        assert_eq!(cost.hits, 0);
+        // A later direct sample must not erase the measured cold cost.
+        cache
+            .record_admission(key, 30_000_000, 0, None, true, false)
+            .unwrap();
+        let cost = cache.admission_cost(key).unwrap().expect("row present");
+        assert_eq!(cost.cold_ns, 41_000_000);
+        assert_eq!(cost.direct_ns, 30_000_000);
+        assert_eq!(cost.skips, 1);
+    }
+
+    /// The exploration budget is charged and checked in one statement, and it is cumulative across
+    /// identities, so two admissions cannot both take the last of the budget.
+    #[test]
+    fn the_exploration_budget_is_cumulative_and_bounded() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        assert_eq!(cache.admission_bootstrap_budget().unwrap(), (0, 0));
+        assert!(cache
+            .reserve_admission_bootstrap(600_000_000, 1_000_000_000)
+            .unwrap());
+        assert!(cache
+            .reserve_admission_bootstrap(400_000_000, 1_000_000_000)
+            .unwrap());
+        assert_eq!(
+            cache.admission_bootstrap_budget().unwrap(),
+            (1_000_000_000, 2)
+        );
+        // The third charge would pass the cap, so it is refused and nothing is added.
+        assert!(!cache.reserve_admission_bootstrap(1, 1_000_000_000).unwrap());
+        assert_eq!(
+            cache.admission_bootstrap_budget().unwrap(),
+            (1_000_000_000, 2)
+        );
     }
 
     /// Admission INTEGER columns use rusqlite `fallible_uint` (u64 ↔ i64 try_from).
@@ -3721,7 +3812,9 @@ mod tests {
             .connection
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        // The migration stamps the schema version this binary writes, whatever it is. Version 3
+        // added the adaptive admission exploration budget.
+        assert_eq!(version, CACHE_SCHEMA_VERSION);
         let count: i64 = cache
             .connection
             .query_row("SELECT COUNT(*) FROM executions", [], |row| row.get(0))

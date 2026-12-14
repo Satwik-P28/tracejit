@@ -37,3 +37,4 @@ proptest-regressions/
 
 # Phase 11 declared-input baseline build output (benchmark equipment, not a workspace member)
 benchmarks/declared_input/target/
+.tj-admit-calibrate/

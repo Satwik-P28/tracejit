@@ -459,6 +459,10 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
         Vec::new()
     };
 
+    // Set when the adaptive rule admits or bootstraps this invocation, so the trace report can say
+    // why it was traced. It explains a cost decision; it never changes what the child does.
+    let mut admission_note: Option<String> = None;
+
     if options.admission != Admission::Always {
         let reusable = decoded_for_admission.iter().any(|candidate| {
             candidate.classification.cache_eligible()
@@ -503,7 +507,32 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
                         Admission::AutoLegacy => (admission_is_profitable(&cost), None),
                         Admission::Adaptive => {
                             let decision = admission_adaptive::decide(Some(&cost));
-                            (decision.admit, Some(decision.reason()))
+                            let mut admitted = decision.admit;
+                            let mut refusal = decision.reason();
+                            if !admitted && decision.bootstrap {
+                                // One explicitly budgeted exploration trace per identity: the host
+                                // ceilings cannot justify a trace for this identity, and one
+                                // measured trace settles its cold and hit cost. The reservation is
+                                // checked and charged in one statement, so the exploration spend
+                                // of this cache stays bounded.
+                                let charge =
+                                    admission_adaptive::bootstrap_charge_ns(decision.direct_ns);
+                                if cache.reserve_admission_bootstrap(
+                                    charge,
+                                    admission_adaptive::BOOTSTRAP_BUDGET_NS,
+                                )? {
+                                    admitted = true;
+                                    admission_note = Some(decision.bootstrap_reason());
+                                } else {
+                                    refusal = format!(
+                                        "{}; exploration budget exhausted",
+                                        decision.reason()
+                                    );
+                                }
+                            } else if admitted {
+                                admission_note = Some(decision.reason());
+                            }
+                            (admitted, Some(refusal))
                         }
                         _ => (admission_is_worth_tracing(&cost), None),
                     };
@@ -901,6 +930,10 @@ pub fn run(options: RunOptions) -> Result<RunReport, CoreError> {
     } else {
         "no eligible cached execution matched the pre-execution identity".into()
     };
+    let reason = match admission_note {
+        Some(note) => format!("{note}; {reason}"),
+        None => reason,
+    };
     execute_and_store(prepared, cache, lookup_key, None, Some(reason), None)
 }
 
@@ -1202,7 +1235,7 @@ fn execute_and_store(
         }
         Err(error) => return Err(error.into()),
     };
-    let cold_wall_ns = u64::try_from(cold_started.elapsed().as_nanos()).unwrap_or(u64::MAX);
+    let cold_started_ns = cold_started.elapsed().as_nanos();
     let report = store_outcome(
         prepared,
         &mut cache,
@@ -1211,10 +1244,17 @@ fn execute_and_store(
         decision_reason,
         outcome,
     )?;
-    // The only place the traced invocation's own wall cost is known. The adaptive admission rule
-    // uses it instead of the B2 fit as soon as one exists. It is a cost sample, not an observation
-    // of the program, so it can never influence reuse.
-    cache.record_cold_cost(lookup_key, cold_wall_ns)?;
+    // The only place the traced invocation's own cost is known. The sample is the traced child's
+    // measured runtime, the same unit as the direct and hit samples the rule reads, so a premium
+    // `C - D` is a difference of like quantities. If the trace did not report a runtime, the wall
+    // cost of the traced invocation is the conservative stand-in. It is a cost sample, not an
+    // observation of the program, so it can never influence reuse.
+    let cold_ns = if report.runtime_ns == 0 {
+        u64::try_from(cold_started_ns).unwrap_or(u64::MAX)
+    } else {
+        u64::try_from(report.runtime_ns).unwrap_or(u64::MAX)
+    };
+    cache.record_cold_cost(lookup_key, cold_ns)?;
     Ok(report)
 }
 
