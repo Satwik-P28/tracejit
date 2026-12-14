@@ -9,7 +9,8 @@
 | opt-in | `--elide-identical-restore`, default off |
 | reviewed at | `a17c412` (PR #91), review on `review/tj-restore-001` at `58f57ea`: **ACCEPT WITH CHANGES**, two blocking findings |
 | re-reviewed | `7c8864c`, on the same branch at `b3f43e2`: **ACCEPT WITH CHANGES** — B1 and B2 closed, B3 (the disclosed window was described wrongly) and B4 (B1's fix had no test that fails when it is reverted) raised |
-| revised | B1 and B2 fixed as new commits on top of `a17c412` (`74c0716`); B3, B4, N8 and N9 answered as new commits on top of `7c8864c`; the measurement below is from the head's own binary |
+| re-reviewed again | `6df0b0b`, on the same branch at `448ca98`: **ACCEPT WITH CHANGES** — B3 and B4 closed; B5 (the remedy offered for the writer window was false) raised, and B6 still open |
+| revised | B1 and B2 fixed as new commits on top of `a17c412` (`74c0716`); B3, B4, N8 and N9 answered as new commits on top of `7c8864c`; B5 and N13–N16 answered as new commits on top of `6df0b0b`; the measurement below is from the head's own binary |
 | spend | zero; local toolchain, local build, local session |
 | measured session | `research/tj-restore-001/session.json`, one run of `measure.py` |
 
@@ -142,8 +143,12 @@ fail-closed, not because it decides an outcome.
   the recorded `mtime` over the write's and the second `fstat` therefore reads the recorded value;
   and one that lands after that `fstat` is never read again. **The exposure starts at the comparison
   read and lasts as long as a writer holds that inode open, including after the hit is reported** —
-  not just the read (5.604 ms median for 16 MiB here), and not just the ~1 ms guard pass. No
-  surviving check closes it; a second full read after `set_times`, or an inode-level lock, would.
+  not just the read (5.604 ms median for 16 MiB here), and not just the ~1 ms guard pass. Nothing on
+  this path closes it, and this record offers no check that would: a second full read only moves the
+  point at which the writer can act (its descriptor stays open), and an inode-level lock does not
+  bind a writer that does not take it, because `flock` is advisory. The one remedy is the default
+  path: its `rename` publishes a new inode, so the writer's descriptor stays on the unlinked backup.
+  With the flag on, this window is an accepted limit, not a defect to be patched later.
   This is inside the class `PROJECT_STATE.md` already carries ("a mutation after the surviving
   validation pass serves stale bytes"), with one addition it must be read with: the *destination*
   becomes a validated input.
@@ -181,8 +186,8 @@ the hit.
 
 Same host (`7qtrjvknsy`, `Linux 7.0.0-38-generic`, 2 vCPU, ext4), one release build
 (`tracejit` sha256 `4a7eff8aefae72c2135e9521c64c78f561b6fe124f7be0a48140284c5c515b15`), the workload in
-`workload.c` (allocation-free, clock-free, 64 KiB in, 16 MiB out), one fixed seven-entry
-environment of six entries plus `GLIBC_TUNABLES` (seven in total, `measure.py:52-64`), `--admission
+`workload.c` (allocation-free, clock-free, 64 KiB in, 16 MiB out), one fixed environment of six
+entries plus the tcache knob `GLIBC_TUNABLES` (seven in total, `measure.py:55-63`), `--admission
 always`, stdin `/dev/null`. Four sessions in the
 order **off, on, on, off**, each with a fresh cache and a fresh workspace, one cold invocation and
 **25 hits** with the destination left exactly where the previous invocation published it. 50 hits
@@ -234,7 +239,7 @@ not outside it.
 
 ## 5. Tests
 
-Every test below passes. `cargo test -p tracejit-cache --lib` → 70 passed; `cargo test --workspace`
+Every test below passes. `cargo test -p tracejit-cache --lib` → 71 passed; `cargo test --workspace`
 → exit 0; `cargo test -p tracejit-cli --test linux_integration` → 98 passed; `cargo fmt --all --
 --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` → clean.
 
@@ -253,8 +258,9 @@ Every test below passes. `cargo test -p tracejit-cache --lib` → 70 passed; `ca
 | `the_comparison_refuses_a_sparse_destination_of_the_recorded_size` | same length and recorded `mtime`, `st_blocks == 0` → `NotApplicable`, so the block-count rule is what refuses it |
 | `a_recorded_deletion_is_never_elided` | a `Deleted` artifact → `NotApplicable`, and end to end `elided == 0`, `compared == 0`, `materialized == 1`, the path stays absent |
 | `a_failed_fallback_puts_back_the_timestamps_the_elision_applied` | two matches; the second's recorded `atime` is before the Unix epoch so its elision fails and the full restore cannot stage it either → the call is an `OutputPrecondition` naming both failures, the first destination carries the `atime` it had before the comparison read and the recorded `mtime`, the second carries its pre-read `atime`, and both keep the recorded bytes |
-| `the_elided_name_must_still_name_the_descriptor_that_was_read` | a match whose name is moved aside after the open and replaced by a **different inode** with the same bytes, mode and `mtime` → `apply_elided_post_state` is an `OutputPrecondition`. This is the assertion that fails when the name-to-inode check is relaxed to `None` |
-| `the_digest_is_read_from_the_descriptor_not_from_the_name` | the name is moved aside after the open and a different file takes it over → `compare_open_destination` still answers `Identical`, because the digest comes from the descriptor. This is the assertion that fails if the digest is read through the path |
+| `a_failed_fallback_keeps_the_class_it_failed_with` | `elision_fallback_failure` called directly: a refused fallback → `OutputPrecondition` naming both failures and the put-back; an I/O fallback → `RestorationRollback` naming the path, the fallback's source and the failed put-back. This is the assertion that fails when the mapping is reverted to always build an `OutputPrecondition` |
+| `the_elided_name_must_still_name_the_descriptor_that_was_read` | a match whose name is moved aside after the open and replaced by a **different inode** with the same bytes, mode and `mtime` → `apply_elided_post_state` fails, and the reason is asserted to name **both** inodes (`names inode D:I … staged d:i`), so the test pins the inode check, not just the variant. This is the assertion that fails when the name-to-inode check is relaxed to `None` |
+| `the_digest_is_read_from_the_descriptor_not_from_the_name` | the name is moved aside after the open and a **same-size** (19-byte) replacement with the recorded mode and `mtime` takes it. The test first asserts that the replacement passes every stat check (`post_state_mismatch` is `None`, `mtime` equal), so a read through the name would reach the digest and answer `Differs`; `compare_open_destination` must still answer `Identical` from the descriptor. This is the assertion that fails if the digest is read through the path |
 | `the_comparison_read_refuses_a_destination_that_grows_past_its_recorded_size` | `hash_descriptor` with a limit below the file's length → `InvalidData` ("grew past"); at exactly the recorded length → `Ok`. This is the assertion that fails when the growth guard is deleted |
 | `one_record_through_both_policies_delivers_the_same_metadata` | one artifact through `RestorePolicy::default()` and the same content through the eliding policy: `mode`, `uid`, `gid`, `nlink`, `len`, `blocks`, `atime`, `mtime` are equal field by field, the inode differs (asserted, not hidden), and the bytes are equal |
 | `linux_integration::the_restore_elision_is_opt_in_and_skips_only_an_identical_destination` | end to end, flag off: `Reused`, new inode, `elided_outputs == 0`; flag on: `Reused`, same inode, same bytes, `elided_outputs == 1` |
@@ -281,9 +287,11 @@ sample. It raises if a hit is not `Reused`, if a hit leaves the wrong bytes, or 
 1. **One workload family, one host, one filesystem, 2 vCPU.** No claim about compilers, build
    systems, outputs larger than 16 MiB, or a destination that is not in the page cache.
 2. **The concurrent-writer window is disclosed, not closed** (§2). A writer that already holds the
-   destination open can change bytes after the digest read. Closing it would need a second full
-   read, which costs what the restore costs, or a filesystem-level guarantee this design does not
-   have.
+   destination open can change bytes after the digest read, for as long as it holds that inode. No
+   check on the elided path closes it. The remedy is the default restore, which publishes a new
+   inode. A second read is not one, although it is cheap by this record's own numbers (5.604 ms
+   against a 27.902 ms restore): the writer keeps its descriptor and can write again after the
+   second read.
 3. **`ctime`- and inode-sensitive workloads.** The rule refuses the elision when *this* record
    observes the path, but a *different* record's later observation is covered only by the argument
    in §2, not by a test on a two-command chain. Building that chain is the obvious next experiment.
@@ -303,3 +311,9 @@ sample. It raises if a hit is not `Reused`, if a hit leaves the wrong bytes, or 
 7. **`user.*` extended attributes** are not removed by the default restore and not detected by this
    comparison, so a destination that carries one keeps it either way. Named in §2 as a difference
    from a *fresh* inode, not as something the elision makes worse.
+8. **B6, still open from the third review.** `elision_fallback_failure`'s `OutputPrecondition` arm
+   reports the *elided* output's path, not the path the *fallback* refused
+   (`crates/tracejit-cache/src/lib.rs:2497-2499` in the reviewed head). With one matching file and
+   one recorded deletion in the same set, a refused deletion reaches `tracejit-core` as a retrace
+   instead of the fatal error the default path produces. The class mapping is now pinned by a test;
+   the path the arm keeps is not fixed here.

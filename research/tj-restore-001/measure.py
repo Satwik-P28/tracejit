@@ -51,7 +51,7 @@ def build_workload(destination: Path) -> None:
 
 
 def session_environment(cache: Path, phase: Path) -> dict[str, str]:
-    """The same seven-entry environment TJ-EXP-002 used, plus the tcache knob."""
+    """The same six-entry environment TJ-EXP-002 used, plus the tcache knob: seven in total."""
     return {
         "HOME": os.environ.get("HOME", "/root"),
         "LC_ALL": "C",

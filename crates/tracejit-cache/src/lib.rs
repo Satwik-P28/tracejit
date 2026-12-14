@@ -1228,8 +1228,11 @@ impl Cache {
     /// open, and the exposure does not end with the read: it lasts as long as that writer holds the
     /// inode, including after the hit is reported. A same-size write before `set_times` is masked
     /// by the elision's own `set_times`, so the second `fstat` cannot report it, and a same-size
-    /// write after the second `fstat` is never read again. Closing it would take a second full read
-    /// or an inode-level lock. Disclosed in `research/tj-restore-001/README.md` §2.
+    /// write after the second `fstat` is never read again. Nothing on this path closes it: a second
+    /// full read only moves the point at which the writer can act, and `flock` is advisory, so it
+    /// cannot bind a writer that does not take it. Only publishing a new inode closes it, and that
+    /// is what the default restore does — the remedy is the default path, which is why this flag is
+    /// opt-in. Disclosed in `research/tj-restore-001/README.md` §2.
     fn destination_matches_post_state(
         &self,
         output: &OutputArtifact,
@@ -2365,7 +2368,9 @@ fn apply_elided_post_state(candidate: &ElisionCandidate<'_>) -> Result<(), Cache
         // write that landed before the `set_times` above: it has just written the recorded `mtime`
         // over that write's, so what this `fstat` can report is a change of size, type, mode, owner
         // or link count. A same-size write that lands after it is never read again; the exposure is
-        // the writer's open descriptor, not this read (README §2).
+        // the writer's open descriptor, not this read, and it lasts while the writer holds that
+        // inode (README §2). No check here closes it; the default path does, by publishing a new
+        // inode.
         let metadata = candidate
             .descriptor
             .metadata()
@@ -4532,19 +4537,32 @@ mod tests {
             file_identity(&fs::symlink_metadata(&aside).unwrap()),
             "the fixture must be a different inode, or the check has nothing to refuse"
         );
-        assert!(matches!(
-            apply_elided_post_state(&candidate),
-            Err(CacheError::OutputPrecondition { .. })
-        ));
+        let Err(CacheError::OutputPrecondition { reason, .. }) =
+            apply_elided_post_state(&candidate)
+        else {
+            panic!("the replaced name must fail the elision");
+        };
+        let named = file_identity(&fs::symlink_metadata(&path).unwrap());
+        let read = file_identity(&fs::symlink_metadata(&aside).unwrap());
+        assert!(
+            reason.contains(&format!("names inode {}:{}", named.0, named.1))
+                && reason.contains(&format!("staged {}:{}", read.0, read.1)),
+            "the inode check must be the refusal, and it must name both inodes: {reason}"
+        );
         assert_eq!(fs::read(&aside).unwrap(), b"recorded-post-state");
     }
 
     /// The digest comes from the descriptor the comparison opened, not from a second lookup of the
-    /// name. The name is moved aside after the open and a different file takes it over; the answer
-    /// must still describe the descriptor's bytes.
+    /// name. The name is moved aside after the open and a **same-size** replacement takes it, with
+    /// the recorded mode and `mtime`, so every stat field still passes and only the bytes differ. A
+    /// read through the name therefore reaches the digest and answers `Differs`, while the
+    /// descriptor's bytes answer `Identical`. A different-length replacement (as this fixture used
+    /// to be) is refused by the size bound before any digest is taken, and proves nothing about
+    /// where the digest came from.
     #[cfg(unix)]
     #[test]
     fn the_digest_is_read_from_the_descriptor_not_from_the_name() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let directory = tempfile::tempdir().unwrap();
         let cache = Cache::open(directory.path().join("cache")).unwrap();
         let path = directory.path().join("out.bin");
@@ -4556,14 +4574,43 @@ mod tests {
         let descriptor = open_destination(&path).unwrap();
         let aside = directory.path().join("aside.bin");
         fs::rename(&path, &aside).unwrap();
-        fs::write(&path, b"different-post-state").unwrap();
+        // 19 bytes, like the recorded post-state, with one byte changed.
+        fs::write(&path, b"recorded-post-statE").unwrap();
+        fs::set_permissions(
+            &path,
+            fs::Permissions::from_mode(artifact.unix_mode.unwrap()),
+        )
+        .unwrap();
+        writable(&path)
+            .set_times(fs::FileTimes::new().set_modified(recorded_modified(&artifact)))
+            .unwrap();
+        let state = recorded_post_state(&cache, &artifact);
+        let at_name = fs::symlink_metadata(&path).unwrap();
+        assert_eq!(at_name.len(), state.recorded_size);
+        assert!(
+            post_state_mismatch(
+                state.mode,
+                state.file_type,
+                state.uid,
+                state.gid,
+                state.recorded_size,
+                &at_name,
+            )
+            .is_none(),
+            "the replacement must pass the stat checks, or a name read would stop before the digest"
+        );
+        assert_eq!(
+            nanos(at_name.mtime(), at_name.mtime_nsec()),
+            state.modified,
+            "the replacement must pass the mtime check, or a name read would stop before the digest"
+        );
         assert_ne!(
             fs::read(&path).unwrap(),
             fs::read(&aside).unwrap(),
             "the fixture must give the name bytes the descriptor does not have"
         );
         assert!(matches!(
-            compare_open_destination(&recorded_post_state(&cache, &artifact), descriptor),
+            compare_open_destination(&state, descriptor),
             PostStateComparison::Identical { .. }
         ));
     }
@@ -4583,6 +4630,56 @@ mod tests {
         assert_eq!(oversized.kind(), std::io::ErrorKind::InvalidData);
         assert!(oversized.to_string().contains("grew past"), "{oversized}");
         assert!(hash_descriptor(&fs::File::open(&path).unwrap(), 19).is_ok());
+    }
+
+    /// The class a failed fallback reports, pinned directly. A fallback that only refused a
+    /// destination leaves an `OutputPrecondition`, which `tracejit-core` retraces exactly as it
+    /// does on the default path; anything else becomes `RestorationRollback`, which core treats as
+    /// fatal. Reporting the second as the first would let a hit be retraced over a workspace a
+    /// restore may have left half written. Reverting the mapping to always build an
+    /// `OutputPrecondition` fails the second half of this test.
+    #[test]
+    fn a_failed_fallback_keeps_the_class_it_failed_with() {
+        let path = Path::new("work/out.bin");
+        let elision = CacheError::OutputPrecondition {
+            path: path.to_path_buf(),
+            reason: "the timestamps could not be re-applied".into(),
+        };
+        let refusal = CacheError::OutputPrecondition {
+            path: path.to_path_buf(),
+            reason: "the restore cannot stage this output".into(),
+        };
+        let kept = elision_fallback_failure(path, &elision, &refusal, None);
+        let CacheError::OutputPrecondition {
+            path: named,
+            reason,
+        } = &kept
+        else {
+            panic!("a refused fallback must stay an output precondition: {kept:?}");
+        };
+        assert_eq!(named, path);
+        assert!(
+            reason.contains("the restore cannot stage this output")
+                && reason.contains("the timestamps could not be re-applied")
+                && reason.contains("were put back"),
+            "{reason}"
+        );
+
+        let fatal = CacheError::Io {
+            path: path.to_path_buf(),
+            source: std::io::Error::other("the destination is read-only"),
+        };
+        let rollback = CacheError::Io {
+            path: path.to_path_buf(),
+            source: std::io::Error::other("the put-back failed"),
+        };
+        let converted = elision_fallback_failure(path, &elision, &fatal, Some(&rollback));
+        let CacheError::RestorationRollback { reason } = &converted else {
+            panic!("a non-precondition fallback must be fatal: {converted:?}");
+        };
+        assert!(reason.contains("the destination is read-only"), "{reason}");
+        assert!(reason.contains("could not all be put back"), "{reason}");
+        assert!(reason.contains("work/out.bin"), "{reason}");
     }
 
     /// B2: one destination whose timestamps cannot be re-applied fails the elision, and the full

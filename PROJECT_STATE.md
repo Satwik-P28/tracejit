@@ -775,8 +775,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   open is not detected. A same-size write before `set_times` is masked by the elision's own
   `set_times`, and one after the second `fstat` is never read again, so the exposure lasts as long
   as that writer holds the inode, including after the hit is reported — not "the comparison read".
-  No surviving check closes it; a second full read would. The default path is unaffected (its
-  rename publishes a new inode).
+  No check on this path closes it: a second read only moves the point at which the writer acts, and
+  `flock` is advisory. The remedy is the default path, whose rename publishes a new inode. With the
+  flag on this is an accepted limit, not a defect a later check is expected to fix.
 - **All or nothing over the output set.** The recorded timestamps are re-applied to every match
   before anything is materialized; if a materialization then fails, they are put back through the
   same descriptors. If one re-application fails, every match is put back and the whole output set is
@@ -784,6 +785,10 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   (except `ctime`, which no path can set). The failed-fallback path is pinned by a test. A
   fallback that fails and cannot roll back keeps the class it failed with: an `OutputPrecondition`
   stays retraceable, anything else is fatal.
+- **Class mapping pinned:** a failed fallback that was an `OutputPrecondition` stays one (core
+  retraces it) and anything else becomes `RestorationRollback` (core treats it as fatal); a unit
+  test calls the mapping directly. Still open from the third review: B6, the `OutputPrecondition`
+  arm names the elided output's path, not the fallback's.
 - **Known limit:** a hard kill during the timestamp re-application leaves those outputs carrying the
   recorded timestamps with no restore intent (the fallback and the materialized set do write one).
   They already hold the recorded bytes, so no stale content is served; the residue is `atime` and
@@ -796,6 +801,6 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   restore it replaces. Sign stable in both orderings. The comparison is inside `cas_restore_ns`; no
   phase boundary moved.
 - No guard, admission rule, permission check, sandbox or cache-key change. `cargo test --workspace`
-  green including all 98 `linux_integration` tests; 70 cache unit tests. Record:
+  green including all 98 `linux_integration` tests; 71 cache unit tests. Record:
   `research/tj-restore-001/README.md`, review at `research/tj-restore-001-review.md` (branch
   `review/tj-restore-001`).
