@@ -655,3 +655,316 @@ bounds, and the three negative-premium rows appear in only one of the three runs
   time against an estimate that moved 69.5 % once. The owner decides whether the 2 s budget is the right
   response to that uncertainty, or whether a measured premium per identity should come before the budget.
 
+# Third review — head `cf41fe4`
+
+Reviewed on 2026-12-14. Head under review: `cf41fe41242670def570d98444797359ed5cec8d` on
+`feature/tj-admit-001-adaptive-admission`, one commit after `2fd7962`. This section reviews that head
+only. Nothing on the PR branch was edited, pushed, merged or checked out.
+
+## 18. What I read and ran at this head
+
+* **API first, before any diff.** `GET /repos/Satwik-P28/tracejit/pulls/92`: `state open`,
+  `draft true`, `merged false`, `commits 5`, `changed_files 22`, `head.sha
+  cf41fe41242670def570d98444797359ed5cec8d`, `head.ref feature/tj-admit-001-adaptive-admission`,
+  `base.sha ed18578deda93217b4bb9794b97a0a903f4eb31a`, `mergeable_state dirty`. The branch ref and
+  the PR head agree. `main` is still `c0a24f780dd5929e1b42946cd8b20c236b4a9c3c`. The commit list is
+  `0ceaeca`, `869ae2d`, `7255132`, `2fd7962`, `cf41fe4`. The compare `2fd7962...cf41fe4` is one
+  commit over 12 files: 7 under `crates/`, 5 under `research/tj-admit-001/` (including the new
+  `evidence/host_calibration_r3.json`) and `PROJECT_STATE.md`.
+* **A detached worktree**, `.review-pr92c`, at `cf41fe4`. The branch was never checked out, and
+  `git status` is empty after the review.
+* **Builds and tests on this host**: `cargo build --release` finished in 1 m 21 s;
+  `cargo fmt --all -- --check` exit 0; `cargo test -p tracejit-core admission_adaptive` **18
+  passed**; `cargo test -p tracejit-cache --lib` **57 passed**; `cargo test -p tracejit-cli --test
+  adaptive_admission` **failed in 2 of 5 runs** (B21). `cargo test --workspace` and
+  `linux_integration` were not re-run; clippy was not re-run.
+* **Merge check**: `git merge-tree --write-tree cf41fe4 c0a24f7` exits 1. The one conflict is
+  `.gitignore`: both sides appended their own scratch rules at the end of the file (`main` added
+  `.tjrestore001/` and `.tmpdir/`, the PR added its own scratch entries). A rebase is needed before
+  this can merge at all; the `dirty` state is not a code conflict.
+* **The numbers were recomputed from the committed files**, not from the message:
+  `evidence/e2e.json` (225 invocations), `evidence/offline_eval.json`, and the three
+  `evidence/host_calibration*.json` files. The harness was not re-run, so `e2e_admission.py` and
+  `calibrate_host.py` are not independently reproduced. Neither binary named in the evidence can be
+  rebuilt from this tree, so no run in the record is attributable to a commit by sha.
+* **Live experiments on my own release build** at `cf41fe4` (`.lab/`): a C child that spins and
+  writes a 16 MiB `out.bin`, run under `adaptive`, `always`, `auto` and `never`, plus SQLite
+  triggers injected to fail one write at a time. Every mutation was in a throwaway cache; no source
+  file was changed.
+
+## 19. B10 — a completed native run keeps its result. **CLOSED**, with one write path not covered
+
+The fix is where and how the message says. `run_direct` (`crates/tracejit-core/src/lib.rs` ~1221)
+builds the whole `RunReport` — `stdout`, `stderr`, `exit_code`, `termination` — and only then calls
+`cache.record_native_direct(...)`. A failure pushes `admission cost history was not recorded: {error}`
+onto `report.reasons` and rewrites `decision_reason`, and the function returns `Ok(report)`. Nothing
+on that path can change the bytes or the status, because they are already in the struct.
+
+The hit path (`record_hit`), the traced path (`record_cold`) and the abandonment stamp
+(`abandon_admission`) follow the same rule: each error is appended to `reasons`, never raised. The
+hit path even keeps the report after `restore_outputs` has changed the workspace. The CLI test
+`an_admission_write_failure_keeps_the_completed_native_result` (green here: exit 7 with the child's
+bytes on both invocations) is the evidence.
+
+**The write path it did not list** is `Cache::reserve_admission_bootstrap` (cache lib ~1217), still
+called with `?` at core lib ~534, and it is a fourth admission-table write. It cannot do what B10
+describes, because it runs **before** the child starts: a failure there aborts a run that has not
+happened yet, which is fail-closed and correct. The same holds for the two admission-table reads,
+`is_abandoned` (`?` at ~477) and `admission_cost` (`?` at ~507): both are before execution. So B10 as
+scoped — *a write failure may not change the result of a run that already happened* — holds for the
+admission table. The test hook `TRACEJIT_TEST_ADMISSION_FAIL` is filtered from the child environment
+in `SUPERVISOR_INSTRUMENTATION`, like the other hooks, so it cannot change the identity under test.
+
+**One write of the same class is still fatal** — not the admission table, so not B10, but the same
+user-visible outcome. See B22.
+
+## 20. B9 — `direct_ns` comes only from a native execution. **CLOSED**, with old rows untouched
+
+Proven from the code, not from the comment. The `admission` table has four writers, and `direct_ns`
+appears in each of them only as follows:
+
+| writer | `direct_ns` on INSERT | `direct_ns` on conflict |
+| --- | --- | --- |
+| `record_native_direct` | the sample (`?2`) | `direct_ns=excluded.direct_ns` |
+| `record_hit` | `0` | not touched |
+| `record_cold` | `0` | not touched |
+| `abandon_admission` | `0` | not touched |
+
+`record_native_direct` has one caller, `run_direct`, and `run_direct` is only the native path.
+`store_outcome` no longer writes an admission row at all: that call is deleted in the diff, so the
+traced `baseline_runtime_ns` cannot reach `direct_ns` by any route. The 3:1 blend is gone from the
+cache crate, and there is no other `UPDATE admission SET direct_ns` outside the test that pins the
+unsigned-overflow check. The cache test `the_direct_column_holds_only_the_native_sample` holds
+97,352,770 ns across a 115,248,717 ns cold sample and a 2,050,000 ns hit, and it passes.
+
+Live: a native run measured 56,874,723 ns; the next two native runs overwrote it with 49,181,880 and
+48,888,090 ns — stored as measured, no blend — while hits left `direct_ns` at exactly the value
+already in the row.
+
+**A record written under the old blend is not repaired and not detected.** The schema version is
+bumped to 4, but the migration only adds `abandoned_unix_ms`; nothing clears, rescales or marks a
+blended `direct_ns`. Such a row is replaced only by the next *native* execution of that identity, and
+a warm identity that keeps taking the hit path never runs natively again: `record_hit` does not touch
+the column. Measured: after seeding a row with the reviewed 105,182,246 ns blended value, two
+adaptive hits left `direct_ns` at 105,182,246 ns both times. The record's sentence "this changes `D`
+for every identity" is true only for identities that next run natively. Cost-only, but not what the
+record says. See B23.
+
+## 21. B16 — abandonment. **PARTIAL**: the mechanism is real, the bound is not enforced
+
+The mechanism works, and it is live. After a seeded native sample of 100,000 ns on a record whose
+16 MiB hit measured 50.60 ms, the first adaptive hit returned `Reused` and stamped
+`abandoned_unix_ms`; the appended reason was
+
+> `adaptive admission abandons this record for later invocations: the measured hit (50.60 ms) is not
+> cheaper than the native runtime (0.10 ms)`
+
+and the next invocation ran natively with the stated reason. The following native run replaced
+`direct_ns` with a real sample (48,727,679 ns) and **kept the stamp**, which is the property
+`abandonment_is_a_one_way_stamp` asserts. The unit test
+`measured_evidence_retires_a_record_the_rule_would_refuse` covers both losing shapes. No second
+trace is bought after a stamp, because `is_abandoned` returns `run_direct` before any record is read.
+
+**The bound depends on a write that can fail, and the record states it as absolute.** Report §13.3:
+"A record is judged at most once … Unbounded service is gone: nothing serves a record forever." With
+a SQLite trigger that refuses only the `abandoned_unix_ms` update, one record was judged and served
+**three times in a row**:
+
+| invocation | decision | report note |
+| --- | --- | --- |
+| B3 | `Reused` | `adaptive admission could not abandon this record: cache database failed: injected stamp failure` |
+| B4 | `Reused` | same |
+| B5 | `Reused` | same |
+
+`hits` reached 3 and the stamp stayed 0. Each hit after the first is a fresh decision on the same
+record, and when the measured hit is dearer than the run — the case that justifies the stamp — every
+one of them loses `H − D` again. The loss is bounded only by the number of invocations, which is not
+a bound. A cache that reads but refuses writes is a real state (a full disk); the code reports it
+honestly and then keeps serving. See B19.
+
+**Two smaller holes in "never served again".** (a) The stamp is read only under
+`Admission::Adaptive` (core ~477). With `--admission auto` on the same cache after a stamp, the
+record was served again (`Reused`, `hits` 1 → 2, stamp still set), so the stamp is one-way within one
+policy, not within the cache. See B24. (b) `abandonment` reads `admission_cost` with **no** sample
+TTL, while `decide` filters samples older than `ADMISSION_SAMPLE_TTL_MS` (30 days). A stale
+`direct_ns` can therefore permanently retire a record that today's rule would not judge on. See B25.
+
+## 22. The numbers against the files
+
+**They hold.** Recomputed from `evidence/e2e.json` with the medians the record says it uses (total of
+five invocations per round, median of three rounds):
+
+| workload | native | always | adaptive | always − adaptive | adaptive − native |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `tiny-true` | 2.68 | 53.29 | 45.59 | +7.70 | +42.91 |
+| `small-gzip` | 19.71 | 60.33 | 92.17 | −31.84 | +72.46 |
+| `mid-gzip` | 719.42 | 495.96 | 663.15 | −167.19 | −56.27 |
+| `file-writer` | 100.64 | 556.21 | 349.06 | +207.15 | +248.42 |
+| `cpu-spin` | 3062.95 | 803.98 | 1595.75 | −791.76 | −1467.20 |
+| **sum** | **3905.40** | **1969.79** | **2745.72** | **−775.93** | **+1159.68** |
+
+The two headline totals follow: 775.93 ms worse than always, 1,159.68 ms better than native. The
+`file-writer` sequence is `Skipped, Executed, Reused, Skipped, Skipped` in all three rounds, with the
+abandoned reason on the fourth and fifth invocations. Restored hits are 9 in the always arm and 3 in
+the adaptive arm, as §7.3 says. `offline_eval.json` gives +1,109.445 / −390.432 ms and
+`policy_ms 989.66` against `policy_without_abandonment_ms 972.882`, which is the 16.78 ms the record
+attributes to the stamp. The three calibration files give the largest hit 35.606 ms, the largest
+premium 29.560 ms and the smallest hit 0.919 ms, so `HOST_*` are exactly what the module says, and
+`the_constants_are_the_spread_of_the_three_committed_runs` derives them from the files (18 passed).
+
+**Two numbers do not follow.**
+
+1. §3.1's table gives run 3, `host_calibration_r3.json`, tracejit sha256 `ef435686…`, and §7 line 382
+   calls `ef435686…` the calibration binary. The committed file says otherwise:
+   `host_calibration_r3.json` has `"tracejit_sha256": "e650df1a…"`. `ef435686…` is the sha in
+   `e2e.json`. The module table in `admission_adaptive.rs` avoids the problem by writing "this build"
+   with no sha. One of the two claims is wrong, and the table is the one the unit test is said to keep
+   from drifting. See B20.
+2. §13.3 says "(nine stamps in total across the run for `file-writer` and two for `small-gzip`)". The
+   committed data has **three** stamps for `file-writer` — one `Reused` per round, each followed by
+   two native invocations — and six invocations carrying the abandoned reason. `small-gzip` has two
+   of each. Nine is not in the file. See B20.
+
+**One sign is less solid than the prose.** `file-writer`'s "207.15 ms better than always" is
+median-to-median, and the per-round totals §7 prints show the sign flipping in round 2: always
+304.36 ms against adaptive 506.10 ms, a 201.74 ms loss. Two of three rounds favour the stamp, one does
+not. The table carries the spread, but §7.1 says "the abandonment changed its sign" without saying it
+rests on two of three noisy rounds. See B26.
+
+## 23. Is any admission rule weakened to win a benchmark
+
+**No safety rule is touched.** The diff contains no change to classification, to `cache_eligible`, to
+guard validation, to the permission manifest, to restore verification, or to the typestate gate. The
+adaptive path can only choose between the existing direct and traced paths, so it cannot change what
+a program produces.
+
+**Two cost rules moved, both declared.** The G2 floor fell from 1.100 to 0.919 ms, which admits a
+command of 0.92–1.10 ms that revision 2 refused. That loosening is a correction of a wrongly stated
+minimum (all three files measure a smaller hit than 1.100 ms), it is only a cost decision, and it is
+paired with a new strict bound: the bootstrap needs `10 × (D − HOST_HIT_MIN_NS) ≥ D + premium`, so
+the same change *removes* traces for short commands. A measured cold sample at or below the native
+run is now treated as unmeasured, which makes the estimate stricter, not looser. The abandonment makes
+the policy stricter still, at a stated price. I find no admission rule weakened for a benchmark
+number. That is not the same as saying the benchmark numbers are safe: `small-gzip` still loses
+31.84 ms, and the +1,159.68 ms total moves with the VM (B26).
+
+## 24. Findings at this head
+
+### B19 — the abandonment bound is not enforced when the stamp write fails. **Blocking.**
+
+Report §13.3 claims "A record is judged at most once" and "nothing serves a record forever". Code:
+`abandon_admission` is best-effort and its failure is only appended to the report (core ~842). With
+the stamp refused, the same record was served and re-judged on three consecutive invocations (B3–B5
+above), losing `H − D` each time it is dearer than the run. The honest statement is: judged once
+**per record, per successful stamp write**, and the loss is not bounded while the write keeps
+failing. Fix is either a stated caveat in §13.3 and the module doc, or treating a refused stamp as a
+refusal to serve for that invocation — never as a change to the exit status.
+
+### B20 — two numbers in the record are not in the evidence. **Blocking (record integrity).**
+
+The run-3 sha256 (`ef435686…` in §3.1 and §7, `e650df1a…` in `host_calibration_r3.json`) and "nine
+stamps" (`3` in `e2e.json`) cannot both be right. The project's rule is that no number is written that
+a committed file does not contain. Both are one-line fixes, but a record that misstates its own
+evidence cannot be merged as it stands.
+
+### B21 — a CLI test fails on this host, so "441 passed" is not reproducible. **Blocking.**
+
+`a_cheap_command_is_refused_and_still_runs_natively` asserts `G1` or `G2` (test line 123) for
+`/bin/true`. With the floor at 0.919 ms and a loaded VM, the second invocation measures 1.22–1.25 ms
+and is refused at G5 instead:
+
+> `unexpected gate in "adaptive admission refused at G5 (D 1.22 ms, C 30.78 ms, H 35.61 ms, p 0.500,
+> observed 1, gain -17.19 ms, required 36.95 ms)"`
+
+Failure rate over five full-file runs: 2 of 5. Run alone it passes, which is why it passed for the
+author. The assertion must match the rule (G1, G2 or a stated G5 refusal) or the command's cost must
+be pinned. The record's own check list (§10) says this file gives 5 passed.
+
+### B22 — a cache-record write still destroys a completed hit. **Non-blocking, open.**
+
+After `restore_outputs` returns `Ok(())`, the hit path calls `cache.put_execution(&candidate)?`
+(core ~816). That is bookkeeping on the record, not on the admission table, so B10 does not cover it,
+but the outcome is the B10 outcome. Measured: a canonical 16 MiB output was corrupted in place
+(16,777,223 bytes, sha `c2392504…`), a trigger refused the record write, and the hit restored the
+canonical bytes (16,777,216 bytes, sha `ca380018…`) and then exited **1** with
+
+> `tracejit: cache database failed: injected record write failure: … Error code 1811: constraint
+> failed`
+
+and no report and no stdout. The workspace had already changed. The same `?` is in `store_outcome`
+for the traced path. This predates `cf41fe4` and is outside the three blockers, but it is the same
+class the review has now twice asked to be closed, and it is the one path where "bookkeeping never
+costs the user the result" is still false.
+
+### B23 — a row written under the old blend is never repaired. **Non-blocking, open.**
+
+No migration for `direct_ns`; only the next native execution replaces it. A warm identity that keeps
+hitting keeps the blended value (measured: 105,182,246 ns after two hits). Since `abandonment` reads
+it on every adaptive hit, an inflated old `D` also makes the rule less likely to retire a losing
+record. The record should say this, or the schema bump should clear the column once — the blended
+value is unmeasurable, so `direct_ns = 0` would be honest.
+
+### B24 — the stamp is one-way only inside `adaptive`. **Non-blocking, open.**
+
+`is_abandoned` is consulted under `Admission::Adaptive` only. On the same cache, after the stamp,
+`--admission auto` served the record again (`Reused`, `hits` 1 → 2, stamp unchanged). If the stamp is
+meant to be a property of the record, every measuring policy should honour it; if it is meant to be a
+property of the adaptive policy, §13.3 should not say "never served again".
+
+### B25 — abandonment judges a sample with no age limit. **Non-blocking, open.**
+
+`decide` refuses to use a sample older than 30 days (`ADMISSION_SAMPLE_TTL_MS`); `abandonment` does
+not, and its stamp is permanent. A month-old `direct_ns` can retire a record for good. Applying the
+same TTL would make the permanent decision rest on a current number.
+
+### B26 — the `file-writer` sign rests on two of three noisy rounds. **Non-blocking, open.**
+
+Per-round totals in §7: always 740.57 / 304.36 / 556.21, adaptive 281.54 / 349.06 / 506.10. Round 2
+is a 201.74 ms loss for the stamp. The median comparison is legitimate and the table is printed, but
+§7.1's "it ends 207.15 ms better than always" and §0's "it stops two" are stated without that. One
+sentence naming the round would fix it.
+
+## 25. Verdict for head `cf41fe4`
+
+| item | state |
+| --- | --- |
+| **B10** admission write failure changing a completed run | **CLOSED** (admission table; the budget reservation and the reads are pre-execution by construction) |
+| **B9** `direct_ns` blended from traced samples | **CLOSED** (one writer, native path only; old rows untouched → B23) |
+| **B16** no abandonment, no bounded reconsideration | **PARTIAL** (mechanism real and live; the stated bound needs a successful stamp write → B19, `auto` ignores the stamp → B24, stale sample → B25) |
+| **B17** constants called bounds | **CLOSED** (three runs printed, test derives them, 0.919 ms floor corrected) |
+| **B18** negative-premium rows not reproduced or modelled | **CLOSED** (two rows in run 3, per-run statement, `cold ≤ direct` treated as unmeasured, test present) |
+| B1–B5, B11–B15 from the first review | still fixed; nothing weakened (`a_restored_output_file_and_stderr_match_direct_execution` present and green; no extrapolation gate; no 2× widening) |
+
+**Verdict: CHANGES REQUIRED for `cf41fe4`.**
+
+**Merge clearance is not granted.** The policy is materially closer than `2fd7962`: the three
+blockers are closed, closed and partial, the numbers that matter recompute exactly, and no safety
+property moved. What blocks a merge is smaller and concrete: a claim in the record that the code does
+not enforce (B19), a test that fails two runs in five at this head (B21), and two numbers that are not
+in the committed evidence (B20). B22 is the one open defect that can still cost a user a completed
+result; it is pre-existing and I do not make it a condition of this PR, but it should be the next
+record's first item.
+
+## 26. What I found, and what only the owner can decide
+
+**What I found.** Yes to the three claims in the way that matters: a completed native run keeps its
+bytes and its status when the admission table refuses a write (read, tested, test green); `direct_ns`
+has one writer and it is the native path (read, and measured); a record that measures itself a loser
+is retired and stays retired (run in the lab, and in `e2e.json`). No, to two of the sentences that
+describe them: the retirement is not "once per record" when the stamp cannot be written, and it is not
+"never served again" under another policy. And no to the record's arithmetic in two places, and to
+"441 passed" on this host.
+
+**What only the owner can decide.**
+
+* **B19: may a stamp that cannot be written leave the record served forever?** My view: no — say so,
+  or stop serving for the rest of the process when the stamp is refused. The owner decides which,
+  because the second changes what a hit means.
+* **B22: may the record store fail a hit?** My view: no, for the same reason B10 was blocking. But it
+  is older than this PR and larger than it (the traced path has the same `?`), so it should be its own
+  record unless the owner wants it here.
+* **B23: should a schema bump clear `direct_ns`?** Clearing it costs one direct run per warm identity
+  and removes a wrong number permanently. The alternative is to document that old rows keep the
+  blend. The owner picks.
+* **B21: is a load-sensitive test acceptable?** The cheapest honest fix is to let the assertion accept
+  the refusal the rule actually produces. The owner decides whether to instead pin the timing.
