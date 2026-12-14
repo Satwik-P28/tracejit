@@ -529,3 +529,175 @@ or `clippy` result is reproduced; the binary behind `session.json` is identified
 hash only; the race windows in B3 and N10 need a live concurrent writer and were derived from the
 code, not observed; and the timing claims are this session's committed samples on one host, not
 re-measured.
+
+---
+
+## 10. Third review at `6dfb0b0`: B3 and B4, and what they left
+
+### 10.0 What I read, and what I did not do
+
+Head `6dfb0b0d53224a30a7079e43b4e2b602397adb8cc`, three commits on top of `7c8864c`: `66779a4`
+(cache, `PROJECT_STATE.md`, README), `7c682cd` (README, re-measurement) and `6dfb0b0` (one README
+sentence). I read the whole `7c8864c..6dfb0b0` diff in a detached worktree of `refs/pull/91/head`:
+`PROJECT_STATE.md` +18/−7, `crates/tracejit-cache/src/lib.rs` +232/−59, `README.md` +63/−46 and
+`session.json` ±523 (data only). I recomputed every figure in §4 of the record from `session.json`
+with `python3` (§10.5). No Rust toolchain is on this host, so nothing was built, no test ran, and no
+`fmt` or `clippy` result is mine. Every statement below comes from reading the code or recomputing
+the committed samples. `main` stayed at `ed18578`; I made no commit on the PR branch.
+
+### 10.1 B3: the window is now right in all four places, and the fix added a false remedy (B5)
+
+The old sentence is gone. `README.md:143-147`, `crates/tracejit-cache/src/lib.rs:1225-1232`,
+`:2364-2368` and `PROJECT_STATE.md:772-780` now say that the exposure starts at the comparison read
+and lasts while a writer holds that inode open, including after the hit is reported; that a
+same-size write before `set_times` is masked by the elision's own `set_times`; and that one after the
+second `fstat` is never read again. Each part is true of this head: `set_times` on the descriptor at
+`:2360-2364`, the second `fstat` at `:2369-2372`, `verify_elided_timestamps` and `post_state_mismatch`
+at `:2374-2415`, and the name-to-inode check at `:2418`. No place is left claiming the window is the
+comparison read; `crates/tracejit-cli/src/main.rs:84-87` was already correct and is unchanged.
+
+One statement in the same four places is false under the corrected description:
+
+1. **B5 — a second full read does not close the exposure, and four places say it would.**
+   `README.md:145-146` ("No surviving check closes it; a second full read after `set_times`, or an
+   inode-level lock, would."), `crates/tracejit-cache/src/lib.rs:1231-1232` ("Closing it would take a
+   second full read or an inode-level lock.") and `PROJECT_STATE.md:778` ("No surviving check closes
+   it; a second full read would.") are new in `66779a4`; `README.md:283-286` ("Closing it would need
+   a second full read, which costs what the restore costs, or a filesystem-level guarantee this
+   design does not have") was older but is false under the new framing. A second full read catches the
+   same-size write that `set_times` masked, up to that read, but the writer keeps its open descriptor
+   and can write again after it. In-place reuse then publishes the same inode, so the delivered
+   bytes still change. `flock` is advisory and cannot bind a writer that does not take it, so "an
+   inode-level lock" does not close it either. Only publishing a new inode (that is the default
+   restore) or a filesystem guarantee closes it. The cost half of the §7.2 sentence is also wrong
+   by this record's own numbers: a full read is 5.604 ms median against the 27.902 ms restore
+   (`README.md:175-176`). This is a text change only; the code does not change.
+
+### 10.2 B4: the three tests fail under the three named mutations
+
+Each test is at the head's own lines, and each is reachable only through the code path it names.
+
+1. **`lib.rs:4498`, `the_elided_name_must_still_name_the_descriptor_that_was_read`.** The fixture
+   opens the destination, renames the name aside, and writes a **different inode** with the same
+   bytes, mode and `mtime` at the old name; it asserts the two identities differ, then expects
+   `apply_elided_post_state` to return `OutputPrecondition`. With `:2418` relaxed from
+   `Some(file_identity(&metadata))` to `None`, `verify_published_metadata` skips the inode comparison
+   (`:5442-5455`), and its mode/uid/gid/nlink and attribute checks all pass on that fixture, so the
+   call returns `Ok(())` and the `matches!` assertion fails. The mutation is pinned, and by reading
+   the fixture I found no other precondition that can refuse it. The assertion names only the
+   variant, not the reason (N14).
+2. **`lib.rs:4547`, `the_digest_is_read_from_the_descriptor_not_from_the_name`.** The name is moved
+   aside after the open and a different file takes it over; the comparison must still answer
+   `Identical` from the descriptor. Under a path hash the answer is not `Identical`, so the test
+   fails. Two limits on what it proves: `compare_open_destination` (`:2186`) takes no path at all, so
+   the named mutation needs a signature change before it can be written; and the replacement is
+   "different-post-state", 20 bytes against a 19-byte recorded size, so a path read is refused by
+   the bound at `:2316-2319` before any digest can differ (N13).
+3. **`lib.rs:4575`, `the_comparison_read_refuses_a_destination_that_grows_past_its_recorded_size`.**
+   With `total > limit` at `:2316` deleted, `hash_descriptor` with a limit of 1 returns `Ok` and the
+   test's `panic!` fires. The mutation is pinned. The test drives the helper directly, so it does
+   not pin the caller's bound: replacing `state.recorded_size` with `u64::MAX` at `:2220` keeps all
+   70 tests green (N12). Its doc comment says "grows while it is read" while the fixture is
+   statically larger; the guard is the same line, so the pin stands.
+
+B4 is closed for the three mutations I named in §9.3, and none of the three tests can pass with its
+mutation in place, as far as reading the paths can settle without a build.
+
+### 10.3 N8 is right in variant and wrong in path (B6); N9 is recorded and true
+
+N8's class mapping is correct: `elision_fallback_failure` keeps an `OutputPrecondition` and turns
+anything else into `RestorationRollback` (`lib.rs:2496-2502`), and `tracejit-core` retraces only an
+`OutputPrecondition` and aborts on every other error (`core/lib.rs:830-843`).
+
+2. **B6 — the `OutputPrecondition` arm rewrites the path core uses to decide fatality.**
+   `lib.rs:2497-2499` builds the error with `path: path.to_path_buf()`, where `path` is the output
+   whose *elision* failed, not the output the *fallback* refused. Core decides whether a refused
+   precondition is fatal by asking whether that path is a recorded deletion
+   (`core/lib.rs:830-843`, with the rule stated at `:826-829`). In a set with one matching file whose
+   elision fails and one recorded deletion whose fallback check trips (for example the deletion's
+   path reappears, refused at `lib.rs:5295-5330` or `:5383-5400`), the fallback's error names the
+   deletion, but `elision_fallback_failure` reports it against the file. Core then retraces a
+   refused deletion that the default path treats as fatal, and the retrace re-executes a command
+   over a substituted deletion path. The same set on the default path aborts. The trigger needs a
+   race on the deletion's path, but the divergence is the one core documents as forbidden. The fix
+   is small: keep the fallback's own path in the `OutputPrecondition` arm and append the elision
+   note to the reason; the existing `TRACEJIT_TEST_RESTORE_FAIL_PATH` hook can drive a test.
+   `with_rollback_note` keeps its error's path (`:2512-2530`) and has no such problem.
+3. **N8 has no test (N15).** No test in the 70 mentions `RestorationRollback`; reverting
+   `lib.rs:2496-2502` to always build an `OutputPrecondition` keeps all 70 green, because the
+   existing fallback test fails with an `OutputPrecondition` in staging.
+
+N9 is recorded in `lib.rs:736-742`, `PROJECT_STATE.md:787-792` and `README.md:293-298`, and it is
+true of the code: the timestamp loop at `lib.rs:835-843` runs before `restore_materialized`, and the
+elided path writes no restore intent, so a `SIGKILL` in that loop leaves the earlier candidates with
+the recorded timestamps and the rest with the comparison read's `atime`, and no marker. The stated
+residue (`atime`, `ctime`) and the "no stale content" claim are correct, because every candidate's
+bytes already equal the record. A known limit, accepted; no further action.
+
+### 10.4 Tests at this head
+
+`crates/tracejit-cache/src/lib.rs` has 70 `#[test]` functions (67 at `7c8864c`), no `#[ignore]`.
+`crates/tracejit-cli/tests/linux_integration.rs` still has 98 and its file is byte-identical to
+`7c8864c`. The only test-module hunk is `@@ -4412,6 +4472,119 @@`, additions only; every removed
+line in `lib.rs` is production code (the comparison split and the fallback match). No existing test
+was changed, and the README's "70 passed / 98 passed" matches the inventory. I did not run any of
+them (§10.0).
+
+### 10.5 The re-measurement
+
+I recomputed every figure in `README.md` §4 from `session.json` at this head. All of them match.
+
+| figure | record | recomputed from `session.json` |
+| --- | --- | --- |
+| sessions, hits, bytes, order | `off-1`, `on-1`, `on-2`, `off-2`; 25 hits; 16 777 216 B; off, on, on, off | same |
+| `off-1` | 30.004 / 28.424 ms, share 0.9513, 0/25 elided, 0/25 inode | same |
+| `on-1` | 7.111 / 5.597 ms, share 0.7851, 25/25, 25/25 | same |
+| `on-2` | 7.163 / 5.629 ms, share 0.7834, 25/25, 25/25 | same |
+| `off-2` | 29.411 / 27.886 ms, share 0.9499, 0/25, 0/25 | same |
+| `off` arm | 29.423 / 27.902 ms, 0.9499, hit CV 16.58 %, share CV 2.02 % | same |
+| `on` arm | 7.120 / 5.604 ms, 0.7842, hit CV 16.08 %, share CV 4.61 % | same |
+| ratio of medians | 0.7871 on, 0.9483 off | same |
+| difference | 22.303 ms hit (75.8 %), 22.298 ms restore | same |
+| paired sessions | 22.893 ms and 22.248 ms | same |
+| comparison share | 5.604 / 27.902 = 20.08 % | same |
+| throughput | 16.78 MB in 5.604 ms ≈ 2.99 GB/s | 2993.9 MB/s |
+| hit range | 25.329–55.854 ms off, 5.966–13.213 ms on | same |
+| guard median per arm | ~1.07–1.08 ms | 1.0729 ms off, 1.0789 ms on |
+| binary, hits per arm | `4a7eff8a…`, 50 | same |
+
+The figures quoted in the request (30.004 ms off, 7.111 ms on, 22.303 ms difference, 20.08 %) are
+the `off-1`/`on-1` session medians and the pooled difference and share, and all four are in the
+record and in `session.json`.
+
+4. **N16 — the environment count is described two ways.** `README.md:184-185` now says "one fixed
+   seven-entry environment of six entries plus `GLIBC_TUNABLES` (seven in total, `measure.py:52-64`)".
+   The dict at `measure.py:55-63` has exactly seven entries including `GLIBC_TUNABLES`, so the total
+   is right, but `measure.py:54`'s docstring still reads "The same seven-entry environment TJ-EXP-002
+   used, plus the tcache knob", which says eight. The sample figures are not affected. Non-blocking.
+
+### 10.6 Verdict
+
+**ACCEPT WITH CHANGES.** B3's window description is now true everywhere it appears and no place
+claims the window is the comparison read. B4 is closed: each of the three tests fails under the
+mutation it is named for, and the suite grew by those three only, with no existing test changed. The
+re-measurement reproduces exactly from `session.json`. N8's variant mapping is right. N9 is recorded
+and true.
+
+What still blocks, and nothing else does:
+
+* **B5** — the "second full read / inode-level lock would close it" remedy is false in four places
+  (`README.md:145-146`, `README.md:283-286`, `lib.rs:1231-1232`, `PROJECT_STATE.md:778`) and
+  contradicts the corrected window. Text only.
+* **B6** — `elision_fallback_failure` (`lib.rs:2497-2499`) rewrites the fallback's path, so an
+  `OutputPrecondition` that names a recorded deletion reaches core as a retrace instead of the fatal
+  error the default path produces (`core/lib.rs:830-843`). Keep the fallback's path and add a test.
+
+With those two in, nothing else blocks.
+
+Branch `review/tj-restore-001`; this section is one new commit on top of `b3f43e2`. No PR was opened
+and `main` is still `ed18578`.
+
+What I could not check: no Rust toolchain here, so no build, no `cargo test` (70 cache, 98
+integration), no `fmt` and no `clippy`; the mutation failures in §10.2 and the two race paths in §10.1
+and §10.3 are read from the code, not observed; the timing figures are recomputed from the committed
+`session.json`, not re-run; and the "2 vCPU, ext4" part of §4 is not in `session.json`.
