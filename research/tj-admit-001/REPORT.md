@@ -1,6 +1,6 @@
 # TJ-ADMIT-001 — adaptive admission from measured host costs
 
-Status: research record, revision 5. Branch `feature/tj-admit-001-adaptive-admission`, merged with
+Status: research record, revision 6. Branch `feature/tj-admit-001-adaptive-admission`, merged with
 `main` `c0a24f7` so that it can merge back; the cited restore record is on `main` `c0a24f7`. Zero
 external spend; one local Linux x86_64 host (2 vCPU, kernel 7.0.0-38, glibc 2.39, Landlock ABI 8, ext4
 workspace, `/tmp` overlayfs).
@@ -530,7 +530,8 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
    cleared retires its record from reuse for ever (§13.3, §15.1). Neither is a bound that a single
    process has to hold. The boundary is the cache **directory**, not the database file: when the
    directory is read-only, `always`, `auto` and `adaptive` cannot open the cache at all and exit 1 at
-   `Cache::open` with no report and no output, so no command runs and this reason does not apply.
+   `Cache::open` with no run report and no command output (`tracejit: <error>` on stderr), so no
+   command runs and this reason does not apply.
    `--admission never` is the only policy that runs there. That is pre-existing behaviour at
    `Cache::open`, not a consequence of the pending claim (§16.1).
 
@@ -562,9 +563,11 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
   better than always at revision 3 and 3.21 ms worse at revision 4. Both comparisons are kept.
 * **`mid-gzip` is 228.99 ms slower than native on the revision-4 run**, where revision 3 measured it
   56.27 ms faster. The negative result is kept.
-* **A stamp that cannot be written is not durable.** The process refuses the record from then on, but the
-  next process can serve it once more; this record says so instead of claiming a bound the storage
-  cannot hold (§14.1).
+* **A stamp that cannot be written is not durable (revision 4).** The process refuses the record from
+  then on, and the next process served it once more; that was measured at revision 4. **Superseded by
+  §15.1:** under revision 5 the pending claim, not the stamp, bounds reuse, so with the claim taken and
+  not cleared the next process answers `PendingEvaluation` and runs natively (§13.3, §15.1, §16.3). The
+  revision-4 result is kept as a result, not as the current bound.
 
 ## 10. Reproduction
 
@@ -737,8 +740,8 @@ between the trace and the stamp — one hit in both measured cases. That bound r
 persisting, and the stamp is a SQLite write. A cache whose **database file** is read-only in a
 writable directory refuses it, and revision 3 then served and judged the same record on every
 invocation. A **read-only cache directory** is a different case: `always`, `auto` and `adaptive` exit
-1 at `Cache::open` and no command runs, so nothing is served or judged, and `--admission never` is the
-only policy that runs (§16.1).
+1 at `Cache::open` with `tracejit: <error>` on stderr and no command runs, so nothing is served or
+judged, and `--admission never` is the only policy that runs (§16.1).
 
 Revision 5 makes the bound independent of any single write. Before an adaptive hit that needs a
 decision is served, `Cache::begin_admission_evaluation` writes a **pending evaluation** to the cache
@@ -955,7 +958,7 @@ parts, and the code now has one line of state per identity per hit:
 
    The reason string is the code's report text, and it describes steady state. The first invocation
    after a killed restore does trace once, through the interrupted-restore recovery in `tracejit-core`
-   before the admission block, then decides. It serves no hit and the record stays retired, so the
+   before the admission block, then re-executes. It serves no hit and the record stays retired, so the
    invariant holds while the sentence does not (§16.3).
 
 Every path where the claim was taken and the hit was not served releases it too — a corrupt object, a
@@ -965,8 +968,8 @@ retired because a restore failed.
 **The consequences, stated plainly.** While the cache **database file** cannot be written, adaptive
 serves no hits at all; it runs every command natively. That is the ruling's price and it is fail-closed.
 The boundary is the kind of write refusal: a **read-only cache directory** stops every policy except
-`never` before a command starts, at `Cache::open`, with exit 1 and no report or output, so the native
-fallback cannot run there either (§16.1). A process killed
+`never` before a command starts, at `Cache::open`, with exit 1, no run report and no command output
+(`tracejit: <error>` on stderr), so the native fallback cannot run there either (§16.1). A process killed
 between the claim and the clear, or a record whose cost history cannot be read, retires that identity
 from reuse; again the command still runs, natively, with the same bytes. Revision 4's process-wide
 `refused_stamps` set is kept as a second guard inside one process, and its test still passes, but the
@@ -1091,13 +1094,18 @@ finding moves. Each finding is named here, and its boundary is stated plainly.
 
 ### 16.1 B31 — the read-only file system, and the two cases it covers
 
-The record used one sentence for "a full disk, a read-only file system". Measured, there are two cases.
+The record used one sentence for "a full disk, a read-only file system". There are two cases. This
+section reasons from the code, not from a committed measurement: `Cache::open` needs a writable database
+and directory, and the adaptive loop calls `run_direct` when the claim insert fails. The fifth review
+(`research/tj-admit-001-review.md` §44) reports both cases; no test in this tree chmods a real database
+file or cache directory.
 
 * A **read-only database file in a writable directory**: the claim write is refused, no hit is served,
   and the command still runs natively with the same bytes. This is the described behaviour, and it is
   the case the bound's fail-closed fallback rests on.
 * A **read-only cache directory**: `always`, `auto` and `adaptive` exit 1 at `Cache::open` before any
-  command starts, with no report and no output; `--admission never` is the only policy that runs. The
+  command starts, with no run report and no command output; `main.rs` prints `tracejit: <error>` to
+  stderr. `--admission never` is the only policy that runs. The
   native fallback cannot run there either, because the cache open fails first. This failure is
   pre-existing at `Cache::open` and is not caused by the pending claim.
 
@@ -1118,7 +1126,7 @@ and no sentence now says the site cannot be tested.
 
 1. §15.1's pending reason "neither a hit nor a second trace can pay" describes steady state. The first
    invocation after a killed restore does trace once, through the interrupted-restore recovery in
-   `tracejit-core` before the admission block, then decides. It serves no hit and the record stays
+   `tracejit-core` before the admission block, then re-executes. It serves no hit and the record stays
    retired, so the bound holds and only the sentence was inexact. The quoted string is the code's report
    text and is unchanged; §15.1 states the recovery window beside it.
 2. "Every measuring policy honours the stamp" (§0, §14.1) now says the other half: `always` reads
@@ -1135,14 +1143,19 @@ cannot produce an output-file hit; a test that asserts such a hit has nothing to
 
 The consequences, stated plainly:
 
-* The `ubuntu-22.04` leg now reports five skips. It runs the ten `adaptive_admission` tests; on that
-  runner's kernel `6.8.0-1073-azure`, five execute and five print
-  `RESULT <test> SKIP: this host cannot verify an output filesystem identity`. The two map bits and
-  the supported mask that `mount_idmap` requires arrived in Linux 6.15.
+* The `ubuntu-22.04` leg cannot show the five skips in its log. It runs the ten `adaptive_admission`
+  tests. Its kernel cannot report the two map bits and the supported mask that `mount_idmap` requires
+  (they arrived in Linux 6.15), so five tests take the skip branch and five execute. The 22.04
+  workspace steps are `phase11-matrix.yml` (debug and release) and `research-reproduction.yml`
+  `verify (ubuntu-22.04)`, and none passes `--nocapture`; cargo captures the stderr of a passing test.
+  So no `ubuntu-22.04` log holds a `RESULT … SKIP` line, and the five-skip reading comes from the fifth
+  review's overlay file system lab run (§47), not from a 22.04 CI log. The `6.8.0-1073-azure` kernel
+  string is the implementer's reading of the runner, not an observation in this record.
 * A skipped test still counts as passed in that workflow. Cargo's summary reads
   `test result: ok. 10 passed; 0 failed` and the step exits 0, the same summary a fully capable host
-  prints. The five `SKIP` lines are the only difference, and the workspace step runs with
-  `--nocapture`, so they are in the log.
+  prints. On 22.04 the skip leaves no visible difference in the log. The only workspace step that
+  passes `--nocapture` is `ci.yml`, and it runs on `ubuntu-24.04`. A skip count or annotation on the
+  22.04 job would make the skips visible; this record does not add one.
 * A capable host cannot hide a failure behind the gate. The gate is true only where the product itself
   would admit an output-file record, so a host that could fail the assertion cannot skip it. The gate
   ignores `read_only` and `mount_id == 0`, so a host that fails either still runs the test and fails it.
