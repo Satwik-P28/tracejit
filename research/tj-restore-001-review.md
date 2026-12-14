@@ -701,3 +701,157 @@ What I could not check: no Rust toolchain here, so no build, no `cargo test` (70
 integration), no `fmt` and no `clippy`; the mutation failures in §10.2 and the two race paths in §10.1
 and §10.3 are read from the code, not observed; the timing figures are recomputed from the committed
 `session.json`, not re-run; and the "2 vCPU, ext4" part of §4 is not in `session.json`.
+
+---
+
+## 11. Fourth review at `3b7dfbd`: B5 is fixed, B6 still blocks
+
+### 11.0 What I read
+
+The request names the parent `6df0b0b`; `origin/pr-91^` is `6df0b0d53224a30a7079e43b4e2b602397adb8cc`
+(the §10 head), and no object `6df0b0b` exists in this repository, so I reviewed
+`6df0b0d..3b7dfbd`. That is one commit, `3b7dfbdd9bb9462370e232752a6aaaf9b7f644be`, 4 files +142/−26:
+`PROJECT_STATE.md` +8/−3, `crates/tracejit-cache/src/lib.rs` +108/−11, `README.md` +25/−11,
+`measure.py` +1/−1. In `lib.rs` the only production lines touched are two comment blocks
+(`:1229-1236` and `:2369-2373`); every other line of that file is in `mod tests`. `session.json` and
+`linux_integration.rs` are unchanged, so the §10.5 recomputation and the measured binary
+`4a7eff8a…` still describe this head: the release code is the same code with two comments edited.
+
+The diff does **not** move the window start. The sentence that fixes it at the comparison read is
+unchanged from `6df0b0d` (`README.md:144-146`, `PROJECT_STATE.md:776-777`; `lib.rs:1227-1229`
+states the same bound), and §10 verified it, so no move was needed. Nothing in the commit depends on
+a moved start, and no new claim rests on where the window begins.
+
+I read the whole diff in a detached worktree of `refs/pull/91/head`, plus the head's call sites,
+`elision_fallback_failure`, `open_destination`, `validate_output_precondition`, the three changed
+tests and `tracejit-core`'s retrace rule. No Rust toolchain is on this host, so nothing was built,
+no test ran, and no `fmt` or `clippy` result is mine. `main` stayed at `ed18578`.
+
+### 11.1 B5, line by line: the false remedy is gone
+
+The finding was one sentence, repeated: a second full read, or an inode-level lock, would close the
+writer window. At this head there are five places where the window and its remedy are stated. Each
+claim, and whether it is true:
+
+| site | new text | true? |
+| --- | --- | --- |
+| `lib.rs:1231-1235` | "Nothing on this path closes it: a second full read only moves the point at which the writer can act, and `flock` is advisory, so it cannot bind a writer that does not take it. Only publishing a new inode closes it, and that is what the default restore does — the remedy is the default path" | yes: the writer keeps its descriptor, so any later read still ends in a race it can write after; `flock`/`fcntl` locks are advisory; the elided path keeps the inode and the default path's `rename` publishes a new one |
+| `lib.rs:2371-2373` | "the exposure is the writer's open descriptor, not this read, and it lasts while the writer holds that inode … No check here closes it; the default path does, by publishing a new inode" | yes |
+| `README.md:146-151` | "Nothing on this path closes it, and this record offers no check that would … an inode-level lock does not bind a writer that does not take it, because `flock` is advisory. The one remedy is the default path … With the flag on, this window is an accepted limit, not a defect to be patched later" | yes |
+| `README.md:289-294` (§7.2) | "No check on the elided path closes it. The remedy is the default restore, which publishes a new inode. A second read is not one … the writer keeps its descriptor and can write again after the second read" | yes; the old cost claim ("costs what the restore costs") is gone and the replacement uses 5.604 ms against 27.902 ms correctly |
+| `PROJECT_STATE.md:777-781` | "No check on this path closes it: a second read only moves the point at which the writer acts, and `flock` is advisory. The remedy is the default path … an accepted limit, not a defect a later check is expected to fix" | yes |
+
+The old sentence is gone from every place it stood. A search over the tree finds no remaining claim
+that a second full read or an inode-level lock closes the window; `crates/tracejit-cli/src/main.rs:84-87`
+and `README.md:65-70` were already correct and are unchanged. This is not a fix that only moves the
+window or renames a class: it deletes the remedy, names the default path as the only way to get the
+guarantee, and states the elided window as an accepted limit. The code agrees with it: the elided path
+keeps the destination's inode (`an_output_that_already_matches_the_recorded_post_state_is_not_rewritten`
+asserts it), and the default path publishes a new one (`one_record_through_both_policies_delivers_the_same_metadata`
+asserts the inodes differ). **B5 is FIXED.**
+
+One precision note, non-blocking (**N17**): "Only publishing a new inode closes it" is true of every
+operation this path may perform, but not of every mechanism a filesystem has — an immutable inode
+flag would also block a write through an open descriptor, and this code refuses that flag on
+publication (`verify_published_metadata`, `inode_restriction_present`). And "which is why this flag
+is opt-in" gives the window as the only reason; §7.4 records another (a rebuild session, `e = 0`,
+pays the read for nothing). Neither sentence is a false remedy.
+
+### 11.2 N13, N14, N15 and N16 against this head
+
+| item | state | what changed, and what it now pins |
+| --- | --- | --- |
+| N13 | **FIXED** | `the_digest_is_read_from_the_descriptor_not_from_the_name` (`lib.rs:4559`) now puts `recorded-post-statE` — 19 bytes, one byte from the record — at the name, with the recorded mode and `mtime`, and asserts `len == recorded_size`, `post_state_mismatch` is `None` and `nanos(mtime) == state.modified` before the call. So a read through the name would pass the stat checks, reach `hash_descriptor`, and answer `Differs`; the assertion is `Identical`. The previous 20-byte fixture was refused by the size bound at `:2318-2323` before a digest could differ. The mutation is now reached |
+| N14 | **FIXED** | `the_elided_name_must_still_name_the_descriptor_that_was_read` (`lib.rs:4503`) destructures the reason and asserts it contains `names inode D:I` and `staged d:i` built from the path's and the descriptor's identities. With `Some(file_identity(…))` relaxed to `None` the call returns `Ok`, the `let … else` panics, and the reason assertions are never reached. The reason strings are the ones `verify_published_metadata` builds |
+| N15 | **FIXED** | `a_failed_fallback_keeps_the_class_it_failed_with` (`lib.rs:4648`) calls `elision_fallback_failure` directly. The refused-fallback half expects `OutputPrecondition` and checks both failures and "were put back"; the I/O half expects `RestorationRollback` and checks the path, the fallback's source and the failed put-back. Reverting the match to always build an `OutputPrecondition` fails the second half, and always building `RestorationRollback` fails the first. It does not catch B6: both errors are built with the same `Path::new("work/out.bin")`, so `assert_eq!(named, path)` cannot tell the two paths apart |
+| N16 | **FIXED** | `measure.py:54` now says "six-entry … plus the tcache knob: seven in total", the dict at `:55-63` has exactly those seven keys including `GLIBC_TUNABLES`, and `README.md:189-190` cites the same range and total. No "seven-entry … plus" wording remains |
+
+The cache crate has 71 `#[test]` functions at this head (70 at `6df0b0d`), none `#[ignore]`; the
+integration file is byte-identical at 98. `README.md:242` ("71 passed") and `PROJECT_STATE.md:804`
+("71 cache unit tests") match that inventory. I did not run any of them (§11.5).
+
+### 11.3 The still-open items: N10, N11, B6
+
+**B6 — blocking.** `elision_fallback_failure` still keeps the wrong path in its
+`OutputPrecondition` arm: `lib.rs:2501-2504`, with `path: path.to_path_buf()` at `:2503`. The caller
+passes `&path` from `lib.rs:841-843`, which is the *elided* output whose `apply_elided_post_state`
+failed; the fallback's own `OutputPrecondition.path` is only copied into the reason text. Core
+decides fatality from the path: a refused precondition is a retrace unless some recorded output with
+that path has `content.is_none()` (`crates/tracejit-core/src/lib.rs:829-843`). So with one matching
+file whose elision fails and one recorded deletion whose fallback check trips (the deletion's path is
+recreated after its unlink, refused at `lib.rs:5496-5498`), the fallback's error names the deletion, the
+mapping reports the file, and core retraces a command the default path aborts. The retrace re-executes
+the command over the substituted deletion path — the exact divergence the core comment forbids. The
+new class test cannot see it because it uses one path for both errors. No test names the fallback's
+path. The fix is small: destructure `CacheError::OutputPrecondition { path, .. }` from `fallback` and
+use that path, and add a two-path unit test. `README.md:314-319` discloses B6 correctly, though its
+line reference (`:2497-2499`) is now `:2501-2504`. Nothing in this commit touches the arm. Blocking
+because a refused deletion is retraced instead of aborted, which is the fail-closed rule core states.
+
+**N10 — non-blocking.** `open_destination` (`lib.rs:2154-2166`) opens `O_RDONLY|O_NOFOLLOW` and only
+then `fstat`s the type; `open(O_RDONLY)` on a FIFO blocks until a writer appears, so a path swapped to
+a FIFO after `validate_output_precondition` (`lib.rs:799`) and before the comparison open (`:1295`)
+hangs the hit. The fix is `O_NONBLOCK` on that open — an `lstat` first still leaves the race — and the
+`fstat` then refuses the FIFO as not a regular file. Non-blocking: the window needs a concurrent swap,
+it serves no wrong byte, and the flag is off by default. It is not strictly an elision-only hazard:
+`validate_output_precondition` itself opens the destination write-only (`:1822-1828`), which a FIFO
+would also block, and that line is shared with the default path. So this is a second racy blocking
+open, not the first. It is not disclosed in §7; it should be, and `O_NONBLOCK` should be fixed before
+the flag is ever default-on.
+
+**N11 — non-blocking.** `a_failed_fallback_puts_back_the_timestamps_the_elision_applied` still fails
+the fallback in `stage_output` (the recorded `atime` is before the Unix epoch, refused in
+`recorded_file_times`), so the fallback never renames anything. No test drives the fallback's apply
+loop through `TRACEJIT_TEST_RESTORE_FAIL_PATH` and then checks the elided timestamps are put back and
+the class is kept. What N11 asked for is coverage of that ordering. The mapping is now directly
+tested (N15), the rollback is the same one the default path uses, and no behavior is left unread, so
+this is a test gap, not a defect. It stays open and is worth a test; it does not block.
+
+### 11.4 Would any test catch a regression of the false-remedy defect?
+
+No. The defect was a statement in comments and Markdown. `lib.rs` has no fenced code block, so
+`cargo test --doc` has nothing to run, and no test reads these files. The two thread-using tests are
+`concurrent_restores_of_one_record_all_produce_the_cached_bytes` and
+`concurrent_first_initialization_never_refuses_its_own_marker`; neither holds a destination
+descriptor across an elision and writes through it afterwards. A person could re-add "a second full
+read would close it" and all 71 tests would stay green.
+
+The behavior the text describes is pinned on one side only: the elided path must keep the inode
+(`an_output_that_already_matches_the_recorded_post_state_is_not_rewritten`), so code that started
+publishing a new inode on the elided path would fail. The text has no pin. A deterministic test
+could pin the limit itself — hold a write descriptor, elide, write, read the path and see the new
+bytes — but that fixes the limitation as expected behavior and still would not stop the sentence
+from being re-added. So no test would catch the defect, and none would catch B6 either: the new
+class test passes whether or not the path is fixed.
+
+### 11.5 Verdict for `3b7dfbdd9bb9462370e232752a6aaaf9b7f644be`
+
+**CHANGES REQUIRED.** Merge clearance is **not granted** for this exact head: B6 is still in the
+code, unchanged, and the commit's own record discloses it. Everything else the commit claims holds.
+The false remedy is gone from all five places and the replacement is true; N13, N14, N15 and N16 are
+fixed; B3 and B4 stay closed; the production path is the reviewed one, so §10.5's recomputation still
+stands and no re-measurement is needed.
+
+Blocking, and nothing else:
+
+* **B6** — `elision_fallback_failure` reports the elided output's path, not the fallback's
+  (`lib.rs:2501-2504`), so a refused recorded deletion reaches core as a retrace instead of the
+  fatal error the default path gives (`core/lib.rs:829-843`). Keep the fallback's path and add a
+  test with two different paths.
+
+Non-blocking: N10 (`O_NONBLOCK` on the comparison open, plus a §7 disclosure), N11 (a mid-apply
+fallback test), N17 (two phrases broader than the code).
+
+What only the owner can decide: whether B6's trigger (a race on the elided file and on the deletion's
+path at once) is worth a documented limit rather than a fix — I advise the fix, because core's rule
+is explicit and the divergence is the one it forbids; whether N10's hang is acceptable for an opt-in
+flag used in untrusted workspaces, which should at least be disclosed; and whether the flag may ever
+default on while §2's window stands.
+
+Branch `review/tj-restore-001`; this section is one new commit on top of `448ca98`. No PR was opened
+and `main` is still `ed18578`.
+
+What I could not check: no Rust toolchain here, so no build, no `cargo test` (71 cache, 98
+integration), no `fmt` and no `clippy`; the 71 is an inventory, not a run; the N13 and N14 mutation
+failures and B6's double race are read from the code, not observed; the FIFO hang is POSIX semantics,
+not a run; and the writer window is unchanged and still not observed.
