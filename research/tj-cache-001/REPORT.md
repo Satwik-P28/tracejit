@@ -5,13 +5,15 @@ sha256 `dd0f4818…`, draft PR #100). Every blocker in that review is answered w
 belongs; §12 is the point-by-point response. Amendment A-2 (`ec1e118`) changed the model
 before the new run: the store is now charged, and it was not in revision 1.
 
-This record has three fix rounds. The **second** review (rv100, draft PR #103, ACCEPT WITH
+This record has four fix rounds. The **second** review (rv100, draft PR #103, ACCEPT WITH
 CHANGES, three blockers) re-ran the frozen enumerator to a byte-identical results file and
 recomputed the numbers with its own implementation, so no number changed: a derivation and
 three claims did. §12.2 answers it. The **third** review (rv101, draft PR #105, ACCEPT WITH
 CHANGES, three blockers) reproduced the corrected recursion on 885,804 instances with 0
 mismatches and found that Lemma 1 was false on a diamond; §12.3 answers it, and no measured
-number changed there either.
+number changed there either. The **fourth** review (rv102, PR #106, ACCEPT WITH CHANGES, one
+blocker) showed that "`E = L` exactly when out-degree ≤ 1" is a false biconditional, though the
+bound and the implication hold; §12.4 answers it, and again no number moved.
 
 ## Decision: REVISE
 
@@ -62,9 +64,10 @@ Full statement: `MODEL.md` revision 2. The paragraph that matters:
   `E(r,S) = f(r)`, `f(v) = h(v)` if `v ∈ S` else `c(v) + Σ_{p∈pred(v)} f(p)`.
   Reading: the store starts empty, one fill pass computes `closure(S)` and writes `S`, its
   scratch is discarded, and each query then serves from `S` alone. `E` pays a node that lies
-  on two paths to the target once per path, so it is an upper bound on the least cost and
-  equal to it when no node of the closure has two paths (`MODEL.md` Lemma 1). Both witnesses
-  and the family are in the equality case; the `|E| = 3` census stratum is not (§6.1).
+  on two paths to the target once per path, so it is an upper bound on the least cost, and
+  equal to it iff every node the walk from the target visits more than once costs zero there
+  (`MODEL.md` Lemma 1). Both witnesses and the family are in the equality case; the `|E| = 3`
+  census stratum is not uniformly (§6.1).
 - **Objective (revision 1, documented variant)**: `C₁(S) = Σ_{v∈S} m(v) + Σ_t E(r_t,S)`.
   It never charges a materialised node's own compute, i.e. the store is pre-populated. The
   frozen v1 evidence is labelled with this variant.
@@ -260,11 +263,15 @@ Three things this table can support, and one it cannot:
    number of edges, from 1.65 % at `|E| = 1` to 39.07 % at `|E| = 3`. The `|E| = 3` stratum has
    one topology, the diamond `0→1, 0→2, 1→2`, and on that graph the coded query cost `E` pays
    a shared node once per path (`MODEL.md` Lemma 1): on the reviewer's instance `E = 4` against
-   a least cost of 3. So the 39.07 % is measured under an over-charging cost, and the rise
-   cannot be attributed to the DAG alone — part of it may come from the cost definition. The
-   strata `|E| ≤ 2` contain no node with two paths to a target (the only out-degree-2 topology
-   there, `0→1, 0→2`, has incomparable successors), so there `E` is the least cost and the
-   three lower points are statements about it.
+   a least cost of 3. So the 39.07 % is measured under an over-charging cost on some sets, and
+   the rise cannot be attributed to the DAG alone — part of it may come from the cost
+   definition. It is not over-charging on every set of that graph: with `S = {1}` and
+   `h = [0,5,0]` the walk stops at `1`, node `0` is paid once, and `E = L = 7` (review rv102,
+   L1). So the percentages of that stratum are statements about the coded `E`, and statements
+   about the least cost only on the sets where the walk duplicates no payment. The strata
+   `|E| ≤ 2` contain no node with two paths to a target (the only out-degree-2 topology there,
+   `0→1, 0→2`, has incomparable successors), so there `E` is the least cost and the three
+   lower points are statements about it.
 2. **Supported**: `density` and `knapsack` are the same measurement (identical counts in
    every stratum), because `s ≡ 1`. The screen has **six** distinct rules, not seven
    (review finding, N5); `PROTOCOL.md` §10's "seven" is corrected by A-2.
@@ -374,8 +381,9 @@ two-query chain whose identity error is exactly `c(0)` (review findings B1 and r
    selector, a real DAG and measured costs — what this order forbids.
 4. **Why the per-item rule's error rate rises with `|E|`** (1.65 % → 39.07 %). The trend is
    measured under the coded `E`, and its top stratum is the diamond, where `E` over-charges a
-   shared node (`MODEL.md` Lemma 1), so the rise is not a clean statement about set-dependence.
-   I have no model for it.
+   shared node on some sets and equals the least cost on others (`MODEL.md` Lemma 1), so the
+   rise is not a clean statement about set-dependence on either reading. I have no model for
+   it.
 5. **`B ≥ 2` and `n = 4`.** Not sampled by the census and not searched, so nothing here is a
    statement about them.
 6. **No instance shows an unbounded gap against the whole screened set.** `roots`, `lru` and
@@ -448,13 +456,30 @@ what changes is a lemma, two statements of a claim, and one supersession.
 
 | id | response |
 | --- | --- |
-| **K1** Lemma 1 | **Closed by correcting the lemma, not the code.** `E` pays a node that lies on two paths to the target once per path, so it is an upper bound on the least cost of serving; the two agree when every node of the closure has out-degree ≤ 1 inside it. `MODEL.md` Lemma 1 now states this, proves the bound and the equality case, and carries the reviewer's diamond (`E = 4` against 3; with `h(0) = 5` and `S = {0}`, 12 against 7). The census reading is corrected in §6.1: the `|E| = 3` stratum is that diamond, so its 39.07 % is measured under an over-charging cost and the trend is no longer attributed to the DAG alone. Every number stays as measured under the coded definition. |
+| **K1** Lemma 1 | **Closed by correcting the lemma, not the code.** `E` pays a node that lies on two paths to the target once per path, so it is an upper bound on the least cost of serving; the two agree when every node of the closure has out-degree ≤ 1 inside it, and the exact case is given in §12.4. `MODEL.md` Lemma 1 now states this, proves the bound and the equality case, and carries the reviewer's diamond (`E = 4` against 3; with `h(0) = 5` and `S = {0}`, 12 against 7). The census reading is corrected in §6.1: the `|E| = 3` stratum is that diamond, so its 39.07 % is measured under an over-charging cost and the trend is no longer attributed to the DAG alone. Every number stays as measured under the coded definition. |
 | **K2** the universal | **Closed.** The universal negative survived in `MODEL.md` §5.2 and in §9's table, twelve lines from its own correction. Both now state the bounded form: the identity breaks on a family for every DAG with an edge, and it holds on some edge instances, so it reduces nothing in general. |
 | **K3** `PROTOCOL.md` §2 H3 | **Closed by supersession in this record.** H3 claims an "unbounded gap for the per-item class" with ratio "best per-item rule / OPT". `PROTOCOL.md` stays byte-identical: it is a frozen file and is not edited after its run. What supersedes it: §7, where the ratio is `T(k+1)/(T+k+1)` and the gap is proved only for rules that admit a node only when `u'(v) > 0`; and A-2 §11.2, which replaced the v1 per-item value `u` by the charged `u'`. On the family the per-item rules `density` = `knapsack` (identical at unit size, A-2 §11.7) and `never` all pay `T(k+1)`, so H3's numerator is `T(k+1)` under the charged model. H3's class wording is therefore narrower in the record, and its v1 ratio is superseded. |
 
 Nothing else moved: the `F(k,T)` result and its proof, both charged witnesses, the census
 percentages and every `LB1` value are unchanged, and the enumerators and evidence files are
 untouched.
+
+## 12.4 Response to review rv102
+
+The fourth review (PR #106, file `research/tj-cache-001/REVIEW-rv102.md`, which is not on this
+branch) returned ACCEPT WITH CHANGES with one blocker, L1, at head `4887a1b`. It computed the
+coded `E` and the least cost `L` on 67,136 triples — every DAG on `n ≤ 4`, every `S`, every
+target, `h ∈ {0,1}` — and found no case with `E < L` and no case with out-degree ≤ 1 and
+`E > L`, but 4 cases with `E = L` at a node that has two paths. Text only; no number moves.
+
+| id | response |
+| --- | --- |
+| **L1** the biconditional | **Closed as text.** `MODEL.md` Lemma 1 no longer says `E = L` "exactly when" every node of the closure has out-degree ≤ 1. It keeps the bound `E ≥ L`, states `E = L` iff every node the walk visits more than once has zero cost (which can only be a stored node with `h(v) = 0`), and keeps out-degree ≤ 1 as a sufficient condition only. The reviewer's case is in the lemma: diamond `0→1, 0→2, 1→2`, `c = [1,1,1]`, `h = [0,5,0]`, `S = {1}`, target `2`, `E = L = 7`, because the walk stops at `1` and node `0` is paid once; with `S = {0}` and `h = 0`, `E = L = 2`. §2 of `MODEL.md` and §6.1 here no longer say the `|E| = 3` stratum speaks about the coded `E` only: some of its sets are in the equality case, so its percentages are the least cost on those sets and the coded `E` on the rest. `README.md`, `decision.md`, `PROJECT_STATE.md` and the PR body carry the same correction. |
+
+Notes N1–N7 of the review are not blockers and are not changed in this round.
+
+Nothing else moved: both charged witnesses, the family, the census percentages and every `LB1`
+value are unchanged, and the enumerators and the three evidence files are untouched.
 
 ## 13. Reproduction
 
@@ -516,6 +541,18 @@ head:
 | `PROJECT_STATE.md` | `640aa4dbd53480ce42c2114c58de160204a515492ea638fc4dfe7c60280859f6` |
 | `REPORT.md` | cannot quote itself; the head sha256 is in the reply |
 
-The first table stays as the record of `b5c2440`, and the second as the record of `b81abb0`.
-`PROTOCOL.md`, `enumerate_charged.py` and the three evidence files are byte-identical at all
-three heads.
+**The rv102 fix round** changed the same five files and nothing else, for the equality clause
+of Lemma 1 and the two readings of the `|E| = 3` stratum. `PROTOCOL.md`, `enumerate_charged.py`
+and the three evidence files are byte-identical to `4887a1b`. Values at this head:
+
+| file | sha256 |
+| --- | --- |
+| `MODEL.md` | `42db9e459f392ee21f18cf15a82975eea05ea742eb0c51094d39da562479102b` |
+| `README.md` | `949ee4fc30a41477d781a035cde426d9437c119794e63b8437a5e97558e94e75` |
+| `decision.md` | `874797b5fe484ff2819380369e4875947d912a4305fb533d4683561714c11bee` |
+| `PROJECT_STATE.md` | `2e97433c3305512d727d1223db170bce0bdcb333ba8cbe8c1afee09756364a99` |
+| `REPORT.md` | cannot quote itself; the head sha256 is in the reply |
+
+The first table stays as the record of `b5c2440`, the second as the record of `b81abb0` and
+the third as the record of `4887a1b`. `PROTOCOL.md`, `enumerate_charged.py` and the three
+evidence files are byte-identical at all four heads.

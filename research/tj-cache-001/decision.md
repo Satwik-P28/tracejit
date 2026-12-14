@@ -93,8 +93,10 @@ amendment is a new section. The revision-1 evidence stays in the tree, unchanged
    branch pays `fill(v)`, and review rv100's chain (`c = 1,1`, `h = m = 0`, `B = 1`, `T = 1`,
    `W = [1]`) returns 2, the cost of every admissible set, not 1.
 7. `MODEL.md` Lemma 1 against the diamond `0→1, 0→2, 1→2`: `E = 4` where the least cost is 3,
-   and with `h(0) = 5`, `S = {0}`, `E = 12` where the least cost is 7. The lemma claims a bound
-   plus the equality case, not the least cost.
+   and with `h(0) = 5`, `S = {0}`, `E = 12` where the least cost is 7. With `S = {1}` and
+   `h = [0,5,0]` the two agree at 7, because the walk stops at `1`, so out-degree ≤ 1 is
+   sufficient for equality and not necessary (rv102). The lemma claims a bound plus the exact
+   case, not the least cost.
 
 ## Resources
 

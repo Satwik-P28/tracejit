@@ -19,11 +19,15 @@ recursion of `MODEL.md` §5.1 now charges the closure fill, so it is exact for `
 §5.2 counterexample is recomputed as a two-query chain; and the census budget disclosure is
 corrected. No number changed. `REPORT.md` §12.2 is the point-by-point answer.
 
-The third round (rv101, draft PR #105) corrects Lemma 1: `E` pays a node that lies on two
-paths to the target once per path, so it is an upper bound on the least cost and equal to it
-only when no node of the closure has two paths. The `|E| = 3` census stratum is the diamond,
-so its 39.07 % is measured under that over-charging cost. `REPORT.md` §12.3 answers it and
-records the supersession of `PROTOCOL.md` §2 H3.
+The third round (rv101, draft PR #105) corrects Lemma 1: `E` pays a node that two paths of the
+walk from the target reach once per path, so it is an upper bound on the least cost. The
+`|E| = 3` census stratum is the diamond, where that over-charging applies. `REPORT.md` §12.3
+answers it and records the supersession of `PROTOCOL.md` §2 H3.
+
+The fourth round (rv102, PR #106) drops the false biconditional: out-degree ≤ 1 inside the
+closure implies `E = L`, but it is not necessary, because a stored node can cut one of the two
+paths. Lemma 1 now gives the exact case in the walk: `E = L` iff every node the walk visits
+more than once has zero cost. `REPORT.md` §12.4 answers it; no number moved.
 
 | | |
 | --- | --- |
@@ -70,5 +74,5 @@ online by design and none claims optimality. No found instance is claimed to occ
 build graph. No `LB2` or submodularity claim is made: the probe found no admissible triple,
 so `LB2` is withdrawn. The unbounded gap is claimed only against rules that require a
 positive charged per-item value, not against the per-item class as a whole. The coded query
-cost `E` is not claimed to be the least cost of serving when a node has two paths to the
-target: `MODEL.md` Lemma 1 states the bound and the equality case.
+cost `E` is not claimed to be the least cost of serving when the walk from the target visits a
+node twice: `MODEL.md` Lemma 1 states the bound and the exact condition.

@@ -889,11 +889,13 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   `S` with `Σs ≤ B`; the store is **charged**,
   `C(S) = Σ_{closure(S)} c(v) + Σ_S m(v) + Σ_t E(r_t,S)`, with one fill pass whose scratch is
   discarded. Revision 1's pre-populated reading is kept as the labelled variant `C₁`, and the
-  frozen evidence is labelled that way. `E` pays a node that lies on two paths to the target
-  once per path, so it is an upper bound on the least cost of serving and equal to it when no
-  node of the closure has two paths (`MODEL.md` Lemma 1, corrected after rv101). Both
-  witnesses, the family and the strata `|E| ≤ 2` are in the equality case; the `|E| = 3`
-  stratum is the diamond, so its 39.07 % is measured under the over-charging cost.
+  frozen evidence is labelled that way. `E` pays a node once per visit of the walk from the
+  target, so it is an upper bound on the least cost of serving, with `E = L` iff every node
+  visited more than once costs zero there (`MODEL.md` Lemma 1, corrected after rv101 and
+  rv102). Out-degree ≤ 1 implies equality but is not necessary. Both witnesses, the family and
+  the strata `|E| ≤ 2` are in the equality case; the `|E| = 3` stratum is the diamond, where
+  the over-charging applies to some sets and not to others, so its 39.07 % is not uniformly a
+  statement about the least cost.
 - Prior art: all seven deployed build caches screened are online and claim no optimality
   (ccache, sccache, Bazel, BuildXL, Firebuild, Nix, Buck2/DICE). Equal-size paging is optimal
   (Belady; Mattson et al.), weighted caching is polynomial offline, **variable-size caching is
@@ -934,8 +936,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   NP-hard; working-set feasibility is PSPACE-complete. All hardness is inherited; the
   mappings are this study's.
 - Nothing merged. Draft PR #99; the reviews are draft PRs #100 (rv99, seven blockers), #103
-  (rv100, ACCEPT WITH CHANGES, D1–D3) and #105 (rv101, ACCEPT WITH CHANGES, K1–K3, which
-  reproduced the tree recursion on 885,804 instances with 0 mismatches). `REPORT.md` §11 lists
-  prohibited claims, §12 answers rv99, §12.2 answers rv100 and §12.3 answers rv101 and records
-  the supersession of `PROTOCOL.md` §2 H3 (the file itself is unchanged). Both charged
-  witnesses sit at `T = 3`, not `T = 2`.
+  (rv100, ACCEPT WITH CHANGES, D1–D3), #105 (rv101, ACCEPT WITH CHANGES, K1–K3, which
+  reproduced the tree recursion on 885,804 instances with 0 mismatches) and #106 (rv102, ACCEPT
+  WITH CHANGES, L1, which computed `E` and `L` on 67,136 triples). `REPORT.md` §11 lists
+  prohibited claims, §12 answers rv99, §12.2 answers rv100, §12.3 answers rv101 and records
+  the supersession of `PROTOCOL.md` §2 H3 (the file itself is unchanged), and §12.4 answers
+  rv102. Both charged witnesses sit at `T = 3`, not `T = 2`.

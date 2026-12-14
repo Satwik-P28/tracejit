@@ -50,28 +50,45 @@ E(r,S) = f(r),      f(v) = h(v)                        if v ∈ S
                           = c(v) + Σ_{p∈pred(v)} f(p)   otherwise.
 ```
 
-**Lemma 1.** `E(r,S)` is the cost of serving `r` from a state in which exactly the nodes of
-`S` are available, **when a node that lies on two paths to `r` is paid once per path**: a node
-of `S` costs `h(v)`, any other node costs `c(v)` to compute from its predecessors, and a
-materialised node's predecessors are not needed. So `E` is an **upper bound** on the least
-cost `L(r,S)` of serving `r` with every shared node paid once, and `E = L` exactly when no
-node of `closure(r)` has two paths from `r`, i.e. when every node of the closure has
-out-degree ≤ 1 inside it. *Proof.* Induct on a topological order of `D`. The recursion pays
-`f(p)` for every edge into a computed node, so a node reached by two paths is paid twice; that
-duplicated payment is the only difference from `L`, and dropping it cannot raise the cost.
-Out-degree ≤ 1 inside the closure means at most one path from `r` to any node, so no payment
-is duplicated and the two costs coincide. Nodes outside `closure(r)` are never served. ∎
+**Lemma 1.** `E(r,S)` is the cost of the **walk** that starts at `r`, goes down the edges,
+pays `h(v)` and stops at a node of `S`, and pays `c(v)` and continues into every predecessor at
+any other node. A node is paid once per **visit** of the walk, so a node that two paths of the
+walk from `r` reach is paid twice. Against the least cost `L(r,S)` of serving `r` from `S` with
+every needed node paid once, at `h(v)` if it is stored and `c(v)` otherwise, the walk is
+therefore an **upper bound**: `E ≥ L`. The walk is exact, `E = L`, iff every node it visits
+more than once has zero cost there, which can only be a stored node with `h(v) = 0`, because
+`c(v) ≥ 1`. *Proof.* Induct on a topological order of `D`. The recursion charges each visit
+once: a computed node contributes `c(v)` plus one `f(p)` per predecessor edge, and a stored
+node contributes `h(v)` alone. So `E = Σ_x n(x)·cost(x)`, where `n(x)` counts the visits of
+`x`. The visited nodes are exactly the nodes that serving needs, because a stored node cuts the
+paths above it instead of passing through. `L` must pay each of them at least once, and
+`L = Σ_x cost(x)` is attainable by computing each node once in topological order, so
+`E − L = Σ_x (n(x)−1)·cost(x) ≥ 0`, and that is zero iff every over-visited node costs zero.
+Every node of `closure(r)` having out-degree ≤ 1 inside it gives `n(x) ≤ 1` everywhere and so
+`E = L`, but the converse fails: a stored node can cut the second path (review rv102, L1).
+Nodes outside `closure(r)` are never served. ∎
 
 Counterexample for the bound (review rv101, K1): diamond `0→1`, `0→2`, `1→2`, target `2`,
 `c = [1,1,1]`, `h = m = 0`. `E(2,∅) = c(2) + f(1) + f(0) = 1 + (1+1) + 1 = 4`, and the least
 cost is `c(0)+c(1)+c(2) = 3`. With `h(0) = 5` and `S = {0}`, `E = 1 + (1+5) + 5 = 12` and the
 least cost is `c(1) + h(0) + c(2) = 7`.
 
+Counterexample to the biconditional (review rv102, L1): the same diamond with `c = [1,1,1]`,
+`h = [0,5,0]`, `S = {1}`, target `2`. The walk stops at `1` and pays `h(1) = 5`, so node `0`
+is visited once and `E = c(2) + h(1) + c(0) = 7 = L`, although node `0` has two paths from `2`
+and out-degree 2 inside `closure(2)`. With `S = {0}` and `h = 0` the walk visits `0` twice and
+still `E = L = 2`, because `h(0) = 0`. So out-degree ≤ 1 is a sufficient condition for `E = L`,
+not a necessary one.
+
 The model, the enumerators and every number in this study use this `E` as it is coded. Where
 `E = L` — both charged witnesses (one edge), the family of §7 (each leaf has one successor),
 the tree closures of §5.1, and the census strata `|E| ≤ 2` — the numbers are also statements
-about the least cost. The `|E| = 3` census stratum is the diamond, so its numbers are
-statements about the coded `E` only (`REPORT.md` §6.1).
+about the least cost, because the walk visits each node once there. The `|E| = 3` census
+stratum is the diamond, where the coded `E` is **not necessarily** the least cost: it
+over-charges a set when an over-visited node costs more than zero, and it agrees with `L` when
+a stored node cuts the second path or the extra visit is free. So that stratum's numbers are
+statements about the coded `E`, and a statement about the least cost only on those sets
+(`REPORT.md` §6.1).
 
 Note the wording: it is **not** "every node of `closure(r)` is computed once". When a
 materialised node has ancestors inside the closure, those ancestors are not computed at all
