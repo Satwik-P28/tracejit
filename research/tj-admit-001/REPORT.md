@@ -411,9 +411,8 @@ the same 2-vCPU VM; binary sha256 `8cfcc910b3c8447189be101e840b379f8be3af4dc8a6a
 Revision 5 re-ran the whole matrix on the revision-5 build, because the pending evaluation adds two
 SQLite writes to every adaptive hit and the table has to describe the code that ships. Same harness,
 same host, same five workloads, same 225 invocations, correctness gate passed. The measured tree is
-the revision-5 tree; the commit that records it is named in the pull request, and the only change after
-the run is documentation. This host is shared, so the totals move between runs; §7.1 names the round
-where a sign changes.
+commit `31b69c1`, which records this run; the only change after it is documentation. This host is
+shared, so the totals move between runs; §7.1 names the round where a sign changes.
 
 | workload | native total ms | always total ms | adaptive total ms | always − adaptive | adaptive − native | reused invocations (always / adaptive) | adaptive decisions (round 0) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
