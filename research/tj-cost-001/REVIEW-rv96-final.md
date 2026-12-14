@@ -87,3 +87,38 @@ edited, no merge.
    study's own runs, not its labels.
 
 **Verdict: ACCEPT WITH CHANGES at `3b97aae446dc6872a06e5f10fac4496ee00443c2`.**
+
+## Final check at `5949df4`
+
+Independent check of the same draft PR at `5949df48e20572c5ff540fdad064829ab90d4728`, parent
+`3b97aae`. Only `PROTOCOL.md` and `REPORT.md` changed. Zero spend; no author file edited; no merge.
+
+1. **A1's gate sentence now matches REPORT §4 in all nine cells.** A1 prints "`wall-native-D`
+   (primary) | 7/9: literal pass, fraction fail | 3/6: literal fail, fraction fail | 13/19: literal
+   pass, fraction fail"; §4 prints for those three rows row accuracy "fail", literal "pass (7) /
+   fail (77.8 %)", "fail (3) / fail (50.0 %)" and "pass (13) / fail (68.4 %)". For
+   `wall-adaptive-D` A1 prints "8/9: literal pass, fraction pass" and "6/6: literal pass, fraction
+   pass"; §4 prints "pass (8) / pass (88.9 %)" and "pass (6) / pass (100 %)". A1 also quotes the
+   sentence it replaces and says why it was wrong: the primary fails the literal count in rotation
+   2 at 3 of 6, and `wall-adaptive-D` passes the fraction at 8/9 and 6/6.
+
+2. **The drop count is corrected, not rewritten.** §2 still reads "host-b's two output-file rows",
+   as the file's own freeze rule requires ("Nothing in §1–§9 changes after the freeze; corrections
+   go to §10"); A1's new paragraph quotes that sentence, calls the count wrong, and states nine
+   rows — `ho-copy-2m`, `ho-writer-32m`, `cal-writer-8m`, three rounds each, all `Ineligible` on
+   permission completeness.
+
+3. **The field is named, and no measured value moved.** REPORT §6 now says `unstable_same_host`
+   holds the five same-host pairs whose `R` moved by at least 2×, names `cal-writer-8m` (4.838 →
+   54.988, "never crossing") and records that host-c's `ho-gzip-1m5` is not in it. `analysis.json`
+   has exactly five entries under the primary construction, includes `cal-writer-8m` and no
+   `ho-gzip-1m5`. The five measured blobs are unchanged from `3b97aae`: `analysis.json`
+   `f0401df5`, `analyze_cost.py` `8c6574db`, `features.py` `14d92034`, `features.json` `927b5b99`,
+   `gzip-cold-diagnostic.json` `6b85350b`.
+
+Not verified: the features and the cold diagnostic were not re-measured, and no `R` value was
+re-derived; the blobs are the ones checked at `e2af573`. PR #98's title now names `3b97aae`, not
+this head. A1's lead-in still says "It records four things" while A1 now records six; that is a
+count of items, not a claim about the data.
+
+**Verdict: ACCEPT at `5949df48e20572c5ff540fdad064829ab90d4728`.**
