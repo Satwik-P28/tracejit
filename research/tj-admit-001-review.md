@@ -1575,3 +1575,105 @@ are exact everywhere except in one recovery window and for one policy (B33). Non
 the product does, and none touches a rule, a check or a number. They must be corrected before this
 record is cited, and B32 is the one I would not leave: it converts "we did not test this" into "this
 cannot be tested", which is the kind of sentence that stops the next person from testing it.
+
+## 47. Follow-up review of `e66aa11` (gate for the output-file tests)
+
+**Head read through the API before any diff read.** `e66aa11ed5272d65401276e41e1fe35e36f41bde`,
+parent `b2f313da843211ee6298023312fe3bc8b103fa5e`, draft `true`, base `c0a24f780dd5…` (`main`),
+`commits 11`, `changed_files 24`, `mergeable true`, `mergeable_state clean`. The compare API
+`b2f313d...e66aa11` returns `ahead_by 1`, `behind_by 0`, one file. The commit API agrees:
+`crates/tracejit-cli/tests/adaptive_admission.rs`, `+59`, `−0`. `REPORT.md` and
+`evidence/e2e.json` are not in the commit, so no record sentence and no research number moved.
+
+### What the commit does
+
+One doc paragraph, two helpers, five early returns. `output_filesystem_is_verifiable_for(path)` is
+the predicate, and `require_verifiable_output_filesystem(test, path)` prints
+`RESULT <test> SKIP: this host cannot verify an output filesystem identity` and returns `false`.
+The five gates are at the top of `a_restored_output_file_and_stderr_match_direct_execution`,
+`a_record_write_failure_keeps_the_restored_hit`, `an_unrecordable_pending_evaluation_runs_natively`,
+`an_uncleared_pending_evaluation_is_never_reused` and `always_does_not_consult_the_abandonment_stamp`.
+
+**Test-only, and no rule moved.** Zero deleted lines means no assertion was edited, and the five
+gates run before any setup. The five ungated tests still run everywhere; I read each one and none
+needs an output-file hit: `SOURCE` writes fd 1 only, `READER_SOURCE` reads `data.txt`, and the
+shell children write stdout and stderr. The diff holds no admission constant, threshold,
+exemption, guard, classification, cache key, restore check or benchmark number.
+
+### The gate is the right predicate
+
+It is the same expression `linux_integration` (line 7052) and `phase_d_verification` already use,
+and it is exactly the classifier's own admission test. `tracejit-core` marks an output `Unknown`
+unless `supported_filesystem(&identity) && identity.idmap == MountIdMapping::Absent` (core
+1636–1676), and `validate_filesystem` refuses on the same two conditions at replay (guards
+1408–1426). So an output-file hit can exist only where the gate is true, and a test that asserts
+such a hit has nothing to assert where it is false. The gate ignores `read_only` and
+`mount_id == 0`; a host that fails either still runs the test and fails it, which is the safe
+direction. The probe is asked of the directory each test writes to, and `out.bin` is created
+there.
+
+### The kernel claim is right
+
+`mount_idmap` (guards 1215–1252) asks `statmount(2)` for `STATMOUNT_MNT_UIDMAP |
+STATMOUNT_MNT_GIDMAP` and requires `STATMOUNT_SUPPORTED_MASK` to report both, else it returns an
+error. `filesystem_identity` propagates that error and the classifier records `Unknown`. Those
+two bits and the supported mask arrived in Linux 6.15 (man-pages: "since Linux 6.15"; the 6.15
+merge of `784ed4354c90`). A 6.8 kernel cannot answer the question, so it cannot admit an
+output-file record, so it cannot produce an output-file hit. The claim holds.
+
+What I could not check: the job log needs a token (HTTP 403), so the runner's
+`6.8.0-1073-azure` line is the implementer's reading, not mine. The mechanism it implies is
+verified from the guard code and from kernel history.
+
+### The five still assert where the host is capable
+
+On my host (kernel `7.0.0-38-generic`, ext4, target tree on `/workspace`) the suite ran all ten:
+`10 passed; 0 failed`, and not one `SKIP` line. The five gated tests did their work: the 4 MiB
+`out.bin` restored with the same bytes and mode, the refused record write that keeps the hit, the
+refused claim that runs the command natively and moves no hit counter, the uncleared claim across
+five processes, and `always` keeping its documented hit while `auto` honours the stamp.
+
+### The skip is narrow, and I watched it fire
+
+I mounted an overlayfs over `CARGO_TARGET_TMPDIR` in a private mount namespace and ran the same
+test binary there. Exactly the five named tests printed
+`RESULT <test> SKIP: this host cannot verify an output filesystem identity`; the other five ran
+and passed; exit status 0. So the gate does not fire on a capable host, and where it fires it
+stops only tests whose property the fail-closed contract forbids the host to exercise.
+
+### B34 — a green run no longer says the five ran. **Non-blocking, open.**
+
+In that lab run the harness printed `test result: ok. 10 passed; 0 failed` — the same line a
+fully capable host prints. Only the `RESULT … SKIP` lines distinguish the two. The workspace step
+(`ci.yml` line 52) runs `cargo test --workspace -- --nocapture` and reads no SKIP line; the one
+explicit SKIP guard in CI is `RESULT sandbox SKIP` for `linux_integration` (`ci.yml` 114). State
+in the record that the 22.04 leg now reports five skips, or add a count. This is not a masked
+failure: the gate is the admission condition, so a host that could fail cannot skip. The one
+narrow risk is a test filesystem that becomes unsupported — the target tmpdir moving to overlay,
+for example — and five assertions leave without a red check.
+
+### CI now agrees with the fix
+
+At `b2f313d` four checks were red: `verify (ubuntu-22.04)` and the three `ubuntu-22.04 / …` matrix
+legs. Every `ubuntu-24.04` leg was green at the same commit and ran the same five tests, so that
+leg's kernel is capable and the five still run in CI. At `e66aa11` all twenty-one checks are
+green, including `verify (ubuntu-22.04)`, `verify (ubuntu-24.04)`, `validate` and the Phase 11
+legs.
+
+### Verdict
+
+**My clearance for `b2f313d` carries to `e66aa11`.** The commit changes no code that clearance
+rests on, no admission rule, no guard, no threshold and no number, and no sentence of the record.
+It stops an incapable host from asserting a hit the fail-closed contract forbids there, and it
+does so with the predicate the product itself uses.
+
+**Verdict for `e66aa11`: ACCEPT. Merge clearance stands, unchanged from §46.**
+
+| item | state |
+| --- | --- |
+| **B19, B28, B29, B30** | unchanged — CLOSED |
+| **B31, B32, B33** | unchanged — new at `b2f313d`, non-blocking, record text only |
+| **B34** | new, non-blocking — a run summary cannot tell ten executed tests from five executed and five skipped |
+
+Nothing here blocks a merge. B34 is a note about what a green CI leg now means, not a defect in
+the gate.
