@@ -24,7 +24,7 @@ code, admission rule, threshold or default changes.
 | Answer | **No under the primary construction** (row agreement 74.1 %, 50.0 %, 63.2 %; no rotation passes either reading of the gate). Alternative constructions raise the grade to 88.9 % with 8/9 workloads and 100 % with 6/6 in rotations 1 and 2, and they do not establish generalisability. |
 | Base | `main` `c8785ff3a3f9adb829254f7b46d74be1f0b0c9d3` |
 | Branch | `research/tj-cost-001-host-independent-cost` |
-| Frozen protocol | `research/tj-cost-001/PROTOCOL.md` at `950cfa9fe3287266561d7adf806955a4ecd8ed75`: blob `cddf03075d3dc08acbe3c8b23d68a9ddc6058446`, sha256 `82be484b48d9fe6affbdcc834bf246f8c663baac269b4381aed6ffd87e05ff17`. Amended at §10 A1 in this head: blob `8d312f2c3c7837c67f2575a6ac8d537fe07ed5bb`, sha256 `374c8ccbf8b8c0f6b267eef590d8ed713875008654a90c7d7bc893a9b5b5a03d` |
+| Frozen protocol | `research/tj-cost-001/PROTOCOL.md` at `950cfa9fe3287266561d7adf806955a4ecd8ed75`: blob `cddf03075d3dc08acbe3c8b23d68a9ddc6058446`, sha256 `82be484b48d9fe6affbdcc834bf246f8c663baac269b4381aed6ffd87e05ff17`. Amended at §10 A1 in this head: blob `a73b6592487055ea49de6fa575dc56d949b449de`, sha256 `d152976b0ccb0a9f665e0de1adf71e48c9b897c832140a4057f0d1882a636d96` |
 | Freeze commit | `950cfa9fe3287266561d7adf806955a4ecd8ed75` — the protocol and its three scripts, one commit before this study's outputs |
 | Label provenance | TJ-ADMIT-002's evidence was measured at `8c2dc9bf25c31c0a2b7af4abc802fc6aec3354b2`, **four commits before the freeze**. The protocol postdates the labels it grades; it is not a pre-registration of them. |
 | Product code | not modified |
