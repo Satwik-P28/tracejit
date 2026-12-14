@@ -6,12 +6,18 @@ established caching and recomputation algorithms achieve, under a fixed storage 
 
 **Decision: REVISE.** The optimality half is answered, under a **charged store**: on the
 smallest fully enumerated witness `OPT = 4` where the five non-item comparators pay 7 and the
-exact per-item rule pays 5, and the gap against the whole per-item class is unbounded. The
-practical half is a runtime claim about an implemented selector, which this work order
-forbids. No candidate was implemented and no runtime was measured or claimed.
+exact per-item rule pays 5, and the gap against per-item rules that admit a node only when its
+charged value `u'(v)` is positive is unbounded. The practical half is a runtime claim about an
+implemented selector, which this work order forbids. No candidate was implemented and no
+runtime was measured or claimed.
 
 Revision 1's two witnesses do **not** survive the charged store and their
 "minimal separating instance" claim is withdrawn (`REPORT.md` §4).
+
+The final fix round answers the second review (rv100, draft PR #103): the single-query tree
+recursion of `MODEL.md` §5.1 now charges the closure fill, so it is exact for `T = 1`; the
+§5.2 counterexample is recomputed as a two-query chain; and the census budget disclosure is
+corrected. No number changed. `REPORT.md` §12.2 is the point-by-point answer.
 
 | | |
 | --- | --- |
@@ -56,4 +62,5 @@ Nothing here is a runtime measurement, a speedup, or a statement about tracejit'
 admission rule or performance. No screened system is said to be deficient: all seven are
 online by design and none claims optimality. No found instance is claimed to occur in a real
 build graph. No `LB2` or submodularity claim is made: the probe found no admissible triple,
-so `LB2` is withdrawn.
+so `LB2` is withdrawn. The unbounded gap is claimed only against rules that require a
+positive charged per-item value, not against the per-item class as a whole.

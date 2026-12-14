@@ -17,8 +17,10 @@ A charged-model witness does exist. On a 3-node DAG with one edge `1→2`, `c = 
 `h = m = 0`, `B = 1`, `W = [2,2,0]`, `OPT = 4` where `never`, `all`, `roots`, `lru` and
 `belady` pay 7 and the exact per-item rule pays 5; the per-item knapsack strictly prefers a
 set with a **larger** `Σu'` (2 against 1), so no tie-break recovers the optimum. A second
-witness has `u'(v) = 0` for the node the optimum keeps (`REPORT.md` §5). The gap against the
-whole per-item class is unbounded, with ratio `T(k+1)/(T+k+1)`, i.e. about `k/2` at `T = k`.
+witness has `u'(v) = 0` for the node the optimum keeps (`REPORT.md` §5). The gap against
+per-item rules that admit a node only when its charged value `u'(v)` is positive is unbounded,
+with ratio `T(k+1)/(T+k+1)`, i.e. about `k/2` at `T = k`. Rules that also admit a node with
+`u'(v) ≤ 0` are not covered by that proof.
 
 **The practical half cannot be answered here.** Set-aware exact selection contains 0/1
 knapsack on edgeless instances (weakly NP-hard), its eviction variant is strongly NP-hard
@@ -30,10 +32,11 @@ forbids and which no number in this record supports.
 So the question is **REVISE**d as follows, and this is the successor work order I would
 defend:
 
-> **Does a set-aware selector that (a) computes the exact single-query cost by the tree DP of
-> `MODEL.md` §5.1 (stated for `T = 1` only), and (b) couples queries by a marginal greedy over
-> the fill, keep its advantage over exact per-item knapsack on a real build graph, at a
-> per-decision cost of at most `X`?**
+> **Does a set-aware selector that (a) computes the exact single-query cost of a fixed set by
+> the tree DP of `MODEL.md` §5.1 (corrected: the stored branch pays the closure fill; stated
+> for `T = 1` only), and (b) couples queries by a marginal greedy over the fill, keep its
+> advantage over exact per-item knapsack on a real build graph, at a per-decision cost of at
+> most `X`?**
 
 That question needs an implementation and a measurement. It is not this session.
 
@@ -42,7 +45,7 @@ That question needs an implementation and a measurement. It is not this session.
 | label | why not |
 | --- | --- |
 | **BLOCKED** | Nothing was blocked. The base is pinned, three protocol freezes predate their runs (`8a19ead`, `298215a`, `ec1e118`), both enumerations ran, and the evidence is committed |
-| **KILL** | The evidence does not kill the question: charged separating instances exist, the per-item class has an unbounded gap, and the exact per-item rule is wrong on 39.07 % of the densest census stratum |
+| **KILL** | The evidence does not kill the question: charged separating instances exist, positive-value per-item rules have an unbounded gap, and the exact per-item rule is wrong on 39.07 % of the densest census stratum |
 | **DEVELOP** | No polynomial selector attaining or approximating `OPT` within a stated factor was found. The only exact selectors are exhaustive or pseudopolynomial, the tree DP is exact for one query only, and no approximation guarantee survives the screen |
 | **READY_FOR_INDEPENDENT_REVIEW** | Not this label: the review at `da1f3ce` found seven blockers, all fixed here, and this head has not been reviewed. Approximability of the static case with edges is open, and the practical claim needs a runtime study |
 
@@ -60,7 +63,7 @@ Fixed in `PROTOCOL.md` §11 A-2 **before** the charged run. `u'(v) = (c(v)−h(v
 | H3 unbounded per-item ratio | grows in `k` | corrected to `T(k+1)/(T+k+1)`; exact for `k ≤ 8`, `T ≤ 8`; analytic for all `k` | pass, formula corrected |
 | Protocol frozen before every enumerated run | yes | `8a19ead`, `298215a` and `ec1e118` each predate the evidence their run wrote | pass |
 | Declared key order implemented | yes | `enumerate_charged.py` nests `n, |E|, B, T, c, h, m, topology, W` in that order | pass |
-| Census composition declared | yes | four strata, 50,000 each, all capped; two further design defects disclosed in `REPORT.md` §6.4–§6.5 | pass, with limits |
+| Census composition declared | yes | four strata, 50,000 each, all capped; the budget split reported (184,992 at `B = 1`, 15,008 at `B = 2`, `B = 3` never sampled); two further design defects disclosed in `REPORT.md` §6.4–§6.5 | pass, with limits |
 | Product code, default, guard changed | none | none | pass |
 | Runtime measured or claimed | none | **none is claimed now.** Revision 1 recorded wall times against its own protocol; A-2 removed them and records the correction | corrected |
 | Spend | zero | zero | pass |
@@ -86,6 +89,9 @@ amendment is a new section. The revision-1 evidence stays in the tree, unchanged
 4. The census in §6, including the two defects it discloses: the edgeless stratum is
    degenerate by construction, and every sampled instance has `B = 1`.
 5. That no claim of separation is still attached to either `C₁` witness.
+6. The corrected recursion in `MODEL.md` §5.1 against the charged objective: the stored
+   branch pays `fill(v)`, and review rv100's chain (`c = 1,1`, `h = m = 0`, `B = 1`, `T = 1`,
+   `W = [1]`) returns 2, the cost of every admissible set, not 1.
 
 ## Resources
 
@@ -95,4 +101,5 @@ amendment is a new section. The revision-1 evidence stays in the tree, unchanged
 | Set costs | about 2.2–4.3 M, because each instance has 4–8 admissible subsets. Revision 1's "≈ 17.9 M subset evaluations" was wrong: it multiplied the *examined* count by 8.95, and most of those instances were never costed |
 | Wall time | **not reported**. No timing is measured or claimed anywhere in this record |
 | Files | 12 under `research/tj-cache-001/`, plus one section of `PROJECT_STATE.md` |
+| Round | revision 2 answered review rv99 (seven blockers); the final fix round answers review rv100 (draft PR #103, D1–D3). No number changed in that round |
 | Disk added | under 220 KB |

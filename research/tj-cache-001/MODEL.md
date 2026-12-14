@@ -10,7 +10,12 @@ documented variant, because the frozen evidence was produced under it.
 | rev | commit | change |
 | --- | --- | --- |
 | 1 | `8a19ead` | the model as frozen. The store is taken as pre-populated: a materialised node pays `h(v)` per query and `m(v)` once, and its own compute is never charged |
-| 2 | this commit | the store is charged. Placing `v` in the store costs its compute once, and the fill pass computes the closure of `S`. `§2` states both objectives; `§5.1` and `§5.2` are corrected; `§5.3` attribution corrected; `§6` lists the two weight-bearing assumptions that revision 1 did not list |
+| 2 | `ec1e118` | the store is charged. Placing `v` in the store costs its compute once, and the fill pass computes the closure of `S`. `§2` states both objectives; `§5.1` and `§5.2` are corrected; `§5.3` attribution corrected; `§6` lists the two weight-bearing assumptions that revision 1 did not list |
+
+Corrections after review rv100 (`REPORT.md` §12.2), which do not change the model, the
+objective or any number: `§5.1`'s recursion now charges the closure fill in the materialised
+branch; `§5.2`'s worked example is recomputed and its claim narrowed; `§6.4`'s stale `LB2`
+sentence is replaced.
 
 ## 1. Input
 
@@ -113,17 +118,42 @@ parameters are `n = |V|`, `T`, and `B`.
 | **M3 working set** | live values share the budget inside a query; a value may be dropped and recomputed | model statement only (§5.4 hardness) |
 | **M4 dynamic** | M2 + M3 | not modelled here |
 
-**5.1 Single query, tree closure (exact polynomial algorithm).** If every node of
-`closure(r)` has out-degree ≤ 1 inside the closure, `OPT` for **`T = 1`** is computed
-exactly by the recursion
+**5.1 Single query, tree closure (exact polynomial algorithm).** Restrict to **`T = 1`**, a
+target `r`, and every node of `closure(r)` having out-degree ≤ 1 inside the closure. Write
+`fill(v) = Σ_{u∈closure(v)} c(u)`, computed for all nodes in `O(|V|+|E|)`. Then `OPT = G(r,B)`
+with
 
 ```
-K(v,b) = min(  c(v) + min { Σ_{p∈pred(v)} K(p, b_p) : Σ b_p ≤ b } ,      v ∉ S
-               c(v) + m(v) + h(v)   if s(v) ≤ b )                        v ∈ S
+G(v,b) = min(  fill(v) + m(v) + h(v)                            if s(v) ≤ b      v ∈ S
+               c(v) + min { Σ_{p∈pred(v)} G(p, b_p) : Σ b_p ≤ b }                 v ∉ S
 ```
 
-with `K(v,b) = min(c(v), c(v)+m(v)+h(v))` for a node with no predecessors, and
-`OPT = K(r,B)`.
+and `G(v,b) = min(c(v), c(v)+m(v)+h(v) if s(v) ≤ b)` for a node with no predecessors.
+
+**The stored branch pays `fill(v)`, not `c(v)`.** Placing `v` in the store makes `closure(v)`
+part of the fill, and the fill computes each ancestor once, whether or not a query needs it.
+Revision 2 printed `c(v) + m(v) + h(v)` there and so paid nothing for `v`'s predecessors
+(review rv100, D1). Counterexample: chain `0→1`, `c = [1,1]`, `h = m = 0`, `s = [1,1]`,
+`B = 1`, `T = 1`, `W = [1]`. Every admissible set costs 2 (`∅` and `{0}` pay `c(0)+c(1)`,
+`{1}` pays the fill of `{0,1}`), and the old recursion returned `min(1+1, 1) = 1`, which is
+no set's cost. The recursion above returns 2.
+
+The computed branch needs no extra term: if a predecessor `p` is stored, `G(p,·)` already
+contains `fill(p)`. Those closures are disjoint across the parents of `v`, because a node
+shared by two parents of `v` would have two successors, which out-degree ≤ 1 forbids. So a
+stored node's ancestors are paid once overall, not once per query and not twice.
+
+*Why it is exact.* Let `G(v,b)` be the minimum over `S' ⊆ closure(v)` with `Σ_{u∈S'} s(u) ≤ b`
+of `Σ_{closure(S')} c` + `Σ_{S'} m` + the `h` of each stored node the walk from `v` reaches
+first + the `c` of each node the walk computes. If `v ∈ S'`, then `closure(S') = closure(v)`,
+any other stored node only adds `m ≥ 0`, and the cost is `fill(v)+m(v)+h(v)`. If `v ∉ S'`, the
+walk pays `c(v)` and continues independently into each parent's closure, where the least cost
+is `G(p,·)` and the parts add. Induction on a topological order of `closure(r)`, and the
+minimisation over the budget split, give the recursion. ∎
+
+Cost: `O(|V|+|E|)` for `fill`, one `O(B²)` knapsack merge per parent edge, so
+`O((|V|+|E|)·B²)` time and `O(|V|·B)` space — the order revision 2 claimed, with the fill now
+charged.
 
 Revision 1 printed `OPT = min(K(r,B), h(r))`. That term is wrong twice over: serving `r`
 from the store still has to pay for computing and writing it (`c(r) + m(r)`, and `h(r)` per
@@ -147,21 +177,28 @@ not.
   On edgeless instances `BMD-opt` is therefore **exactly** 0/1 knapsack with sizes `s(v)` and
   values `u(v)`, and `BMD` is NP-hard unless P = NP by Karp's reduction from KNAPSACK. The
   reduction is known; its instantiation here is mine.
-- **Any closure with an edge: the identity fails.** Chain `0→1`, `T = 1`, `W = [1]`, `B = 1`,
-  `s = [1,1]`, `m = 0`, `c = [2,3]`, `h = [1,2]`: `C(∅) = 5`, `C({0}) = 2 + (3+1) = 6`,
-  `C({1}) = 3 + 2 = 5`. The formula predicts a saving of `u(0) = 1` for `{0}` where the truth
-  is a **loss** of 1, and a saving of `u(1) = 1` for `{1}` where the truth is 0. The reason is
-  the one the review gave: materialising a node also removes its un-materialised prefix from
-  the cost (or, under `C₁`, its ancestors' compute is still paid by the fill but the query no
-  longer needs it). So no additive per-item identity exists beyond the edgeless case, and the
-  static problem's **weak** hardness comes from its edgeless sub-case, which is the
-  weighted-caching/knapsack sub-model, not from a separate chain argument.
+- **A closure with an edge: no identity in general.** Chain `0→1` with **two** queries,
+  `W = [1,1]`, `c = [1,2]`, `h = [0,1]`, `m = 0`, `s = [1,1]`, `B ≥ 1`. Then `uses = [2,2]`,
+  `u(0) = 1`, `u(1) = 0`, and `C(∅) = 2(c(0)+c(1)) = 6`, `C({0}) = c(0) + 2(c(1)+h(0)) = 5`,
+  `C({1}) = c(0)+c(1)+m(1)+2h(1) = 5`. The identity predicts `C({1}) = 6 − u(1) = 6`, so it
+  over-credits by `c(0) = 1`. In general the excess on `{1}` is exactly `c(0)`, so it is
+  positive for every `c(0) ≥ 1`: for any DAG with an edge `u→v`, the workload `[v,v]` and the
+  set `{v}` break the identity by `c(u)`. So no additive per-item identity holds beyond the
+  edgeless case, and the static problem's **weak** hardness comes from its edgeless
+  sub-case, which is the weighted-caching/knapsack sub-model, not from a chain argument.
 
-  Note on the review's example: for the chain it gives (`c = [2,3]`, `h = [1,2]`, `m = 0`,
-  target 1, `B = 1`), my recomputation under `C₁` gives `C(∅) = 5`, `C({0}) = 4` — a saving
-  of 1, which the formula matches — and `C({1}) = 2`, a saving of 3 against a formula value of
-  1. The blocker stands: the identity fails, on `{1}` rather than on `{0}` in that instance.
-  The chain above states it under `C`, which is now the primary reading.
+  Correction (review rv100, D2). Revision 2 printed a **one-query** chain (`T = 1`, `W = [1]`,
+  `c = [2,3]`, `h = [1,2]`) with `C({1}) = 3 + 2 = 5` and `u = 1,1`. Both were wrong: the
+  charged cost of `{1}` is `fill({0,1}) + h(1) = 5 + 2 = 7`, and `u = [-1,-2]`. Recomputed
+  correctly, `C(∅) = 5`, `C({0}) = 2 + (3+1) = 6`, `C({1}) = 5 + 2 = 7`, and
+  `C(∅) − u(v) = C({v})` for both singletons: the identity **holds** on that instance, which
+  is therefore not a counterexample. One query is not enough; two are. The identity can also
+  hold on some instances with edges, so it is not claimed to fail on every such instance.
+
+  Note on review rv99's example, under `C₁`: for its chain (`c = [2,3]`, `h = [1,2]`, `m = 0`,
+  target 1, `B = 1`) `C₁(∅) = 5`, `C₁({0}) = 4` — a saving of 1, which the formula matches —
+  and `C₁({1}) = 2`, a saving of 3 against a formula value of 1. That blocker stands, on `{1}`
+  rather than on `{0}`.
 
 **5.3 Strong hardness of the eviction variant.** Map general caching with multi-size pages
 onto M2 with `D` edgeless, one node per page, `s` = page size, `c` = fault cost,
@@ -198,9 +235,11 @@ disk limit, and `c(v)` from a per-node execution measurement.
 3. **Additivity.** Costs add without interference: no contention, no page-cache effects, no
    concurrency. The repo's own record (TJ-ADMIT-001, TJ-RESTORE-001: a hit whose 95.5 % is
    restore) shows that `h` is measured, not derived.
-4. **Submodularity of the saving** `g(S) = C(∅) − C(S)`. It is **not proved**. It is used
-   for `LB2` (`REPORT.md` §8) and checked by exhaustive diminishing-return tests. Revision 1
-   left it out of this list (review finding, N4).
+4. **Submodularity of the saving** `g(S) = C(∅) − C(S)`. It is **not proved**, and it is
+   **not used**: the fixed probe finds no admissible triple, so `LB2` is withdrawn
+   (`REPORT.md` §6, §8). Revision 1 left it out of this list (review finding, N4); revision
+   2's text still said it was used for `LB2`, which stopped being true when `LB2` was
+   withdrawn (review rv100, D2).
 5. **Known, static workload.** `W` is known in advance and does not change during the run.
    Every deployed build cache is online; only the offline question is asked here.
 6. **Set-valued, not schedule-valued.** `S` is fixed for the workload: the study asks which

@@ -911,19 +911,24 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - Census, charged, stratified 50,000 per `|E|` (all four capped): the exact per-item rule is
   optimal on 100 % at `|E| = 0` (degenerate by construction: `uses ≡ 1` forces `u' ≤ 0`),
   **98.35 %** at `|E| = 1`, **84.58 %** at `|E| = 2`, **60.93 %** at `|E| = 3`; `never` 88.51 /
-  49.16 / 13.09 %. Every sampled instance has `B = 1`, so the census says nothing about
-  `B ≥ 2`. The edgeless additivity identity passed 245,024 set-cost checks with 0 violations.
-  The submodularity probe found **0 admissible triples**, so revision 1's 815,088 checks are
-  not evidence and `LB2` is **withdrawn**.
+  49.16 / 13.09 %. Budgets: 184,992 instances at `B = 1` and 15,008 at `B = 2`, all of the
+  latter in the edgeless stratum; `B = 3` is never sampled, and the three strata with edges
+  are entirely at `B = 1`. The edgeless additivity identity passed 245,024 set-cost checks
+  with 0 violations. The submodularity probe found **0 admissible triples**, so revision 1's
+  815,088 checks are not evidence and `LB2` is **withdrawn**.
 - Family `F(k,T)` (leaves + root, `c=h=1`, `B=1`, root repeated `T` times), charged:
   `OPT = T+k+1` for `T ≥ 2`, no-store `T(k+1)`, ratio `T(k+1)/(T+k+1)` — unbounded, about
   `k/2` at `T = k`. Verified for `k ≤ 8`, `T ≤ 8`. `roots`, `lru` and `belady` are optimal
-  there, so the gap is against the per-item class only.
+  there, so the gap is against per-item rules that admit a node only when `u'(v) > 0`, not
+  against the per-item class as a whole.
 - Bounds: `UB1 = C(∅)`, `UB2` = best screened rule; `LB1` valid but 0 or 1 on these instances;
   `LB2` withdrawn. No constant-factor guarantee for the composite survived the screen.
-- Complexity: exact `O(|E|·B²)` only for **one** query on a tree; the edgeless static case is
-  exactly 0/1 knapsack (weak NP-hard); no additive identity holds once a closure has an edge;
-  eviction is strongly NP-hard; working-set feasibility is PSPACE-complete. All hardness is
-  inherited; the mappings are this study's.
-- Nothing merged. Draft PR #99; the review is draft PR #100. `REPORT.md` §11 lists prohibited
-  claims and §12 answers review rv99 blocker by blocker.
+- Complexity: exact `O((|V|+|E|)·B²)` for **one** query on a tree, with the stored branch
+  paying the closure fill (corrected after review rv100); the edgeless static case is exactly
+  0/1 knapsack (weak NP-hard); no additive per-item identity holds in general once a closure
+  has an edge (two queries on a chain already break it by `c(0)`); eviction is strongly
+  NP-hard; working-set feasibility is PSPACE-complete. All hardness is inherited; the
+  mappings are this study's.
+- Nothing merged. Draft PR #99; the reviews are draft PRs #100 (rv99, seven blockers) and
+  #103 (rv100, ACCEPT WITH CHANGES, D1–D3). `REPORT.md` §11 lists prohibited claims, §12
+  answers rv99 and §12.2 answers rv100. Both charged witnesses sit at `T = 3`, not `T = 2`.

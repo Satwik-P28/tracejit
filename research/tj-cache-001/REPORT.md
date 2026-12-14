@@ -5,6 +5,11 @@ sha256 `dd0f4818…`, draft PR #100). Every blocker in that review is answered w
 belongs; §12 is the point-by-point response. Amendment A-2 (`ec1e118`) changed the model
 before the new run: the store is now charged, and it was not in revision 1.
 
+This is also the final fix round after the **second** review (rv100, draft PR #103, ACCEPT
+WITH CHANGES, three blockers). That review re-ran the frozen enumerator to a byte-identical
+results file and recomputed the numbers with its own implementation, so no number here
+changed: what changed is a derivation and three claims. §12.2 answers it.
+
 ## Decision: REVISE
 
 The owner's question: *can budget-constrained materialisation choose what to keep so that
@@ -16,9 +21,10 @@ mechanism revision 1 named.** With the store charged — the ordinary reading, a
 adopted here — every witness of revision 1 stops separating (B5, §4). A charged-model
 witness does exist: on a 3-node, one-edge DAG with budget 1 and 3 queries, `OPT = 4` where
 `never`, `all`, `roots`, `lru` and `belady` pay 7 and the exact per-item rule pays 5 (§5).
-A second witness has a zero-valued node inside the optimum (§5.2). Against the whole per-item
-class the gap is still unbounded, but the ratio is `T(k+1)/(T+k+1)`, about half of what
-revision 1 printed, and it needs `k ≥ 2, T ≥ 2` (§7).
+A second witness has a zero-valued node inside the optimum (§5.2). Against per-item rules that
+admit a node only when its charged per-item value is positive, the gap is still unbounded, but
+the ratio is `T(k+1)/(T+k+1)`, about half of what revision 1 printed, and it needs
+`k ≥ 2, T ≥ 2` (§7). Rules that also admit a non-positive node are not covered by that proof.
 
 The question still needs REVISE, for the same reason as before: the optimality half is
 answered and the practical half is a runtime claim about an implemented selector, which this
@@ -122,15 +128,21 @@ feasibility; build caches are online.
 Revision 1 reported two separating instances and an 80.68 % census. With the store charged
 (§4), the two instances stop separating, and the census number changes shape (§6). What
 survives is the existence of separating instances under the charged model (§5), the
-unbounded gap against the per-item class with a smaller ratio (§7), and the exactness of the
-per-instance optimum, which is unaffected because it never depended on the objective's form.
+unbounded gap against positive-value per-item rules with a smaller ratio (§7), and the
+exactness of the per-instance optimum, which is unaffected because it never depended on the
+objective's form.
 
 ## 4. Revision 1's witnesses under the charged model (B5)
 
 Both revision-1 witnesses are 3-node, one-edge instances with budget 1 and `W = [0,1,2]`.
 The v1 costs are the committed ones; the charged costs are computed by
-`enumerate_charged.py`, whose v1 branch reproduces the committed v1 costs for both instances
-set by set (`v1_witnesses_under_v2`, field `cost_v1_by_set`).
+`enumerate_charged.py`, whose v1 branch reproduces the committed per-set `C₁` costs for both
+instances (`v1_witnesses_under_v2`, field `cost_v1_by_set`: 4, 5, 5, 6 for the strict witness
+and 2, 3, 4, 5 for the primary one). The same file records
+`reproduces_committed_v1: false` for the strict witness, and that is correct as well: the
+field compares **comparator costs**, and the restated `density` and `knapsack` rules return 6
+where the committed file records 5, because they use the charged `u'`, which is `[-1,-1,0]` on
+that instance (§12.2, note 2).
 
 **Strict witness** (`c=[2,1,1]`, `h=[1,0,0]`, `m=[1,1,0]`):
 
@@ -217,14 +229,17 @@ its sub-DAG makes it worth keeping. Gap `6/5 = 1.20`. So the charged model **doe
 per instance. The space is the frozen one: `n = 3`, `|E| ∈ {1,2,3}`, `B ∈ {1,2,3}`,
 `T ∈ {2,3}`, `c ≤ 3`, `0 ≤ h ≤ c`, `m ∈ {0,1}`, `s ≡ 1`, every node used. **No `n = 4`
 instance was examined**: stage 4 runs only if stage 3 finds nothing, and stage 3 did find
-something (review finding, N8). Both witnesses sit at `|E| = 1`, `B = 1`, `T = 2`.
+something (review finding, N8). Both witnesses sit at `|E| = 1`, `B = 1`, `T = 3`
+(`W = [2,2,0]`). Revision 2 printed `T = 2` there; that was a slip in the text, and the search
+space `T ∈ {2,3}` is unaffected (§12.2, note 1).
 
 ## 6. Census, by stratum (B3)
 
 The revision-1 census was 104,976 edgeless instances plus 95,024 from the single edge set
 `{0→1}`, with no `|E| ≥ 2` instance and the last block cut mid-way. A-2 replaced it with a
 declared stratified sample: up to 50,000 covered instances per stratum `|E| = 0,1,2,3`, in the
-declared order, charged objective.
+declared order, charged objective. The budget loop is the outer one, so a stratum that fills
+its cap early holds only the low budgets; §6.5 reports the split.
 
 | stratum | instances | `knapsack` = `density` | `never` | `belady` | `lru` | `all` | `roots` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -248,10 +263,14 @@ Three things this table can support, and one it cannot:
    across the workload, so every `u'(v) ≤ 0` and `never` is optimal by construction. Its
    100 % is not evidence about anything except the identity it was used to check. The same
    criticism applies to the revision-1 census's edgeless half, which supplied the 80.68 %.
-5. Also disclosed: every one of the 200,000 sampled instances has `B = 1`, because each
-   stratum's cap is reached inside the first budget block. The census says **nothing** about
-   `B ≥ 2`. A better design would stratify on `(|E|, B)` jointly; that is a limitation of
-   this study, not a result.
+5. Also disclosed, and corrected after rv100 D3: the edgeless stratum is **not** all at
+   `B = 1`. It holds 34,992 instances at `B = 1` and 15,008 at `B = 2`, which the committed
+   245,024 set-cost checks already imply: with `n = 3`, `B = 1` admits 4 sets and `B = 2`
+   admits 7, and `4·34,992 + 7·15,008 = 245,024`. The other three strata are entirely at
+   `B = 1`, because each cap is reached inside its first budget block, and `B = 3` is never
+   sampled. So the three strata with edges say nothing about `B ≥ 2`, and the edgeless one
+   says only what its degenerate construction allows. A better design would stratify on
+   `(|E|, B)` jointly; that is a limitation of this study, not a result.
 
 **Submodularity: withdrawn.** A-2 restricted the diminishing-return probe to `|E| ≥ 1` for
 the reason the review gave (on edgeless instances the saving is modular, so those checks were
@@ -260,7 +279,7 @@ equalities by construction, N10). The probe then found **no admissible triple at
 **0 checks, 0 violations**. The 815,088 checks of revision 1 are therefore not evidence, and
 `LB2` is **withdrawn** (§8). This is a null result, and it is reported as one.
 
-## 7. Unbounded gap for the per-item class, charged
+## 7. Unbounded gap for positive-value per-item rules, charged
 
 Family `F(k,T)`: leaves `l₁..l_k`, root `r` with `pred(r) = {l₁..l_k}`; `c = h = 1`, `s = 1`,
 `m = 0`, `B = 1`; workload `r` repeated `T` times.
@@ -277,8 +296,10 @@ Family `F(k,T)`: leaves `l₁..l_k`, root `r` with `pred(r) = {l₁..l_k}`; `c =
 
 Verified by exact enumeration for every `k ≤ 8`, `T ≤ 8` (64 rows): `OPT = T+k+1` and
 `no_store = T(k+1)` for every `T ≥ 2`, and `roots`, `lru`, `belady` all attain `OPT` on every
-row. So the unbounded gap is **against the per-item class only**, and the claim must be quoted
-that way.
+row. So the unbounded gap is **against rules that admit a node only when `u'(v) > 0`**, and the
+claim must be quoted that way. The proof says nothing about a rule that would also admit a
+node with `u'(v) ≤ 0`: such a rule can keep the root and attain `OPT` on this family, so no
+gap is claimed against it.
 
 ## 8. Bounds
 
@@ -310,7 +331,7 @@ depends on which other items are kept.
 
 | variant | result | source |
 | --- | --- | --- |
-| one target, tree closure, **`T = 1`** | exact `O(|E|·B²)` (`MODEL.md` §5.1) | mine; standard tree knapsack |
+| one target, tree closure, **`T = 1`** | exact `O((|V|+|E|)·B²)` (`MODEL.md` §5.1); the stored branch pays the closure fill | mine; standard tree knapsack |
 | one target, tree closure, `T ≥ 2` | **not** covered by that DP: the fill is shared, so the state must be a set | — |
 | static, **edgeless** | exactly 0/1 knapsack with values `u'` (`MODEL.md` §5.2) ⇒ weakly NP-hard | Karp's reduction is known; the instantiation is mine |
 | static, any edge | the additive identity **fails**; no per-item reduction exists (`MODEL.md` §5.2, worked example) | — |
@@ -320,10 +341,13 @@ depends on which other items are kept.
 | closest published relative | DAG reversal with a memory bound and a cost bound is NP-complete | Naumann, *J. Discrete Algorithms* 7(4), 2009 |
 
 Revision 1's §5.1 (`OPT = min(K(r,B), h(r))`) and §5.2 (an additive chain identity) were both
-wrong as printed; §5.1 of `MODEL.md` now charges `c(r) + m(r) + h(r)` in the materialised
-branch and checks `s(r) ≤ B`, and §5.2 is restricted to edgeless instances with a worked
-counterexample for chains (review findings B2 and B1). The `O(|E|·B²)` claim now holds for
-one query only.
+wrong as printed. §5.1 of `MODEL.md` now charges `c(r) + m(r) + h(r)` **and** the whole
+closure fill `fill(v)` in the materialised branch, and checks `s(r) ≤ B`. The second of those
+terms was still missing in revision 2: that branch charged the stored node alone, so it paid
+nothing for its predecessors and returned 1 on a chain where every admissible set costs 2
+(review rv100, D1). §5.2 is restricted to edgeless instances, and the counterexample is a
+two-query chain whose identity error is exactly `c(0)` (review findings B1 and rv100 D2). The
+`O((|V|+|E|)·B²)` claim holds for one query only.
 
 ## 10. What I could not settle
 
@@ -340,7 +364,8 @@ one query only.
 5. **`B ≥ 2` and `n = 4`.** Not sampled by the census and not searched, so nothing here is a
    statement about them.
 6. **No instance shows an unbounded gap against the whole screened set.** `roots`, `lru` and
-   `belady` are optimal on the family; the unbounded gap is against the per-item class only.
+   `belady` are optimal on the family; the unbounded gap is against positive-value per-item
+   rules only.
 
 ## 11. Prohibited claims
 
@@ -356,9 +381,9 @@ assumption that made them work.
 | id | response |
 | --- | --- |
 | **B5** charged fill | Fixed before the new run. `MODEL.md` revision 2 makes the charged objective primary, revision 1's objective is kept as the labelled `C₁` variant, and `§6.1` names the assumption. Both v1 witnesses **collapse** under the charged reading (§4) and the "smallest separating instance" claim for them is **withdrawn**. Two charged witnesses are found and enumerated exactly (§5). The `k+1` family survives with a smaller, corrected ratio (§7). |
-| **B1** saving identity | Fixed. §5.2 is restricted to edgeless instances, where the identity is proved and then checked on 245,024 set costs with 0 violations. For any closure with an edge the identity fails; a charged worked example is given. The weak-hardness claim is re-stated as coming from the edgeless sub-case only. The `REPORT.md` §9 row is corrected. Note: on the review's own chain the `{0}` saving is 1 under `C₁`, which the formula matches; the identity fails on `{1}` there (3 versus 1). The blocker stands either way. |
-| **B2** tree DP | Fixed. The standalone `h(r)` term is removed; the materialised branch is `c(r) + m(r) + h(r)` and checks `s(r) ≤ B`. The review's counterexample now returns 1. The `O(|E|·B²)` claim is limited to `T = 1`. |
-| **B3** census | Fixed. Stratified by `|E|` with 50,000 per stratum, all four strata present, composition reported, and two further design defects disclosed (§6.4–§6.5): the edgeless stratum is degenerate by construction, and every sampled instance has `B = 1`. The 80.68 % headline is replaced by the per-stratum table. |
+| **B1** saving identity | Fixed. §5.2 is restricted to edgeless instances, where the identity is proved and then checked on 245,024 set costs with 0 violations. With an edge the identity is not an identity: a two-query chain breaks it by exactly `c(0)` (§5.2). Revision 2's one-query example was mis-computed and is corrected by rv100 D2. The weak-hardness claim is re-stated as coming from the edgeless sub-case only, and the §9 row is corrected. On the review's own chain under `C₁` the `{0}` saving is 1, which the formula matches, and `{1}` is 3 against 1. |
+| **B2** tree DP | Fixed, then **superseded by rv100 D1**. The standalone `h(r)` term is removed, the materialised branch checks `s(r) ≤ B`, and the review's counterexample returns 1. But that branch also owed its predecessors' fill: the corrected recursion is in `MODEL.md` §5.1 and §12.2. The `O((|V|+|E|)·B²)` claim is limited to `T = 1`. |
+| **B3** census | Fixed. Stratified by `|E|` with 50,000 per stratum, all four strata present, composition reported, and two further design defects disclosed (§6.4–§6.5): the edgeless stratum is degenerate by construction, and the sample is almost entirely at `B = 1` — 184,992 of the 200,000; the 15,008 at `B = 2` are all edgeless, and `B = 3` is never sampled (corrected after rv100 D3). The 80.68 % headline is replaced by the per-stratum table. |
 | **B4** key order | Fixed. `enumerate_charged.py` nests its loops in the declared order and reports the position in that order. The claims are "first in the declared order", not "smallest". The v1 indices 12,529 and 39,097 are no longer used for any minimality claim. |
 | **B6** timing | Fixed. Every wall time is removed from `REPORT.md`, `README.md` and `decision.md`; the gate row is corrected; A-2 §11.8 records the contradiction and the removal. No timing is claimed anywhere. |
 | **B7** pathwidth | Fixed. The refutation now rests on `tw(T_h) = 1` alone, and the false `pw = 1` is replaced by `pw(T_h) = ⌈h/2⌉`. |
@@ -369,6 +394,35 @@ measured `c` must be decomposed) are fixed in `MODEL.md` §2, Lemma 1 and §6.2.
 A-2 §11.7. N6 and N6b are fixed in `PRIOR_ART.md` §4 and §3. N1b is fixed in `MODEL.md` §5.3.
 N7 is fixed by §5's wording. N8 is stated in §5.3. N9 is discharged by withdrawing `LB2`.
 N10 is fixed and its null result reported (§6). N11 is corrected in `decision.md`'s resources.
+
+## 12.2 Response to review rv100
+
+The second review (draft PR #103, file `research/tj-cache-001/REVIEW-rv100.md`, which is not on
+this branch) returned ACCEPT WITH CHANGES with three blockers. It re-ran the frozen enumerator
+to a byte-identical results file and recomputed the numbers with its own implementation. No
+number changed here; a derivation and three claims did.
+
+| id | response |
+| --- | --- |
+| **D1** tree DP | **Closed by correcting the recursion, not by withdrawing it.** The stored branch now pays `fill(v) = Σ_{closure(v)} c(u)` on top of `m(v) + h(v)`, so the stored node's predecessors are charged (`MODEL.md` §5.1). On the review's instance (chain `0→1`, `c = [1,1]`, `h = m = 0`, `s = [1,1]`, `B = 1`, `T = 1`, `W = [1]`, every admissible set costs 2) the old recursion returned 1, the cost of no set; the corrected one returns 2. The order is unchanged at `O((|V|+|E|)·B²)` time and `O(|V|·B)` space, plus `O(|V|+|E|)` for `fill`. §9's row and the successor question in `decision.md` are updated. |
+| **D2** §5.2 counterexample | **Closed.** The printed instance was mis-computed: `C({1}) = 5 + 2 = 7`, not `3 + 2 = 5`, and `u = [-1,-2]`, not `1,1`. Recomputed, the identity **holds** on that one-query instance, so it is no longer offered as a counterexample. A two-query chain now carries the claim: on `0→1` with `W = [1,1]`, the identity's excess on `{1}` is exactly `c(0) ≥ 1`. The universal is stated as: every DAG with an edge has an instance that breaks it. The stale §6.4 sentence that said submodularity "is used for `LB2`" is replaced. |
+| **D3** census budgets | **Closed.** "Every stratum holds only `B = 1`" was false. The edgeless stratum holds 34,992 instances at `B = 1` and 15,008 at `B = 2` (with `n = 3`, `B = 1` admits 4 sets and `B = 2` admits 7, and `4·34,992 + 7·15,008 = 245,024` set costs, the committed total). The three strata with edges are entirely at `B = 1`; `B = 3` is never sampled. No percentage moves. |
+
+Wording narrowed as asked: the unbounded gap is claimed against per-item rules that admit a
+node only when `u'(v) > 0`, not against the whole per-item class (§7, §10.6).
+
+Two notes recorded, both correct in the review:
+
+1. Both charged witnesses sit at `T = 3` (`W = [2,2,0]`), not `T = 2`. Revision 2's §5.3 said
+   `T = 2`; that was a slip in the text, and the search space `T ∈ {2,3}` is unaffected.
+2. `evidence/results-charged.json` records `reproduces_committed_v1: false` for the strict
+   witness. The per-set `C₁` costs do match the committed file (4, 5, 5, 6), but the restated
+   `density` and `knapsack` comparators return 6 where the committed file records 5, because
+   they use the charged `u'`, which is `[-1,-1,0]` on that instance. §4 now says this.
+
+Kept and not touched by this round: the `F(k,T)` result and its proof, both charged witnesses,
+the census percentages, and every `LB1` value (0, 1, 1). No code, no protocol and no evidence
+file changed, and the experiment was not re-run.
 
 ## 13. Reproduction
 
@@ -402,3 +456,19 @@ Correction: the commit message of `b5c2440` quotes a **wrong** sha256 for this f
 (`c62a0e4b…`). That value was written before the last edit and is not any version's hash.
 The correct value at `b5c2440` is `5c94ac77…`, as in the table. The later commit that adds
 this paragraph is a correction, not an amend: history is not rewritten.
+
+**The rv100 fix round** changed five files and nothing else: `MODEL.md`, `REPORT.md`,
+`README.md`, `decision.md` and `PROJECT_STATE.md`. No code, no protocol and no evidence file
+changed, and the experiment was not re-run. Values at the head that carries them, by
+`git show <sha>:<path> | sha256sum`:
+
+| file | sha256 |
+| --- | --- |
+| `MODEL.md` | `6a6cda5e1287a3a821db09b95b8fe406453d6cf743313937cbbd7c05c81ddbc4` |
+| `README.md` | `8d0e2020d5a08a3119a6875356b621782919cf839b1e223197119e517d5874ba` |
+| `decision.md` | `93fd863e2da9231b344607edb2ff06c031f774d8db37efb0538ca15fc33bb2b4` |
+| `PROJECT_STATE.md` | `31a59ceb4275066b7eadc52c50a89bb957bbf27eadc6d3be3b4a44833e8edc50` |
+| `REPORT.md` | cannot quote itself; the head sha256 is in the commit message and the reply |
+
+The table above stays as the record of `b5c2440`: `PROTOCOL.md`, `enumerate_charged.py` and
+the three evidence files are byte-identical at both commits.
