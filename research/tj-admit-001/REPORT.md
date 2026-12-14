@@ -57,9 +57,9 @@ So the claim is: **on that host, for a 16 MiB output file, the CAS restore is 95
 26.01 of 27.24 ms, 39 hits over 3 repetitions.** That is all it supports. It does **not** support any
 hit intercept (those hits are 24.4–31.3 ms on that host, which is no model constant here), and it does
 **not** resolve the trace premium: the same session says `X2 − D` spans −7.17 to +11.58 ms in three
-samples. Revision 2 uses it for one thing only: it is the reason a restoring identity's hit can be
-dearer than the run that produced the output, which §7 shows on this host (`file-writer`: 24.3 ms
-restore, 27.2 ms hit, against a 15.8 ms direct run).
+samples. Revision 2 uses it for one fact only: a hit can be restore-dominated, and there it cost twice
+the direct run (27.24 against 13.66–14.18 ms). §3.1 measures the same shape on this host: the 16 MiB
+restoring identity's hit is 35.61 ms, the largest hit in the matrix, against a 43.99 ms run.
 
 ## 2. B2 reproduction
 
@@ -248,9 +248,10 @@ What this says, including the bad parts:
   reuse is always-admitting's best case, and this comparison is therefore an upper bound for it, not a
   typical one.
 * **One bootstrap is a measured loss.** `write-16m` bootstraps at invocation 2 and is 8.39 ms worse
-  than always and 4.40 ms worse than never. Its hit (35.61 ms) is dearer than its run (43.99 ms only
-  because the direct run also writes 16 MiB, and the restore costs 26 ms), so no pre-trace estimate
-  could have known; the loss is one premium, bounded, and reported.
+  than always and 4.40 ms worse than never. Its hit (35.61 ms) is cheaper than its run (43.99 ms), but
+  only by 8.38 ms, so one reuse cannot repay the 29.56 ms premium: the gain is 4.19 ms against a
+  requirement of 36.95 ms. The ceilings cannot see that this identity's hit is nearly as dear as its
+  run; the bootstrap is the price of finding out, and the loss is one premium, bounded and reported.
 * The rule has no way to *abandon* a record after a bootstrap shows it to be a loser, because a
   reusable record takes the hit path without a decision. `write-16m` is that case (§8.7).
 
@@ -314,7 +315,7 @@ The one-reuse horizon is kept for that bound, not for the total.
   Executed, Reused) on a program that writes a 4 MiB file and one stderr line, with the file removed
   before each one; after every invocation the file's bytes and mode, the stderr bytes, the stdout bytes
   and the exit status equal a direct run.
-* `cargo test -p tracejit-cache` — 56 passed, including the two new tests
+* `cargo test -p tracejit-cache` — exit 0, including the two new tests
   `a_cold_cost_sample_creates_the_admission_row_it_needs` and
   `the_exploration_budget_is_cumulative_and_bounded`.
 * `cargo fmt --all -- --check` clean; `cargo clippy --workspace --all-targets --all-features -- -D
@@ -362,8 +363,9 @@ invocation here) under any policy: only the native arm avoids that cost.
 
 `mid-gzip` and `cpu-spin` are wins for always (538.66 against 849.55; 732.87 against 3516.01) and the
 rule keeps most of them (+124.01 and +2160.82 against native) but pays one direct run, so it is 186.88
-and 622.32 ms behind always. `file-writer` is a loss under both: its hit restores 16 MiB and costs more
-than the run that produced it, and the rule's bootstrap makes it 6.60 ms worse than always.
+and 622.32 ms behind always. `file-writer` is a loss under both arms: its hit restores 16 MiB and is
+nearly as dear as the run that produced it (35.61 against 43.99 ms in the calibration matrix), and the
+rule's bootstrap makes it 6.60 ms worse than always.
 
 **Verdict.** Offline against this host's own measured rows the rule is +1,126.22 ms against
 never-admitting and −373.65 ms against always-admitting; end to end it is +2,041.87 ms against native
