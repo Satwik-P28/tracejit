@@ -381,3 +381,24 @@ python3 research/tj-cache-001/enumerate_charged.py --out research/tj-cache-001/e
 Deterministic, standard library only. `evidence/results.json` and
 `evidence/results-strict.json` are the revision-1 (`C₁`) outputs and are unchanged;
 `evidence/results-charged.json` is the revision-2 output. No timing is reported.
+
+**File hashes.** The authoritative check is `git show <sha>:<path> | sha256sum`. Values at
+commit `b5c2440`, the one that first carried this revision:
+
+| file | sha256 |
+| --- | --- |
+| `MODEL.md` | `82e3ed047f71940fa8b90c2c5bb4d1f678de736473e99ce87be53a30f8ba820e` |
+| `PROTOCOL.md` | `282008cb37731c41124b5abb9635a94633d23b64a6ff9f92bfcd863fe4be4420` |
+| `enumerate_charged.py` | `1a023bb15a652f4b1929a44df65648fa666b95829e58f2cf2d8cd1dc3495de16` |
+| `evidence/results-charged.json` | `a5ccddc0c36576e1eba310778eb77f7aa628244f3fd9e617c57b27b822ce2607` |
+| `evidence/results.json` (v1, unchanged) | `73248196a8056c36166715a5a1ad7cd832fe077d5150a59cb94184bd9a9b3aee` |
+| `evidence/results-strict.json` (v1, unchanged) | `064765ca791c99bcc5a6d2fc7f5ace89cc96277b1bebfbc200e9cacb39f248d2` |
+| `README.md` | `46b703335378e2224b76f8aba2c065c51a401237a0e99cfb46bab303a446bef7` |
+| `decision.md` | `0ebe1d0627c75095a9da795f0a3dc688a953fc311fcd8a35d48bd7c88c721691` |
+| `PRIOR_ART.md` | `e40b846ecb2bc9c430a02dbe799bb88c9d360f9af579641cd6508e96151d61b0` |
+| `REPORT.md` | `5c94ac77b8ae763bc44e901baed3f79b428ebace624da4ee216c9a28e1d8ea46` **at `b5c2440`**; it changes again with this paragraph, which cannot quote itself |
+
+Correction: the commit message of `b5c2440` quotes a **wrong** sha256 for this file
+(`c62a0e4b…`). That value was written before the last edit and is not any version's hash.
+The correct value at `b5c2440` is `5c94ac77…`, as in the table. The later commit that adds
+this paragraph is a correction, not an amend: history is not rewritten.
