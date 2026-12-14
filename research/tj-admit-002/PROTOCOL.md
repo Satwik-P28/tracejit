@@ -186,8 +186,14 @@ runner. The workflow only measures; it sets no product default and changes no co
 
 ## 11. Amendments
 
-None.
+**Pre-freeze mechanics.** A single mechanics run of all nine rows with one round was executed before
+this freeze to test the harness. Its numbers are discarded, no file from it is committed, and no
+ceiling, threshold or decision uses it.
 
-A single mechanics run of all nine rows with one round was executed before this freeze to test the
-harness. Its numbers are discarded, no file from it is committed, and no ceiling, threshold or
-decision uses it.
+**A1, 2026-12-14, added after the primary wall-clock analysis was seen.** A secondary analysis
+(`analyze.py --unit runtime`, `evidence/analysis-runtime.json`) repeats the comparison in the
+product's own unit, the child runtime the cache records, with startup excluded. Reason: the rule's
+gates are defined on that unit, and the wall-clock simulation in §3 charges about 8–12 ms of tracejit
+startup to every hit, so it refuses traces the real binary takes. The frozen wall-clock analysis of
+§7 stays the primary result and its verdict stands; the secondary analysis is labelled post hoc and
+cannot upgrade the verdict. No threshold, rule, guard, workload or ceiling changes.
