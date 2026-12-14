@@ -331,21 +331,26 @@ Bounded campaign on dependency precision, plus the corrective release gate.
 
 ## TJ-ECON-001 — measured cost decomposition (`research/tj-econ-001/`)
 
-- Branch `research/tj-econ-001-cost-decomposition`, base `main` `082cc98`. Protocol frozen at
-  `90d69c0` before the study run; amendment A1 (timing arm uses the default presentation, not
-  `--json`) written before it. Zero spend, no product change, nothing merged.
+- Branch `research/tj-econ-001-cost-decomposition`, branch point `main` `082cc98` (`origin/main`
+  is `b8ea79c`, four merges ahead). Protocol text frozen at `90d69c0` before the study run;
+  amendment A1 (timing arm uses the default presentation, not `--json`) written before it. The
+  harness that produced the evidence is the version committed in `9afbf98`, not the freeze version;
+  the pilot in `evidence/pilot-raw.json` is the only committed support for A1's chronology. Zero
+  spend, no product change, nothing merged.
 - Eight benign local workloads on synthetic instances (fixed LCG stream, 64 KiB/1 MiB/16 MiB).
   Four admitted: `/bin/true` and `gzip -c` at three sizes. Four refused: `gzip -kf` for `getrandom`;
   `wc`, `cat`, `sed` because they `fstat` the stdout pipe the supervisor gives them (the refusal
   survives redirecting the CLI's stdout to a file).
-- Hit cost is a fixed supervisor block on small workloads and a delivery cost on large outputs:
-  delivery is 26–36 % of the hit at 64 KiB/1 MiB and 52.9 % at 16 MiB (stdio replay 10.0 ms,
-  presentation 7.4 ms, guard validation 5.6 ms). Break-even is 1 at 1 MiB and 16 MiB, never at
-  64 KiB and `/bin/true` (`H > D`); one of ten 1 MiB hits flips it to 2.
+- Hit cost is a fixed supervisor block on small workloads and a delivery cost on large outputs.
+  Delivery is 27.9 % at 64 KiB, 36.0 % at 1 MiB, 26.4 % for `/bin/true` and 52.9 % on the one 16 MiB
+  workload admitted. Input and output grow together in every admitted workload, so the rows cannot
+  separate them. Break-even is 1 at 1 MiB and 16 MiB on the median, never at 64 KiB and `/bin/true`
+  (`H > D`); one of ten 1 MiB hits flips it to 2.
 - Defect found, not fixed: `process_startup_ns` is derived from `/proc/self/stat` start time in
-  `_SC_CLK_TCK` ticks (10 ms here), so it exceeds the whole hit wall on 3 of 4 admitted workloads
-  and the phase record cannot close against an external wall. The post-hoc residual after removing
-  it is 1.3–1.6 ms on small workloads and 5.5 ms at 16 MiB.
+  `_SC_CLK_TCK` ticks (10 ms here), so it is biased up and exceeds the whole hit wall on 3 of 4
+  admitted workloads. The reported fixed total is therefore an upper bound; without the startup
+  field the fixed block is 0.53–0.61 ms (18.0 / 17.2 / 11.8 / 2.1 %). The post-hoc residual after
+  removing it is 1.3–1.6 ms on small workloads and 5.5 ms at 16 MiB.
 
 ## Known limitations
 

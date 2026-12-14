@@ -7,7 +7,7 @@ changes after the freeze; corrections go to §9 as dated amendments.
 | item | value |
 | --- | --- |
 | Question | Where does the per-invocation cost of a benign local workload go, and does that split explain the measured break-even? |
-| Base | `main` `082cc980f2c5b3e8840a7f6a1176cb06ec8552ff` |
+| Base | branch point `main` `082cc980f2c5b3e8840a7f6a1176cb06ec8552ff`; `origin/main` is `b8ea79c236f48a5f280fdb55429f22ee3e86b259`, four merges ahead (19 files, no product code) |
 | Branch | `research/tj-econ-001-cost-decomposition` |
 | Unit of work | `research/tj-econ-001/` only |
 | Product code | **not modified**. No admission rule, threshold, guard, classifier or default changes |
@@ -154,5 +154,12 @@ Therefore the study has two arms:
 Working directories are created on the workspace filesystem (ext4), not `/tmp`, because `/tmp` is
 overlayfs and the engine refuses file outputs there (`output filesystem type 0x794c7630 is outside
 the supported allowlist`). The scratch directory is removed after the run and is never committed.
-No rule in §1–§8 changes: the unit, the workloads, the gates, the quantities and the hypotheses are
-the frozen ones.
+
+The unit, the workloads, the quantities and the hypotheses are the frozen ones. **The gates are not
+unchanged:** gate 1 is now evaluated on the census run and on the `cache HIT` stderr line of each
+timed warm run, not on `cache_decision` from the timed runs themselves. Gate 2's output-file clause
+is unchanged but is never exercised, because every admitted workload writes stdout only.
+
+The amended harness is committed with the evidence in the result commit (`9afbf98`); it has no
+commit of its own before the measurement. The freeze at `90d69c0` covers `PROTOCOL.md` and the two
+scripts as they stood there, and those scripts cannot produce the committed evidence.
