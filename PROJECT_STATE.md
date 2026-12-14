@@ -889,7 +889,11 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   `S` with `Σs ≤ B`; the store is **charged**,
   `C(S) = Σ_{closure(S)} c(v) + Σ_S m(v) + Σ_t E(r_t,S)`, with one fill pass whose scratch is
   discarded. Revision 1's pre-populated reading is kept as the labelled variant `C₁`, and the
-  frozen evidence is labelled that way.
+  frozen evidence is labelled that way. `E` pays a node that lies on two paths to the target
+  once per path, so it is an upper bound on the least cost of serving and equal to it when no
+  node of the closure has two paths (`MODEL.md` Lemma 1, corrected after rv101). Both
+  witnesses, the family and the strata `|E| ≤ 2` are in the equality case; the `|E| = 3`
+  stratum is the diamond, so its 39.07 % is measured under the over-charging cost.
 - Prior art: all seven deployed build caches screened are online and claim no optimality
   (ccache, sccache, Bazel, BuildXL, Firebuild, Nix, Buck2/DICE). Equal-size paging is optimal
   (Belady; Mattson et al.), weighted caching is polynomial offline, **variable-size caching is
@@ -929,6 +933,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   has an edge (two queries on a chain already break it by `c(0)`); eviction is strongly
   NP-hard; working-set feasibility is PSPACE-complete. All hardness is inherited; the
   mappings are this study's.
-- Nothing merged. Draft PR #99; the reviews are draft PRs #100 (rv99, seven blockers) and
-  #103 (rv100, ACCEPT WITH CHANGES, D1–D3). `REPORT.md` §11 lists prohibited claims, §12
-  answers rv99 and §12.2 answers rv100. Both charged witnesses sit at `T = 3`, not `T = 2`.
+- Nothing merged. Draft PR #99; the reviews are draft PRs #100 (rv99, seven blockers), #103
+  (rv100, ACCEPT WITH CHANGES, D1–D3) and #105 (rv101, ACCEPT WITH CHANGES, K1–K3, which
+  reproduced the tree recursion on 885,804 instances with 0 mismatches). `REPORT.md` §11 lists
+  prohibited claims, §12 answers rv99, §12.2 answers rv100 and §12.3 answers rv101 and records
+  the supersession of `PROTOCOL.md` §2 H3 (the file itself is unchanged). Both charged
+  witnesses sit at `T = 3`, not `T = 2`.

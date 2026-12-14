@@ -45,7 +45,7 @@ That question needs an implementation and a measurement. It is not this session.
 | label | why not |
 | --- | --- |
 | **BLOCKED** | Nothing was blocked. The base is pinned, three protocol freezes predate their runs (`8a19ead`, `298215a`, `ec1e118`), both enumerations ran, and the evidence is committed |
-| **KILL** | The evidence does not kill the question: charged separating instances exist, positive-value per-item rules have an unbounded gap, and the exact per-item rule is wrong on 39.07 % of the densest census stratum |
+| **KILL** | The evidence does not kill the question: charged separating instances exist, positive-value per-item rules have an unbounded gap, and the exact per-item rule is wrong on 39.07 % of the densest census stratum (measured under the coded `E`; that stratum is the diamond, `MODEL.md` Lemma 1) |
 | **DEVELOP** | No polynomial selector attaining or approximating `OPT` within a stated factor was found. The only exact selectors are exhaustive or pseudopolynomial, the tree DP is exact for one query only, and no approximation guarantee survives the screen |
 | **READY_FOR_INDEPENDENT_REVIEW** | Not this label: the review at `da1f3ce` found seven blockers, all fixed here, and this head has not been reviewed. Approximability of the static case with edges is open, and the practical claim needs a runtime study |
 
@@ -60,7 +60,7 @@ Fixed in `PROTOCOL.md` §11 A-2 **before** the charged run. `u'(v) = (c(v)−h(v
 | Q3 `Σu'` of the per-item knapsack set strictly larger than of the optimum | 1 instance | `2 > 1` (pass A), `1 > 0` (pass B) | pass |
 | Q4 a node with `u'(v) ≤ 0` inside the optimum | 1 instance | 1 (pass B, `u'(2) = 0`) | pass |
 | H1–H3 of the frozen protocol (`C₁`) | as recorded | met at `298215a`; both witnesses now labelled `C₁` and **not** claimed to separate under `C` | recorded, superseded |
-| H3 unbounded per-item ratio | grows in `k` | corrected to `T(k+1)/(T+k+1)`; exact for `k ≤ 8`, `T ≤ 8`; analytic for all `k` | pass, formula corrected |
+| H3 unbounded per-item ratio | grows in `k` | corrected to `T(k+1)/(T+k+1)` for rules that admit a node only when `u'(v) > 0`; exact for `k ≤ 8`, `T ≤ 8`; analytic for all `k` | pass, formula and class narrowed; `PROTOCOL.md` §2 H3 superseded in `REPORT.md` §12.3 |
 | Protocol frozen before every enumerated run | yes | `8a19ead`, `298215a` and `ec1e118` each predate the evidence their run wrote | pass |
 | Declared key order implemented | yes | `enumerate_charged.py` nests `n, |E|, B, T, c, h, m, topology, W` in that order | pass |
 | Census composition declared | yes | four strata, 50,000 each, all capped; the budget split reported (184,992 at `B = 1`, 15,008 at `B = 2`, `B = 3` never sampled); two further design defects disclosed in `REPORT.md` §6.4–§6.5 | pass, with limits |
@@ -92,6 +92,9 @@ amendment is a new section. The revision-1 evidence stays in the tree, unchanged
 6. The corrected recursion in `MODEL.md` §5.1 against the charged objective: the stored
    branch pays `fill(v)`, and review rv100's chain (`c = 1,1`, `h = m = 0`, `B = 1`, `T = 1`,
    `W = [1]`) returns 2, the cost of every admissible set, not 1.
+7. `MODEL.md` Lemma 1 against the diamond `0→1, 0→2, 1→2`: `E = 4` where the least cost is 3,
+   and with `h(0) = 5`, `S = {0}`, `E = 12` where the least cost is 7. The lemma claims a bound
+   plus the equality case, not the least cost.
 
 ## Resources
 

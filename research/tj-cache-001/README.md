@@ -14,10 +14,16 @@ runtime was measured or claimed.
 Revision 1's two witnesses do **not** survive the charged store and their
 "minimal separating instance" claim is withdrawn (`REPORT.md` §4).
 
-The final fix round answers the second review (rv100, draft PR #103): the single-query tree
+The next fix round answers the second review (rv100, draft PR #103): the single-query tree
 recursion of `MODEL.md` §5.1 now charges the closure fill, so it is exact for `T = 1`; the
 §5.2 counterexample is recomputed as a two-query chain; and the census budget disclosure is
 corrected. No number changed. `REPORT.md` §12.2 is the point-by-point answer.
+
+The third round (rv101, draft PR #105) corrects Lemma 1: `E` pays a node that lies on two
+paths to the target once per path, so it is an upper bound on the least cost and equal to it
+only when no node of the closure has two paths. The `|E| = 3` census stratum is the diamond,
+so its 39.07 % is measured under that over-charging cost. `REPORT.md` §12.3 answers it and
+records the supersession of `PROTOCOL.md` §2 H3.
 
 | | |
 | --- | --- |
@@ -63,4 +69,6 @@ admission rule or performance. No screened system is said to be deficient: all s
 online by design and none claims optimality. No found instance is claimed to occur in a real
 build graph. No `LB2` or submodularity claim is made: the probe found no admissible triple,
 so `LB2` is withdrawn. The unbounded gap is claimed only against rules that require a
-positive charged per-item value, not against the per-item class as a whole.
+positive charged per-item value, not against the per-item class as a whole. The coded query
+cost `E` is not claimed to be the least cost of serving when a node has two paths to the
+target: `MODEL.md` Lemma 1 states the bound and the equality case.

@@ -50,13 +50,28 @@ E(r,S) = f(r),      f(v) = h(v)                        if v ∈ S
                           = c(v) + Σ_{p∈pred(v)} f(p)   otherwise.
 ```
 
-**Lemma 1.** `E(r,S)` is the least cost of serving `r` from a state in which exactly the
-nodes of `S` are available, when a node of `S` costs `h(v)` to serve and any other node the
-service needs costs `c(v)` to compute from its predecessors, and each needed node is served
-once. A materialised node's predecessors are not needed. *Proof.* Induct on a topological
-order of `D`. A service pays at least `h(v)` for a node of `S` and at least
-`c(v) + Σ_p f(p)` for any other node, and the recursion attains both. Nodes outside
-`closure(r)` are never served. ∎
+**Lemma 1.** `E(r,S)` is the cost of serving `r` from a state in which exactly the nodes of
+`S` are available, **when a node that lies on two paths to `r` is paid once per path**: a node
+of `S` costs `h(v)`, any other node costs `c(v)` to compute from its predecessors, and a
+materialised node's predecessors are not needed. So `E` is an **upper bound** on the least
+cost `L(r,S)` of serving `r` with every shared node paid once, and `E = L` exactly when no
+node of `closure(r)` has two paths from `r`, i.e. when every node of the closure has
+out-degree ≤ 1 inside it. *Proof.* Induct on a topological order of `D`. The recursion pays
+`f(p)` for every edge into a computed node, so a node reached by two paths is paid twice; that
+duplicated payment is the only difference from `L`, and dropping it cannot raise the cost.
+Out-degree ≤ 1 inside the closure means at most one path from `r` to any node, so no payment
+is duplicated and the two costs coincide. Nodes outside `closure(r)` are never served. ∎
+
+Counterexample for the bound (review rv101, K1): diamond `0→1`, `0→2`, `1→2`, target `2`,
+`c = [1,1,1]`, `h = m = 0`. `E(2,∅) = c(2) + f(1) + f(0) = 1 + (1+1) + 1 = 4`, and the least
+cost is `c(0)+c(1)+c(2) = 3`. With `h(0) = 5` and `S = {0}`, `E = 1 + (1+5) + 5 = 12` and the
+least cost is `c(1) + h(0) + c(2) = 7`.
+
+The model, the enumerators and every number in this study use this `E` as it is coded. Where
+`E = L` — both charged witnesses (one edge), the family of §7 (each leaf has one successor),
+the tree closures of §5.1, and the census strata `|E| ≤ 2` — the numbers are also statements
+about the least cost. The `|E| = 3` census stratum is the diamond, so its numbers are
+statements about the coded `E` only (`REPORT.md` §6.1).
 
 Note the wording: it is **not** "every node of `closure(r)` is computed once". When a
 materialised node has ancestors inside the closure, those ancestors are not computed at all
@@ -119,7 +134,9 @@ parameters are `n = |V|`, `T`, and `B`.
 | **M4 dynamic** | M2 + M3 | not modelled here |
 
 **5.1 Single query, tree closure (exact polynomial algorithm).** Restrict to **`T = 1`**, a
-target `r`, and every node of `closure(r)` having out-degree ≤ 1 inside the closure. Write
+target `r`, and every node of `closure(r)` having out-degree ≤ 1 inside the closure. In that
+case `E` is the least cost of serving (Lemma 1), so the recursion is exact for the charged
+objective. Write
 `fill(v) = Σ_{u∈closure(v)} c(u)`, computed for all nodes in `O(|V|+|E|)`. Then `OPT = G(r,B)`
 with
 
@@ -183,9 +200,11 @@ not.
   `C({1}) = c(0)+c(1)+m(1)+2h(1) = 5`. The identity predicts `C({1}) = 6 − u(1) = 6`, so it
   over-credits by `c(0) = 1`. In general the excess on `{1}` is exactly `c(0)`, so it is
   positive for every `c(0) ≥ 1`: for any DAG with an edge `u→v`, the workload `[v,v]` and the
-  set `{v}` break the identity by `c(u)`. So no additive per-item identity holds beyond the
-  edgeless case, and the static problem's **weak** hardness comes from its edgeless
-  sub-case, which is the weighted-caching/knapsack sub-model, not from a chain argument.
+  set `{v}` break the identity by `c(u)`. So the identity is **not a theorem** beyond the
+  edgeless case: for every DAG with an edge some instance breaks it, while some instances with
+  an edge satisfy it. It therefore reduces nothing in general, and the static problem's
+  **weak** hardness comes from its edgeless sub-case, which is the
+  weighted-caching/knapsack sub-model, not from a chain argument.
 
   Correction (review rv100, D2). Revision 2 printed a **one-query** chain (`T = 1`, `W = [1]`,
   `c = [2,3]`, `h = [1,2]`) with `C({1}) = 3 + 2 = 5` and `u = 1,1`. Both were wrong: the
