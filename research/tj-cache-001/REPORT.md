@@ -284,5 +284,5 @@ python3 research/tj-cache-001/enumerate.py --out research/tj-cache-001/evidence
 python3 research/tj-cache-001/enumerate_strict.py --out research/tj-cache-001/evidence
 ```
 
-Both are deterministic, standard-library only, and finish in about 25 s and 2 s here.
+Both are deterministic, standard-library only, and finished in 20.9 s and 2 s here.
 `evidence/results.json` and `evidence/results-strict.json` are the committed outputs.
