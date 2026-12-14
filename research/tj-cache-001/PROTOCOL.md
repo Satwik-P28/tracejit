@@ -189,3 +189,55 @@ The primary result is not withdrawn or re-run. Both results are reported side by
 this amendment makes the study an **amended-protocol** study, not an untouched
 preregistered one. No frozen value in §1–§10 changes. The sha256 of the amended file is
 stated in `REPORT.md`; the sha256 of the frozen file is in the freeze commit.
+
+**A-2 (2026-12-14, review rv99). The store is charged, the declared order is implemented, and
+the census is stratified. Frozen before its run.**
+
+The independent review at `da1f3ce` (blob `2001d159…`, sha256 `dd0f4818…`) found that the
+objective never charged a materialised node's own compute, so the store was assumed
+pre-populated, and that this unlisted reading carried the 3-node witnesses. A-2 changes the
+model, not the evidence:
+
+1. **Charged fill (B5).** `MODEL.md` revision 2 makes `C(S) = Σ_{closure(S)} c(v) + Σ_{v∈S} m(v)
+   + Σ_t E(r_t,S)` the primary objective: the cache starts empty, one fill pass computes
+   `closure(S)`, and each query then serves from `S` alone. Revision 1's objective `C₁` is kept
+   as a documented variant and the frozen evidence is labelled as produced under it.
+2. **Charged per-item value.** The comparators of §4 restate their per-item estimate net of
+   the fill, `u'(v) = (c(v)−h(v))·uses(v) − c(v) − m(v)`. Charging the fill to the objective
+   and not to the baseline's estimate would manufacture a separation out of the accounting.
+3. **Declared key order (B4).** `enumerate_charged.py` nests its loops in exactly the order
+   §5 declares, `(n, |E|, B, T, c, h, m, topology, W)`. The claim it supports is "first in the
+   declared order", and the index it reports is that position.
+4. **Predicates, fixed here before the run.**
+   * `Q1` every comparator of §4 costs strictly more than `OPT`;
+   * `Q2` the optimal set is unique;
+   * `Q3` `Σu'` of the exact per-item knapsack set is **strictly larger** than `Σu'` of the
+     optimal set, so no tie-break inside the per-item class recovers the optimum;
+   * `Q4` the optimal set contains a node with `u'(v) ≤ 0` (the charged analogue of H1).
+   Pass A tests `Q1∧Q2∧Q3`. Pass B tests `Q1∧Q2∧Q3∧Q4`. Both run whether or not the other
+   finds anything, and a pass that finds nothing is reported as a negative over the space it
+   examined.
+5. **Space and caps.** Same space as §5 (`n = 3`, `|E| ∈ {1,2,3}`, `B ∈ {1,2,3}`,
+   `T ∈ {2,3}`, `c ≤ 3`, `0 ≤ h ≤ c`, `m ∈ {0,1}`, `s ≡ 1`, every node covered). Caps: pass A
+   at `n = 3` 12,000,000 covered instances, pass B at `n = 3` 2,000,000, and `n = 4`
+   (`|E| ∈ {1,2,3}`, `B ∈ {1,2}`, `T = 2`) 3,000,000, which runs only if pass A at `n = 3`
+   finds nothing. A pass that hits its cap reports `cap_hit` and its claim is limited to the
+   prefix it examined.
+6. **Stratified census (B3).** The census takes up to **50,000 covered instances per stratum**
+   `|E| = 0, 1, 2, 3`, each in the declared order, and reports the composition, whether each
+   stratum was capped, and the attainment of every comparator per stratum. Because the
+   edgeless stratum is additive by construction (§5.2 of `MODEL.md`), the edgeless
+   additivity identity is checked there rather than cited, and the submodularity probe runs
+   **only on `|E| ≥ 1`** (review finding, N10).
+7. **Comparator count (N5).** `density` and `knapsack` coincide when `s ≡ 1`. The results
+   state which comparators are computed and, separately, how many are distinct at unit size.
+8. **Withdrawal of a timing (B6).** §1 of this protocol says no timing is taken or claimed.
+   Three artifacts nevertheless recorded wall times of the enumerator: `REPORT.md` §12,
+   `README.md` and `decision.md`, and commit `da1f3ce` existed only to change one of them.
+   Those sentences are **removed**, the gate row that denied them is corrected, and no wall
+   time is reported anywhere in the amended record. The removal is a correction, not a claim
+   that the times were wrong; they were unbacked by any committed log and outside the
+   protocol.
+
+No other frozen value changes. `enumerate.py`, `enumerate_strict.py` and both v1 evidence
+files are unchanged, so the v1 result stays reproducible byte for byte.
