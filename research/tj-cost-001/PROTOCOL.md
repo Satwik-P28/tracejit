@@ -148,6 +148,10 @@ committed and no label, feature or coefficient comes from them.
 Post-hoc. It changes no number, no cut, no feature and no threshold in §1–§9, and it cannot upgrade
 or downgrade a result. It records four things the frozen text left open or wrong.
 
+Read with this amendment, the study is a **retrospective exploratory analysis, not prospective
+confirmation**: this protocol postdates its own data, the label construction is underspecified, and
+the workload gate is ambiguous on this split.
+
 **The label's construction (§1).** §1 fixes `R = (C + 4H) / (5D)` and says the unit is never mixed
 inside a row, but it names no unit and no sample for `D`. Three constructions are defensible and
 are now graded side by side in `REPORT.md` §4 and `evidence/analysis.json`: child runtime with `D`

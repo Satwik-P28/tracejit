@@ -1,14 +1,27 @@
-# TJ-COST-001 — host-independent cost estimation for adaptive admission
+# TJ-COST-001 — retrospective exploratory analysis of host-independent cost estimation
 
-Status: research record, draft for review. **The hypothesis is not supported under the label
-construction a frozen definition names.** Under one of three defensible constructions it is supported
-in two of the three rotations, and that is printed below rather than hidden. The negative is the
-answer; the spread is the finding. No product code, admission rule, threshold or default changes.
+Status: **Retrospective exploratory analysis, not prospective confirmation.** Three things must be
+said before any number: the protocol postdates its own data, the label construction was
+underspecified, and the acceptance threshold was ambiguous.
+
+* **The protocol postdates its own data.** The labels were measured at `8c2dc9b`, four commits
+  before the freeze at `950cfa9`. The freeze is a true ancestor of this result, but it was written
+  after the label distribution was computable. It is not a pre-registration of the hypothesis.
+* **The label construction was underspecified.** PROTOCOL §1 fixes `R = (C + 4H) / (5D)` but names
+  no unit and no sample for `D`. Three constructions are defensible, and all three are kept in this
+  record (§1, §4).
+* **The acceptance threshold was ambiguous.** "Workload agreement at least 4 of 5" has no meaning on
+  held-out splits of 9, 6 and 19 workloads (§4, PROTOCOL §10 A1). Both readings are printed.
+
+**No rotation passes under the primary construction.** Under the alternative constructions the grade
+rises, and that is printed in full; those alternatives do not establish generalisability, because
+they change a choice the protocol left open on the same exposed rows and add no fresh data. No product
+code, admission rule, threshold or default changes.
 
 | item | value |
 | --- | --- |
 | Question | Can admission profitability be predicted from host-independent quantities alone, better than a constant? |
-| Answer | **No under the primary construction** (row agreement 74.1 %, 50.0 %, 63.2 %; no rotation passes either reading of the frozen gate). **Yes in rotations 1 and 2** under `wall-adaptive-D` (88.9 % with 8/9 workloads, 100 % with 6/6); rotation 3 then fails at 73.7 %. |
+| Answer | **No under the primary construction** (row agreement 74.1 %, 50.0 %, 63.2 %; no rotation passes either reading of the gate). Alternative constructions raise the grade to 88.9 % with 8/9 workloads and 100 % with 6/6 in rotations 1 and 2, and they do not establish generalisability. |
 | Base | `main` `c8785ff3a3f9adb829254f7b46d74be1f0b0c9d3` |
 | Branch | `research/tj-cost-001-host-independent-cost` |
 | Frozen protocol | `research/tj-cost-001/PROTOCOL.md` at `950cfa9fe3287266561d7adf806955a4ecd8ed75`: blob `cddf03075d3dc08acbe3c8b23d68a9ddc6058446`, sha256 `82be484b48d9fe6affbdcc834bf246f8c663baac269b4381aed6ffd87e05ff17`. Amended at §10 A1 in this head: blob `8d312f2c3c7837c67f2575a6ac8d537fe07ed5bb`, sha256 `374c8ccbf8b8c0f6b267eef590d8ed713875008654a90c7d7bc893a9b5b5a03d` |
@@ -28,9 +41,9 @@ bytes, tracing events, and the number of pieces a hit restores. The model is one
 on `log R` with one intercept, no host term and no host-specific constant.
 
 **PROTOCOL §1 fixes the ratio but not the unit and not which sample is `D`.** It says only that the
-unit is never mixed inside a row. So the label has more than one defensible construction, and all
-three are graded here, with the same features, the same three rotations, the same cut and the same
-thresholds:
+unit is never mixed inside a row. That is an underspecification of this record, not a property of the
+data. So the label has more than one defensible construction, and all three are graded here, with the
+same features, the same three rotations, the same cut and the same thresholds:
 
 | construction | unit of `D`, `C`, `H` | `D` is taken from | role |
 | --- | --- | --- | --- |
@@ -184,6 +197,12 @@ and only rotation 3 fails (row accuracy 73.7 %, workload fraction 78.9 %). Under
 fraction reading. So "every rotation fails a frozen threshold" was true only of the construction
 this record happened to publish, and only under the fraction reading; it is not true of the data
 under all defensible constructions. The earlier sentence is withdrawn.
+
+**The alternative constructions do not establish generalisability.** They change only the label's
+unit and its direct-cost sample, on the same exposed rows, with no fresh data and with no choice
+registered before the fit. A grade that moves from 50 % to 100 % on one held-out host when that
+choice changes is a statement about the choice, not evidence about other hosts. The primary
+construction is the one a frozen definition names, and under it no rotation passes.
 
 The gate itself is the defect: a frozen threshold that cannot be computed on the frozen split is not
 a threshold. PROTOCOL §10 A1 records the ambiguity, both readings, and the change a future freeze
