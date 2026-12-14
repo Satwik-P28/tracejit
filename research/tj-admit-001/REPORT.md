@@ -15,7 +15,7 @@ the restore evidence ships with this record. Every number below was printed by a
 | question | answer |
 | --- | --- |
 | Does B2 reproduce from the committed artifact? | **yes** — fit, 14/20 losses, and the 128-repeat gcc row all reproduce (§2) |
-| Does the restore evidence hold up? | **yes, in-tree**: 39 hits, restore is 95.5 % of a hit — median per-hit share 0.9549, i.e. 26.009 ms of 27.238 ms, on tracejit 0.3.0-beta.1 `6852c704…` (§1.2) |
+| Does the restore evidence hold up? | **yes, and it is merged**: `research/tj-restore-001/README.md` and `session.json` at `main` `c0a24f7` (§1.2) — median per-hit restore share **95.5 %**, 26.01 ms of a 27.24 ms median hit, over 39 hits |
 | Does the rule now use measured host costs instead of a cross-host fit? | **yes**: two ceilings measured here, plus per-identity measurements that replace them; nothing is extrapolated (§3) |
 | Does it stop the 14 net losses B2 found? | **yes offline**, as in revision 1: the revision-1 fit refuses all 14 and saves +3,982.49 ms over the 20 rows. That evaluation is kept as a historical benchmark only (§5.2) |
 | Does it pay on this host? | **partly**: offline on this host's own measured rows it is **+1,126.22 ms against never-admitting** and **−373.65 ms against always-admitting**; end to end it is +2,041.87 ms against native and −814.61 ms against always (§7) |
@@ -31,35 +31,39 @@ the restore evidence ships with this record. Every number below was printed by a
 | B2 | `C = 95.93 + 1.119 D` ms, `H = 38.18 + 0.048 D` ms, 14/20 timed rows net losses, `gcc-noopt-compile` needs 128 repeats | `research/b2-e2e-cost-model.md` (branch `research/b2-e2e-cost-model`, commit `ecdf99d`) |
 | E1 | the 20 timed rows B2 fits | `benchmarks/results/phaseaa/results.json`, sha256 `9fa3e85f…b2773` |
 
-### 1.2 The restore evidence, made reachable
+### 1.2 The restore evidence at `main`
 
-**The actual state of the two ids I named in revision 1.** `research/tj-restore-001` and
-`research/tj-restore-002` do not exist. No path matching `tj-restore-001`, `tj-restore-002` or
-`*restore-00*` was ever added in any commit on any local or remote branch (`git log --all
---diff-filter=A -- '*tj-restore*' '*restore-001*' '*restore-002*'` returns nothing, and 707 commits
-were searched). The only occurrences of those two ids anywhere in the repository are the citation in
-my revision-1 record and the review that called it out. They were never files; naming them as
-"the closest committed evidence" was the error, and revision 2 removes the names.
-
-**What ships instead.** The raw session data of `research/tj-exp-002-live-session.md` now lives in
-this record's own tree, at this branch's immutable revision, with a verifier:
+The restore measurement is a **merged** record, not a citation to an unmerged branch, and it is not
+represented here by any substitute:
 
 | item | value |
 | --- | --- |
-| data | `evidence/tj-exp-002-session.json`, sha256 `0d652a7a…a641c7` |
-| source | `research/tj-exp-002/session.json` at commit `2315803`, branch `research/tj-exp-002-live-session`, git blob `f1d125e9…` (base `ed18578`) |
-| build | tracejit 0.3.0-beta.1, binary sha256 `6852c70415cbe38894f2321797650e6857ab4d1ec5ab9ff9892a8883a06d4008`, rustc 1.100.1 |
-| statistic | **median over the 39 hits of the per-hit `cas_restore_ns / runtime_ns` ratio**; the hit and restore medians are medians of the same 39 samples |
-| result | hit median **27.238 ms** (24.392–31.268), restore median **26.009 ms** (23.266–29.875), share median **0.9549**, share of the medians 0.9549 |
-| verifier | `verify_restore_share.py` exit 0, recomputes every one of those numbers from the shipped data and checks them against the session's own summary |
+| record | `research/tj-restore-001/README.md` at `main` `c0a24f7` (merged as PR #91), git blob `58693b6114af3d5043b922916ca8fd98f1d2b9b0`, 28,453 bytes |
+| its measured session | `research/tj-restore-001/session.json`, git blob `60c1018b153042e3bbfbc63249c762343b443eb9`, 30,564 bytes; one run of `measure.py` |
+| harness | `research/tj-restore-001/measure.py` (blob `b9ee2d90…`) on `workload.c` (blob `1f78eeb8…`): 64 KiB in, 16 MiB out |
+| the second record | `research/tj-restore-002` exists on branch `research/tj-restore-002-independent-host` at `18d8a64`; it is not on `main` and nothing here depends on it |
 
-So the claim is: **on that host, for a 16 MiB output file, the CAS restore is 95.5 % of a warm hit —
-26.01 of 27.24 ms, 39 hits over 3 repetitions.** That is all it supports. It does **not** support any
-hit intercept (those hits are 24.4–31.3 ms on that host, which is no model constant here), and it does
-**not** resolve the trace premium: the same session says `X2 − D` spans −7.17 to +11.58 ms in three
-samples. Revision 2 uses it for one fact only: a hit can be restore-dominated, and there it cost twice
-the direct run (27.24 against 13.66–14.18 ms). §3.1 measures the same shape on this host: the 16 MiB
-restoring identity's hit is 35.61 ms, the largest hit in the matrix, against a 43.99 ms run.
+**The statistic, plainly: the median per-hit restore share — 26.01 ms of a 27.24 ms median hit, 95.5 %,
+over 39 hits.** The share is the median of the per-sample ratios `cas_restore_ns / runtime_ns`, not
+the ratio of the two medians. The README states that figure and attributes it to TJ-EXP-002's 39
+benign hits; its own session then measures the same shape at a larger n:
+
+| measurement | hits | median hit ms | median restore ms | median restore share | build |
+| --- | ---: | ---: | ---: | ---: | --- |
+| quoted figure | 39 | 27.24 | 26.01 | **95.5 %** | tracejit 0.3.0-beta.1, sha256 `6852c704…` |
+| TJ-RESTORE-001 `off` arm | 50 | 29.423 | 27.902 | **0.9499** | tracejit 0.3.0-beta.1, sha256 `4a7eff8a…` |
+| TJ-RESTORE-001 `on` arm (`--elide-identical-restore`) | 50 | 7.120 | 5.604 | **0.7842** | the same build |
+
+`verify_restore_share.py` exit 0: it recomputes both arms from the copy of `session.json` shipped
+here (byte-identical, sha256 `b44e98753aadc3644172dadd03848a35700a0b79ac4f79929c7f65ceb15fcdf0`), matches the session's own summary exactly and the README's
+table to the precision the README prints.
+
+What this supports, and what it does not. It supports one fact this record needs: **a hit can be
+restore-dominated** — there the hit cost twice the direct run (27.24 against 13.66–14.18 ms). §3.1
+measures the same shape on this host: the 16 MiB restoring identity's hit is 35.61 ms, the largest hit
+in the matrix, against a 43.99 ms run. It does not give a hit intercept for a cost model: a 27.24 ms
+hit is one workload on one host, not a constant, and it says nothing about the trace premium. The rule
+uses neither.
 
 ## 2. B2 reproduction
 
@@ -438,7 +442,7 @@ and its harness had no stderr field. Both are now exercised, in the harness and 
 
 ```bash
 python3 research/tj-admit-001/reproduce_b2.py                  # B2, exit 0, "B2 REPRODUCES"
-python3 research/tj-admit-001/verify_restore_share.py          # 39 hits, 95.49 % restore share
+python3 research/tj-admit-001/verify_restore_share.py          # TJ-RESTORE-001 arms: 0.9499 off, 0.7842 on
 python3 research/tj-admit-001/calibrate_host.py --rounds 5     # the ceilings (timings vary; see §3.1)
 python3 research/tj-admit-001/calibrate_host.py --remeasure --rounds 5
 python3 research/tj-admit-001/evaluate_rule.py                 # both offline tables
@@ -450,8 +454,8 @@ python3 research/tj-admit-001/e2e_admission.py --reps 5 --rounds 3
 ```
 
 Evidence: `research/tj-admit-001/evidence/reproduction.json` (B2), `restore_share.json`,
-`tj-exp-002-session.json`, `host_calibration.json`, `host_calibration_remeasure.json`,
-`offline_eval.json`, `e2e.json`.
+`tj-restore-001-session.json` (a byte-identical copy of the merged session), `host_calibration.json`,
+`host_calibration_remeasure.json`, `offline_eval.json`, `e2e.json`.
 
 ## 11. Disposition of the review's findings
 
@@ -462,7 +466,7 @@ Evidence: `research/tj-admit-001/evidence/reproduction.json` (B2), `restore_shar
 | **B3** G2 was an unconditional 38.18 ms floor | **fixed**: G2 is the measured minimum hit (1.1 ms) before a sample and the exact comparison after it; the false claim that a sample below `D` could pass G2 is gone with the floor |
 | **B4** two controls could never fire | **fixed**: the 6 ms hit floor and the lower extrapolation bound are deleted with the fit |
 | **B5** the 2× tolerance was tuned to a case | **fixed**: removed, with no test pinning an unsupported admit; §9 keeps the record |
-| **B6** the 95.5 % number lived on an unmerged branch | **fixed**: the raw session ships here with a verifier, and §1.2 states the build, the statistic and what the number does not support |
+| **B6** the 95.5 % number lived on an unmerged branch | **fixed**: §1.2 now cites `research/tj-restore-001/README.md` and `session.json` at `main` `c0a24f7` (merged as PR #91), names the build, states the statistic, and ships a byte-identical session copy that `verify_restore_share.py` recomputes |
 | **B7** the offline evaluation assumes a perfect hit rate | **stated** in §5 and §8.8; not modelled |
 | **B8** `p̂` from one sample is a prior; one event flips it | **stated**: the formula is unchanged on purpose (a skip is a decision, not reuse evidence), the prior is named as a Jeffreys prior, and a unit test shows one deopt cycle refusing a win |
 | **B9** the stored "direct" sample is a blend; `record_cold_cost` was a bare UPDATE | **partly fixed**: `record_cold_cost` now creates its row, uses the traced child's runtime and has a test; the 3:1 blend of `direct_ns` is unchanged and recorded in §8 |
@@ -477,15 +481,17 @@ The four decisions of record are implemented: a bootstrap trace is allowed, budg
 host-local `C`/`H` are measured and required by a unit test (§3.1); measured values replace the fit
 (§3.2); and the 2× tolerance is dropped (§3.2, §9).
 
-## 12. Open items for the owner
+## 12. Recheck of the open items, against the merged restore evidence
 
-1. **B10 (unchanged).** A refusal records an admission row through `run_direct`; a cache write failure
-   can abort a completed native run. `never` does not open a cache at all, so `adaptive` is exposed
-   where `never` is not.
-2. **`direct_ns` is a 3:1 blend that includes traced runtimes.** `D` therefore carries some traced cost.
-   Changing the blend changes the policy's view of every identity, so it was left alone.
-3. **No abandonment after a bootstrap.** A measured loser (`write-16m`) keeps taking the hit path.
-4. **The constants are a snapshot.** A re-measurement read 36.4 % / 69.5 % lower ceilings. A host
-   change needs a new `calibrate_host.py` run and a rebuild.
-5. **`adaptive` is opt-in and the default remains `never`.** Making it the default needs the wrapper
-   floor decision for commands under about 10 ms.
+The four items open in revision 2 are rechecked here. None is closed by the correction, and one gains
+a measured cross-link.
+
+| item | state | basis |
+| --- | --- | --- |
+| **B10** a refusal writes an admission row, so a cache write failure can abort a completed native run | **still open, unchanged** | `run_direct` calls `cache.record_admission(...)?` after the child has exited and before the report is returned, so a full or read-only cache turns a successful run into an error. `admission = never` opens no cache at all, so `adaptive` is exposed where `never` is not. The restore record says nothing about it. |
+| **`direct_ns` is a 3:1 blend** | **still open, unchanged** | `record_admission` keeps `(3 · old + new) / 4`, and the cold path passes `record.baseline_runtime_ns`, which is the *traced* run's runtime. `D` therefore carries traced cost. Changing the blend changes every identity's view, so it needs its own measurement. |
+| **No abandonment after a bootstrap** | **still open, with a new measured cross-link** | `write-16m` bootstraps and then keeps taking the hit path (§5.1). The merged record measures that such a hit's restore can be elided: 27.902 → 5.604 ms median with `--elide-identical-restore` (§1.2). So the losing case is reducible *outside* the rule — but `adaptive` may not assume a flag the caller did not set, and it still cannot stop using a stored record. |
+| **The ceilings need a second host** | **still open** | `research/tj-restore-002` exists only on `research/tj-restore-002-independent-host` (head `18d8a64`, not on `main`) and reproduces the restore elision on a second **workspace**, not a second host's `C`/`H`. No second host has measured the ceilings, so `HOST_*` remains this host's measurement. |
+
+Unchanged: **`adaptive` is opt-in and the default remains `never`.** Making it the default still needs
+the wrapper-floor decision for commands under about 10 ms.

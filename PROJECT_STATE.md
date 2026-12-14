@@ -291,8 +291,10 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   than always; `small-gzip` is traced and ends 7.79 ms worse; totals are **+2,041.87 ms against
   native** and −814.61 ms against always. This host's measured hits are 0.9–35.6 ms.
 - Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
-  hit is 95.5 % restore, 26.01 of 27.24 ms) is reproducible in-tree: the raw TJ-EXP-002 session ships
-  as `evidence/tj-exp-002-session.json` with `verify_restore_share.py`.
+  hit is 95.5 % restore, 26.01 of 27.24 ms; median per-hit share) is durable at `main` in
+  `research/tj-restore-001/README.md` and `session.json` (merged as PR #91, `c0a24f7`).
+  `verify_restore_share.py` recomputes that record's arms (0.9499 off, 0.7842 on) from a
+  byte-identical session copy shipped in `evidence/`.
 
 ## Known limitations
 

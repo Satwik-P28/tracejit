@@ -1,192 +1,53 @@
 {
-  "source": {
-    "path": "research/tj-exp-002/session.json",
-    "commit": "2315803",
-    "branch": "research/tj-exp-002-live-session",
-    "git_blob": "f1d125e95128e6b7b062938152bb592e349f727b",
-    "file_sha256": "0d652a7aed9556c2ea71f0b70163d52516a25d0854b6b5f4d89cde6ed9a641c7",
-    "workload_source": "research/tj-exp-002/workload.c",
-    "binary_sha256": "6852c70415cbe38894f2321797650e6857ab4d1ec5ab9ff9892a8883a06d4008",
-    "binary_version": "tracejit 0.3.0-beta.1"
+  "record": {
+    "path": "research/tj-restore-001/README.md",
+    "ref": "main",
+    "commit": "c0a24f7",
+    "git_blob": "58693b6114af3d5043b922916ca8fd98f1d2b9b0",
+    "bytes": 28453,
+    "merged_as": "PR #91"
   },
-  "statistic": "median over 39 hits of the per-hit cas_restore_ns / runtime_ns ratio; the hit and restore medians are the medians of the same 39 samples",
-  "what_it_supports": "for a 16 MiB output file on this one host, the CAS restore is 95.5 % of a warm hit",
-  "what_it_does_not_support": "not the hit intercept of any cost model (these hits are 24.4-31.3 ms on that host), and not the trace premium: the same session says X2 - D spans -7.17 to +11.58 ms in three samples, so it cannot resolve one",
-  "recomputed": {
+  "session": {
+    "path": "research/tj-restore-001/session.json",
+    "git_blob": "60c1018b153042e3bbfbc63249c762343b443eb9",
+    "bytes": 30564,
+    "shipped_copy": "research/tj-admit-001/evidence/tj-restore-001-session.json",
+    "shipped_copy_sha256": "b44e98753aadc3644172dadd03848a35700a0b79ac4f79929c7f65ceb15fcdf0",
+    "workload_source_blob": "1f78eeb80b3f24ff0009dfe13b0f63ca78e9c071",
+    "measure_script_blob": "b9ee2d907d64fc0ba450d7101a1a032a8809216b",
+    "binary": "/workspace/chats/f75128dfaf5885cbfb1a0e34/target/release/tracejit",
+    "binary_sha256": "4a7eff8aefae72c2135e9521c64c78f561b6fe124f7be0a48140284c5c515b15",
+    "host": "7qtrjvknsy",
+    "kernel": "7.0.0-38-generic",
+    "hits_per_session": 25,
+    "output_bytes": 16777216
+  },
+  "statistic": "median over the per-hit cas_restore_ns / runtime_ns ratios; the hit and restore medians are medians of the same samples",
+  "quoted_figure": {
+    "share": 0.955,
+    "hit_ms": 27.24,
+    "restore_ms": 26.01,
     "hits": 39,
-    "hit_median_ns": 27237825,
-    "hit_min_ns": 24392048,
-    "hit_max_ns": 31267644,
-    "restore_median_ns": 26008896,
-    "restore_min_ns": 23266228,
-    "restore_max_ns": 29875254,
-    "share_median": 0.954868725889195,
-    "share_min": 0.9497707700063459,
-    "share_max": 0.9613399093446401,
-    "share_of_medians": 0.9548815296375537
+    "attribution": "TJ-RESTORE-001 README attributes 26.01 of 27.24 ms and 95.5 % to TJ-EXP-002's 39 hits"
   },
-  "session_summary": {
-    "repetitions": 3,
-    "hits_per_repetition": 13,
-    "hit_population": 39,
-    "restore_ns": {
-      "n": 39,
-      "median": 26008896,
-      "min": 23266228,
-      "max": 29875254,
-      "mean": 26153807.282051284,
-      "stdev": 1426958.8243657972,
-      "cv_pct": 5.456027143493881
+  "recomputed_arms": {
+    "off": {
+      "hits": 50,
+      "median_hit_ms": 29.422674,
+      "median_restore_ms": 27.9017,
+      "median_restore_share": 0.949883853495,
+      "min_hit_ms": 25.329,
+      "max_hit_ms": 55.854,
+      "share_of_medians": 0.948306
     },
-    "restore_ns_per_rep": [
-      {
-        "n": 13,
-        "median": 25592396,
-        "min": 23266228,
-        "max": 29875254,
-        "mean": 25967437.076923076,
-        "stdev": 2143787.895997894,
-        "cv_pct": 8.255677638295118
-      },
-      {
-        "n": 13,
-        "median": 26109497,
-        "min": 25073607,
-        "max": 28806615,
-        "mean": 26396649.230769232,
-        "stdev": 1034838.8941767018,
-        "cv_pct": 3.9203418779776134
-      },
-      {
-        "n": 13,
-        "median": 26038766,
-        "min": 24453877,
-        "max": 28149316,
-        "mean": 26097335.53846154,
-        "stdev": 822383.8784939605,
-        "cv_pct": 3.151217783447485
-      }
-    ],
-    "hit_runtime_ns": {
-      "n": 39,
-      "median": 27237825,
-      "min": 24392048,
-      "max": 31267644,
-      "mean": 27383876.64102564,
-      "stdev": 1459969.1189758359,
-      "cv_pct": 5.331491731848358
-    },
-    "hit_runtime_ns_per_rep": [
-      {
-        "n": 13,
-        "median": 26758235,
-        "min": 24392048,
-        "max": 31267644,
-        "mean": 27181342.692307692,
-        "stdev": 2206905.716280466,
-        "cv_pct": 8.119193158566885
-      },
-      {
-        "n": 13,
-        "median": 27314716,
-        "min": 26287426,
-        "max": 30074534,
-        "mean": 27636434.615384616,
-        "stdev": 1048037.238598303,
-        "cv_pct": 3.792230268425736
-      },
-      {
-        "n": 13,
-        "median": 27291726,
-        "min": 25706976,
-        "max": 29357925,
-        "mean": 27333852.615384616,
-        "stdev": 815301.1513205349,
-        "cv_pct": 2.982752423497191
-      }
-    ],
-    "restore_share": {
-      "n": 39,
-      "median": 0.954868725889195,
-      "min": 0.9497707700063459,
-      "max": 0.9613399093446401,
-      "mean": 0.9550226698635359,
-      "stdev": 0.0019592510678310524,
-      "cv_pct": 0.20515230995626643
-    },
-    "restore_share_per_rep": [
-      {
-        "n": 13,
-        "median": 0.9554627305034574,
-        "min": 0.9497707700063459,
-        "max": 0.9613399093446401,
-        "mean": 0.955250082013577,
-        "stdev": 0.00261987471507031,
-        "cv_pct": 0.27426061137287333
-      },
-      {
-        "n": 13,
-        "median": 0.9545588906613364,
-        "min": 0.9534445036098168,
-        "max": 0.9583758009377261,
-        "mean": 0.955098826658334,
-        "stdev": 0.0015004851751062413,
-        "cv_pct": 0.15710260898927977
-      },
-      {
-        "n": 13,
-        "median": 0.9546352066945499,
-        "min": 0.9512545155058301,
-        "max": 0.9588319337964111,
-        "mean": 0.954719100918697,
-        "stdev": 0.0016965935419316468,
-        "cv_pct": 0.1777060436204813
-      }
-    ],
-    "strict_matches": 0,
-    "content_owner_matches": 39,
-    "content_only_matches": 39,
-    "metadata_stat_ns": {
-      "n": 3,
-      "median": 1675.97,
-      "min": 1624.239,
-      "max": 1697.419,
-      "mean": 1665.8760000000002,
-      "stdev": 37.61973852912859,
-      "cv_pct": 2.2582556282177415
-    },
-    "content_read_ns": {
-      "n": 3,
-      "median": 1281939,
-      "min": 1260469,
-      "max": 1349000,
-      "mean": 1297136.0,
-      "stdev": 46180.58138438709,
-      "cv_pct": 3.560195799390896
-    },
-    "direct_runtime_ns": {
-      "n": 3,
-      "median": 13861413,
-      "min": 13662193,
-      "max": 14184243,
-      "mean": 13902616.333333334,
-      "stdev": 263452.72181803954,
-      "cv_pct": 1.8949866377767852
-    },
-    "first_hit_restore_ns": [
-      25592396,
-      27277766,
-      24453877
-    ],
-    "first_hit_runtime_ns": [
-      26758235,
-      28576305,
-      25706976
-    ],
-    "first_hit_share": [
-      0.9564306464906972,
-      0.9545588906613364,
-      0.9512545155058301
-    ]
+    "on": {
+      "hits": 50,
+      "median_hit_ms": 7.120026,
+      "median_restore_ms": 5.603827,
+      "median_restore_share": 0.784162800717,
+      "min_hit_ms": 5.966,
+      "max_hit_ms": 13.213,
+      "share_of_medians": 0.787051
+    }
   }
 }
