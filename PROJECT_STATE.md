@@ -342,16 +342,22 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   Four admitted: `/bin/true` and `gzip -c` at three sizes. Four refused: `gzip -kf` for `getrandom`;
   `wc`, `cat`, `sed` because they `fstat` the stdout pipe the supervisor gives them (the refusal
   survives redirecting the CLI's stdout to a file).
-- Hit cost is a fixed supervisor block on small workloads and a delivery cost on large outputs.
-  Delivery is 27.9 % at 64 KiB, 36.0 % at 1 MiB, 26.4 % for `/bin/true` and 52.9 % on the one 16 MiB
-  workload admitted. Input and output grow together in every admitted workload, so the rows cannot
-  separate them. Break-even is 1 at 1 MiB and 16 MiB on the median, never at 64 KiB and `/bin/true`
-  (`H > D`); one of ten 1 MiB hits flips it to 2.
+- Hit cost has a large unattributed residual on small workloads and a delivery cost on large
+  outputs. Delivery is 27.9 % at 64 KiB, 36.0 % at 1 MiB, 26.4 % for `/bin/true` and 52.9 % on the
+  one 16 MiB workload admitted (presentation is separate from the frozen delivery definition).
+  Input and output grow together in every admitted workload, so the rows cannot separate them.
+  Break-even is 1 at 1 MiB and 16 MiB on the median, never at 64 KiB and `/bin/true` (`H > D`); one
+  of ten 1 MiB hits flips it to 2.
 - Defect found, not fixed: `process_startup_ns` is derived from `/proc/self/stat` start time in
   `_SC_CLK_TCK` ticks (10 ms here), so it is biased up and exceeds the whole hit wall on 3 of 4
-  admitted workloads. The reported fixed total is therefore an upper bound; without the startup
-  field the fixed block is 0.53–0.61 ms (18.0 / 17.2 / 11.8 / 2.1 %). The post-hoc residual after
-  removing it is 1.3–1.6 ms on small workloads and 5.5 ms at 16 MiB.
+  admitted workloads. Retrospective correction (branch `research/tj-econ-001-correction`,
+  `research/tj-econ-001/CORRECTION.md`): the startup field, the fixed total and share that include
+  it, the accounted total and every U/H value are withdrawn; true startup time remains unknown and
+  the corrected residual still includes startup. Dispositions: H1 `REJECTED_UNCHANGED`, H2
+  `SUPPORTED_BY_POSTHOC_LOWER_BOUND` (0.527 ms non-startup sum next to 0.401 ms native latency), H3
+  `UNGRADABLE_MEASUREMENT_DEFECT` (18.7% corrected residual), H4 `CONSISTENCY_CHECK_ONLY`. Original
+  raw data, analyzer and historical `analysis.json` are unchanged; corrected analyzer and derived
+  result are `analyze_correction.py` and `evidence/analysis-correction.json`.
 
 ## Known limitations
 
