@@ -1681,8 +1681,8 @@ boundary hook.
 | --- | --- |
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
-| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 422 passed, 0 failed, 1 ignored, 28 suites |
-| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 422 passed, 0 failed, 1 ignored, 28 suites (pre-merge branch head; integrated head: 485 passed, 0 failed, 1 ignored, 29 suites) |
+| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed (pre-merge branch head; integrated head: 101 passed, 0 failed) |
 | control: `verify_authorized_destinations` disabled | `a_permission_mutation_after_guard_acceptance_is_refused` fails |
 
 The campaign, the differential corpora and the counterexample are not re-run: their counts belong
@@ -1775,7 +1775,52 @@ pass, and no path was found where it is entered concurrently on one thread.
 | --- | --- |
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
-| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 428 passed, 0 failed, 1 ignored, 28 suites |
-| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 428 passed, 0 failed, 1 ignored, 28 suites (pre-merge branch head; integrated head: 485 passed, 0 failed, 1 ignored, 29 suites) |
+| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed (pre-merge branch head; integrated head: 101 passed, 0 failed) |
 
 No campaign, corpus, counterexample or optimisation was run.
+
+## 18. Integration with `main` `18491f9` (normal merge)
+
+The branch merged `main` (`18491f9`) normally, without rebase or force-push. The merge resolves
+the cache and core conflicts as ordered by `research/p0-observation-audit/INTEGRATION-ASSESSMENT.md`:
+
+- **Decision A (cache):** `restore_outputs_authorized` takes `RestorePolicy` and returns
+  `RestoreOutcome`, keeps `restore_outputs` for the existing call sites, and runs validation and
+  `verify_authorized_destinations` before the elision decision. An elided output is therefore held
+  to the authorized state and is never left unchecked. `restore_materialized` carries the retained
+  `ValidatedDestination` capture for the materialized subset and the elision fallback.
+- **Decision B (core):** the hit path keeps guard observations through authorization and restore:
+  guard pass with observations, `GuardsPassed::admit`, `authorized_destinations`, output metadata
+  observation and the durable adaptive admission claim (`begin_admission_evaluation`),
+  `maybe_test_mutate_after_guard_acceptance`, then `restore_outputs_authorized` with
+  `RestorePolicy`. The `Ok(outcome)` arm keeps `outcome.elided`. `TRACEJIT_TEST_ADMISSION_FAIL`
+  and `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` are both in `SUPERVISOR_INSTRUMENTATION`.
+- **Decision C (regression):** `linux_integration::an_elided_output_changed_after_guard_acceptance_is_refused`
+  runs with `--elide-identical-restore`; the destination starts as the recorded post-state, the
+  guard pass accepts it, `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` changes its mode, and the restore
+  refuses with the authorization reason instead of serving, materializing or eliding it.
+
+**Intentional behaviour change.** Refusing reuse when a permission observation is missing or
+conflicting is an intentional production behaviour change. Reuse eligibility may drop as a result.
+No performance-neutrality or speed claim is made without measurements; none was measured in this
+integration.
+
+### 18.1 Verification on the integrated head
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 485 passed, 0 failed, 1 ignored, 29 suites |
+| `cargo test -p tracejit-cli --test linux_integration` (`--nocapture`) | 101 passed, 0 failed, 0 ignored |
+| PR #87 regressions (5 cache, 6 core, 1 guards, 2 integration) | all passed |
+| New elision-authorization regression | passed |
+| `main` elision tests (1 integration, 4 cache) and adaptive admission tests (10) | all passed |
+
+Skip report: one unit test skipped its positive check because this host's assembler build is not
+the audited profile (`compiler-runtime-guard SKIP unaudited build c08d1da1...`); no privileged or
+Landlock skip occurred on this host (seccomp and Landlock ABI 3+ were available and the sandbox
+integration test passed). One unrelated unit test is ignored
+(`effects::tests::audited_sites_match_a_reference_library`). No campaign, corpus, counterexample
+or measurement was run.

@@ -266,6 +266,99 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   not claimed for real workloads. Report: `PHASE15_REPORT.md`; evidence: `research/evidence15/`;
   reproduction: `bash research/reproduce15.sh`.
 
+## TJ-ADMIT-001 — adaptive admission (`feature/tj-admit-001-adaptive-admission`)
+
+- B2 reproduces exactly from `benchmarks/results/phaseaa/results.json` (sha256 `9fa3e85f…`):
+  `C = 95.93 + 1.119 D`, `H = 38.18 + 0.048 D`, 14 of 20 timed rows are net losses, and
+  `gcc-noopt-compile` needs 128 repeats after the cold run (129 invocations). Break-even is the
+  harness definition `max(1, ceil((C-D)/(D-H)))`; both units are stated in the record.
+- Revision 2 replaced the imported B2 fit with **measurements of this host**
+  (`calibrate_host.py`): a hit ceiling of 35.606 ms, a premium ceiling of 29.560 ms and a minimum
+  hit of 0.919 ms. Revision 3 calls them **estimates, not bounds**: three committed runs measured
+  35.606 / 22.652 / 29.028 ms (hit) and 29.560 / 9.020 / 14.942 ms (premium), the constants are the
+  largest hit, largest premium and smallest minimum of the three, and a unit test derives them from
+  the three evidence files. A per-identity measurement replaces the estimate; there is no
+  extrapolation gate. A refuted identity may spend one budgeted exploration trace (2 s cumulative per
+  cache, charged before it runs), and only when the charge can be repaid within 10 reuses.
+- Opt-in `--admission adaptive`: admit when `p (D - H) >= 1.25 (C - D)` with
+  `p = (hits + 0.5)/(hits + deopts + 1)`, refusing with no direct sample, a run shorter than every
+  measured hit, a measured hit dearer than the run, no observed repeat, or a failing margin. Default
+  remains `never`; the decision only selects the existing direct or traced path.
+- Revision 3 closed the three blockers of the second review (`research/tj-admit-001-review.md`
+  §10–§17): a completed run keeps its result when a bookkeeping write fails (`an_admission_write_
+  failure_keeps_the_completed_native_result`); `direct_ns` is written only by a native execution,
+  with no blend (`the_direct_column_holds_only_the_native_sample`); and the first hit after a trace
+  judges the record once on measurement, retiring a loser permanently
+  (`measured_evidence_retires_a_record_the_rule_would_refuse`).
+- Revision 4 closed the four blockers of the third review (`research/tj-admit-001-review.md`
+  §18–§26): a stamp whose write is refused is remembered in memory and refuses the record for the life
+  of the process (`a_refused_stamp_refuses_the_record_for_the_life_of_the_process`); two record numbers
+  now match their evidence (the run-3 calibration sha is `e650df1a…`, and the revision-4 run writes
+  three stamps per abandoning identity, not nine); the short-command CLI test accepts the gate the rule
+  actually produces and passed 6 of 6 in five full-file runs; and a refused record write keeps a
+  restored hit (`a_record_write_failure_keeps_the_restored_hit`). Every measuring policy honours the
+  stamp, and `abandonment` ignores a sample older than 30 days. The branch merges `main` `c0a24f7`;
+  only `.gitignore` conflicted and both sides are kept.
+- Revision 5 closed the fourth review (`research/tj-admit-001-review.md` §27–§35). **B19 was still open**: a
+  process-local refusal bounds nothing when `tracejit run` is one process per command, and the reviewer
+  measured three invocations serving a refused record. An adaptive hit now writes a durable **pending
+  evaluation** to the cache before any output is restored (`admission_pending`, schema 5); if that write
+  fails the command runs natively, and the claim is cleared only after the decision is committed
+  (`an_unrecordable_pending_evaluation_runs_natively`, `an_uncleared_pending_evaluation_is_never_reused`,
+  both across five separate processes, plus `a_pending_evaluation_refuses_the_record_until_it_is_cleared`).
+  Both remaining `put_execution` calls are non-fatal
+  (`a_refused_record_write_before_an_enforced_retrace_keeps_the_run`); B28 was a wrong premise (`always`
+  never reads the stamp, `always_does_not_consult_the_abandonment_stamp`); and §0 now says the net figure
+  is `cpu-spin` alone. No admission rule, guard, constant or threshold changed.
+- Offline on this host's own measured rows (5 identities, 5 invocations each): **+1,109.44 ms**
+  against never-admitting, **−390.43 ms** against always-admitting, and one record abandoned. The
+  revision-1 evaluation on the 20 host-A rows is kept as a historical benchmark (+3,982.49 ms
+  against always) and is no longer the rule's basis.
+- End to end (5 workloads × 5 invocations × 3 rounds, fresh cache per arm): **225 invocations**, gate
+  passed on every one for stdout bytes, **stderr bytes**, exit status and the **16 MiB restored output
+  file's content, mode and size** (12 restores in the always arm, 3 in the adaptive arm, which abandons
+  after one hit). The revision-5 run prints: `file-writer` abandons its record and ends **191.11 ms
+  better than always** (2 of 3 rounds; round 0 loses 24.67 ms); `tiny-true` is refused and ends 8.61 ms
+  worse than always, which is tracejit's own startup; `small-gzip` is traced, abandoned and ends 33.57 ms
+  worse. Totals are **+1,492.60 ms better than native** and 670.62 ms worse than always, and that net is
+  `cpu-spin` alone: the other four lose 289.38 ms together. This host's measured hits are 0.9–35.6 ms.
+  The revision-4 run's figures are kept in the record (§7, §14.7).
+- Record: `research/tj-admit-001/REPORT.md`; scripts and evidence beside it. The restore finding (a
+  hit is 95.5 % restore, 26.01 of 27.24 ms; median per-hit share) is durable at `main` in
+  `research/tj-restore-001/README.md` and `session.json` (merged as PR #91, `c0a24f7`).
+  `verify_restore_share.py` recomputes that record's arms (0.9499 off, 0.7842 on) from a
+  byte-identical session copy shipped in `evidence/`.
+
+## TJ-ECON-001 — measured cost decomposition (`research/tj-econ-001/`)
+
+- Branch `research/tj-econ-001-cost-decomposition`, branch point `main` `082cc98` (`origin/main`
+  is `b8ea79c`, four merges ahead). Protocol text frozen at `90d69c0` before the study run;
+  amendment A1 (timing arm uses the default presentation, not `--json`) written before it. The
+  harness that produced the evidence is the version committed in `9afbf98`, not the freeze version.
+  No commit shows that harness existing before the measurement; the freeze covers `PROTOCOL.md`
+  only. The pilot in `evidence/pilot-raw.json` is the only committed support for A1's chronology.
+  Zero spend, no product change, nothing merged.
+- Eight benign local workloads on synthetic instances (fixed LCG stream, 64 KiB/1 MiB/16 MiB).
+  Four admitted: `/bin/true` and `gzip -c` at three sizes. Four refused: `gzip -kf` for `getrandom`;
+  `wc`, `cat`, `sed` because they `fstat` the stdout pipe the supervisor gives them (the refusal
+  survives redirecting the CLI's stdout to a file).
+- Hit cost has a large unattributed residual on small workloads and a delivery cost on large
+  outputs. Delivery is 27.9 % at 64 KiB, 36.0 % at 1 MiB, 26.4 % for `/bin/true` and 52.9 % on the
+  one 16 MiB workload admitted (presentation is separate from the frozen delivery definition).
+  Input and output grow together in every admitted workload, so the rows cannot separate them.
+  Break-even is 1 at 1 MiB and 16 MiB on the median, never at 64 KiB and `/bin/true` (`H > D`); one
+  of ten 1 MiB hits flips it to 2.
+- Defect found, not fixed: `process_startup_ns` is derived from `/proc/self/stat` start time in
+  `_SC_CLK_TCK` ticks (10 ms here), so it is biased up and exceeds the whole hit wall on 3 of 4
+  admitted workloads. Retrospective correction (branch `research/tj-econ-001-correction`,
+  `research/tj-econ-001/CORRECTION.md`): the startup field, the fixed total and share that include
+  it, the accounted total and every U/H value are withdrawn; true startup time remains unknown and
+  the corrected residual still includes startup. Dispositions: H1 `REJECTED_UNCHANGED`, H2
+  `SUPPORTED_BY_POSTHOC_LOWER_BOUND` (0.527 ms non-startup sum next to 0.401 ms native latency), H3
+  `UNGRADABLE_MEASUREMENT_DEFECT` (18.7% corrected residual), H4 `CONSISTENCY_CHECK_ONLY`. Original
+  raw data, analyzer and historical `analysis.json` are unchanged; corrected analyzer and derived
+  result are `analyze_correction.py` and `evidence/analysis-correction.json`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands
@@ -792,10 +885,28 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - **Wording:** §15.1 is narrowed to cache-level retention, and the terminal-fallback comment in
   `artifact_correspondence` now says the anchor's own state is used only when the reconstructed
   history is empty.
-- Checks: fmt and strict Clippy exit 0; `cargo test --workspace` 422 passed / 0 failed / 1 ignored /
-  28 suites; `linux_integration` 99 passed. Evidence:
+- Checks on the pre-merge branch head: fmt and strict Clippy exit 0; `cargo test --workspace`
+  422 passed / 0 failed / 1 ignored / 28 suites; `linux_integration` 99 passed. Evidence:
   `docs/P0_F1_PHASE_D_EVIDENCE.md` §16. No campaign or corpus re-run. Not merged; no self-approval;
   no optimisation.
+
+### P0-F1 integration of PR #87 with `main` `18491f9` (normal merge)
+
+- PR #87 branch `fix/r5-b1-b2-b3-admission-binding` merged `main` `18491f9` normally (no rebase,
+  no force-push). Cache resolution validates destinations and verifies guard authorization before
+  the elision decision (`restore_outputs_authorized` takes `RestorePolicy` and returns
+  `RestoreOutcome`; `restore_outputs` and its call sites are preserved). Core keeps guard
+  observations through authorization and restoration alongside adaptive admission, durable
+  admission claims and `outcome.elided`. New regression:
+  `linux_integration::an_elided_output_changed_after_guard_acceptance_is_refused`.
+- Refusing reuse when a permission observation is missing or conflicting is an intentional
+  production behaviour change; reuse eligibility may drop. No performance-neutrality or speed
+  claim is made without measurements; nothing was measured in this integration.
+- Checks on the integrated head: `cargo fmt --all -- --check` exit 0; strict Clippy exit 0;
+  `cargo test --workspace` 485 passed / 0 failed / 1 ignored / 29 suites; `linux_integration`
+  101 passed / 0 failed (no privileged or Landlock skips here; one unit test skipped its
+  unaudited-assembler check, one unrelated test is ignored). Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §18.
 
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
@@ -849,3 +960,124 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
 - 77/77 native probes agree; 39/39 sequences classified; verifier rejects 26/26 tamper cases.
 - Amended-protocol measurement (A-1 fixture encoding, A-2 state reconstruction); superseded runs kept.
 - No production, admission or guard change.
+
+## TJ-RESTORE-001 (draft PR #91, branch `feature/tj-restore-001-elide-identical-restore`)
+
+- Implements B1/TJ-EXP-002's H2 as an **opt-in** restore-tier elision: `--elide-identical-restore`
+  (default off; `RestorePolicy::default()` is the unmodified restore, verified by an integration
+  test). The decision is per output and fail-closed: content digest over a whole read, type,
+  permission bits, uid, gid, `nlink == 1`, size taken from the CAS object (the record stores none),
+  dense block allocation, `mtime`, and the artifact schema/shape gates `stage_output` applies;
+  `atime` is re-applied from the record, never compared. `ctime` and the inode are reproduced by
+  neither path, so an output whose metadata this record guards is never elided (insurance: such a
+  record cannot hit either way), and a file whose timestamps cannot be re-applied is restored.
+- **One file description.** The comparison opens the destination once (`O_NOFOLLOW|O_NONBLOCK`),
+  `fstat`s it,
+  hashes that descriptor, `set_times` on it and `fstat`s it again, then confirms the name resolves
+  to that inode. The honest residual, in the record: a writer that already holds the destination
+  open is not detected. A same-size write before `set_times` is masked by the elision's own
+  `set_times`, and one after the second `fstat` is never read again, so the exposure lasts as long
+  as that writer holds the inode, including after the hit is reported — not "the comparison read".
+  No check on this path closes it: a second read only moves the point at which the writer acts, and
+  `flock` is advisory. The remedy is the default path, whose rename publishes a new inode. With the
+  flag on this is an accepted limit, not a defect a later check is expected to fix. `O_NONBLOCK`
+  makes a destination swapped for a FIFO after the validation `lstat` a refusal by the `fstat`
+  instead of a blocked `open` (N10, pinned by `a_destination_swapped_for_a_fifo_is_refused_without_
+  waiting`). The validation open in `validate_output_precondition` is shared with the default path
+  and still has that window; it is named in the record, not fixed.
+- **All or nothing over the output set.** The recorded timestamps are re-applied to every match
+  before anything is materialized; if a materialization then fails, they are put back through the
+  same descriptors. If one re-application fails, every match is put back and the whole output set is
+  restored in one transaction, so the hit is either fully reused, fully restored, or left as found
+  (except `ctime`, which no path can set). The failed-fallback path is pinned by a test. A
+  fallback that fails and cannot roll back keeps the class it failed with: an `OutputPrecondition`
+  stays retraceable, anything else is fatal.
+- **Class mapping and path pinned:** a failed fallback that was an `OutputPrecondition` stays one
+  (core retraces it) and anything else becomes `RestorationRollback` (core treats it as fatal); a
+  unit test calls the mapping directly. The `OutputPrecondition` arm keeps the path the *fallback*
+  refused, not the elided output's (B6, fourth review), because `tracejit-core` decides fatality
+  from that path and a refused recorded deletion must stay fatal
+  (`docs/FINAL_CORRECTNESS_CONTRACT.md:187`).
+- **Known limit:** a hard kill during the timestamp re-application leaves those outputs carrying the
+  recorded timestamps with no restore intent (the fallback and the materialized set do write one).
+  They already hold the recorded bytes, so no stale content is served; the residue is `atime` and
+  `ctime`. Recording an intent for the elided outputs is a design change, so this is documented, not
+  fixed. The three B1 mutations are pinned: the name-to-inode check, the descriptor digest and the
+  read bound each have a test.
+- One live session, one release build (`sha256 4a7eff8a…`, before the fourth review's two production
+  edits: `O_NONBLOCK` on the comparison open, and the fallback's path in the failed-fallback error),
+  50 hits per arm, order off/on/on/off:
+  median hit **29.423 → 7.120 ms** (difference 22.303 ms), median restore **27.902 → 5.604 ms**
+  (difference 22.298 ms), median restore share **0.9499 → 0.7842**; the comparison is 20.08 % of the
+  restore it replaces. Sign stable in both orderings. The comparison is inside `cas_restore_ns`; no
+  phase boundary moved.
+- No guard, admission rule, permission check, sandbox or cache-key change.   `cargo test --workspace`
+  green including all 98 `linux_integration` tests; 73 cache unit tests. Record:
+  `research/tj-restore-001/README.md`, review at `research/tj-restore-001-review.md` (branch
+  `review/tj-restore-001`).
+
+## TJ-CACHE-001 budgeted materialisation (`research/tj-cache-001`, decision REVISE)
+
+- Mathematics and prior-art study, no product change, no candidate implemented, no runtime
+  measured or claimed, zero spend. Three freezes, each before the run it governs: protocol
+  `8a19ead`, A-1 `298215a`, A-2 `ec1e118`. Protocol sha256 at freeze
+  `3b3cf19c1976bf4afbc222bdb4acef098d177c48d753f50c185fd942dbd5e522`; after A-2
+  `282008cb37731c41124b5abb9635a94633d23b64a6ff9f92bfcd863fe4be4420`.
+- Formal statement, revision 2 (amendment A-2, after the independent review at `da1f3ce`):
+  a DAG with sizes, compute, reuse and write costs, a budget `B`, a known workload `W`; choose
+  `S` with `Σs ≤ B`; the store is **charged**,
+  `C(S) = Σ_{closure(S)} c(v) + Σ_S m(v) + Σ_t E(r_t,S)`, with one fill pass whose scratch is
+  discarded. Revision 1's pre-populated reading is kept as the labelled variant `C₁`, and the
+  frozen evidence is labelled that way. `E` pays a node once per visit of the walk from the
+  target, so it is an upper bound on the least cost of serving, with `E = L` iff every node
+  visited more than once costs zero there (`MODEL.md` Lemma 1, corrected after rv101 and
+  rv102). Out-degree ≤ 1 implies equality but is not necessary. Both witnesses, the family and
+  the strata `|E| ≤ 2` are in the equality case; the `|E| = 3` stratum is the diamond, where
+  the over-charging applies to some sets and not to others, so its 39.07 % is not uniformly a
+  statement about the least cost.
+- Prior art: all seven deployed build caches screened are online and claim no optimality
+  (ccache, sccache, Bazel, BuildXL, Firebuild, Nix, Buck2/DICE). Equal-size paging is optimal
+  (Belady; Mattson et al.), weighted caching is polynomial offline, **variable-size caching is
+  strongly NP-hard offline** (Chrobak et al. 2012; sizes `{1,2,3}` in Folwarczný–Sgall 2017;
+  best ratio 4, Bar-Noy et al., *J. ACM* 48(5), 2001), chain checkpointing is optimal (Revolve;
+  Aupy et al. 2016), DAG reversal under a memory bound is NP-complete (Naumann 2009), pebbling
+  feasibility is PSPACE-complete (Gilbert–Lengauer–Tarjan 1980). Corrections recorded: bounded
+  treewidth does **not** bound the pebbling number (the binary tree has `tw = 1`, `pw = ⌈h/2⌉`);
+  there is no "Bodlaender–Gilbert" pebbling paper; black-white PSPACE is Hertel–Pitassi; no
+  "Fiat–Rosen 2012 caching with recomputation" exists.
+- Revision 1's two witnesses **do not survive the charged store**: strict `{1}:7 {0}:7 {2}:6
+  ∅:6`, primary `{1}:5 {0}:4 {2}:5 ∅:5`, so `never` or a screened rule attains `OPT` in each.
+  Their "minimal separating instance" claim is withdrawn; they remain as the `C₁` record.
+- Charged witnesses, first in the declared key order `(n, |E|, B, T, c, h, m, topology, W)`:
+  pass A at index 45,396 — 3 nodes, edge `1→2`, `c=[1,2,1]`, `h=m=0`, `B=1`, `W=[2,2,0]`,
+  `OPT 4` at `{2}`, `never`/`all`/`roots`/`lru`/`belady` 7, `density`/`knapsack` 5, `Σu' 2 > 1`,
+  gap 1.25; pass B at 45,504 — `m=[0,1,1]`, `OPT 5`, every comparator ≥ 6, and a node with
+  `u' = 0` inside the optimum, gap 1.20.
+- Census, charged, stratified 50,000 per `|E|` (all four capped): the exact per-item rule is
+  optimal on 100 % at `|E| = 0` (degenerate by construction: `uses ≡ 1` forces `u' ≤ 0`),
+  **98.35 %** at `|E| = 1`, **84.58 %** at `|E| = 2`, **60.93 %** at `|E| = 3`; `never` 88.51 /
+  49.16 / 13.09 %. Budgets: 184,992 instances at `B = 1` and 15,008 at `B = 2`, all of the
+  latter in the edgeless stratum; `B = 3` is never sampled, and the three strata with edges
+  are entirely at `B = 1`. The edgeless additivity identity passed 245,024 set-cost checks
+  with 0 violations. The submodularity probe found **0 admissible triples**, so revision 1's
+  815,088 checks are not evidence and `LB2` is **withdrawn**.
+- Family `F(k,T)` (leaves + root, `c=h=1`, `B=1`, root repeated `T` times), charged:
+  `OPT = T+k+1` for `T ≥ 2`, no-store `T(k+1)`, ratio `T(k+1)/(T+k+1)` — unbounded, about
+  `k/2` at `T = k`. Verified for `k ≤ 8`, `T ≤ 8`. `roots`, `lru` and `belady` are optimal
+  there, so the gap is against per-item rules that admit a node only when `u'(v) > 0`, not
+  against the per-item class as a whole.
+- Bounds: `UB1 = C(∅)`, `UB2` = best screened rule; `LB1` valid but 0 or 1 on these instances;
+  `LB2` withdrawn. No constant-factor guarantee for the composite survived the screen.
+- Complexity: exact `O((|V|+|E|)·B²)` for **one** query on a tree, with the stored branch
+  paying the closure fill (corrected after review rv100); the edgeless static case is exactly
+  0/1 knapsack (weak NP-hard); no additive per-item identity holds in general once a closure
+  has an edge (two queries on a chain already break it by `c(0)`); eviction is strongly
+  NP-hard; working-set feasibility is PSPACE-complete. All hardness is inherited; the
+  mappings are this study's.
+- Nothing merged. Draft PR #99; the reviews are draft PRs #100 (rv99, seven blockers), #103
+  (rv100, ACCEPT WITH CHANGES, D1–D3), #105 (rv101, ACCEPT WITH CHANGES, K1–K3, which
+  reproduced the tree recursion on 885,804 instances with 0 mismatches) and #106 (rv102, ACCEPT
+  WITH CHANGES, L1, which computed `E` and `L` on 67,136 triples). `REPORT.md` §11 lists
+  prohibited claims, §12 answers rv99, §12.2 answers rv100, §12.3 answers rv101 and records
+  the supersession of `PROTOCOL.md` §2 H3 (the file itself is unchanged), and §12.4 answers
+  rv102. Both charged witnesses sit at `T = 3`, not `T = 2`.

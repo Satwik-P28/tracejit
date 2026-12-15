@@ -1,0 +1,53 @@
+{
+  "record": {
+    "path": "research/tj-restore-001/README.md",
+    "ref": "main",
+    "commit": "c0a24f7",
+    "git_blob": "58693b6114af3d5043b922916ca8fd98f1d2b9b0",
+    "bytes": 28453,
+    "merged_as": "PR #91"
+  },
+  "session": {
+    "path": "research/tj-restore-001/session.json",
+    "git_blob": "60c1018b153042e3bbfbc63249c762343b443eb9",
+    "bytes": 30564,
+    "shipped_copy": "research/tj-admit-001/evidence/tj-restore-001-session.json",
+    "shipped_copy_sha256": "b44e98753aadc3644172dadd03848a35700a0b79ac4f79929c7f65ceb15fcdf0",
+    "workload_source_blob": "1f78eeb80b3f24ff0009dfe13b0f63ca78e9c071",
+    "measure_script_blob": "b9ee2d907d64fc0ba450d7101a1a032a8809216b",
+    "binary": "/workspace/chats/f75128dfaf5885cbfb1a0e34/target/release/tracejit",
+    "binary_sha256": "4a7eff8aefae72c2135e9521c64c78f561b6fe124f7be0a48140284c5c515b15",
+    "host": "7qtrjvknsy",
+    "kernel": "7.0.0-38-generic",
+    "hits_per_session": 25,
+    "output_bytes": 16777216
+  },
+  "statistic": "median over the per-hit cas_restore_ns / runtime_ns ratios; the hit and restore medians are medians of the same samples",
+  "quoted_figure": {
+    "share": 0.955,
+    "hit_ms": 27.24,
+    "restore_ms": 26.01,
+    "hits": 39,
+    "attribution": "TJ-RESTORE-001 README attributes 26.01 of 27.24 ms and 95.5 % to TJ-EXP-002's 39 hits"
+  },
+  "recomputed_arms": {
+    "off": {
+      "hits": 50,
+      "median_hit_ms": 29.422674,
+      "median_restore_ms": 27.9017,
+      "median_restore_share": 0.949883853495,
+      "min_hit_ms": 25.329,
+      "max_hit_ms": 55.854,
+      "share_of_medians": 0.948306
+    },
+    "on": {
+      "hits": 50,
+      "median_hit_ms": 7.120026,
+      "median_restore_ms": 5.603827,
+      "median_restore_share": 0.784162800717,
+      "min_hit_ms": 5.966,
+      "max_hit_ms": 13.213,
+      "share_of_medians": 0.787051
+    }
+  }
+}
