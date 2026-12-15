@@ -1,6 +1,7 @@
 # PR #87 integration assessment (read-only)
 
-This assessment checks PR #87 against the current `main`. It is read-only: no source
+This assessment checks PR #87 against `main` as it was at the time of the assessment
+(`88b6370`), not `main` today. It is read-only: no source
 file, no record and no branch of PR #87 was changed, and no build, test or measurement
 was run. Evidence comes from git inspection of the two trees and from a merge
 simulation with `git merge-tree --write-tree origin/main fix/r5-b1-b2-b3-admission-binding`.
@@ -9,7 +10,7 @@ simulation with `git merge-tree --write-tree origin/main fix/r5-b1-b2-b3-admissi
 
 | Item | Value |
 | --- | --- |
-| PR #87 head | `9b098723593db333490f68ba1643227ed7bf2b5e` (`fix/r5-b1-b2-b3-admission-binding`) |
+| PR #87 head | PR #87 head at the assessment snapshot: `9b098723593db333490f68ba1643227ed7bf2b5e`. The branch subsequently advanced to `a919f8987b1ca19e0b9bd7a5dbdf5de902f07062`, which was merged into `main` as `7e752ac9ea4960043131505177c896fd433ade2b`. The assessment's conflict analysis, commit counts and test-count references concern the original snapshot, not the integrated revision. |
 | Current `main` (snapshot at `88b6370` only; `main` has since moved to `18491f9`) | `88b6370` (Add BLOCKER-AUDIT for TJ-ECON-001 (#111)), fetched 2026-12-15 |
 | Merge base | `ed18578` (Merge PR #82, 2026-12-09) |
 | Commits | 10 ahead of the merge base, **59 behind** `origin/main` at that `88b6370` snapshot (`git rev-list --count 9b09872..88b6370`); against `18491f9` the count is **68 behind** (`git rev-list --count 9b09872..18491f9`) |
@@ -301,3 +302,6 @@ clearance for `9b09872` does not carry over to a rebased tree.
   `crates/tracejit-cache/src/lib.rs`: 79 `#[test]` versus 58 on the PR branch).
 - Any privileged, Landlock or capability-dependent test result on this host (those
   skip here).
+
+Procedural note: PR #113 was merged before its required independent check had finished.
+This later correction does not remove that fact.
