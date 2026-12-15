@@ -119,8 +119,8 @@ is not edited; the author or a human reviewer must correct or qualify it.
 - Verification mode: STATIC, not executed
 - Defect: record sections 5–6 omit the explicit independent APPROVE claim in PR #87
   merge commit `7e752ac` and rely on unverified GitHub API data
-- Commit hash: `@@REPORT_COMMIT@@` (commit that adds this report)
-- PR number: #@@PR_NUMBER@@ (draft)
+- Commit hash: `da01e1e7d458fb7c6c24d09a4ebca2d6a798597f` (commit that adds this report)
+- PR number: #123 (draft)
 - What a person still has to decide: locate and authenticate the exact independent PR
   #87 review artifact (reviewer identity, date, reviewed head `a919f89`, verdict
   APPROVE) or decide that the merge-commit claim is unsupported; decide whether the
