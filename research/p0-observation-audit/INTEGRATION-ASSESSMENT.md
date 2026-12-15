@@ -9,10 +9,10 @@ simulation with `git merge-tree --write-tree origin/main fix/r5-b1-b2-b3-admissi
 
 | Item | Value |
 | --- | --- |
-| PR #87 head | `9b098723593db333490fba1643227ed7bf2b5e` (`fix/r5-b1-b2-b3-admission-binding`) |
-| Current `main` | `88b6370` (Add BLOCKER-AUDIT for TJ-ECON-001 (#111)), fetched 2026-12-15 |
+| PR #87 head | `9b098723593db333490f68ba1643227ed7bf2b5e` (`fix/r5-b1-b2-b3-admission-binding`) |
+| Current `main` (snapshot at `88b6370` only; `main` has since moved to `18491f9`) | `88b6370` (Add BLOCKER-AUDIT for TJ-ECON-001 (#111)), fetched 2026-12-15 |
 | Merge base | `ed18578` (Merge PR #82, 2026-12-09) |
-| Commits | 10 ahead of the merge base, **59 behind** `origin/main` (`git rev-list --count 9b09872..origin/main`) |
+| Commits | 10 ahead of the merge base, **59 behind** `origin/main` at that `88b6370` snapshot (`git rev-list --count 9b09872..88b6370`); against `18491f9` the count is **68 behind** (`git rev-list --count 9b09872..18491f9`) |
 | Files | 7 changed, +1700 / −63: `guards/permission.rs`, `guards/lib.rs`, `cache/lib.rs`, `core/lib.rs`, `cli/tests/linux_integration.rs`, `docs/P0_F1_PHASE_D_EVIDENCE.md`, `PROJECT_STATE.md` |
 | Merge simulation | `git merge-tree --write-tree` returns tree `bb8a5ed` with content conflicts in `cache/lib.rs` (1) and `core/lib.rs` (3); the other five files auto-merge |
 
@@ -223,9 +223,11 @@ Also needed on the integrated head:
 
 **Can they run in this container?** Yes for the suite, with stated limits. The container
 has `cargo` and `rustc 1.100.1`, `cc 13.3.0`, Linux 7.0.0 x86_64, and `/workspace` on
-ext4. Earlier in this session the PR head itself was run here: `cargo test --workspace`
+ext4. Earlier review sessions recorded the PR #87 head run here: `cargo test --workspace`
 428 passed / 0 failed / 1 ignored / 28 suites and `linux_integration` 99 passed, with
-fmt and strict Clippy exit 0. The environment is unprivileged (`CapEff: 0`, no readable
+fmt and strict Clippy exit 0. Those 428 passed and 99 integration passed are previously
+recorded PR #87 counters from an earlier review session; nothing was run for this
+assessment. The environment is unprivileged (`CapEff: 0`, no readable
 Landlock LSM), so Landlock/PROVEN/sandbox capability tests skip here, as they did in
 those runs. The merged tree was **not** built or run for this assessment (read-only
 order), so whether `main`'s newer tests pass here is not determined.
@@ -292,8 +294,10 @@ clearance for `9b09872` does not carry over to a rebased tree.
   `before-planning` pause boundary were not executed.
 - Whether the guard probes on `main` record the same set of paths the tests expect for
   the rename-source and deleted-output cases under `main`'s newer records.
-- The current workspace test count on `main` and on the merged head (the PR branch run
-  was 428 passed / 1 ignored / 28 suites; `main` has more tests in
+- The current workspace test count on `main` and on the merged head (previously
+  recorded PR #87 counters from an earlier review session give the PR branch run as
+  428 passed / 1 ignored / 28 suites, with `linux_integration` 99 passed; those counters
+  were not run for this assessment; `main` has more tests in
   `crates/tracejit-cache/src/lib.rs`: 79 `#[test]` versus 58 on the PR branch).
 - Any privileged, Landlock or capability-dependent test result on this host (those
   skip here).
