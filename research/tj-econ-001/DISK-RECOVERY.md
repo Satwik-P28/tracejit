@@ -97,15 +97,17 @@ stop early. Examples: `protocol_md_sha256`
 
 ## 5. The 5 GB target
 
-5 GB cannot be reclaimed. The whole filesystem holds 872 MiB of used space, so no
-deletion can reach 5 GB. The best safe number is about 21.6 MiB: the 20.4 MiB cargo
-cache plus the 1.2 MiB of scratch and log. That is not worth taking, and it would not
-change the free space in any useful way.
+The 5 GB free-space target was already satisfied: the filesystem has 6.91 GiB
+available. Reclaiming an additional 5 GB was therefore not necessary, and it was not
+possible either: the whole filesystem holds 872 MiB of used space, so no deletion can
+reach 5 GB. The best safe number is about 21.6 MiB: the 20.4 MiB cargo cache plus the
+1.2 MiB of scratch and log. That is not worth taking, and it would not change the free
+space in any useful way.
 
 Nothing needs archiving elsewhere. The checkout is 63.7 MiB, and the largest single file
-is 9.88 MiB. The earlier stop at about 1.8 GB free happened in a different environment.
-This environment has 6.91 GiB free and no build cache, so the condition is not present
-here.
+is 9.88 MiB.
+
+The current filesystem has 6.91 GiB available. The previously reported 1.8 GB condition is not present here. The environment and cause of the original stop remain unverified.
 
 ## 6. Space after
 
