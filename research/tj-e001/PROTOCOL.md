@@ -1,12 +1,20 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
-Status: **preregistered, bounded implementation repair incomplete, production integration and
-pinned-host preparation unverified, execution not cleared** (revision 1.3.6, 2026-12-10). This
+Status: **preregistered, bounded implementation repair complete, production integration and
+pinned-host preparation unverified, execution not cleared** (revision 1.3.26, 2026-12-15). This
 file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed
-before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.6 is
-the bounded correction of the eleven partly resolved or open findings of the independent review
-of 1.3.4. It authorises no execution. A change of any registered parameter is an amendment in §15; a
-measurement taken under an earlier amendment is superseded and never edited.
+before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.26 is
+the readiness-preparation revision of §16 and amendment A-16: the reviewed artifact set that a
+grant must name now binds the harness evidence writer and the reporting module, and the
+controlled-contract reference procedure now executes the two direct repeats this protocol
+registers. It authorises no execution. A change of any registered parameter is an amendment in
+§15; a measurement taken under an earlier amendment is superseded and never edited.
+
+Three revision identifiers are in use and they are not interchangeable. The **document and seal
+revision** is `1.3.26` (this line and `protocol.json` -> `revision`). The **record revision** that a
+clearance grant must name and that every trial record must carry is `1.3.4`
+(`harness/model.py::REVISION`, enforced at `harness/grant.py::_load` and
+`harness/verifier.py::verify`). §16.3 keeps the mismatch between the two as an open finding.
 
 | | |
 | --- | --- |
@@ -67,7 +75,12 @@ independent direct runs. TJ-E001 keeps every one of those checks. The contract-m
 `audited-direct-repeat-v1`: independent direct executions of the frozen argument vector from the
 registered pre-state under the controlled arm environment, with the audited build identity from the
 approved pin, and repeats that must agree with each other and with the controlled delivery. The
-verifier also requires the fresh and native direct observations to agree. An unmatched native
+verifier also requires the fresh and native direct observations to agree. Each transition retains
+its repeats in its own evidence (`reference_repeats`, `reference_repeat`), each repeat from the
+restored pre-state, and the verifier rebuilds every repeat from its stored bytes and compares it
+with the first direct reference and with the controlled delivery before it accepts the transition
+(revision 1.3.26; before that revision the producer ran one direct execution and this paragraph
+was false). An unmatched native
 baseline is **never** substituted silently. The procedure is implemented and statically tested; it
 has not run against the production binary.
 
@@ -540,7 +553,7 @@ correctness contract, and neither outcome authorises production work.
 
 Execution-authorisation sequence, in order:
 
-1. Revision 1.3.6 passes an independent executable implementation review on the new head, with
+1. This revision passes an independent executable implementation review on the new head, with
    complete artifact hashes. It does **not** clear execution.
 2. New clearance for a 20-workload pilot at `N = 5`.
 3. Independent audit of the pilot evidence.
@@ -840,3 +853,98 @@ built from raw records, with trial-level uncertainty; a caller-supplied interval
 approval scope text in §7 is the reviewer-approved wording for this study only. No measurement
 exists, so nothing is superseded. No population id, family, contract, count, demand weight or pilot
 membership changed.
+
+**A-16 (2026-12-15, revision 1.3.26).** Readiness preparation. (a) E001-B10.3: the reviewed
+artifact set a grant must name (`harness/grant.py::ARTIFACT_FILES`) now covers every harness and
+corpus module the seal registers, including `harness/evidence.py` and `harness/reporting.py`, which
+were sealed but unbound. A run produced by an edited evidence writer or reporting module can no
+longer authenticate. (b) E001-B7.2: the controlled-contract reference procedure now executes the two
+independent direct repeats this protocol registers (`audited-direct-repeat-v1`, `repeats: 2`), each
+from the restored pre-state, retains both in the transition evidence, and the verifier rebuilds and
+compares both with each other and with the controlled delivery. Before this revision the producer
+ran one direct execution, so §2 and `protocol.json` were false. (c) New §16 names the host
+specification, the reviewer key and the check for each, and states plainly that neither pin can be
+set at zero cost here. (d) The status line now separates the document revision `1.3.26` from the
+record revision `1.3.4` that a grant and every trial record must carry. Seal:
+`contract_reference_sha256`, `grant_sha256`, `protocol_md_sha256`, `tests_sha256` and
+`verifier_sha256` are resealed, and `pins` is registered in `protocol.json`. No population id,
+family, contract, count, demand weight, pilot membership, seed, trial count, repetition count,
+threshold or decision rule changed. No approval was issued, no workload ran and no measurement
+exists.
+
+## 16. Pins: the host and the reviewer key
+
+A clearance grant can only name a pinned host, and it can only be authenticated by a pinned
+reviewer key. The specification and the check for each are registered here. The values are not:
+both artifacts stay `UNPINNED` (§16.3).
+
+### 16.1 Host specification and how it is checked
+
+Artifact: `corpus/approved-environment.json`, status `APPROVED`.
+
+Required host fields (`harness/environment.py::REQUIRED_FIELDS`, mirrored in
+`harness/experiment.py::REQUIRED_APPROVED_KEYS`): `kernel`, `machine`, `cpu_model`, `cpu_count`,
+`filesystem` of the binary's containing mount, `tmpdir_filesystem`, `python_version`, `compiler`,
+`tool_versions` for `gcc`, `ar`, `ld`, `make`, `python3`, `tar`, `gzip`, `xz`, `jq` and `node`, the
+effective `path`, and `binary_sha256` for the tested binary built from pinned base `ed18578`.
+
+Required identity fields (`REQUIRED_IDENTITY_KEYS`): `execution_runtime_identity`,
+`runtime_identity_sha256`, `runtime_identity_algorithm` (`blake3`) and `host_fingerprint`.
+
+Required builds: `contract_builds` with one complete entry for `allocator-entropy-v1` and one for
+`compiler-runtime-v1`, each naming `build_id`, `executable_path`, `executable_sha256`,
+`runtime_path` and `runtime_sha256`, with no `UNPINNED` value.
+
+How the host pin is checked, in order:
+
+1. `harness/environment.py::collect(binary)` measures the host and returns the pin and its
+   fingerprint. `harness/experiment.py::verify_environment` compares every required field and every
+   identity field with the approved pin and refuses on the first difference.
+2. `harness/experiment.py::require_identity_evidence` recomputes the runtime identity digest and
+   the host fingerprint from the recorded fields.
+3. `harness/experiment.py::_require_contract_pins` re-hashes each named executable and runtime
+   file, and refuses a missing file, a digest mismatch, or a `build_id` equal to the tested binary.
+4. `harness/verifier.py::authenticate_run_bundle` requires status `APPROVED`, derives the
+   environment fingerprint from the run header and re-checks the identity fields, the `PATH`, the
+   host fingerprint and the binary digest against the approved pin, and requires the header to name
+   the reviewed commit and tree.
+5. `harness/verifier.py::_verify_contract_reference` requires every controlled-contract transition
+   to carry the approved engine digest, the approved runtime identity and the approved `PATH`.
+
+### 16.2 Reviewer key and how a reviewer verifies it
+
+Artifact: `corpus/reviewer-key.json`, status `APPROVED`, `algorithm` `ed25519`, `key_id` and
+`public_key` as 64 lowercase hex characters (32 bytes).
+
+1. The reviewer generates the key pair offline. The secret key never enters this repository, this
+   host or the execution environment.
+2. The reviewer records `status: APPROVED`, a `key_id` and the public key.
+   `harness/grant.py::load_verification_key` refuses any other status, any other algorithm and any
+   key that is not 64 lowercase hex characters.
+3. The grant is signed over the canonical payload of every `GRANT_KEYS` field except `signature`
+   (`harness/grant.py::canonical_payload`, `signed_grant`). `harness/grant.py::_load` requires the
+   grant `key_id` to equal the pinned `key_id`, verifies the detached Ed25519 signature with the
+   pinned public key, and re-checks the study, record revision `1.3.4`, scope, workload order,
+   repetition order, schedule digest, trial count and every frozen artifact digest.
+4. `harness/signature.py` rejects small-order keys and small-order `R` points, and the RFC 8032
+   vectors are checked. A second reviewer reproduces steps 2 and 3 from the pinned files.
+
+### 16.3 What cannot be pinned at zero cost, and what stays open
+
+Plainly: **the host pin and the reviewer key pin cannot be set in this preparation step.**
+
+* Host. The pin needs a tested binary built from the pinned base `ed18578` and two complete
+  `contract_builds` entries naming audited allocator and compiler runtime files. No audited build
+  exists on this host, the host has no Landlock, and the pinned zlib artifact and the materialised
+  inputs are absent (`PINNED-HOST-PREPARATION.md`). Recording an unverified machine as `APPROVED`
+  would turn a refusal into a false claim, so the pin is refused instead.
+* Reviewer key. The key belongs to the independent reviewer. An operator who writes a public key
+  into `corpus/reviewer-key.json` would be approving their own study, which §13 forbids. Only the
+  reviewer can perform §16.2 step 2.
+
+Both artifacts therefore stay `UNPINNED`, and every execution path refuses: `load_approved_environment`
+raises before any trial, and `load_grant` raises without a pinned key. **Revision identifiers are
+also inconsistent and remain open:** the document and seal revision is `1.3.26`, `protocol.json`
+registers the record revision `1.3.4`, and `STATE.md` and `README.md` still name 1.3.11. Fixing that
+sweep changes no scientific parameter, but it must be done in one reviewed revision, so it is
+recorded here as open rather than changed in a preparation step.

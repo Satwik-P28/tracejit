@@ -79,6 +79,19 @@ class TestContractReferenceProducer(unittest.TestCase):
                     blob_store=blobs, attempt_sink=attempts.append,
                     environment=pin)
             self.assertEqual(result["failed"], [])
+            # The registered procedure is ``audited-direct-repeat-v1`` with two
+            # independent direct executions per transition. Each transition
+            # retains the second direct reference beside the first.
+            self.assertEqual(result["procedure"], "audited-direct-repeat-v1")
+            self.assertEqual(result["repeats"], 2)
+            for check in result["checks"].values():
+                evidence_block = check["evidence"]
+                self.assertEqual(evidence_block["reference_repeats"], 2)
+                self.assertEqual(len(evidence_block["reference_repeat"]), 1)
+                repeat = evidence_block["reference_repeat"][0]
+                self.assertFalse(repeat["reused"])
+                self.assertEqual(repeat["prestate_sha256"],
+                                 evidence_block["reference"]["prestate_sha256"])
             self.assertEqual(len(attempts), 10)
             self.assertEqual(len({item["attempt_id"] for item in attempts}), 10)
             self.assertEqual({item["reference_study"] for item in attempts},

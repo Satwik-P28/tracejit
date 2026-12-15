@@ -80,6 +80,8 @@ def _contract_item(*, wrong_reuse=False):
         }
         check = {"passed": True, "detail": "synthetic",
                  "evidence": {"run": dict(block), "reference": dict(block),
+                              "reference_repeats": 2,
+                              "reference_repeat": [dict(block, reused=False)],
                               **identity}}
         if name == "content_deoptimises":
             check["evidence"]["mutation"] = {

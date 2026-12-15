@@ -98,6 +98,47 @@ no measurement. Nothing here is independently reviewed yet.
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
 
+## Revision 1.3.26: readiness preparation (three reviewer requirements)
+
+- **Evidence-writer and reporting binding closed.** `corpus/seal.py` and `protocol.json` already
+  sealed `harness/evidence.py` and `harness/reporting.py`, but `harness/grant.py::ARTIFACT_FILES`
+  — the artifact set a grant must name and that `authenticate_run_bundle` enforces — did not bind
+  them. The binding now covers every harness and corpus module the seal registers, including the
+  evidence writer, the reporting module, the oracle, the controls, the contract-reference producer,
+  the registry, the timing module, the production identity, the generators, `prepare.py`,
+  `validate.py` and the seal itself. Nothing was removed from the binding.
+- **Attempts, final status and the fault log.** No code change was needed: `verify_run_bundle`
+  loads `trials.jsonl`, `raw-attempts.jsonl`, `faults.jsonl` and `run.json` and refuses when any of
+  them is missing, and `_reconcile_attempts` checks the final status, an abort record, the trial
+  count, the exact schedule order, every attempt multiplicity and each fault record's own attempt.
+  That coverage is pinned by `tests/test_stage_d_adversarial.py` (`test_attempt_completeness`, the
+  R18–R21 retry and fault controls, `test_incomplete_original_attempt_collection`). The gap was the
+  binding, not the reconciliation.
+- **Controlled-contract reference procedure corrected to the registration, not the reverse.**
+  `protocol.json` registers `audited-direct-repeat-v1` with `repeats: 2`, but the producer ran one
+  direct execution per transition. `harness/contract_reference.py` now runs two independent direct
+  executions per transition, each from the restored pre-state, retains both in the transition
+  evidence (`reference_repeats`, `reference_repeat`), refuses when the registered count is not the
+  implemented one, and requires the repeats to agree with each other and with the controlled
+  delivery. `harness/verifier.py::_verify_contract_reference` rebuilds every repeat from its stored
+  blobs and checks its pre-state, environment, contract and three identities before it accepts the
+  transition. No threshold changed.
+- **Pins named and honestly refused.** `PROTOCOL.md` §16 and `protocol.json` -> `pins` now name the
+  host specification, the reviewer key and the check for each. Neither can be set at zero cost on
+  this host: the pin needs a tested binary from base `ed18578` and two audited `contract_builds`,
+  and the reviewer key belongs to the independent reviewer. Both artifacts stay `UNPINNED` and every
+  execution path still refuses.
+- **New regressions.** `tests/test_regression_139.py` fails on the previous head `3d86fc7` and
+  passes here: seal-to-disk agreement, seal/binding module coverage, the required repeat (missing,
+  disagreeing and reuse-claiming cases) and the registered repeat count. `tests/test_regression_138.py`
+  now asserts the producer emits the repeat. Fixtures in `tests/test_regression_135.py` and
+  `tests/test_regression_137.py` follow the corrected contract.
+- Seal: `contract_reference_sha256`, `grant_sha256`, `protocol_md_sha256`, `tests_sha256` and
+  `verifier_sha256` are resealed, and `pins` is registered. No population id, family, contract,
+  count, demand weight, pilot membership, seed, trial count, repetition count, threshold or
+  decision rule changed. No approval was issued, no pilot ran and no measurement exists. The
+  readiness record is `READINESS.md`.
+
 ## Revision 1.3.25: a private trusted population
 
 - **R24-B1, unaliased trusted population.** The reconstruction retained by the snapshot was the same

@@ -123,6 +123,11 @@ def _contracts(contracts):
                 check["evidence"]["contract"] = contract
             if check["evidence"].get("reference_contract") != "native":
                 check["evidence"]["reference_contract"] = contract
+            # The registered procedure retains two independent direct executions
+            # per transition; the second one is a direct run and never reuses.
+            check["evidence"]["reference_repeats"] = 2
+            check["evidence"]["reference_repeat"] = [
+                dict(check["evidence"]["reference"], reused=False)]
         attempts = []
         for check, count in ((name, 2) for name in
                              ("cold_guarded", "verified_reuse", "content_deoptimises",

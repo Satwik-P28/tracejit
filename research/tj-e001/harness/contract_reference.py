@@ -1,4 +1,4 @@
-"""Controlled-contract reference procedure for TJ-E001 revision 1.3.5.
+"""Controlled-contract reference procedure for TJ-E001 revision 1.3.26.
 
 Review item E001-B7.2. Each transition uses one working directory and one cache
 root. Only the registered cause changes:
@@ -13,12 +13,19 @@ root. Only the registered cause changes:
 The result is an audited empirical reference. It is not a proof of universal
 controlled-runtime equivalence. Original observations and pre-state manifests
 are retained so the bundle verifier can reconstruct each check.
+
+The registered procedure is ``audited-direct-repeat-v1``. Every direct
+reference side is executed ``REPEATS`` times from the same restored pre-state,
+and the repeats must agree with each other and with the controlled delivery.
+``REPEATS`` is read from ``protocol.json`` before the first execution and must
+match the registration; a disagreement is a refusal, not a warning.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 from typing import Mapping
@@ -35,6 +42,38 @@ class ContractReferenceError(RuntimeError):
 
 CHECKS = ("cold_guarded", "verified_reuse", "content_deoptimises",
           "environment_misses", "native_separates")
+
+STUDY_ROOT = Path(__file__).resolve().parent.parent
+PROTOCOL_PATH = STUDY_ROOT / "protocol.json"
+# The registered procedure executes every direct reference side twice.
+REPEATS = 2
+
+
+def _registered_repeats() -> int:
+    """The repeat count ``protocol.json`` registers for this procedure."""
+    protocol = json.loads(PROTOCOL_PATH.read_text())
+    block = (protocol.get("implementation") or {}).get("fresh_reference") or {}
+    values = {entry.get("repeats") for entry in block.values()
+              if isinstance(entry, Mapping)
+              and entry.get("procedure") == "audited-direct-repeat-v1"}
+    if len(values) != 1:
+        raise ContractReferenceError(
+            "the registered repeat count is not one value: %r" % (values,))
+    return values.pop()
+
+
+def _repeats_agree(runs) -> bool:
+    """Every direct reference starts from the same pre-state and agrees."""
+    if len(runs) != REPEATS:
+        return False
+    first = _semantic(oracle.observation_record(runs[0][0]))
+    first_prestate = oracle.prestate_digest(runs[0][1])
+    for observation, prestate, _process in runs[1:]:
+        if _semantic(oracle.observation_record(observation)) != first:
+            return False
+        if oracle.prestate_digest(prestate) != first_prestate:
+            return False
+    return True
 
 
 def _semantic(value: dict) -> dict:
@@ -85,6 +124,11 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     """Run every registered check and retain original evidence."""
     if contract not in ("allocator-entropy-v1", "compiler-runtime-v1"):
         raise ContractReferenceError("not a controlled contract: %r" % (contract,))
+    registered = _registered_repeats()
+    if registered != REPEATS:
+        raise ContractReferenceError(
+            "the registered repeat count %r is not the implemented %r"
+            % (registered, REPEATS))
     root = Path(work_root)
     if root.exists():
         shutil.rmtree(root)
@@ -112,9 +156,11 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
         "target_executable": target_executable_identity(READ_TOKENS, base_env),
     }
 
-    def record(name, passed, detail, run, reference, run_prestate,
+    def record(name, passed, detail, run, reference_runs, run_prestate,
                reference_prestate=None, environment=None, mutation=None,
                reference_cwd=None, run_contract=None, reference_contract=None):
+        reference = reference_runs[0]
+        repeats = list(reference_runs[1:])
         reference_prestate = (run_prestate if reference_prestate is None
                               else reference_prestate)
         environment = env if environment is None else environment
@@ -138,6 +184,19 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
                                        environment_sha256=environment_sha,
                                        process=reference[2] if len(reference) > 2 else None,
                                        identity=contracted_identity),
+                # The repeated direct executions of the registered procedure.
+                # Each repeat retains its own pre-state, its own process bytes
+                # and its own observation, so the verifier rebuilds the
+                # agreement instead of trusting the producer.
+                "reference_repeats": len(reference_runs),
+                "reference_repeat": [
+                    _evidence(item[0], item[1], None, blob_store,
+                              cwd=reference_cwd or directory, cache_root=cache,
+                              contract=reference_contract,
+                              environment_sha256=environment_sha,
+                              process=item[2] if len(item) > 2 else None,
+                              identity=contracted_identity)
+                    for item in repeats],
                 "environment_sha256": environment_sha,
                 "cwd": str(directory.resolve()),
                 "cache_root": str(cache.resolve()),
@@ -187,16 +246,28 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
             if attempt_sink is not None:
                 attempt_sink(attempt)
 
-    def direct(directory_path, environment):
-        before = oracle.capture_tree(directory_path)
-        result = _run_native(invoker, READ_TOKENS, cwd=directory_path,
-                             env=environment, timeout_s=timeout_s)
-        return _observe(directory_path, result, None), before, result
+    def direct(directory_path, environment, prepare=None):
+        """``REPEATS`` independent direct executions from one pre-state.
+
+        ``prepare`` restores the intended pre-state before every execution, so
+        a repeat is an independent run and not a second reading of one run.
+        """
+        if prepare is None:
+            def prepare():
+                _snapshot(pristine, directory_path)
+        runs = []
+        for _ in range(REPEATS):
+            prepare()
+            before = oracle.capture_tree(directory_path)
+            result = _run_native(invoker, READ_TOKENS, cwd=directory_path,
+                                 env=environment, timeout_s=timeout_s)
+            runs.append((_observe(directory_path, result, None), before, result))
+        return runs
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
     reference_result = direct(directory, env)
-    reference = reference_result[0]
+    reference = reference_result[0][0]
     first = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                         timeout_s=timeout_s)
     first_report = first.report or adapter.parse_report(first.stdout)
@@ -204,11 +275,12 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     record("cold_guarded",
            first_report.classification == "Guarded"
            and not first_report.reused
+           and _repeats_agree(reference_result)
            and _semantic(oracle.observation_record(first_observation))
            == _semantic(oracle.observation_record(reference)),
-           "cold run is Guarded and equals the direct run",
+           "cold run is Guarded and equals two agreeing direct runs",
            (first_observation, first_report, first), reference_result, prestate,
-           reference_result[1])
+           reference_result[0][1])
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
@@ -219,21 +291,39 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     second_observation = _observe(directory, second, second_report)
     record("verified_reuse",
            second_report.reused
+           and _repeats_agree(reuse_reference_result)
            and _semantic(oracle.observation_record(second_observation))
-           == _semantic(oracle.observation_record(reuse_reference_result[0])),
-           "second run reuses and equals the direct run",
+           == _semantic(oracle.observation_record(reuse_reference_result[0][0])),
+           "second run reuses and equals two agreeing direct runs",
            (second_observation, second_report, second),
-           reuse_reference_result, prestate, reuse_reference_result[1])
+           reuse_reference_result, prestate, reuse_reference_result[0][1])
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
     changed = _mutate_selected_line(directory, ("lines.txt",))[0]
     content_prestate = oracle.capture_tree(directory)
     mutated_reference_dir = root / "content-reference"
-    _snapshot(pristine, mutated_reference_dir)
-    _mutate_selected_line(mutated_reference_dir, ("lines.txt",))
-    mutated_reference_result = direct(mutated_reference_dir, env)
-    mutated_reference = mutated_reference_result[0]
+    pristine_source = pristine / "lines.txt"
+    pristine_root = pristine
+
+    def _prepare_mutated_reference():
+        _snapshot(pristine, mutated_reference_dir)
+        _mutate_selected_line(mutated_reference_dir, ("lines.txt",))
+        # The registered mutation must not create a new pre-state on every
+        # repeat. Writing the file changes its modification time and the
+        # directory's, so both are restored to the recorded pristine values and
+        # every direct repeat starts from identical bytes and metadata.
+        source = pristine_source.stat()
+        os.utime(mutated_reference_dir / "lines.txt",
+                 ns=(source.st_atime_ns, source.st_mtime_ns))
+        root_stat = pristine_root.stat()
+        os.utime(mutated_reference_dir,
+                 ns=(root_stat.st_atime_ns, root_stat.st_mtime_ns))
+
+    _prepare_mutated_reference()
+    mutated_reference_result = direct(mutated_reference_dir, env,
+                                      prepare=_prepare_mutated_reference)
+    mutated_reference = mutated_reference_result[0][0]
     content_run = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env,
                               timeout_s=timeout_s)
     content_report = content_run.report or adapter.parse_report(content_run.stdout)
@@ -251,12 +341,13 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     }
     record("content_deoptimises",
            not content_report.reused
+           and _repeats_agree(mutated_reference_result)
            and _semantic(oracle.observation_record(content_observation))
            == _semantic(oracle.observation_record(mutated_reference)),
-           "content change alone deoptimises and equals the mutated direct run",
+           "content change alone deoptimises and equals two agreeing direct runs",
            (content_observation, content_report, content_run),
            mutated_reference_result, content_prestate,
-           mutated_reference_result[1], env, mutation, mutated_reference_dir)
+           mutated_reference_result[0][1], env, mutation, mutated_reference_dir)
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
@@ -264,18 +355,19 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     env_mutated["TMPDIR"] = str(root / "other-tmp")
     Path(env_mutated["TMPDIR"]).mkdir(exist_ok=True)
     env_reference_result = direct(directory, env_mutated)
-    env_reference = env_reference_result[0]
+    env_reference = env_reference_result[0][0]
     env_run = adapter.run(list(READ_TOKENS), cwd=str(directory), env=env_mutated,
                           timeout_s=timeout_s)
     env_report = env_run.report or adapter.parse_report(env_run.stdout)
     env_observation = _observe(directory, env_run, env_report)
     record("environment_misses",
            not env_report.reused
+           and _repeats_agree(env_reference_result)
            and _semantic(oracle.observation_record(env_observation))
            == _semantic(oracle.observation_record(env_reference)),
-           "environment change alone misses and equals the direct run",
+           "environment change alone misses and equals two agreeing direct runs",
            (env_observation, env_report, env_run), env_reference_result, prestate,
-           env_reference_result[1], env_mutated)
+           env_reference_result[0][1], env_mutated)
 
     _snapshot(pristine, directory)
     prestate = oracle.capture_tree(directory)
@@ -287,17 +379,18 @@ def evaluate(contract: str, *, invoker, adapter, work_root, base_env: Mapping[st
     native_observation = _observe(directory, native, native_report)
     record("native_separates",
            not native_report.reused
+           and _repeats_agree(native_reference_result)
            and _semantic(oracle.observation_record(native_observation))
-           == _semantic(oracle.observation_record(native_reference_result[0])),
+           == _semantic(oracle.observation_record(native_reference_result[0][0])),
            "native engine run with the same cache does not reuse a controlled entry",
            (native_observation, native_report, native),
-           native_reference_result, prestate, native_reference_result[1],
+           native_reference_result, prestate, native_reference_result[0][1],
            run_contract="native",
            reference_contract="native")
 
     failed = [name for name in CHECKS if not checks.get(name, {}).get("passed")]
     return {"contract": contract, "checks": checks, "failed": failed,
-            "attempts": attempts,
-            "procedure": "audited-contract-reference-v4",
+            "attempts": attempts, "repeats": REPEATS,
+            "procedure": "audited-direct-repeat-v1",
             "evidence_class": "audited-empirical-reference",
             "claim": "fixture and host agreement; not universal equivalence"}

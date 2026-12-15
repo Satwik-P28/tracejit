@@ -2532,6 +2532,12 @@ def _reconcile_attempts(records: Sequence[dict], attempts: Sequence[dict],
 CONTRACT_ENVIRONMENT_KEYS = ("PATH", "HOME", "TMPDIR", "TRACEJIT_CACHE_DIR",
                              "TRACEJIT_ADMISSION", "LC_ALL", "LANG", "TZ")
 
+# The registered reference procedure is ``audited-direct-repeat-v1``: every
+# direct reference side is executed this many times, from the same pre-state,
+# and the repeats must agree with each other and with the controlled delivery
+# (``protocol.json`` -> ``implementation.fresh_reference`` -> ``repeats``).
+REGISTERED_CONTRACT_REFERENCE_REPEATS = 2
+
 
 def _contract_environment_digest(environment) -> str:
     """R16-B4: the retained environment identity, recomputed from its fields."""
@@ -2684,6 +2690,69 @@ def _verify_contract_reference(item, contract: str, problems: List[str], blobs, 
         if _semantic_observation(run.get("observation")) != _semantic_observation(
                 reference.get("observation")):
             problems.append("contract reference %s observations disagree" % name)
+        # The registered procedure retains two independent direct executions per
+        # transition. The repeat must reconstruct from its own blobs, must start
+        # from the reference pre-state under the same environment and identities,
+        # and must agree with the first direct reference and with the controlled
+        # delivery. Without this the procedure would be a single sample and the
+        # registration would be false.
+        declared = evidence_block.get("reference_repeats")
+        repeated = evidence_block.get("reference_repeat")
+        if declared != REGISTERED_CONTRACT_REFERENCE_REPEATS:
+            problems.append(
+                "contract reference %s does not record the registered %d direct "
+                "repeats" % (name, REGISTERED_CONTRACT_REFERENCE_REPEATS))
+        if not isinstance(repeated, list) \
+                or len(repeated) != REGISTERED_CONTRACT_REFERENCE_REPEATS - 1:
+            problems.append(
+                "contract reference %s does not retain its repeated direct "
+                "reference" % name)
+        else:
+            for index, item in enumerate(repeated, start=2):
+                if not isinstance(item, Mapping):
+                    problems.append(
+                        "contract reference %s repeat %d is not an object"
+                        % (name, index))
+                    continue
+                if item.get("reused") is not False:
+                    problems.append(
+                        "contract reference %s repeat %d is a direct run that "
+                        "claims reuse" % (name, index))
+                if item.get("contract") != reference.get("contract"):
+                    problems.append(
+                        "contract reference %s repeat %d names another contract"
+                        % (name, index))
+                if item.get("environment_sha256") != reference.get(
+                        "environment_sha256"):
+                    problems.append(
+                        "contract reference %s repeat %d used another environment"
+                        % (name, index))
+                if item.get("prestate_sha256") != reference.get("prestate_sha256"):
+                    problems.append(
+                        "contract reference %s repeat %d did not start from the "
+                        "reference pre-state" % (name, index))
+                for key in ("engine_binary_sha256", "runtime_identity_sha256",
+                            "runtime_identity_algorithm", "target_executable"):
+                    if item.get(key) != reference.get(key):
+                        problems.append(
+                            "contract reference %s repeat %d retains another %s"
+                            % (name, index, key))
+                if not _check_observation(item.get("observation"),
+                                          item.get("observation_manifest"),
+                                          "contract %s %s repeat %d"
+                                          % (contract, name, index),
+                                          problems, blobs, require_manifest=True):
+                    continue
+                if _semantic_observation(item.get("observation")) \
+                        != _semantic_observation(reference.get("observation")):
+                    problems.append(
+                        "contract reference %s repeat %d disagrees with the first "
+                        "direct reference" % (name, index))
+                if _semantic_observation(item.get("observation")) \
+                        != _semantic_observation(run.get("observation")):
+                    problems.append(
+                        "contract reference %s repeat %d disagrees with the "
+                        "controlled delivery" % (name, index))
         if run.get("reused") is not reuse:
             problems.append("contract reference %s reuse flag is wrong" % name)
         attempt = produced.get("contract:%s:%s:run" % (contract, name))
