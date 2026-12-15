@@ -86,6 +86,48 @@ class TestRegression140(unittest.TestCase):
         if report.evidence is not None:
             self.assertIsNone(report.evidence.smax_guard)
 
+    def test_all_unmeasured_guard_costs_are_unavailable_not_zero(self):
+        rows = H.as_dicts(_rows())
+        for record in rows:
+            for invocation in record["tracejit"]:
+                invocation["guard_measured"] = False
+                invocation["guard_cost_ns"] = 0
+        report = verify(rows, H.POPULATION, scope="full", n=10,
+                        controls=H.controls(), host_stability=H.host_stability(),
+                        expected_environment=H.ENVIRONMENT)
+        self.assertTrue(report.ok, report.problems)
+        self.assertFalse(report.reporting["guard_complete"])
+        self.assertIsNone(report.reporting["guard_cost"])
+        self.assertTrue(all(value is None
+                            for value in report.reporting["guard_cost_by_trial"]))
+        self.assertIsNone(report.reporting["smax_guard"])
+        self.assertIsNone(report.totals["smax_guard"])
+        self.assertIsNone(report.totals["guard_cost_ns"])
+        self.assertEqual(decision.INCOMPLETE, report.decision.state)
+        self.assertIn("guard-specific ceiling is not measured",
+                      report.decision.reason)
+        if report.evidence is not None:
+            self.assertIsNone(report.evidence.smax_guard)
+        unmeasured = reporting.trial_row(
+            baseline_total=100, controlled_total=100, eligible_baseline=100,
+            guard_total=0, conditional=[1.0], strata={}, guard_measured=False)
+        self.assertIsNone(unmeasured["guard_total"])
+        unmeasured_aggregate = reporting.aggregate(
+            [unmeasured], strata_names=())
+        self.assertFalse(unmeasured_aggregate["guard_complete"])
+        self.assertIsNone(unmeasured_aggregate["guard_cost"])
+        self.assertIsNone(unmeasured_aggregate["smax_guard"])
+        measured_zero = reporting.trial_row(
+            baseline_total=100, controlled_total=100, eligible_baseline=100,
+            guard_total=0, conditional=[1.0], strata={}, guard_measured=True)
+        self.assertEqual(measured_zero["guard_total"], 0)
+        self.assertEqual(measured_zero["smax_guard"], 1.0)
+        measured_aggregate = reporting.aggregate(
+            [measured_zero], strata_names=())
+        self.assertTrue(measured_aggregate["guard_complete"])
+        self.assertEqual(measured_aggregate["guard_cost"], 0)
+        self.assertEqual(measured_aggregate["smax_guard"], 1.0)
+
     def test_reporting_trial_row_requires_explicit_guard_measurement(self):
         with self.assertRaises(TypeError):
             reporting.trial_row(baseline_total=100, controlled_total=100,

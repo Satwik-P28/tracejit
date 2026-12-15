@@ -4,14 +4,14 @@ Status: **preregistered, bounded implementation repair complete, execution not c
 `BLOCKED_ON_HOST_QUALIFICATION`** (revision 1.3.27, 2026-12-15). This
 file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed
 before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.27 is
-the host-independent-closure revision recorded as amendment A-18: it reconciles one revision
-identifier `1.3.27` across the protocol, the record model (`harness/model.py::REVISION`), the
-grant and every document; it prepares reviewer-owned public-key registration; it reviews the
-measured guard ceiling and makes an unmeasured guard cost INCOMPLETE, never zero; it prepares
-amendment A-17 for review without adopting it; and it records input-preparation digests and
-competitor availability. It authorises no execution. The only remaining open finding is the host
-pin, which is host-dependent. A change of any registered parameter is an amendment in §15; a
-measurement taken under an earlier amendment is superseded and never edited.
+the host-independent-closure revision. Amendment A-18 records only the revision-identifier
+reconciliation: one identifier `1.3.27` across the protocol, the record model
+(`harness/model.py::REVISION`), the grant and every document. The other closure records are in
+`READINESS.md`, `REVIEWER-KEY-REGISTRATION.md`, `GUARD-INSTRUMENTATION-REVIEW.md`,
+`AMENDMENT-A-17.md`, `INPUT-PREPARATION-RECORD.json` and `COMPETITOR-AVAILABILITY.md`. It
+authorises no execution. The only remaining open finding is the host pin, which is host-dependent.
+A change of any registered parameter is an amendment in §15; a measurement taken under an earlier
+amendment is superseded and never edited.
 
 One revision identifier `1.3.27` is used by the **document and seal revision**
 (`protocol.json` -> `revision`), by the **record revision** a clearance grant must name and that
@@ -861,21 +861,13 @@ approval scope text in §7 is the reviewer-approved wording for this study only.
 exists, so nothing is superseded. No population id, family, contract, count, demand weight or pilot
 membership changed.
 
-**A-18 (2026-12-15, revision 1.3.27).** Host-independent closure for state
-`BLOCKED_ON_HOST_QUALIFICATION`. (a) One revision identifier `1.3.27` now agrees across
-`protocol.json`, `harness/model.py::REVISION`, the grant and verifier checks and every document;
-A-16's mismatch finding is closed. No scientific parameter changed. (b) Reviewer public-key
-registration is prepared as reviewer-owned (`REVIEWER-KEY-REGISTRATION.md`); the operator must
-not generate or hold a key, and `corpus/reviewer-key.json` stays `UNPINNED`. (c) The
-guard-ceiling review (`GUARD-INSTRUMENTATION-REVIEW.md`) confirms the 1.10× threshold, that a
-measured zero gives exactly 1.00×, and that an unmeasured guard cost gives INCOMPLETE;
-`reporting.trial_row` now requires an explicit `guard_measured` flag and the verifier no longer
-reads a missing flag as measured. (d) Amendment A-17 is prepared in full in `AMENDMENT-A-17.md`
-for review and is not adopted; the registered pilot repetitions remain `(5,)`. (e) Input
-preparation digests (`INPUT-PREPARATION.md`, `INPUT-PREPARATION-RECORD.json`) and competitor
-availability (`COMPETITOR-AVAILABILITY.md`) are recorded. No execution occurred. Seal: resealed
-for the changed sealed artifacts. No population id, family, contract, count, demand weight, pilot
-membership, seed, trial count, repetition count, threshold or decision rule changed.
+**A-18 (2026-12-15, revision 1.3.27).** Revision-identifier reconciliation only. One revision
+identifier `1.3.27` now agrees across `protocol.json`, `harness/model.py::REVISION`, the grant and
+verifier revision checks, `PROTOCOL.md`, `README.md`, `STATE.md`, `PINNED-HOST-PREPARATION.md` and
+both pin artifacts; the identifier mismatch recorded by A-16 is closed. No population id, family,
+contract, count, demand weight, pilot membership, seed, trial count, repetition count, threshold,
+estimator, interval rule or decision rule changed. Seal: resealed for the changed sealed artifacts.
+No execution occurred.
 
 **A-17 (2026-12-15, revision 1.3.27, PREPARED FOR REVIEW — NOT ADOPTED).** Proposed extension of
 the pilot repetition set from `(5,)` to `(5, 10)`. The full text is `AMENDMENT-A-17.md`. It is not
@@ -967,9 +959,11 @@ Plainly: **the host pin and the reviewer key pin cannot be set in this preparati
 
 * Host. The pin needs a tested binary built from the pinned base `ed18578` and two complete
   `contract_builds` entries naming audited allocator and compiler runtime files. No audited build
-  exists on this host, the host has no Landlock, and the pinned zlib artifact and the materialised
-  inputs are absent (`PINNED-HOST-PREPARATION.md`). Recording an unverified machine as `APPROVED`
-  would turn a refusal into a false claim, so the pin is refused instead.
+  exists on this host, the host has no Landlock, and the pinned zlib artifact is absent. Only 74 of
+  76 configurations were prepared outside the study tree for preparation only; the 2 pinned
+  configurations are absent, and the inputs are not host-materialised or host-verified
+  (`PINNED-HOST-PREPARATION.md`, `INPUT-PREPARATION-RECORD.json`). Recording an unverified machine
+  as `APPROVED` would turn a refusal into a false claim, so the pin is refused instead.
 * Reviewer key. The key belongs to the independent reviewer. An operator who writes a public key
   into `corpus/reviewer-key.json` would be approving their own study, which §13 forbids. Only the
   reviewer can perform §16.2 step 2.

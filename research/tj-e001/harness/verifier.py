@@ -1836,15 +1836,18 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         if controlled <= 0 or baseline <= 0:
             incomplete.append("trial %d has a non-positive total" % trial)
             continue
+        trial_guard_measured = all(
+            item.get("guard_measured") is True
+            for workload in expected_ids
+            for item in per_trial[(workload, trial)]["tracejit"])
         rows.append(reporting.trial_row(
             baseline_total=baseline, controlled_total=controlled,
             eligible_baseline=eligible_baseline, guard_total=trial_guard,
             conditional=conditional,
             strata={name: (value[0], value[1]) for name, value in strata.items()},
-            guard_measured=all(item.get("guard_measured") is True
-                               for workload in expected_ids
-                               for item in per_trial[(workload, trial)]["tracejit"])))
-        guard_total += trial_guard
+            guard_measured=trial_guard_measured))
+        if trial_guard_measured:
+            guard_total += trial_guard
 
     report = reporting.aggregate(rows, strata_names=strata_names)
     s_net_values = list(report["s_net_by_trial"])
@@ -1903,12 +1906,14 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
         control_failures.append("host stability gate failed: drift %.6f" % (host_drift or 0.0))
     report["break_even"] = reporting.break_even({})
 
+    guard_complete = report["guard_complete"]
     totals = {
         "s_net": s_net,
         "s_net_lower": lower,
         "s_net_upper": upper,
         "smax_guard": smax_guard,
-        "guard_cost_ns": float(guard_total),
+        "guard_cost_ns": (float(guard_total)
+                          if guard_complete and rows else None),
         "controlled_total_ns": float(controlled_total),
         "trials": float(len(s_net_values)),
         "admissible": not (incomplete or missing_controls or unresolved_controls

@@ -5,10 +5,9 @@
 The protocol (`PROTOCOL.md`, revision 1.3.27), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
 `6b727a6e`, before any experimental execution. Revision 1.3.27 is the host-independent closure
-revised as amendment A-18. It reconciles one revision identifier `1.3.27` across the protocol, the
-record model, the grant and every document; it prepares reviewer-owned key registration; it
-reviews the guard ceiling; it prepares amendment A-17 for review without adopting it; and it
-records input-preparation digests and competitor availability. It changes no population id,
+revision. Amendment A-18 records only the revision-identifier reconciliation: one identifier
+`1.3.27` across the protocol, the record model, the grant and every document. The other closure
+records are in `READINESS.md` and the preparation documents it names. It changes no population id,
 family, contract, count, demand weight, pilot membership, seed, trial count, repetition count or
 threshold. It grants no clearance.
 

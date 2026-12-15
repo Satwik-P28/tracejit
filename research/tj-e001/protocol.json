@@ -407,11 +407,23 @@
       "mandatory_regression_revision": "1.3.27"
     },
     "static_verification": {
-      "inputs_materialised": true,
-      "inputs_verified_against_manifest": true,
+      "inputs_materialised": false,
+      "inputs_verified_against_manifest": false,
       "command_map_validated": true,
-      "derived_fixtures_materialised": true,
-      "experimental_execution": false
+      "derived_fixtures_materialised": false,
+      "experimental_execution": false,
+      "preparation_only": {
+        "inputs_host_materialised": false,
+        "inputs_host_verified": false,
+        "host_qualified": false,
+        "configurations_prepared_outside_study_tree": 74,
+        "configurations_total": 76,
+        "pinned_configurations_absent": 2,
+        "host_preflight_passed": false,
+        "host_preflight_discrepancies": 2767,
+        "record": "INPUT-PREPARATION-RECORD.json",
+        "note": "Preparation only. 67 generated and 7 derived configurations were prepared outside the study tree and their content digests matched the committed manifest; only host ownership differed. The 2 pinned zlib configurations are absent. The inputs are not host-materialised and not verified on a qualified host; no host or host input is qualified."
+      }
     },
     "execution_entry_point": "harness/experiment.py:run_experiment",
     "grant_binding": [
@@ -623,7 +635,7 @@
     ]
   },
   "hashes": {
-    "protocol_md_sha256": "f055a2be9914b254855ad2e3186ee40b2f53428c9890a3c051f8d99e5476984a",
+    "protocol_md_sha256": "fe57d3f32cc21b51293ca22f4e1072dfca9273e6b8dd9ec296373c2b212e3d7e",
     "population_sha256": "5ccd66f690797984b3afc8015ed196092fd23ed7dde9402d7ae573e78006fcd9",
     "generators_sha256": "fe416ebbd8c2d0f3f6219338b902649fcffd827d246f538ac4721a021337085b",
     "prepare_sha256": "cb7f3aa879eead998b2c7dabb60ed05e124dfc2c5e2ade1d68413d60faa3233d",
@@ -642,7 +654,7 @@
     "instrumentation_sha256": "f4317bca28b8e5603856c9296823cd8f0fa2654c2cd3cd81214d46e37532b0ed",
     "instrumentation_dependencies_sha256": "26354e04a939db12a0eb5fd1402c5e7dedf0417ab73075c52624ab1c1dc5b8b1",
     "evidence_sha256": "fb05b3b084d266ad954097240cf9264ceaffd73bc91db45b0b6398f59ad36ba2",
-    "reporting_sha256": "c94d97da99652893d398386fa1dc6fe33b6cf8129dbd0db177dfdb5133cd822e",
+    "reporting_sha256": "2400597be0964b51891fc3645179bc052fdfbdee9dedb5a84ce762b3a096bfa0",
     "approved_environment_sha256": "984b404b98fe2e54f94088754a311d6fe60b0a9814214c2614e99217b9b266d4",
     "model_sha256": "15b72cba052e69973ce5c4769700bd434982158f1f886685bd35dbf158e751ce",
     "registry_sha256": "92cdfeb923df0c14f1a2c2398df0e13f22961d3ca5042aba3f7608c5192b1731",
@@ -654,8 +666,8 @@
     "accounting_sha256": "2e36f9d9cf6a06eef1df980c11c8657914c11d8d7d882f81443bfbe7827b6bbb",
     "oracle_sha256": "e95301200af9da21c8406c7d5e9ea02083400389ed91075900d3e0776a85eaa5",
     "decision_sha256": "38c66e06a96ce3e86b21fef92532879b5184e83674f05c0b23fcd6823898f77a",
-    "verifier_sha256": "1abbe9a9b53c22b6961f57ab866f457614acea2e757492ef3e6d2bcbda8e8424",
-    "tests_sha256": "80a2e896817f39af2fa7e3cea22795d74b7cad3d6b099973718620f707871b99"
+    "verifier_sha256": "7f89373f3a6543014a00a4f1c3af7a55b8ed57b52e7800c8409d3da36b045844",
+    "tests_sha256": "7e8f112a69fc477ec7473ec5c2c14ce238fbe5f7471b066da61dc99610334412"
   },
   "amendments": [
     {
@@ -934,7 +946,7 @@
         "E001-B7.4",
         "E001-B8.2"
       ],
-      "change": "Host-independent findings closed for state BLOCKED_ON_HOST_QUALIFICATION. One revision identifier 1.3.27 is used by the protocol, the record model, the grant and every document; the reviewer public-key registration is prepared as reviewer-owned and remains UNPINNED; guard-ceiling measurement is reviewed and an unmeasured guard cost is INCOMPLETE and never zero; amendment A-17 is prepared for review and not adopted; input materialisation digests and competitor availability are recorded without execution. No population, threshold, seed, trial, repetition or decision rule changed; the host pin remains UNPINNED and host-dependent.",
+      "change": "Revision-identifier reconciliation only. One revision identifier 1.3.27 is used by protocol.json, harness/model.py::REVISION, the grant and verifier revision checks, PROTOCOL.md, README.md, STATE.md, PINNED-HOST-PREPARATION.md and both pin artifacts; the identifier mismatch recorded by A-16 is closed. No population id, family, contract, count, demand weight, pilot membership, seed, trial count, repetition count, threshold, estimator, interval rule or decision rule changed. Seal: resealed for the changed sealed artifacts. No execution occurred.",
       "supersedes_measurements": false,
       "population_changed": false,
       "thresholds_changed": false,
