@@ -3,6 +3,7 @@
 Status: **pre-registered protocol, DESIGN ONLY**. Written before any execution.
 No workload, benchmark, pilot, trace, build or measurement was executed for this record.
 Owner: TJ-ALG-002 operator. Independent protocol review is required before any run.
+Closure: **KILLED_AT_DESIGN_GATE_MECHANISM_NOT_SEPARABLE** — mechanism-specific acceleration not separable from ordinary child-stage memoisation; see [CLOSURE.md](CLOSURE.md).
 
 Zero spend. No paid compute or API. No new dependency. No production code changed. No engine
 integration. No frozen file or TJ-E001 record changed. No merge. TJ-E001 stays frozen and

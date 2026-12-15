@@ -3,6 +3,7 @@
 Status: **design-only feasibility assessment**. No workload, benchmark, pilot, trace, build or
 measurement was executed. Zero spend. No paid compute or API. No new dependency. No production
 code changed. No engine integration. No frozen file or TJ-E001 record changed. No merge.
+Closure: **KILLED_AT_DESIGN_GATE_MECHANISM_NOT_SEPARABLE** — mechanism-specific acceleration not separable from ordinary child-stage memoisation; see [CLOSURE.md](CLOSURE.md).
 
 This record accompanies `research/tj-alg-002/PROTOCOL.md` and answers: what host and toolchain the
 pilot needs, what engine integration points it would touch, what it would cost in wall time and
