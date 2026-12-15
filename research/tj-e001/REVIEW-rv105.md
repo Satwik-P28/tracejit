@@ -309,3 +309,43 @@ Remaining blocker:
 
 Nothing was executed: no workload, benchmark, competitor, host qualification check, or network
 retrieval was run. Zero spend.
+
+---
+
+# Closing check at 152167e
+
+Scope: commit `152167e408d82ddbf64af37e80ddf985ef558e6b`, parent `2d35b52`, on
+`research/tj-e001-eligibility-weighted-economics`. One commit: "TJ-E001: remove unrelated A-18
+review items". This check covers B1 only.
+
+## B1 — A-18 records only revision-identifier reconciliation — **PASS**
+
+- `protocol.json:945` now reads `"review_items": []`. A-18 records no `E001-B7.4`, no
+  `E001-B8.2`, and no other item besides the revision-identifier reconciliation.
+- A-18's `change` text (`protocol.json:946`) is unchanged from `2d35b52`. It records only the
+  revision-identifier reconciliation: one identifier `1.3.27` across the listed artifacts, the
+  A-16 mismatch closed, and no population, count, threshold, estimator, interval or decision rule
+  changed. Its substance matches `PROTOCOL.md:864-870`.
+- `PROTOCOL.md` is unchanged in this commit. It carries the A-18 narrative and no mirrored
+  `review_items` list, so no document edit is needed.
+
+## Diff scope — **PASS**
+
+`git diff --stat 2d35b52..152167e` lists only `research/tj-e001/protocol.json`: 1 file, 1
+insertion, 4 deletions. The single hunk replaces the two-item `review_items` list with `[]`. No
+threshold, stop rule, interval rule, decision state, harness code, test, reviewer key, or other
+record changed. `152167e` has parent `2d35b52`, which is the prior reviewed head.
+
+## Sealed hashes — **PASS**
+
+I recomputed all 33 digests in `corpus/seal.py::ARTIFACTS` against `protocol.json` `hashes` at
+`152167e`: 33 declared, 33 expected, 33 match, with no extra or missing keys.
+
+## Closing verdict
+
+**ACCEPT**
+
+No required changes remain. B1, B2 and B3 are closed at this head, and nothing else moved.
+
+Nothing was executed: no workload, benchmark, competitor, host qualification check, or network
+retrieval was run. Zero spend.
