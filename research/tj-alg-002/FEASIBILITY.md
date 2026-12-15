@@ -19,6 +19,9 @@ Repository records used, only:
   `research/tj-e001-eligibility-weighted-economics` (PR #83). These records are not present on
   `main` at base `7e752ac9ea4960043131505177c896fd433ade2b`; they were read from the frozen branch.
 - `research/tj-host-001/HOST-OPTIONS.md` on branch `research/tj-host-001`.
+- `research/tj-alg-002/REVIEW.md` on branch `review/tj-alg-002`, head
+  `084ddfab232c0620104d45e5c57f5971aa127cc3` (draft PR #117). Its record is read-only and is not
+  modified here.
 - `docs/FINAL_CORRECTNESS_CONTRACT.md`, `docs/HIT_OVERHEAD_PROFILE.md`,
   `docs/VALIDATED_REPLAY_PERFORMANCE.md`, `docs/OUTPUT_RESTORE_SEMANTICS.md`,
   `PROJECT_STATE.md`, `Cargo.toml`, `rust-toolchain.toml`, and the source symbols in §4 on `main`
@@ -30,8 +33,8 @@ Every unverified statement, estimate or inference is marked **(unverified)**.
 
 ## 1. Short answer
 
-The pilot is **not runnable at zero cost today**. It waits on host qualification and on a pilot
-implementation.
+The pilot is **not runnable at zero cost today**. It waits on host qualification, on a pilot
+implementation and on a new independent review.
 
 The immediate blockers, verified read-only on 2026-12-15 and from repository records:
 
@@ -48,8 +51,10 @@ The immediate blockers, verified read-only on 2026-12-15 and from repository rec
 3. **The restricted child-stage mechanism is not implemented.** `main` has whole-command reuse,
    not child-boundary records or replay; the proposed `--child-stage-reuse` invocation in the
    protocol is a pilot-only mechanism to be built and reviewed separately.
-4. **Independent protocol review has not occurred.** The consultant approved a restricted pilot
-   subject to independent protocol review; that review and a pre-run freeze are prerequisites.
+4. **Independent protocol review returned NOT SUPPORTED.** The first independent review at
+   branch head `084ddfab232c0620104d45e5c57f5971aa127cc3` (`research/tj-alg-002/REVIEW.md`, draft
+   PR #117) did not accept the first design. This repaired design requires a new independent
+   review and a pre-run freeze before any run.
 
 `TJ-HOST-001` found no confirmed zero-cost host that qualifies for TJ-E001
 (`HOST-OPTIONS.md` §0, §5). TJ-E001 stays frozen at `BLOCKED_ON_HOST_QUALIFICATION`
@@ -124,10 +129,11 @@ The Rust environment is the main toolchain gap the diagnostic left open:
 
 ### 2.3 Other toolchain and fixture requirements
 
-- Fixture generation and execution: Python 3.12.3 stdlib, `gcc` 13.3.0, GNU `gzip` 1.12,
-  POSIX shell and coreutils (`sha256sum`, `cat`, `cp`, `mv`, `env`, `wait`). These are present
-  here, but they must be pinned by version and digest in the pilot host record; `gzip` and `gcc`
-  versions affect fixture output digests.
+- Fixture generation, harness and drift probe: Python 3.12.3 stdlib, `gcc` 13.3.0, GNU `gzip`
+  1.12, POSIX shell and coreutils (`sha256sum`, `cat`, `cp`, `mv`, `env`, `wait`). These are
+  present here, but they must be pinned by version and digest in the pilot host record; `gzip`
+  and `gcc` versions affect fixture output digests. The handwritten cache itself is compiled,
+  not a shell script, and uses the same in-process BLAKE3 crate as the candidate.
 - If the compilation workload uses `--contract compiler-runtime-v1`, the host must match the
   audited GCC/glibc pair; the project records `gcc 13.3.0` and the audited glibc
   `2.39-0ubuntu8.12` (`README.md` §2; `docs/FINAL_CORRECTNESS_CONTRACT.md` §5; the current host
@@ -185,8 +191,9 @@ pilot fits a zero-cost container, not to predict its result.
 | --- | ---: |
 | `inputs/compression.bin` | 8 MiB |
 | `inputs/transform.bin` | 16 MiB |
-| `inputs/unit.c` + 12 stubs | 256 KiB + about 2.4 KiB |
-| fixture binaries (`consumer`, `transform`, `pipeline-driver`) | under 1 MiB (estimate, unverified) |
+| `inputs/unit.c` + `inputs/hidden_config.h` + 12 stubs | 256 KiB + 128 bytes + about 2.4 KiB |
+| `inputs/transform.rule` | 64 bytes |
+| fixture binaries (`consumer`, `transform`, `pipeline-driver`, compiled `hand-stage-cache`) | about 2–4 MiB (estimate, unverified) |
 | producer outputs one copy each (gzip stream about 8 MiB; `stage.o` well under 8 MiB; transformed file 16 MiB) | about 25–35 MiB (estimate, unverified) |
 | one session per-arm caches if retained together | about 50–150 MiB (estimate, unverified) |
 | retained evidence JSON/digests for all sessions | a few MiB (estimate, unverified) |
@@ -260,7 +267,7 @@ later approved for implementation on a separate branch, the affected points on `
      currently per command output set; child-stage restore must compose with or remain inside it.
 5. **`crates/tracejit-core`** — orchestration and decisions.
    - `src/lib.rs:59` `RunOptions`, `src/lib.rs:76` `Admission`, `src/lib.rs:266` `RunReport`,
-     `src/lib.rs:285` `PhaseTimings`, `src/lib.rs:368` `run`; `HIT_COST_FLOOR_NS` and admission
+     `src/lib.rs:298` `PhaseTimings`, `src/lib.rs:368` `run`; `HIT_COST_FLOOR_NS` and admission
      helpers; `src/admission_adaptive.rs`, `src/admission_research.rs`, `src/certificate.rs`.
    - Needs a child-stage decision point inside the traced execution/replay path: child lookup,
      guard validation, stream wiring or file restore into the parent's execution, parent/child
@@ -268,7 +275,7 @@ later approved for implementation on a separate branch, the affected points on `
      replay. Admission must not bypass child guards or closure. Existing whole-command behaviour
      must be unchanged when the pilot flag is absent.
 6. **`crates/tracejit-cli`** — opt-in interface.
-   - `src/main.rs:29` `Command`, `RunArgs` around `src/main.rs:53-120`, `AdmissionArg`,
+   - `src/main.rs:34` `Command`, `RunArgs` starting at `src/main.rs:51`, `AdmissionArg`,
      `ContractArg`. The proposed pilot-only flag (`--child-stage-reuse`) is absent on `main` and
      would be added only on a separately reviewed pilot branch; this design order adds no CLI
      change.
@@ -327,9 +334,12 @@ project also records that restore dominates big outputs and reflink is unavailab
 (`PROJECT_STATE.md` known limitations).
 
 Mitigation in the protocol: both file-output cases are measured with full restore cost inside the
-primary metric, and the handwritten baseline also pays a file copy/restore. Residual risk: the
-candidate's restore path may still be slower than a simple handwritten copy; this is part of the
-economic failure condition and is not hidden.
+primary metric, and the handwritten baseline also pays a file copy/restore. Both arms must also
+pass the exact mtime predicate in `PROTOCOL.md` §9.1: the current project restore path replays
+the recorded mtime and would fail it, so the candidate must stamp a fresh mtime during restore.
+That staging work is inside `R_A` and inside the timed metric. Residual risk: the candidate's
+restore path may still be slower than a simple handwritten copy; this is part of the economic
+failure condition and is not hidden.
 
 ### 5.4 Real engine fixed costs and trace premium
 
@@ -343,14 +353,24 @@ fixed floor alone can exceed that. The cold trace premium includes ptrace and cl
 is not measured for these workloads.
 
 Mitigation in the protocol: all engine/CLI/capture/validation/storage/replay costs are inside the
-primary metric; the handwritten baseline is measured on the same schedules; warm and cold states
-are included; failure is an allowed outcome. Residual risk: this is the largest economic risk.
-The candidate may beat native and whole-command reuse yet fail to beat the handwritten memoisation
-baseline by 20 % on two of three workloads. Under §6 of the protocol that is a pre-registered
-negative result, not a reason to weaken thresholds.
+primary metric; the handwritten baseline is compiled native code using the same in-process
+BLAKE3 crate and version as the candidate (not a shell or `sha256sum`), and is measured on the
+same schedules; warm and cold states are included; failure is an allowed outcome. A candidate
+win therefore cannot come from a faster hash path or a heavier baseline implementation. Residual
+risk: this is the largest economic risk.
+The candidate may beat native and whole-command reuse yet fail the 20 % threshold against the
+strongest correct baseline on two of three workloads. Under §6 of the protocol that is a
+pre-registered negative result, not a reason to weaken thresholds.
 
 ### 5.5 Additional risks
 
+- **Native-equivalent mtime and fresh restore.** `PROTOCOL.md` §9.1 compares mtime by an exact
+  producing-invocation predicate. Current restore replays recorded `atime`/`mtime`
+  (`docs/OUTPUT_RESTORE_SEMANTICS.md` §1; `docs/FINAL_CORRECTNESS_CONTRACT.md` §8, §11.2), so a
+  candidate using that path fails compilation and transformation correctness. The candidate must
+  stamp a fresh mtime during restore. A command whose replayed stdout reports its own output
+  mtime is a declared known limit and is not claimed by this pilot; numeric equality to another
+  run's oracle mtime is impossible for native runs too and is explicitly out of scope.
 - **Contract/build qualification.** The compilation pipeline uses `compiler-runtime-v1`. The
   controlled tier is not equivalent to arbitrary native execution and its records never mix with
   native records (`docs/FINAL_CORRECTNESS_CONTRACT.md` §5). The candidate correctness comparison
@@ -383,7 +403,9 @@ Reasons, in order:
    TJ-E001 pin, and TJ-E001 stays frozen and blocked; this order does not change it.
 3. **Implementation gap:** the restricted child-stage mechanism is design-only and is not in the
    engine; a separately reviewed pilot implementation is required before any run.
-4. **Review gap:** independent protocol review and a pre-run freeze have not happened.
+4. **Review gap:** the first independent protocol review returned NOT SUPPORTED (`REVIEW.md` on
+   branch `review/tj-alg-002`, head `084ddfa`); the repaired design awaits a new independent
+   review and a pre-run freeze.
 
 What would make a zero-cost run possible later: the owner provides one already-owned, dedicated
 Linux x86_64 machine (no new spend) with a pinned Rust ≥ 1.89 toolchain, the fixture toolchain,
@@ -397,8 +419,9 @@ committed record confirms one.
 
 ## 7. What was not changed and what was not run
 
-- Only `research/tj-alg-002/PROTOCOL.md` and `research/tj-alg-002/FEASIBILITY.md` were created on
-  branch `research/tj-alg-002`.
+- Only `research/tj-alg-002/PROTOCOL.md` and `research/tj-alg-002/FEASIBILITY.md` are modified
+  by this repair on branch `research/tj-alg-002`, with new commits after the reviewed head
+  `9096ac4`. The review record on `review/tj-alg-002` was read only and is not changed.
 - No production code, test, guard, cache, trace, sandbox or CLI file was changed.
 - No frozen file, `FREEZE.md`, TJ-E001 protocol/record/threshold, TJ-ALG-001 record or
   `research/tj-host-001` record was changed.
