@@ -876,3 +876,69 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   green including all 98 `linux_integration` tests; 73 cache unit tests. Record:
   `research/tj-restore-001/README.md`, review at `research/tj-restore-001-review.md` (branch
   `review/tj-restore-001`).
+
+## TJ-CACHE-001 budgeted materialisation (`research/tj-cache-001`, decision REVISE)
+
+- Mathematics and prior-art study, no product change, no candidate implemented, no runtime
+  measured or claimed, zero spend. Three freezes, each before the run it governs: protocol
+  `8a19ead`, A-1 `298215a`, A-2 `ec1e118`. Protocol sha256 at freeze
+  `3b3cf19c1976bf4afbc222bdb4acef098d177c48d753f50c185fd942dbd5e522`; after A-2
+  `282008cb37731c41124b5abb9635a94633d23b64a6ff9f92bfcd863fe4be4420`.
+- Formal statement, revision 2 (amendment A-2, after the independent review at `da1f3ce`):
+  a DAG with sizes, compute, reuse and write costs, a budget `B`, a known workload `W`; choose
+  `S` with `Σs ≤ B`; the store is **charged**,
+  `C(S) = Σ_{closure(S)} c(v) + Σ_S m(v) + Σ_t E(r_t,S)`, with one fill pass whose scratch is
+  discarded. Revision 1's pre-populated reading is kept as the labelled variant `C₁`, and the
+  frozen evidence is labelled that way. `E` pays a node once per visit of the walk from the
+  target, so it is an upper bound on the least cost of serving, with `E = L` iff every node
+  visited more than once costs zero there (`MODEL.md` Lemma 1, corrected after rv101 and
+  rv102). Out-degree ≤ 1 implies equality but is not necessary. Both witnesses, the family and
+  the strata `|E| ≤ 2` are in the equality case; the `|E| = 3` stratum is the diamond, where
+  the over-charging applies to some sets and not to others, so its 39.07 % is not uniformly a
+  statement about the least cost.
+- Prior art: all seven deployed build caches screened are online and claim no optimality
+  (ccache, sccache, Bazel, BuildXL, Firebuild, Nix, Buck2/DICE). Equal-size paging is optimal
+  (Belady; Mattson et al.), weighted caching is polynomial offline, **variable-size caching is
+  strongly NP-hard offline** (Chrobak et al. 2012; sizes `{1,2,3}` in Folwarczný–Sgall 2017;
+  best ratio 4, Bar-Noy et al., *J. ACM* 48(5), 2001), chain checkpointing is optimal (Revolve;
+  Aupy et al. 2016), DAG reversal under a memory bound is NP-complete (Naumann 2009), pebbling
+  feasibility is PSPACE-complete (Gilbert–Lengauer–Tarjan 1980). Corrections recorded: bounded
+  treewidth does **not** bound the pebbling number (the binary tree has `tw = 1`, `pw = ⌈h/2⌉`);
+  there is no "Bodlaender–Gilbert" pebbling paper; black-white PSPACE is Hertel–Pitassi; no
+  "Fiat–Rosen 2012 caching with recomputation" exists.
+- Revision 1's two witnesses **do not survive the charged store**: strict `{1}:7 {0}:7 {2}:6
+  ∅:6`, primary `{1}:5 {0}:4 {2}:5 ∅:5`, so `never` or a screened rule attains `OPT` in each.
+  Their "minimal separating instance" claim is withdrawn; they remain as the `C₁` record.
+- Charged witnesses, first in the declared key order `(n, |E|, B, T, c, h, m, topology, W)`:
+  pass A at index 45,396 — 3 nodes, edge `1→2`, `c=[1,2,1]`, `h=m=0`, `B=1`, `W=[2,2,0]`,
+  `OPT 4` at `{2}`, `never`/`all`/`roots`/`lru`/`belady` 7, `density`/`knapsack` 5, `Σu' 2 > 1`,
+  gap 1.25; pass B at 45,504 — `m=[0,1,1]`, `OPT 5`, every comparator ≥ 6, and a node with
+  `u' = 0` inside the optimum, gap 1.20.
+- Census, charged, stratified 50,000 per `|E|` (all four capped): the exact per-item rule is
+  optimal on 100 % at `|E| = 0` (degenerate by construction: `uses ≡ 1` forces `u' ≤ 0`),
+  **98.35 %** at `|E| = 1`, **84.58 %** at `|E| = 2`, **60.93 %** at `|E| = 3`; `never` 88.51 /
+  49.16 / 13.09 %. Budgets: 184,992 instances at `B = 1` and 15,008 at `B = 2`, all of the
+  latter in the edgeless stratum; `B = 3` is never sampled, and the three strata with edges
+  are entirely at `B = 1`. The edgeless additivity identity passed 245,024 set-cost checks
+  with 0 violations. The submodularity probe found **0 admissible triples**, so revision 1's
+  815,088 checks are not evidence and `LB2` is **withdrawn**.
+- Family `F(k,T)` (leaves + root, `c=h=1`, `B=1`, root repeated `T` times), charged:
+  `OPT = T+k+1` for `T ≥ 2`, no-store `T(k+1)`, ratio `T(k+1)/(T+k+1)` — unbounded, about
+  `k/2` at `T = k`. Verified for `k ≤ 8`, `T ≤ 8`. `roots`, `lru` and `belady` are optimal
+  there, so the gap is against per-item rules that admit a node only when `u'(v) > 0`, not
+  against the per-item class as a whole.
+- Bounds: `UB1 = C(∅)`, `UB2` = best screened rule; `LB1` valid but 0 or 1 on these instances;
+  `LB2` withdrawn. No constant-factor guarantee for the composite survived the screen.
+- Complexity: exact `O((|V|+|E|)·B²)` for **one** query on a tree, with the stored branch
+  paying the closure fill (corrected after review rv100); the edgeless static case is exactly
+  0/1 knapsack (weak NP-hard); no additive per-item identity holds in general once a closure
+  has an edge (two queries on a chain already break it by `c(0)`); eviction is strongly
+  NP-hard; working-set feasibility is PSPACE-complete. All hardness is inherited; the
+  mappings are this study's.
+- Nothing merged. Draft PR #99; the reviews are draft PRs #100 (rv99, seven blockers), #103
+  (rv100, ACCEPT WITH CHANGES, D1–D3), #105 (rv101, ACCEPT WITH CHANGES, K1–K3, which
+  reproduced the tree recursion on 885,804 instances with 0 mismatches) and #106 (rv102, ACCEPT
+  WITH CHANGES, L1, which computed `E` and `L` on 67,136 triples). `REPORT.md` §11 lists
+  prohibited claims, §12 answers rv99, §12.2 answers rv100, §12.3 answers rv101 and records
+  the supersession of `PROTOCOL.md` §2 H3 (the file itself is unchanged), and §12.4 answers
+  rv102. Both charged witnesses sit at `T = 3`, not `T = 2`.
