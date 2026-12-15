@@ -126,24 +126,29 @@ These quotations are from existing records on the integrated head `a919f89`. The
 | (b) Hit-path ordering | Yes: core/lib.rs:776, 780, 810, 827, 859, 875, 876, 887; hooks at 144, 148, 2034, 2037 | None recorded by this work order |
 | (c) Elided-output regression test | Yes: linux_integration.rs:2752–2753 (full test 2752–2851), CI selection ci.yml:87 | Existing PR #87 report only: the new regression passed and `linux_integration` reported 101 passed, 0 failed. Not run here. |
 
-## 5. PR #87 review record: no independent APPROVE
+## 5. Independent approval asserted; supporting artifact unlocated
+
+Merge commit 7e752ac asserts that an independent review of a919f89 returned APPROVE with no blockers. No corresponding standalone review artifact has been located. The GitHub PR review list contains no APPROVED review.
 
 The GitHub review list for PR #87 (`https://api.github.com/repos/Satwik-P28/tracejit/pulls/87/reviews`)
 contains one review:
 
 - review id `6346509267`, user `copilot-pull-request-reviewer[bot]`, state `COMMENTED`, commit `a919f8987b1ca19e0b9bd7a5dbdf5de902f07062`, submitted `2026-12-15T07:40:28Z`; its body says Copilot could not review because the requester had insufficient remaining quota.
 
-There is no review with state `APPROVED`, and the only PR #87 issue comment is from
-`coderabbitai[bot]`. Therefore the PR #87 review record on GitHub does not contain an
-independent APPROVE.
+There is no review with state `APPROVED`. The only PR #87 issue comment is from
+`coderabbitai[bot]`, and the review comment list is empty.
 
-What is needed to identify the separate approval claim: the exact review artifact must be
+The bounded search checked the PR #87 review list, issue comments and review comments,
+and remote branches, tags and repository files for an approval artifact. The branch
+`research/tj-p0-integration-verify-001-review` (`ae9ce72`) carries a review of draft
+PR #122, not an approval of `a919f89`. The standalone approval artifact was not located.
+
+What is needed to identify the separate approval artifact: the exact review artifact must be
 named, with (1) its source (URL or committed file/record), (2) reviewer identity, (3) the
 commit SHA that was reviewed (`a919f89`, `9b09872` pre-merge head, or `7e752ac` as
 merged), (4) the verdict (`APPROVED` or equivalent written decision), and (5) the date. If
 the approval is a review on another PR, a committed review record, or a chat/issue
-artifact outside PR #87, that artifact must be produced. Without such an artifact, the
-separate approval claim is not substantiated by PR #87's GitHub review record.
+artifact outside PR #87, that artifact must be produced.
 
 ## 6. Defects found and scope limits
 
@@ -160,7 +165,7 @@ Gaps in this evidence:
 - The test has a host-dependent skip branch at `linux_integration.rs:2754–2757`. The PR
   body says no privileged or Landlock skip occurred on its host, but this host was not
   tested here.
-- No independent APPROVE artifact was found on PR #87.
+- Merge commit `7e752ac` asserts that an independent review of `a919f89` returned APPROVE with no blockers. No corresponding standalone review artifact has been located. The GitHub PR review list contains no APPROVED review.
 
 ## 7. What the reviewer must check independently
 
