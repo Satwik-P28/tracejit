@@ -1,0 +1,558 @@
+{
+  "amendment": "A1",
+  "analysis": "retrospective_correction",
+  "analyzer": "research/tj-econ-001/analyze_correction.py",
+  "analyzer_version": "correction-1",
+  "binary_sha256": "81e060ec1f50b543889116da8cf22b8a0c563790ad573e7744f2f9b0957baa19",
+  "correction": {
+    "date": "2026-12-15",
+    "delivery_definition": "guard_validation + guard_recheck + cas_restore + stdio_replay; present is separate and is not part of delivery",
+    "excluded_from_sums": [
+      "process_startup_ns"
+    ],
+    "invalid_field": "process_startup_ns",
+    "invalid_reason": "process_startup_ns uses /proc/self/stat field 22 in _SC_CLK_TCK ticks (10 ms on the study host), is biased up by up to one tick and exceeds the hit wall on 3 of 4 admitted workload medians. It is not a measurement of startup cost.",
+    "non_startup_fixed_definition": "cli_parse + cache_prepare + sqlite_open + sqlite_schema + lookup_key + sqlite_query; a lower bound on a full fixed block because it excludes true startup",
+    "reported_separately_as": "invalid upper-bound diagnostic only",
+    "residual_definition": "H minus the sum of all non-startup phase medians; one combined block that includes true startup, loader, exit and phase-boundary gaps",
+    "residual_includes_startup": true,
+    "scope": "retrospective reanalysis of committed rows only; no new measurement",
+    "true_startup_time": "UNKNOWN",
+    "withdrawn_values": [
+      "process_startup phase median as startup cost",
+      "fixed total and fixed share that include startup",
+      "accounted total that includes startup",
+      "every U/H value",
+      "H2 evidence number 4.817 ms",
+      "H3 closure row 2.6 % for gzip-c-16m"
+    ]
+  },
+  "historical_result_unchanged": "research/tj-econ-001/evidence/analysis.json",
+  "host": {
+    "cpu_count": 2,
+    "glibc": [
+      "glibc",
+      "2.39"
+    ],
+    "python": "3.12.3",
+    "uname": {
+      "machine": "x86_64",
+      "node": "asprg6u3si",
+      "processor": "x86_64",
+      "release": "7.0.0-38-generic",
+      "system": "Linux",
+      "version": "#38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026"
+    }
+  },
+  "hypotheses": {
+    "H1": {
+      "disposition": "REJECTED_UNCHANGED",
+      "note": "delivery/H > 0.5 on 1 of 3 output workloads (gzip-c-16m 52.9 %); 27.9 % and 36.0 % on the other two",
+      "population": [
+        "gzip-c-64k",
+        "gzip-c-1m",
+        "gzip-c-16m"
+      ],
+      "rows": [
+        "gzip-c-16m"
+      ]
+    },
+    "H2": {
+      "disposition": "SUPPORTED_BY_POSTHOC_LOWER_BOUND",
+      "native_direct_ms": 0.401,
+      "native_direct_ns": 401446,
+      "non_startup_fixed_gt_native": true,
+      "non_startup_fixed_ms": 0.527,
+      "non_startup_fixed_ns": 527301,
+      "note": "true: non-startup fixed sum 0.527 ms next to 0.401 ms native latency. The non-startup fixed sum is a lower bound because it excludes true startup; the difference is not attributed to any supervisor phase. This is post-hoc and not a valid test of the frozen H2 definition that included the invalid startup field."
+    },
+    "H3": {
+      "disposition": "UNGRADABLE_MEASUREMENT_DEFECT",
+      "frozen_threshold": 0.1,
+      "note": "The frozen H3 cannot be graded with the tick-quantised startup field. The corrected non-startup residual is 18.7 % at minimum, above 10 %.",
+      "residual_fraction_by_workload": {
+        "gzip-c-16m": 0.18736101191297874,
+        "gzip-c-1m": 0.3376518137532532,
+        "gzip-c-64k": 0.4102659102956082,
+        "true": 0.4528157058197676
+      },
+      "row_2_6_percent_withdrawn": "gzip-c-16m",
+      "wording": "UNGRADABLE_MEASUREMENT_DEFECT. The original phase-closure calculation includes an invalid tick-quantised startup measurement. The reported 2.6% closure for gzip-c-16m is withdrawn. Excluding startup yields a retrospective unattributed residual of 18.7%, exceeding 10%. This demonstrates incomplete non-startup accounting, but does not constitute a valid test of the original frozen H3."
+    },
+    "H4": {
+      "disposition": "CONSISTENCY_CHECK_ONLY",
+      "note": "Frozen H4 is a consistency check: the sign of D - H and the break-even computed from D, C, H agree by construction. The non-frozen break-even stability across the ten warm samples is reported separately."
+    }
+  },
+  "measured_at_utc": "2026-12-14T20:30:40Z",
+  "non_frozen_checks": {
+    "break_even_stability_across_samples": {
+      "failed": true,
+      "note": "gzip-c-1m gives 2 on the first warm sample and 1 on the other nine; this is the variant the original analyze.py grades under H4_break_even_consistent_across_samples, not the frozen H4"
+    }
+  },
+  "protocol": "research/tj-econ-001/PROTOCOL.md",
+  "raw": "research/tj-econ-001/evidence/raw.json",
+  "study": "TJ-ECON-001",
+  "summary": {
+    "refused": [
+      "gzip-k-1m",
+      "wc-1m",
+      "cat-1m",
+      "sed-1m"
+    ],
+    "workloads_admitted": 4,
+    "workloads_measured": 8,
+    "workloads_refused_or_failed": 4
+  },
+  "workloads": [
+    {
+      "accounted_non_startup_ns": 1598942,
+      "admitted": true,
+      "argv": [
+        "/bin/true"
+      ],
+      "break_even": null,
+      "break_even_per_sample": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "cold_ns": 47560458,
+      "delivery_fraction": 0.2635703376341959,
+      "delivery_ns": 770186,
+      "direct_ns": 401446,
+      "failures": [],
+      "fixed_non_startup_fraction": 0.1804510892237059,
+      "fixed_non_startup_is_lower_bound": true,
+      "fixed_non_startup_ns": 527301,
+      "hit_ns": 2922127,
+      "hit_over_direct": 7.279003900898253,
+      "native_runs": 10,
+      "outputs": [],
+      "phase_medians_ns": {
+        "cache_prepare_ns": 11930,
+        "cas_restore_ns": 210,
+        "cli_parse_ns": 81845,
+        "decision_persist_ns": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 758776,
+        "identity_prepare_ns": 109210,
+        "lookup_key_ns": 4405,
+        "present_ns": 16415,
+        "process_startup_ns": 4289371,
+        "record_decode_ns": 175830,
+        "sqlite_open_ns": 104655,
+        "sqlite_query_ns": 191796,
+        "sqlite_schema_ns": 132670,
+        "stdio_replay_ns": 11200
+      },
+      "phase_share_non_startup": {
+        "cache_prepare_ns": 0.004082642540861502,
+        "cas_restore_ns": 7.186545964634665e-05,
+        "cli_parse_ns": 0.028008707355977342,
+        "decision_persist_ns": 0.0,
+        "guard_recheck_ns": 0.0,
+        "guard_validation_ns": 0.25966564766007777,
+        "identity_prepare_ns": 0.03737346118084532,
+        "lookup_key_ns": 0.0015074635702007476,
+        "present_ns": 0.005617483429022763,
+        "record_decode_ns": 0.06017192271246253,
+        "sqlite_open_ns": 0.03581466513946861,
+        "sqlite_query_ns": 0.06563575094443191,
+        "sqlite_schema_ns": 0.04540185967276576,
+        "stdio_replay_ns": 0.0038328245144718213
+      },
+      "produces_output": false,
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "residual_excluding_startup_ns": 1323185,
+      "residual_fraction": 0.4528157058197676,
+      "stdout_bytes": 0,
+      "warm_runs": 10,
+      "withdrawn_including_startup": {
+        "accounted_with_startup_ns": 5888313,
+        "fixed_with_startup_fraction": 1.6483445106937515,
+        "fixed_with_startup_ns": 4816672,
+        "process_startup_exceeds_wall": true,
+        "process_startup_fraction_of_hit": 1.4678934214700456,
+        "process_startup_ns": 4289371,
+        "status": "WITHDRAWN_NOT_A_MEASUREMENT",
+        "unaccounted_fraction": -1.015077715650278,
+        "unaccounted_with_startup_ns": -2966186
+      },
+      "workload": "true"
+    },
+    {
+      "accounted_non_startup_ns": 1836843,
+      "admitted": true,
+      "argv": [
+        "gzip",
+        "-c",
+        "in-64k.bin"
+      ],
+      "break_even": null,
+      "break_even_per_sample": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "cold_ns": 34147667,
+      "delivery_fraction": 0.27852018992537636,
+      "delivery_ns": 867506,
+      "direct_ns": 2204635,
+      "failures": [],
+      "fixed_non_startup_fraction": 0.17169438953451974,
+      "fixed_non_startup_is_lower_bound": true,
+      "fixed_non_startup_ns": 534776,
+      "hit_ns": 3114697,
+      "hit_over_direct": 1.412794861734482,
+      "native_runs": 10,
+      "outputs": [],
+      "phase_medians_ns": {
+        "cache_prepare_ns": 11280,
+        "cas_restore_ns": 230,
+        "cli_parse_ns": 86106,
+        "decision_persist_ns": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 833966,
+        "identity_prepare_ns": 139035,
+        "lookup_key_ns": 4465,
+        "present_ns": 88985,
+        "process_startup_ns": 5924477,
+        "record_decode_ns": 206541,
+        "sqlite_open_ns": 90075,
+        "sqlite_query_ns": 213010,
+        "sqlite_schema_ns": 129840,
+        "stdio_replay_ns": 33310
+      },
+      "phase_share_non_startup": {
+        "cache_prepare_ns": 0.003621540072758281,
+        "cas_restore_ns": 7.384345893035503e-05,
+        "cli_parse_ns": 0.02764506467242239,
+        "decision_persist_ns": 0.0,
+        "guard_recheck_ns": 0.0,
+        "guard_validation_ns": 0.2677518872622281,
+        "identity_prepare_ns": 0.04463837092339961,
+        "lookup_key_ns": 0.001433526278800153,
+        "present_ns": 0.02856939214312018,
+        "record_decode_ns": 0.0663117471779759,
+        "sqlite_open_ns": 0.028919345926746647,
+        "sqlite_query_ns": 0.0683886747250214,
+        "sqlite_schema_ns": 0.041686237858770854,
+        "stdio_replay_ns": 0.010694459204217938
+      },
+      "produces_output": true,
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "residual_excluding_startup_ns": 1277854,
+      "residual_fraction": 0.4102659102956082,
+      "stdout_bytes": 65575,
+      "warm_runs": 10,
+      "withdrawn_including_startup": {
+        "accounted_with_startup_ns": 7761320,
+        "fixed_with_startup_fraction": 2.0737981896794455,
+        "fixed_with_startup_ns": 6459253,
+        "process_startup_exceeds_wall": true,
+        "process_startup_fraction_of_hit": 1.9021038001449257,
+        "process_startup_ns": 5924477,
+        "status": "WITHDRAWN_NOT_A_MEASUREMENT",
+        "unaccounted_fraction": -1.4918378898493176,
+        "unaccounted_with_startup_ns": -4646623
+      },
+      "workload": "gzip-c-64k"
+    },
+    {
+      "accounted_non_startup_ns": 3108457,
+      "admitted": true,
+      "argv": [
+        "gzip",
+        "-c",
+        "in-1m.bin"
+      ],
+      "break_even": 1,
+      "break_even_per_sample": [
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "cold_ns": 54312193,
+      "delivery_fraction": 0.3604694224653032,
+      "delivery_ns": 1691714,
+      "direct_ns": 30941880,
+      "failures": [],
+      "fixed_non_startup_fraction": 0.11790855739698783,
+      "fixed_non_startup_is_lower_bound": true,
+      "fixed_non_startup_ns": 553355,
+      "hit_ns": 4693086,
+      "hit_over_direct": 0.1516742356960857,
+      "native_runs": 10,
+      "outputs": [],
+      "phase_medians_ns": {
+        "cache_prepare_ns": 11485,
+        "cas_restore_ns": 320,
+        "cli_parse_ns": 90980,
+        "decision_persist_ns": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1106578,
+        "identity_prepare_ns": 142726,
+        "lookup_key_ns": 4440,
+        "present_ns": 513852,
+        "process_startup_ns": 6099888,
+        "record_decode_ns": 206810,
+        "sqlite_open_ns": 91330,
+        "sqlite_query_ns": 214060,
+        "sqlite_schema_ns": 141060,
+        "stdio_replay_ns": 584816
+      },
+      "phase_share_non_startup": {
+        "cache_prepare_ns": 0.0024472170337385677,
+        "cas_restore_ns": 6.818541147551952e-05,
+        "cli_parse_ns": 0.019385964800133642,
+        "decision_persist_ns": 0.0,
+        "guard_recheck_ns": 0.0,
+        "guard_validation_ns": 0.235788988311742,
+        "identity_prepare_ns": 0.03041197199454687,
+        "lookup_key_ns": 0.0009460725842228334,
+        "present_ns": 0.1094912814297458,
+        "record_decode_ns": 0.0440669529601631,
+        "sqlite_open_ns": 0.019460542593934992,
+        "sqlite_query_ns": 0.04561177868890534,
+        "sqlite_schema_ns": 0.03005698169605245,
+        "stdio_replay_ns": 0.1246122487420857
+      },
+      "produces_output": true,
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "residual_excluding_startup_ns": 1584629,
+      "residual_fraction": 0.3376518137532532,
+      "stdout_bytes": 1048764,
+      "warm_runs": 10,
+      "withdrawn_including_startup": {
+        "accounted_with_startup_ns": 9208345,
+        "fixed_with_startup_fraction": 1.4176690987550622,
+        "fixed_with_startup_ns": 6653243,
+        "process_startup_exceeds_wall": true,
+        "process_startup_fraction_of_hit": 1.2997605413580744,
+        "process_startup_ns": 6099888,
+        "status": "WITHDRAWN_NOT_A_MEASUREMENT",
+        "unaccounted_fraction": -0.9621087276048212,
+        "unaccounted_with_startup_ns": -4515259
+      },
+      "workload": "gzip-c-1m"
+    },
+    {
+      "accounted_non_startup_ns": 23959557,
+      "admitted": true,
+      "argv": [
+        "gzip",
+        "-c",
+        "in-16m.bin"
+      ],
+      "break_even": 1,
+      "break_even_per_sample": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "cold_ns": 536159524,
+      "delivery_fraction": 0.5285966706555452,
+      "delivery_ns": 15584955,
+      "direct_ns": 519009166,
+      "failures": [],
+      "fixed_non_startup_fraction": 0.02055580514781722,
+      "fixed_non_startup_is_lower_bound": true,
+      "fixed_non_startup_ns": 606060,
+      "hit_ns": 29483642,
+      "hit_over_direct": 0.05680755549507964,
+      "native_runs": 10,
+      "outputs": [],
+      "phase_medians_ns": {
+        "cache_prepare_ns": 13180,
+        "cas_restore_ns": 485,
+        "cli_parse_ns": 98710,
+        "decision_persist_ns": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5579392,
+        "identity_prepare_ns": 155930,
+        "lookup_key_ns": 4650,
+        "present_ns": 7401532,
+        "process_startup_ns": 6293891,
+        "record_decode_ns": 211080,
+        "sqlite_open_ns": 106330,
+        "sqlite_query_ns": 217700,
+        "sqlite_schema_ns": 165490,
+        "stdio_replay_ns": 10005078
+      },
+      "phase_share_non_startup": {
+        "cache_prepare_ns": 0.0004470275415771227,
+        "cas_restore_ns": 1.644979951934025e-05,
+        "cli_parse_ns": 0.0033479581660908783,
+        "decision_persist_ns": 0.0,
+        "guard_recheck_ns": 0.0,
+        "guard_validation_ns": 0.1892368656490945,
+        "identity_prepare_ns": 0.005288695338248918,
+        "lookup_key_ns": 0.00015771457271120034,
+        "present_ns": 0.25103859285769375,
+        "record_decode_ns": 0.007159224087716165,
+        "sqlite_open_ns": 0.003606406562662781,
+        "sqlite_query_ns": 0.007383755371877057,
+        "sqlite_schema_ns": 0.0056129429328981816,
+        "stdio_replay_ns": 0.3393433552069314
+      },
+      "produces_output": true,
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "residual_excluding_startup_ns": 5524085,
+      "residual_fraction": 0.18736101191297874,
+      "stdout_bytes": 16779805,
+      "warm_runs": 10,
+      "withdrawn_including_startup": {
+        "accounted_with_startup_ns": 30253448,
+        "fixed_with_startup_fraction": 0.23402641369746655,
+        "fixed_with_startup_ns": 6899951,
+        "process_startup_exceeds_wall": false,
+        "process_startup_fraction_of_hit": 0.21347060854964933,
+        "process_startup_ns": 6293891,
+        "status": "WITHDRAWN_NOT_A_MEASUREMENT",
+        "unaccounted_fraction": -0.026109596636670597,
+        "unaccounted_with_startup_ns": -769806
+      },
+      "workload": "gzip-c-16m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "gzip",
+        "-kf",
+        "in-1m.bin"
+      ],
+      "classification": "Nondeterministic",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "the census warm run decided Ineligible",
+        "a warm run did not report a cache HIT",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [
+        "in-1m.bin.gz"
+      ],
+      "refusal_reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stdout_bytes": 0,
+      "warm_runs": 10,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "wc",
+        "-c",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "the census warm run decided Ineligible",
+        "a warm run did not report a cache HIT",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stdout_bytes": 18,
+      "warm_runs": 10,
+      "workload": "wc-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "cat",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "the census warm run decided Ineligible",
+        "a warm run did not report a cache HIT",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stdout_bytes": 1048576,
+      "warm_runs": 10,
+      "workload": "cat-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "sed",
+        "-e",
+        "s/[0-9]/#/g",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "the census warm run decided Ineligible",
+        "a warm run did not report a cache HIT",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stdout_bytes": 1048576,
+      "warm_runs": 10,
+      "workload": "sed-1m"
+    }
+  ]
+}
