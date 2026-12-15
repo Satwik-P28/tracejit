@@ -208,3 +208,104 @@ the decision is `INCOMPLETE`.
 
 Nothing was executed: no workload, benchmark, competitor, host qualification check, or network
 retrieval was run. Zero spend.
+
+---
+
+# Re-review at `2d35b527fb59693fc93bcbfcc31a55c80601cd5a`
+
+Scope: re-check B1, B2 and B3 only, and confirm that other registered items did not move. The
+diff from `d289a44` changes six files under `research/tj-e001/` only: `PROTOCOL.md`, `STATE.md`,
+`protocol.json`, `harness/reporting.py`, `harness/verifier.py` and
+`tests/test_regression_140.py`. No production Rust source changed.
+
+## B1 — A-18 records only identifier reconciliation — **FAIL (remaining)**
+
+The A-18 narrative is now limited to revision identifiers in both records: `PROTOCOL.md:864-870`
+and `protocol.json:949`. It names the same `1.3.27` artifacts, closes the A-16 mismatch, states
+that no scientific parameter changed, and authorises no execution (`execution_authorised: false`,
+`protocol.json:953`). The wording differs slightly (`now agrees across` versus `is used by`), but
+the content matches in substance.
+
+The A-18 object still records unrelated findings in `review_items` at `protocol.json:945-948`:
+`E001-B7.4` and `E001-B8.2`. These are not revision-identifier items: `E001-B7.4` is the
+instrumentation/phase-counter item (`harness/instrumentation.py:1`) and `E001-B8.2` is Ed25519
+grant authentication (`harness/grant.py:3`). The JSON comparison with `d289a44` shows that only
+the `change` field was edited; `review_items` was left unchanged. A-18 therefore still records
+something other than identifier reconciliation. Remove these entries (or replace them with the
+identifier-reconciliation item) and keep `PROTOCOL.md` aligned.
+
+## B2 — Unmeasured guard never enters as zero — **PASS**
+
+- **Reporting.** `harness/reporting.py:68-70` sets `smax_guard = None` and
+  `measured_guard_total = None` when `guard_measured` is false; `:85` emits `measured_guard_total`
+  as `guard_total`. `aggregate` at `:99-103` requires a non-empty row set where every row has
+  `guard_measured is True` and `guard_total is not None`; otherwise `guard_complete` is false and
+  `smax_guard` is `None`. At `:131-137`, an unmeasured trial cost is `None`, and aggregate
+  `guard_cost` is `None` unless `guard_complete`.
+- **Verifier.** `harness/verifier.py:1839-1846` computes `trial_guard_measured` with strict
+  `is True` over every controlled invocation and passes it to `trial_row`; `:1849-1850` adds the
+  trial guard cost to the total only when measured. `:1864-1866` adds
+  `guard-specific ceiling is not measured` to `incomplete` when `smax_guard` is `None`, and
+  `harness/decision.py:230-243` returns `INCOMPLETE` before any economic state. At
+  `harness/verifier.py:1909-1916`, `totals["guard_cost_ns"]` is `None` unless `guard_complete`
+  and rows exist.
+- **No other path turns a missing guard into 1.00×.** `harness/accounting.py::smax_guard` and
+  `guard_ceiling` are arithmetic helpers that require an explicit measured guard value; the
+  verifier does not import `accounting`. A measured zero still gives exactly `1.0`
+  (`harness/reporting.py:71-73`; `harness/decision.py:248-260`).
+- **New test.** `tests/test_regression_140.py:89-129::test_all_unmeasured_guard_costs_are_unavailable_not_zero`
+  fails on `d289a44` with the new test file copied into a detached worktree:
+  `AssertionError: 0.0 is not None` at `tests/test_regression_140.py:100` on
+  `report.reporting["guard_cost"]`, which is the stated defect. At `2d35b52` the same test passes
+  (1 test, 16.862 s). It checks `guard_complete=False`, `guard_cost=None`, every
+  `guard_cost_by_trial` entry `None`, `smax_guard=None` in reporting, totals and evidence,
+  `totals["guard_cost_ns"]=None`, `decision.state=INCOMPLETE` with the guard reason, and that a
+  measured zero still produces `1.0` with `guard_complete=True`.
+
+## B3 — Host-dependent input claims — **PASS**
+
+`protocol.json:409-426` now sets `inputs_materialised`, `inputs_verified_against_manifest` and
+`derived_fixtures_materialised` to `false`, keeps `command_map_validated: true` and
+`experimental_execution: false`, and adds `preparation_only` with 74 of 76 configurations prepared
+outside the study tree, 2 pinned configurations absent, host materialisation/verification/
+qualification false, failed host preflight with 2,767 discrepancies, and a preparation-only note.
+`PROTOCOL.md:960-965` agrees: 74 of 76 were prepared for preparation only, 2 are absent, the
+inputs are not host-materialised or host-verified, and the pin is refused. These statements match
+`INPUT-PREPARATION-RECORD.json:62-63`, `:76-88` and `:95`. No host-materialised input claim
+remains in either record.
+
+## Other registered items unchanged — **PASS**
+
+- **Only expected changes.** The JSON comparison with `d289a44` shows changes only to four hash
+  values (`protocol_md_sha256`, `reporting_sha256`, `tests_sha256`, `verifier_sha256`),
+  `implementation.static_verification`, and the A-18 `change` field. A-17 and all other amendments
+  are unchanged.
+- **Thresholds, stops and interval.** `harness/decision.py:46-49` keeps
+  `PRACTICAL_BENEFIT_THRESHOLD = 1.10`, `GUARD_CEILING_THRESHOLD = 1.10`,
+  `INTERVAL_LEVEL = 0.95` and `DECISION_REPETITIONS = 10`. The 9.09 % arithmetic stop remains at
+  `PROTOCOL.md:232-233`; the 10 % probe-drift stop remains at `PROTOCOL.md:393`; correctness
+  precedence remains at `harness/decision.py:227-229`; the interval rule is unchanged at
+  `PROTOCOL.md:535-540`.
+- **Seven decision states.** `harness/decision.py:26-44` keeps the seven priority states and
+  `PILOT_PASS`; `protocol.json:201` lists the same seven states.
+- **State and pins.** `STATE.md:3`, `PROTOCOL.md:3-4` and `protocol.json:5` state
+  `BLOCKED_ON_HOST_QUALIFICATION`. The host pin remains `UNPINNED`
+  (`corpus/approved-environment.json:5`; `protocol.json:988`). The reviewer key remains `UNPINNED`
+  with `public_key: null` (`corpus/reviewer-key.json:4`, `:9`; `protocol.json:1033`).
+- **A-17.** `protocol.json:956-965` records `PREPARED FOR REVIEW`, `adopted: false` and
+  `applied: false`; `harness/grant.py:84` keeps `PILOT_REPETITIONS = (5,)`; `protocol.json`
+  `pilot.repetitions` remains `5`; `AMENDMENT-A-17.md:3` states not adopted.
+- **Sealed hashes.** I recomputed all 33 digests in `corpus/seal.py::ARTIFACTS` against
+  `protocol.json` `hashes` at `2d35b52`: 33/33 match, with no extra or missing keys.
+
+## Re-review verdict
+
+**ACCEPT WITH REQUIRED CHANGES**
+
+Remaining blocker:
+- **B1** — A-18 still lists unrelated `review_items` `E001-B7.4` and `E001-B8.2` at
+  `research/tj-e001/protocol.json:945-948`. Remove or replace them so A-18 records only the
+  revision-identifier reconciliation.
+
+Nothing was executed: no workload, benchmark, competitor, host qualification check, or network
+retrieval was run. Zero spend.
