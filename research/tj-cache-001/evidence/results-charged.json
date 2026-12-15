@@ -1,0 +1,2998 @@
+{
+  "amendment": "A-2",
+  "census": {
+    "edges=0": {
+      "attains_opt": {
+        "all": 6396,
+        "belady": 6320,
+        "density": 50000,
+        "knapsack": 50000,
+        "lru": 6356,
+        "never": 50000,
+        "roots": 6396
+      },
+      "attains_opt_fraction": {
+        "all": 0.12792,
+        "belady": 0.1264,
+        "density": 1.0,
+        "knapsack": 1.0,
+        "lru": 0.12712,
+        "never": 1.0,
+        "roots": 0.12792
+      },
+      "edgeless_additivity_checks": 245024,
+      "edgeless_additivity_violations": 0,
+      "examined": 50000,
+      "first_submod_violation": null,
+      "stratum_capped": true,
+      "submod_checks": 0,
+      "submod_violations": 0
+    },
+    "edges=1": {
+      "attains_opt": {
+        "all": 10960,
+        "belady": 11238,
+        "density": 49177,
+        "knapsack": 49177,
+        "lru": 11238,
+        "never": 44254,
+        "roots": 11590
+      },
+      "attains_opt_fraction": {
+        "all": 0.2192,
+        "belady": 0.22476,
+        "density": 0.98354,
+        "knapsack": 0.98354,
+        "lru": 0.22476,
+        "never": 0.88508,
+        "roots": 0.2318
+      },
+      "edgeless_additivity_checks": 0,
+      "edgeless_additivity_violations": 0,
+      "examined": 50000,
+      "first_submod_violation": null,
+      "stratum_capped": true,
+      "submod_checks": 0,
+      "submod_violations": 0
+    },
+    "edges=2": {
+      "attains_opt": {
+        "all": 16697,
+        "belady": 19177,
+        "density": 42290,
+        "knapsack": 42290,
+        "lru": 19177,
+        "never": 24580,
+        "roots": 27073
+      },
+      "attains_opt_fraction": {
+        "all": 0.33394,
+        "belady": 0.38354,
+        "density": 0.8458,
+        "knapsack": 0.8458,
+        "lru": 0.38354,
+        "never": 0.4916,
+        "roots": 0.54146
+      },
+      "edgeless_additivity_checks": 0,
+      "edgeless_additivity_violations": 0,
+      "examined": 50000,
+      "first_submod_violation": null,
+      "stratum_capped": true,
+      "submod_checks": 0,
+      "submod_violations": 0
+    },
+    "edges=3": {
+      "attains_opt": {
+        "all": 17800,
+        "belady": 26296,
+        "density": 30467,
+        "knapsack": 30467,
+        "lru": 26296,
+        "never": 6544,
+        "roots": 27886
+      },
+      "attains_opt_fraction": {
+        "all": 0.356,
+        "belady": 0.52592,
+        "density": 0.60934,
+        "knapsack": 0.60934,
+        "lru": 0.52592,
+        "never": 0.13088,
+        "roots": 0.55772
+      },
+      "edgeless_additivity_checks": 0,
+      "edgeless_additivity_violations": 0,
+      "examined": 50000,
+      "first_submod_violation": null,
+      "stratum_capped": true,
+      "submod_checks": 0,
+      "submod_violations": 0
+    }
+  },
+  "comparators_computed": [
+    "never",
+    "all",
+    "roots",
+    "lru",
+    "belady",
+    "density",
+    "knapsack"
+  ],
+  "comparators_distinct_at_unit_size": [
+    "never",
+    "all",
+    "roots",
+    "lru",
+    "belady",
+    "density"
+  ],
+  "family": [
+    {
+      "T": 1,
+      "best_comparator_cost": 2,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 2,
+      "closed_form_opt": 3,
+      "closed_form_ratio_no_store": 0.6666666666666666,
+      "comparator_cost": {
+        "all": 3,
+        "belady": 3,
+        "density": 2,
+        "knapsack": 2,
+        "lru": 3,
+        "never": 2,
+        "roots": 3
+      },
+      "k": 1,
+      "no_store": 2,
+      "opt": 2,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 2,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 4,
+      "best_comparator_names": [
+        "never",
+        "roots",
+        "lru",
+        "belady",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 4,
+      "closed_form_opt": 4,
+      "closed_form_ratio_no_store": 1.0,
+      "comparator_cost": {
+        "all": 5,
+        "belady": 4,
+        "density": 4,
+        "knapsack": 4,
+        "lru": 4,
+        "never": 4,
+        "roots": 4
+      },
+      "k": 1,
+      "no_store": 4,
+      "opt": 4,
+      "opt_sets": [
+        [],
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 4,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 5,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 6,
+      "closed_form_opt": 5,
+      "closed_form_ratio_no_store": 1.2,
+      "comparator_cost": {
+        "all": 7,
+        "belady": 5,
+        "density": 6,
+        "knapsack": 6,
+        "lru": 5,
+        "never": 6,
+        "roots": 5
+      },
+      "k": 1,
+      "no_store": 6,
+      "opt": 5,
+      "opt_sets": [
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 6,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 6,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 8,
+      "closed_form_opt": 6,
+      "closed_form_ratio_no_store": 1.3333333333333333,
+      "comparator_cost": {
+        "all": 9,
+        "belady": 6,
+        "density": 8,
+        "knapsack": 8,
+        "lru": 6,
+        "never": 8,
+        "roots": 6
+      },
+      "k": 1,
+      "no_store": 8,
+      "opt": 6,
+      "opt_sets": [
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 8,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 7,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 10,
+      "closed_form_opt": 7,
+      "closed_form_ratio_no_store": 1.4285714285714286,
+      "comparator_cost": {
+        "all": 11,
+        "belady": 7,
+        "density": 10,
+        "knapsack": 10,
+        "lru": 7,
+        "never": 10,
+        "roots": 7
+      },
+      "k": 1,
+      "no_store": 10,
+      "opt": 7,
+      "opt_sets": [
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 10,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 8,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 12,
+      "closed_form_opt": 8,
+      "closed_form_ratio_no_store": 1.5,
+      "comparator_cost": {
+        "all": 13,
+        "belady": 8,
+        "density": 12,
+        "knapsack": 12,
+        "lru": 8,
+        "never": 12,
+        "roots": 8
+      },
+      "k": 1,
+      "no_store": 12,
+      "opt": 8,
+      "opt_sets": [
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 12,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 14,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 1.5555555555555556,
+      "comparator_cost": {
+        "all": 15,
+        "belady": 9,
+        "density": 14,
+        "knapsack": 14,
+        "lru": 9,
+        "never": 14,
+        "roots": 9
+      },
+      "k": 1,
+      "no_store": 14,
+      "opt": 9,
+      "opt_sets": [
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 14,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 16,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 1.6,
+      "comparator_cost": {
+        "all": 17,
+        "belady": 10,
+        "density": 16,
+        "knapsack": 16,
+        "lru": 10,
+        "never": 16,
+        "roots": 10
+      },
+      "k": 1,
+      "no_store": 16,
+      "opt": 10,
+      "opt_sets": [
+        [
+          1
+        ]
+      ],
+      "per_item_class_cost": 16,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 3,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 3,
+      "closed_form_opt": 4,
+      "closed_form_ratio_no_store": 0.75,
+      "comparator_cost": {
+        "all": 4,
+        "belady": 4,
+        "density": 3,
+        "knapsack": 3,
+        "lru": 4,
+        "never": 3,
+        "roots": 4
+      },
+      "k": 2,
+      "no_store": 3,
+      "opt": 3,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 3,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 5,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 6,
+      "closed_form_opt": 5,
+      "closed_form_ratio_no_store": 1.2,
+      "comparator_cost": {
+        "all": 7,
+        "belady": 5,
+        "density": 6,
+        "knapsack": 6,
+        "lru": 5,
+        "never": 6,
+        "roots": 5
+      },
+      "k": 2,
+      "no_store": 6,
+      "opt": 5,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 6,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 6,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 9,
+      "closed_form_opt": 6,
+      "closed_form_ratio_no_store": 1.5,
+      "comparator_cost": {
+        "all": 10,
+        "belady": 6,
+        "density": 9,
+        "knapsack": 9,
+        "lru": 6,
+        "never": 9,
+        "roots": 6
+      },
+      "k": 2,
+      "no_store": 9,
+      "opt": 6,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 9,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 7,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 12,
+      "closed_form_opt": 7,
+      "closed_form_ratio_no_store": 1.7142857142857142,
+      "comparator_cost": {
+        "all": 13,
+        "belady": 7,
+        "density": 12,
+        "knapsack": 12,
+        "lru": 7,
+        "never": 12,
+        "roots": 7
+      },
+      "k": 2,
+      "no_store": 12,
+      "opt": 7,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 12,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 8,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 15,
+      "closed_form_opt": 8,
+      "closed_form_ratio_no_store": 1.875,
+      "comparator_cost": {
+        "all": 16,
+        "belady": 8,
+        "density": 15,
+        "knapsack": 15,
+        "lru": 8,
+        "never": 15,
+        "roots": 8
+      },
+      "k": 2,
+      "no_store": 15,
+      "opt": 8,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 15,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 18,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 2.0,
+      "comparator_cost": {
+        "all": 19,
+        "belady": 9,
+        "density": 18,
+        "knapsack": 18,
+        "lru": 9,
+        "never": 18,
+        "roots": 9
+      },
+      "k": 2,
+      "no_store": 18,
+      "opt": 9,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 18,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 21,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 2.1,
+      "comparator_cost": {
+        "all": 22,
+        "belady": 10,
+        "density": 21,
+        "knapsack": 21,
+        "lru": 10,
+        "never": 21,
+        "roots": 10
+      },
+      "k": 2,
+      "no_store": 21,
+      "opt": 10,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 21,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 24,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 2.1818181818181817,
+      "comparator_cost": {
+        "all": 25,
+        "belady": 11,
+        "density": 24,
+        "knapsack": 24,
+        "lru": 11,
+        "never": 24,
+        "roots": 11
+      },
+      "k": 2,
+      "no_store": 24,
+      "opt": 11,
+      "opt_sets": [
+        [
+          2
+        ]
+      ],
+      "per_item_class_cost": 24,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 4,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 4,
+      "closed_form_opt": 5,
+      "closed_form_ratio_no_store": 0.8,
+      "comparator_cost": {
+        "all": 5,
+        "belady": 5,
+        "density": 4,
+        "knapsack": 4,
+        "lru": 5,
+        "never": 4,
+        "roots": 5
+      },
+      "k": 3,
+      "no_store": 4,
+      "opt": 4,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 4,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 6,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 8,
+      "closed_form_opt": 6,
+      "closed_form_ratio_no_store": 1.3333333333333333,
+      "comparator_cost": {
+        "all": 9,
+        "belady": 6,
+        "density": 8,
+        "knapsack": 8,
+        "lru": 6,
+        "never": 8,
+        "roots": 6
+      },
+      "k": 3,
+      "no_store": 8,
+      "opt": 6,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 8,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 7,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 12,
+      "closed_form_opt": 7,
+      "closed_form_ratio_no_store": 1.7142857142857142,
+      "comparator_cost": {
+        "all": 13,
+        "belady": 7,
+        "density": 12,
+        "knapsack": 12,
+        "lru": 7,
+        "never": 12,
+        "roots": 7
+      },
+      "k": 3,
+      "no_store": 12,
+      "opt": 7,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 12,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 8,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 16,
+      "closed_form_opt": 8,
+      "closed_form_ratio_no_store": 2.0,
+      "comparator_cost": {
+        "all": 17,
+        "belady": 8,
+        "density": 16,
+        "knapsack": 16,
+        "lru": 8,
+        "never": 16,
+        "roots": 8
+      },
+      "k": 3,
+      "no_store": 16,
+      "opt": 8,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 16,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 20,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 2.2222222222222223,
+      "comparator_cost": {
+        "all": 21,
+        "belady": 9,
+        "density": 20,
+        "knapsack": 20,
+        "lru": 9,
+        "never": 20,
+        "roots": 9
+      },
+      "k": 3,
+      "no_store": 20,
+      "opt": 9,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 20,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 24,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 2.4,
+      "comparator_cost": {
+        "all": 25,
+        "belady": 10,
+        "density": 24,
+        "knapsack": 24,
+        "lru": 10,
+        "never": 24,
+        "roots": 10
+      },
+      "k": 3,
+      "no_store": 24,
+      "opt": 10,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 24,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 28,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 2.5454545454545454,
+      "comparator_cost": {
+        "all": 29,
+        "belady": 11,
+        "density": 28,
+        "knapsack": 28,
+        "lru": 11,
+        "never": 28,
+        "roots": 11
+      },
+      "k": 3,
+      "no_store": 28,
+      "opt": 11,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 28,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 12,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 32,
+      "closed_form_opt": 12,
+      "closed_form_ratio_no_store": 2.6666666666666665,
+      "comparator_cost": {
+        "all": 33,
+        "belady": 12,
+        "density": 32,
+        "knapsack": 32,
+        "lru": 12,
+        "never": 32,
+        "roots": 12
+      },
+      "k": 3,
+      "no_store": 32,
+      "opt": 12,
+      "opt_sets": [
+        [
+          3
+        ]
+      ],
+      "per_item_class_cost": 32,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 5,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 5,
+      "closed_form_opt": 6,
+      "closed_form_ratio_no_store": 0.8333333333333334,
+      "comparator_cost": {
+        "all": 6,
+        "belady": 6,
+        "density": 5,
+        "knapsack": 5,
+        "lru": 6,
+        "never": 5,
+        "roots": 6
+      },
+      "k": 4,
+      "no_store": 5,
+      "opt": 5,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 5,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 7,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 10,
+      "closed_form_opt": 7,
+      "closed_form_ratio_no_store": 1.4285714285714286,
+      "comparator_cost": {
+        "all": 11,
+        "belady": 7,
+        "density": 10,
+        "knapsack": 10,
+        "lru": 7,
+        "never": 10,
+        "roots": 7
+      },
+      "k": 4,
+      "no_store": 10,
+      "opt": 7,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 10,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 8,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 15,
+      "closed_form_opt": 8,
+      "closed_form_ratio_no_store": 1.875,
+      "comparator_cost": {
+        "all": 16,
+        "belady": 8,
+        "density": 15,
+        "knapsack": 15,
+        "lru": 8,
+        "never": 15,
+        "roots": 8
+      },
+      "k": 4,
+      "no_store": 15,
+      "opt": 8,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 15,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 20,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 2.2222222222222223,
+      "comparator_cost": {
+        "all": 21,
+        "belady": 9,
+        "density": 20,
+        "knapsack": 20,
+        "lru": 9,
+        "never": 20,
+        "roots": 9
+      },
+      "k": 4,
+      "no_store": 20,
+      "opt": 9,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 20,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 25,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 2.5,
+      "comparator_cost": {
+        "all": 26,
+        "belady": 10,
+        "density": 25,
+        "knapsack": 25,
+        "lru": 10,
+        "never": 25,
+        "roots": 10
+      },
+      "k": 4,
+      "no_store": 25,
+      "opt": 10,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 25,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 30,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 2.727272727272727,
+      "comparator_cost": {
+        "all": 31,
+        "belady": 11,
+        "density": 30,
+        "knapsack": 30,
+        "lru": 11,
+        "never": 30,
+        "roots": 11
+      },
+      "k": 4,
+      "no_store": 30,
+      "opt": 11,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 30,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 12,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 35,
+      "closed_form_opt": 12,
+      "closed_form_ratio_no_store": 2.9166666666666665,
+      "comparator_cost": {
+        "all": 36,
+        "belady": 12,
+        "density": 35,
+        "knapsack": 35,
+        "lru": 12,
+        "never": 35,
+        "roots": 12
+      },
+      "k": 4,
+      "no_store": 35,
+      "opt": 12,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 35,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 13,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 40,
+      "closed_form_opt": 13,
+      "closed_form_ratio_no_store": 3.076923076923077,
+      "comparator_cost": {
+        "all": 41,
+        "belady": 13,
+        "density": 40,
+        "knapsack": 40,
+        "lru": 13,
+        "never": 40,
+        "roots": 13
+      },
+      "k": 4,
+      "no_store": 40,
+      "opt": 13,
+      "opt_sets": [
+        [
+          4
+        ]
+      ],
+      "per_item_class_cost": 40,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 6,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 6,
+      "closed_form_opt": 7,
+      "closed_form_ratio_no_store": 0.8571428571428571,
+      "comparator_cost": {
+        "all": 7,
+        "belady": 7,
+        "density": 6,
+        "knapsack": 6,
+        "lru": 7,
+        "never": 6,
+        "roots": 7
+      },
+      "k": 5,
+      "no_store": 6,
+      "opt": 6,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 6,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 8,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 12,
+      "closed_form_opt": 8,
+      "closed_form_ratio_no_store": 1.5,
+      "comparator_cost": {
+        "all": 13,
+        "belady": 8,
+        "density": 12,
+        "knapsack": 12,
+        "lru": 8,
+        "never": 12,
+        "roots": 8
+      },
+      "k": 5,
+      "no_store": 12,
+      "opt": 8,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 12,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 18,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 2.0,
+      "comparator_cost": {
+        "all": 19,
+        "belady": 9,
+        "density": 18,
+        "knapsack": 18,
+        "lru": 9,
+        "never": 18,
+        "roots": 9
+      },
+      "k": 5,
+      "no_store": 18,
+      "opt": 9,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 18,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 24,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 2.4,
+      "comparator_cost": {
+        "all": 25,
+        "belady": 10,
+        "density": 24,
+        "knapsack": 24,
+        "lru": 10,
+        "never": 24,
+        "roots": 10
+      },
+      "k": 5,
+      "no_store": 24,
+      "opt": 10,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 24,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 30,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 2.727272727272727,
+      "comparator_cost": {
+        "all": 31,
+        "belady": 11,
+        "density": 30,
+        "knapsack": 30,
+        "lru": 11,
+        "never": 30,
+        "roots": 11
+      },
+      "k": 5,
+      "no_store": 30,
+      "opt": 11,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 30,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 12,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 36,
+      "closed_form_opt": 12,
+      "closed_form_ratio_no_store": 3.0,
+      "comparator_cost": {
+        "all": 37,
+        "belady": 12,
+        "density": 36,
+        "knapsack": 36,
+        "lru": 12,
+        "never": 36,
+        "roots": 12
+      },
+      "k": 5,
+      "no_store": 36,
+      "opt": 12,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 36,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 13,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 42,
+      "closed_form_opt": 13,
+      "closed_form_ratio_no_store": 3.230769230769231,
+      "comparator_cost": {
+        "all": 43,
+        "belady": 13,
+        "density": 42,
+        "knapsack": 42,
+        "lru": 13,
+        "never": 42,
+        "roots": 13
+      },
+      "k": 5,
+      "no_store": 42,
+      "opt": 13,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 42,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 14,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 48,
+      "closed_form_opt": 14,
+      "closed_form_ratio_no_store": 3.4285714285714284,
+      "comparator_cost": {
+        "all": 49,
+        "belady": 14,
+        "density": 48,
+        "knapsack": 48,
+        "lru": 14,
+        "never": 48,
+        "roots": 14
+      },
+      "k": 5,
+      "no_store": 48,
+      "opt": 14,
+      "opt_sets": [
+        [
+          5
+        ]
+      ],
+      "per_item_class_cost": 48,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 7,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 7,
+      "closed_form_opt": 8,
+      "closed_form_ratio_no_store": 0.875,
+      "comparator_cost": {
+        "all": 8,
+        "belady": 8,
+        "density": 7,
+        "knapsack": 7,
+        "lru": 8,
+        "never": 7,
+        "roots": 8
+      },
+      "k": 6,
+      "no_store": 7,
+      "opt": 7,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 7,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 14,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 1.5555555555555556,
+      "comparator_cost": {
+        "all": 15,
+        "belady": 9,
+        "density": 14,
+        "knapsack": 14,
+        "lru": 9,
+        "never": 14,
+        "roots": 9
+      },
+      "k": 6,
+      "no_store": 14,
+      "opt": 9,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 14,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 21,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 2.1,
+      "comparator_cost": {
+        "all": 22,
+        "belady": 10,
+        "density": 21,
+        "knapsack": 21,
+        "lru": 10,
+        "never": 21,
+        "roots": 10
+      },
+      "k": 6,
+      "no_store": 21,
+      "opt": 10,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 21,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 28,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 2.5454545454545454,
+      "comparator_cost": {
+        "all": 29,
+        "belady": 11,
+        "density": 28,
+        "knapsack": 28,
+        "lru": 11,
+        "never": 28,
+        "roots": 11
+      },
+      "k": 6,
+      "no_store": 28,
+      "opt": 11,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 28,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 12,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 35,
+      "closed_form_opt": 12,
+      "closed_form_ratio_no_store": 2.9166666666666665,
+      "comparator_cost": {
+        "all": 36,
+        "belady": 12,
+        "density": 35,
+        "knapsack": 35,
+        "lru": 12,
+        "never": 35,
+        "roots": 12
+      },
+      "k": 6,
+      "no_store": 35,
+      "opt": 12,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 35,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 13,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 42,
+      "closed_form_opt": 13,
+      "closed_form_ratio_no_store": 3.230769230769231,
+      "comparator_cost": {
+        "all": 43,
+        "belady": 13,
+        "density": 42,
+        "knapsack": 42,
+        "lru": 13,
+        "never": 42,
+        "roots": 13
+      },
+      "k": 6,
+      "no_store": 42,
+      "opt": 13,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 42,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 14,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 49,
+      "closed_form_opt": 14,
+      "closed_form_ratio_no_store": 3.5,
+      "comparator_cost": {
+        "all": 50,
+        "belady": 14,
+        "density": 49,
+        "knapsack": 49,
+        "lru": 14,
+        "never": 49,
+        "roots": 14
+      },
+      "k": 6,
+      "no_store": 49,
+      "opt": 14,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 49,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 15,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 56,
+      "closed_form_opt": 15,
+      "closed_form_ratio_no_store": 3.7333333333333334,
+      "comparator_cost": {
+        "all": 57,
+        "belady": 15,
+        "density": 56,
+        "knapsack": 56,
+        "lru": 15,
+        "never": 56,
+        "roots": 15
+      },
+      "k": 6,
+      "no_store": 56,
+      "opt": 15,
+      "opt_sets": [
+        [
+          6
+        ]
+      ],
+      "per_item_class_cost": 56,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 8,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 8,
+      "closed_form_opt": 9,
+      "closed_form_ratio_no_store": 0.8888888888888888,
+      "comparator_cost": {
+        "all": 9,
+        "belady": 9,
+        "density": 8,
+        "knapsack": 8,
+        "lru": 9,
+        "never": 8,
+        "roots": 9
+      },
+      "k": 7,
+      "no_store": 8,
+      "opt": 8,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 8,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 10,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 16,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 1.6,
+      "comparator_cost": {
+        "all": 17,
+        "belady": 10,
+        "density": 16,
+        "knapsack": 16,
+        "lru": 10,
+        "never": 16,
+        "roots": 10
+      },
+      "k": 7,
+      "no_store": 16,
+      "opt": 10,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 16,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 24,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 2.1818181818181817,
+      "comparator_cost": {
+        "all": 25,
+        "belady": 11,
+        "density": 24,
+        "knapsack": 24,
+        "lru": 11,
+        "never": 24,
+        "roots": 11
+      },
+      "k": 7,
+      "no_store": 24,
+      "opt": 11,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 24,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 12,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 32,
+      "closed_form_opt": 12,
+      "closed_form_ratio_no_store": 2.6666666666666665,
+      "comparator_cost": {
+        "all": 33,
+        "belady": 12,
+        "density": 32,
+        "knapsack": 32,
+        "lru": 12,
+        "never": 32,
+        "roots": 12
+      },
+      "k": 7,
+      "no_store": 32,
+      "opt": 12,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 32,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 13,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 40,
+      "closed_form_opt": 13,
+      "closed_form_ratio_no_store": 3.076923076923077,
+      "comparator_cost": {
+        "all": 41,
+        "belady": 13,
+        "density": 40,
+        "knapsack": 40,
+        "lru": 13,
+        "never": 40,
+        "roots": 13
+      },
+      "k": 7,
+      "no_store": 40,
+      "opt": 13,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 40,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 14,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 48,
+      "closed_form_opt": 14,
+      "closed_form_ratio_no_store": 3.4285714285714284,
+      "comparator_cost": {
+        "all": 49,
+        "belady": 14,
+        "density": 48,
+        "knapsack": 48,
+        "lru": 14,
+        "never": 48,
+        "roots": 14
+      },
+      "k": 7,
+      "no_store": 48,
+      "opt": 14,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 48,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 15,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 56,
+      "closed_form_opt": 15,
+      "closed_form_ratio_no_store": 3.7333333333333334,
+      "comparator_cost": {
+        "all": 57,
+        "belady": 15,
+        "density": 56,
+        "knapsack": 56,
+        "lru": 15,
+        "never": 56,
+        "roots": 15
+      },
+      "k": 7,
+      "no_store": 56,
+      "opt": 15,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 56,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 16,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 64,
+      "closed_form_opt": 16,
+      "closed_form_ratio_no_store": 4.0,
+      "comparator_cost": {
+        "all": 65,
+        "belady": 16,
+        "density": 64,
+        "knapsack": 64,
+        "lru": 16,
+        "never": 64,
+        "roots": 16
+      },
+      "k": 7,
+      "no_store": 64,
+      "opt": 16,
+      "opt_sets": [
+        [
+          7
+        ]
+      ],
+      "per_item_class_cost": 64,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 1,
+      "best_comparator_cost": 9,
+      "best_comparator_names": [
+        "never",
+        "density",
+        "knapsack"
+      ],
+      "closed_form_no_store": 9,
+      "closed_form_opt": 10,
+      "closed_form_ratio_no_store": 0.9,
+      "comparator_cost": {
+        "all": 10,
+        "belady": 10,
+        "density": 9,
+        "knapsack": 9,
+        "lru": 10,
+        "never": 9,
+        "roots": 10
+      },
+      "k": 8,
+      "no_store": 9,
+      "opt": 9,
+      "opt_sets": [
+        []
+      ],
+      "per_item_class_cost": 9,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 2,
+      "best_comparator_cost": 11,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 18,
+      "closed_form_opt": 11,
+      "closed_form_ratio_no_store": 1.6363636363636365,
+      "comparator_cost": {
+        "all": 19,
+        "belady": 11,
+        "density": 18,
+        "knapsack": 18,
+        "lru": 11,
+        "never": 18,
+        "roots": 11
+      },
+      "k": 8,
+      "no_store": 18,
+      "opt": 11,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 18,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 3,
+      "best_comparator_cost": 12,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 27,
+      "closed_form_opt": 12,
+      "closed_form_ratio_no_store": 2.25,
+      "comparator_cost": {
+        "all": 28,
+        "belady": 12,
+        "density": 27,
+        "knapsack": 27,
+        "lru": 12,
+        "never": 27,
+        "roots": 12
+      },
+      "k": 8,
+      "no_store": 27,
+      "opt": 12,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 27,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 4,
+      "best_comparator_cost": 13,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 36,
+      "closed_form_opt": 13,
+      "closed_form_ratio_no_store": 2.769230769230769,
+      "comparator_cost": {
+        "all": 37,
+        "belady": 13,
+        "density": 36,
+        "knapsack": 36,
+        "lru": 13,
+        "never": 36,
+        "roots": 13
+      },
+      "k": 8,
+      "no_store": 36,
+      "opt": 13,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 36,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 5,
+      "best_comparator_cost": 14,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 45,
+      "closed_form_opt": 14,
+      "closed_form_ratio_no_store": 3.2142857142857144,
+      "comparator_cost": {
+        "all": 46,
+        "belady": 14,
+        "density": 45,
+        "knapsack": 45,
+        "lru": 14,
+        "never": 45,
+        "roots": 14
+      },
+      "k": 8,
+      "no_store": 45,
+      "opt": 14,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 45,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 6,
+      "best_comparator_cost": 15,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 54,
+      "closed_form_opt": 15,
+      "closed_form_ratio_no_store": 3.6,
+      "comparator_cost": {
+        "all": 55,
+        "belady": 15,
+        "density": 54,
+        "knapsack": 54,
+        "lru": 15,
+        "never": 54,
+        "roots": 15
+      },
+      "k": 8,
+      "no_store": 54,
+      "opt": 15,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 54,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 7,
+      "best_comparator_cost": 16,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 63,
+      "closed_form_opt": 16,
+      "closed_form_ratio_no_store": 3.9375,
+      "comparator_cost": {
+        "all": 64,
+        "belady": 16,
+        "density": 63,
+        "knapsack": 63,
+        "lru": 16,
+        "never": 63,
+        "roots": 16
+      },
+      "k": 8,
+      "no_store": 63,
+      "opt": 16,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 63,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "T": 8,
+      "best_comparator_cost": 17,
+      "best_comparator_names": [
+        "roots",
+        "lru",
+        "belady"
+      ],
+      "closed_form_no_store": 72,
+      "closed_form_opt": 17,
+      "closed_form_ratio_no_store": 4.235294117647059,
+      "comparator_cost": {
+        "all": 73,
+        "belady": 17,
+        "density": 72,
+        "knapsack": 72,
+        "lru": 17,
+        "never": 72,
+        "roots": 17
+      },
+      "k": 8,
+      "no_store": 72,
+      "opt": 17,
+      "opt_sets": [
+        [
+          8
+        ]
+      ],
+      "per_item_class_cost": 72,
+      "ratio_best_over_opt": 1.0,
+      "u_charged": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    }
+  ],
+  "model": "revision 2 (charged fill)",
+  "passA_stage3": {
+    "cap": 12000000,
+    "cap_hit": false,
+    "examined": 45396,
+    "exhausted": true,
+    "found": {
+      "B": 1,
+      "W": [
+        2,
+        2,
+        0
+      ],
+      "all_admissible_sets": [
+        {
+          "S": [
+            2
+          ],
+          "cost": 4,
+          "u_sum": 1
+        },
+        {
+          "S": [
+            1
+          ],
+          "cost": 5,
+          "u_sum": 2
+        },
+        {
+          "S": [],
+          "cost": 7,
+          "u_sum": 0
+        },
+        {
+          "S": [
+            0
+          ],
+          "cost": 7,
+          "u_sum": 0
+        }
+      ],
+      "best_comparator_cost": 5,
+      "best_comparator_names": [
+        "density",
+        "knapsack"
+      ],
+      "c": [
+        1,
+        2,
+        1
+      ],
+      "comparator_cost": {
+        "all": 7,
+        "belady": 7,
+        "density": 5,
+        "knapsack": 5,
+        "lru": 7,
+        "never": 7,
+        "roots": 7
+      },
+      "comparator_set": {
+        "all": [
+          0
+        ],
+        "belady": [
+          0
+        ],
+        "density": [
+          1
+        ],
+        "knapsack": [
+          1
+        ],
+        "lru": [
+          0
+        ],
+        "never": [],
+        "roots": [
+          0
+        ]
+      },
+      "declared_order_index": 45396,
+      "edges": [
+        [],
+        [],
+        [
+          1
+        ]
+      ],
+      "every_comparator_loses": true,
+      "h": [
+        0,
+        0,
+        0
+      ],
+      "knapsack_set": [
+        1
+      ],
+      "m": [
+        0,
+        0,
+        0
+      ],
+      "n": 3,
+      "no_store_cost": 7,
+      "opt": 4,
+      "opt_zero_or_negative_value_nodes": [],
+      "ratio_best_over_opt": 1.25,
+      "s": [
+        1,
+        1,
+        1
+      ],
+      "u_charged": [
+        0,
+        2,
+        1
+      ],
+      "u_sum_knapsack": 2,
+      "u_sum_opt": 1,
+      "unique_opt_set": [
+        2
+      ],
+      "uses": [
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "passB_stage3": {
+    "cap": 2000000,
+    "cap_hit": false,
+    "examined": 45504,
+    "exhausted": true,
+    "found": {
+      "B": 1,
+      "W": [
+        2,
+        2,
+        0
+      ],
+      "all_admissible_sets": [
+        {
+          "S": [
+            2
+          ],
+          "cost": 5,
+          "u_sum": 0
+        },
+        {
+          "S": [
+            1
+          ],
+          "cost": 6,
+          "u_sum": 1
+        },
+        {
+          "S": [],
+          "cost": 7,
+          "u_sum": 0
+        },
+        {
+          "S": [
+            0
+          ],
+          "cost": 7,
+          "u_sum": 0
+        }
+      ],
+      "best_comparator_cost": 6,
+      "best_comparator_names": [
+        "density",
+        "knapsack"
+      ],
+      "c": [
+        1,
+        2,
+        1
+      ],
+      "comparator_cost": {
+        "all": 7,
+        "belady": 7,
+        "density": 6,
+        "knapsack": 6,
+        "lru": 7,
+        "never": 7,
+        "roots": 7
+      },
+      "comparator_set": {
+        "all": [
+          0
+        ],
+        "belady": [
+          0
+        ],
+        "density": [
+          1
+        ],
+        "knapsack": [
+          1
+        ],
+        "lru": [
+          0
+        ],
+        "never": [],
+        "roots": [
+          0
+        ]
+      },
+      "declared_order_index": 45504,
+      "edges": [
+        [],
+        [],
+        [
+          1
+        ]
+      ],
+      "every_comparator_loses": true,
+      "h": [
+        0,
+        0,
+        0
+      ],
+      "knapsack_set": [
+        1
+      ],
+      "m": [
+        0,
+        1,
+        1
+      ],
+      "n": 3,
+      "no_store_cost": 7,
+      "opt": 5,
+      "opt_zero_or_negative_value_nodes": [
+        2
+      ],
+      "ratio_best_over_opt": 1.2,
+      "s": [
+        1,
+        1,
+        1
+      ],
+      "u_charged": [
+        0,
+        1,
+        0
+      ],
+      "u_sum_knapsack": 1,
+      "u_sum_opt": 0,
+      "unique_opt_set": [
+        2
+      ],
+      "uses": [
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "script_sha256": "1a023bb15a652f4b1929a44df65648fa666b95829e58f2cf2d8cd1dc3495de16",
+  "script_version": "1.0.0",
+  "study": "TJ-CACHE-001",
+  "v1_witnesses_under_v2": {
+    "primary_v1": {
+      "comparator_cost_v1": {
+        "all": 3,
+        "belady": 4,
+        "density": 3,
+        "knapsack": 3,
+        "lru": 4,
+        "never": 5,
+        "roots": 3
+      },
+      "comparator_cost_v2_charged": {
+        "all": 4,
+        "belady": 5,
+        "density": 4,
+        "knapsack": 4,
+        "lru": 5,
+        "never": 5,
+        "roots": 4
+      },
+      "cost_v1_by_set": {
+        "[0]": 3,
+        "[1]": 2,
+        "[2]": 4,
+        "[]": 5
+      },
+      "cost_v2_charged_by_set": {
+        "[0]": 4,
+        "[1]": 5,
+        "[2]": 5,
+        "[]": 5
+      },
+      "instance": {
+        "B": 1,
+        "W": [
+          0,
+          1,
+          2
+        ],
+        "c": [
+          1,
+          2,
+          1
+        ],
+        "edges": [
+          [],
+          [
+            0
+          ],
+          []
+        ],
+        "h": [
+          0,
+          0,
+          0
+        ],
+        "m": [
+          0,
+          0,
+          0
+        ],
+        "n": 3,
+        "s": [
+          1,
+          1,
+          1
+        ]
+      },
+      "opt_v1": 2,
+      "opt_v2_charged": 4,
+      "reproduces_committed_v1": true,
+      "separates_under_v1": true,
+      "separates_under_v2_charged": false,
+      "v1_opt_matches_committed": true
+    },
+    "strict_v1": {
+      "comparator_cost_v1": {
+        "all": 5,
+        "belady": 5,
+        "density": 6,
+        "knapsack": 6,
+        "lru": 5,
+        "never": 6,
+        "roots": 5
+      },
+      "comparator_cost_v2_charged": {
+        "all": 7,
+        "belady": 6,
+        "density": 6,
+        "knapsack": 6,
+        "lru": 6,
+        "never": 6,
+        "roots": 7
+      },
+      "cost_v1_by_set": {
+        "[0]": 5,
+        "[1]": 4,
+        "[2]": 5,
+        "[]": 6
+      },
+      "cost_v2_charged_by_set": {
+        "[0]": 7,
+        "[1]": 7,
+        "[2]": 6,
+        "[]": 6
+      },
+      "instance": {
+        "B": 1,
+        "W": [
+          0,
+          1,
+          2
+        ],
+        "c": [
+          2,
+          1,
+          1
+        ],
+        "edges": [
+          [],
+          [
+            0
+          ],
+          []
+        ],
+        "h": [
+          1,
+          0,
+          0
+        ],
+        "m": [
+          1,
+          1,
+          0
+        ],
+        "n": 3,
+        "s": [
+          1,
+          1,
+          1
+        ]
+      },
+      "opt_v1": 4,
+      "opt_v2_charged": 6,
+      "reproduces_committed_v1": false,
+      "separates_under_v1": true,
+      "separates_under_v2_charged": false,
+      "v1_opt_matches_committed": true
+    }
+  }
+}
