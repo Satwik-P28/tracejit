@@ -76,3 +76,9 @@ force-push or delete branches.
   regression (Decision C).
 - How to handle the procedural lapse recorded for PR #113; this correction reports it
   but does not set a process remedy.
+
+Note: the closing list of outstanding integration decisions above is historical. This
+check checked the documentation, not the later integration. PR #87 records the
+implementation and testing of those items at the branch head
+`a919f8987b1ca19e0b9bd7a5dbdf5de902f07062`. This documentation check does not itself
+independently certify that implementation.
