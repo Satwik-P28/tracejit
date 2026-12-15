@@ -853,8 +853,10 @@ execution leaves 0600, equal to the oracle — 2/2 sound, 0 failures. Records:
 `permission_artifact_tests::an_in_place_permission_change_after_the_backup_is_refused_before_publication`
 (mode, UID and GID, with the inode identity and link count held constant) and
 `linux_integration::an_in_place_permission_mutation_after_the_backup_is_refused` (the paused-restore
-differential, asserting the refusal reason, the surviving inode, the delivered 0600 and that no
-backup namespace is left behind).
+differential; it asserts the refusal reason, the 0600 the retraced execution leaves and that no
+backup namespace is left behind, but it does **not** compare inode numbers). Inode survival rests on
+the Python differential `R5-B7-PREPUBLICATION-PERMISSION`, which records `mutated_inode_survived` for each
+trial; the CLI test alone does not establish it.
 
 ### 11.2 Creation and final state are kept apart
 
@@ -878,11 +880,16 @@ which asserts three things: an artifact publishing 0600 from a 0644 creation wit
 operation is refused and `produced` stays 0644; the same artifact is admitted once the `chmod` is
 recorded, with `produced` still 0644 and the transition carrying `[4]` and the observed 0600; and a
 transition payload claiming a state the chain does not reach is refused even when the artifact
-matches the payload. An honest CLI record cannot expose the old behaviour end to end: the rewrite
-only fired when `produced` and the artifact differed, and in that case the metadata operation that
-changed the state is recorded, so the rewrite always coincided with a real transition. The
-construction attempt is recorded in `SKIPPED["R5-B7-CREATION-TRANSITION"]`, with unit-level
-treatment, consistent with the accepted unit-level malformed-record testing. The positive
+matches the payload. Reaching the old behaviour through an honest CLI record is argued, not shown: the
+rewrite only fired when `produced` and the artifact differed, and in that case a metadata operation
+that changed the state is recorded, so on the capture paths this code constructs the rewrite
+coincided with a real transition. That is a reading of the capture code, not an impossibility
+result; the reachability claim is stronger than the evidence, and no experiment establishes it in
+general. What the evidence does establish is the unit-level treatment: an admitted record cannot
+publish a state that no recorded chain reaches. The construction attempt is declared in
+`SKIPPED["R5-B7-CREATION-TRANSITION"]`, and the harness executes no trial for it — the entry is a
+documented skip with no executed result entry (`counts.skipped: 0` in both committed records), not a
+trial that ran and was counted. The positive
 end-to-end path is unchanged: `metadata_preserving_program_reuses_and_replays_mode_and_times` still
 reuses (now through the recorded transition), and the campaign's create-then-chmod records still
 hit.
@@ -891,8 +898,13 @@ hit.
 
 The original acceptance evidence is the amended 111-record campaign (`matrix_v2.json`, 109 distinct
 specifications), the 14 minimal trials and the 6 umask trials. All three were executed on
-`143a45a` / `d7a137cb`, from a clean tree (`worktree_clean: true`), with the evidence directory
-outside the repository and copied in afterwards.
+`143a45a` / `d7a137cb`, with the evidence directory outside the repository and copied in
+afterwards. The campaign record carries `worktree_clean: true` and the three corpora records carry
+`git_status_clean: true`. That statement does **not** extend to every differential run in this
+round: `r5-repro-reviewed.json` and `r5-repro-corrected.json` both report `git_status_clean: false`,
+and `minimal.json` and `umask.json` carry no clean-tree field at all. Their binary, driver and
+kernel hashes are recorded, but a claim that all differential runs used a clean tree is not
+supported by these records.
 
 **Measurement boundary.** Every figure in this section, and every campaign figure elsewhere in this
 document, describes the binary `d7a137cb` built from `143a45a`. That is an **earlier binary**, not
@@ -958,9 +970,12 @@ documented cost of the retired-inode rule. `CONTRACT-01` is counted as a control
 unverified equivalence rather than a native verified positive, per the R3 accounting convention
 (the decision itself is unchanged: a hit with matching observations).
 
-`R5-B7-PREPUBLICATION-PERMISSION` and the 14 minimal trials are executed on both binaries; the six
-umask trials are sound on the corrected binary, including `R-UMASK-BITS-07111`, whose two trials are
-sound hits (equal stdout and identical 0666 on both sides) rather than refusals.
+`R5-B7-PREPUBLICATION-PERMISSION` is executed on both binaries: 2/2 reproduced on `28a73e2a`, 2/2
+sound on `d7a137cb`. The 14 minimal trials are **not** a paired run in this round: `minimal.json`
+records one binary (`d7a137cb`) and one set of 14 results, and no separately verified reviewed-binary
+minimal run exists, so neither a reviewed-binary minimal count nor "both binaries" is claimed for
+them. The six umask trials are sound on the corrected binary, including `R-UMASK-BITS-07111`, whose
+two trials are sound hits (equal stdout and identical 0666 on both sides) rather than refusals.
 
 ### 11.4 Verification
 
@@ -977,9 +992,11 @@ dereferencing (`PathState` is `Copy`). No `#[allow]` was added and no guard was 
 
 ### 11.5 Remaining limitations
 
-- The creation/final separation is only reachable through a stored record whose artifact metadata no
-  recorded transition reaches; the CLI cannot emit one, so it is reproduced at unit level (the
-  accepted treatment for self-contradictory records) and the attempt is recorded rather than omitted.
+- The creation/final separation is not demonstrated end to end. Reaching it through an honest CLI
+  record is argued to be impossible, because the rewrite only fired when `produced` and the artifact
+  differed and the mutation is recorded in that case; §11.2 states that this argument is stronger
+  than the evidence. The treatment is therefore unit-level, and the attempt is declared as a skip
+  rather than claimed as unreachable.
 - The in-place permission differential exercises one output, one mode change and one boundary. It
   shows a refused replacement, not atomicity against a writer that acts after the checkpoint. UID and
   GID are compared by the same code path and pinned by the unit regression with a foreign owner and
@@ -1402,3 +1419,408 @@ current head, so it is not a measurement of it. The current revision adds strict
 history checks, content-based standard-input identity and descriptor-target identity refusals.
 Independent review identified remaining admission and descriptor-coverage gaps, and merge
 approval remains withheld.”
+
+## 14. Revision 7, retrospective review of `975ba6b` (R5-B1 restored; R5-B2 and R5-B3 already closed)
+
+The review of `975ba6b` is retrospective: PR #79 was merged at
+`f395a9815d11a30a2edfc4cc9fe134cdbd9a6a92` (merge commit `3fe2d399`), so the review neither accepts
+nor rejects what landed afterwards. This round works on a new branch off current `main` (`ed18578`).
+It does not rewrite `main`, force-push, merge, re-run a campaign or re-run a corpus.
+
+### 14.1 R5-B1 — the backup plan is bound to the validation boundary
+
+The restore validated every output, staged the contents, synchronized the staged parents and only
+then planned the backup, and namespace collision handling re-planned the whole set. Both planning
+paths read the live destination themselves, so a `chmod`/`chown` in that window became the new
+comparison baseline without any check against the permission authorization that had been granted.
+The committed regression changes the destination after the backup exists; the earlier window was
+unprotected.
+
+`ValidatedDestination::capture` recorded the presence of each destination and its device, inode,
+mode with special bits, UID and GID immediately after the two validation calls. It took that
+observation with its own `symlink_metadata` call, so it recorded a post-validation observation, not
+necessarily the state that passed validation; §15.1 binds the two. `BackupPlan::plan` and
+`resequence` take that capture instead of sampling on their own, compare the live destination with
+it, and refuse a difference:
+
+- “the destination's permission state changed after it was validated and before it was backed up
+  (validated 0644 … now 0600 …)”;
+- “the destination appeared after it was validated as absent and before it was backed up”;
+- “the destination validated as inode X:Y was removed before it was backed up”;
+- “the destination no longer names the inode this restore validated (X:Y)”.
+
+`RestoreBackup` takes its identity and permission state from the capture, not from the planning
+read, so the prepublication checkpoint compares against the validation boundary as well. The chain
+is: validation capture, plan comparison, resequencing comparison, prepublication comparison. It is
+not a filesystem atomicity guarantee, and the documented external-writer race after the
+prepublication comparison is unchanged.
+
+Regressions:
+
+| Test | What it establishes |
+| --- | --- |
+| `permission_artifact_tests::a_permission_change_between_validation_and_planning_is_refused` | the unchanged destination plans against the validated mode; a 0644 → 0600 change is refused by the plan, and the destination keeps its mode and content |
+| `permission_artifact_tests::a_permission_change_before_planning_is_refused_by_the_restore` | the same window through `Cache::restore_outputs` itself: refused, destination untouched |
+| `permission_artifact_tests::a_permission_change_between_planning_and_resequencing_is_refused` | the second sampling cannot re-baseline either |
+| `linux_integration::a_permission_mutation_between_validation_and_backup_planning_is_refused` | a real reuse paused at the new `before-planning` boundary, mode changed in place; refusal reason, unchanged inode, mutated mode delivered, no backup namespace left |
+
+### 14.2 R5-B2 — already enforced on `main` by `962d51a` and `25a7bcc`
+
+No code changed in this round. `creation_transition_is_established` requires every named occurrence
+to be strictly greater than the creation and than its predecessor, and then requires the payload to
+equal the lifetime's metadata history rebuilt from the manifest alone, so a reordered, repeated,
+omitted (prematurely terminated) or unrecognised occurrence is refused. `walk_metadata_history`
+requires continuity from `produced` and a terminal state equal to the artifact's, so a chain that
+stops at an intermediate state which happens to match the artifact is refused. The capture path no
+longer stops at the first matching state: `establish_creation_transitions` walks the whole history
+and refuses a discontinuity. Negative regressions: `a_reversed_metadata_chain_is_rejected`,
+`a_duplicated_metadata_occurrence_is_rejected` (one occurrence used twice),
+`an_omitted_later_metadata_mutation_is_rejected` (premature termination),
+`an_unexplained_intermediate_state_is_rejected`,
+`a_metadata_occurrence_before_the_creation_is_rejected`, and the positive control
+`a_chain_that_returns_to_the_creation_mode_is_accepted`.
+
+### 14.3 R5-B3 — already enforced on `main` by `25a7bcc`
+
+No code changed in this round. `admit_permission_manifest` calls
+`guard_creation_transitions_are_established` before `artifact_correspondence`; it walks
+`compile_permission_guards(manifest)` — the payloads enforcement consumes — and re-establishes every
+`Creation` transition, so the check no longer depends on which obligation anchors the artifact.
+Regressions: `a_reversed_transition_is_refused_when_the_artifact_anchors_a_later_occurrence`
+(a metadata-anchored artifact with a contradictory payload) and
+`a_fabricated_transition_state_is_refused_without_a_creation_artifact_anchor`. As in the review,
+this round demonstrates no executed production divergence for this finding; the repair is on the
+admission path.
+
+### 14.4 Documentation qualifications (review section 9)
+
+| Overstated claim | Where | Correction |
+| --- | --- | --- |
+| the CLI regression asserts inode survival | §11.1 | it asserts the refusal reason, the delivered 0600 and backup cleanup; `mutated_inode_survived` comes from the Python differential |
+| an honest CLI record cannot expose the defect | §11.2 | stated as a reading of the capture code, not an impossibility result; the general reachability claim is not established |
+| the construction attempt is recorded with unit-level treatment | §11.2 | it is a `SKIPPED` declaration that no harness executes (`counts.skipped: 0`), not a counted trial |
+| all differential runs used a clean tree | §11.3 | the campaign is `worktree_clean: true` and the corpora are `git_status_clean: true`; `r5-repro-{reviewed,corrected}.json` are `git_status_clean: false`, and the minimal and umask records carry no such field |
+| the counterexample and the 14 minimal trials ran on both binaries | §11.3 | only the counterexample did (2/2 reviewed, 2/2 corrected); the minimal record covers one binary |
+
+### 14.5 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 418 passed, 0 failed, 1 ignored, 28 suites; `linux_integration` 98 passed |
+| `cargo test -p tracejit-cache --lib` | 56 passed, 0 failed |
+
+The campaign, the differential corpora and the counterexample are not re-run: their counts belong
+to `143a45a`/`d7a137cb` and are unchanged. The `before-planning` boundary and the thread-local
+`fault::arm_before_planning` arm exist for tests only. The arm is compiled out of production builds.
+`fault::boundary` still calls the environment-controlled restore boundary hook in a production
+build: it is inactive while `TRACEJIT_TEST_RESTORE_PAUSE_AT` is unset, not compiled out.
+
+## 15. Revision 8, review of `d0ef087` (PR87-B1, PR87-B2, three wording fixes)
+
+The review of `d0ef087` accepted R5-B3, the chronology checks, the planning, resequencing and
+prepublication comparisons, and the four R5-B1 regressions. It withheld approval on two findings
+and three wording issues. R5-B3, the chronology implementation and the post-capture comparisons are
+unchanged. No campaign, corpus, counterexample or optimisation was run.
+
+### 15.1 PR87-B1 — validation returns the state it inspected
+
+Revision 7 captured the destination after both validation calls and took its own
+`symlink_metadata`. Neither validation returned the metadata it had checked, so a `chmod` between a
+successful validation and that second sample was recorded as the authorized pre-state: planning,
+resequencing and the prepublication check would then all agree with it, and the restore would
+publish the artifact over a state it never validated.
+
+`validate_output_precondition` now returns `Result<Option<fs::Metadata>, _>` — the metadata the
+validation inspected, or `None` when it confirmed absence. `restore_outputs` retains exactly that
+value through `ValidatedDestination::from_validated`, and `validate_destination_inspection` decides
+presence from the same metadata instead of another path lookup. No sample is taken between a
+successful validation and the retained state. The planning and resequencing path is untouched: it
+still compares the live destination with the retained state and refuses a difference.
+
+This is state retention inside the cache, not production permission authorization. The cache checks
+that a destination is a regular single-link file a writable open would succeed on; it does not
+establish that the observed mode, owner and group satisfy the recorded permission expectation, and
+that expectation is evaluated by the guard pass in `tracejit-core` before the cache is called.
+§16.1 carries the state the guards actually observed across that boundary.
+
+- Regression: `permission_artifact_tests::a_change_between_validation_and_the_retained_state_is_refused`.
+  A test-only arm changes the destination from 0644 to 0600 after the validation observed and
+  checked 0644, but before the restore retains it. The run must refuse (“changed after it was
+  validated and before it was backed up”) and leave the destination at 0600 with its content.
+- Control: with `from_validated` changed back to an independent `symlink_metadata` sample, the new
+  regression fails and the restore completes. With the binding it passes. The observation that is
+  retained is the one the checks applied to; a later change is caught by the plan comparison.
+
+### 15.2 PR87-B2 — an intermediate metadata anchor cannot stand for the terminal state
+
+Inherited from the base, not introduced by revision 7. The metadata-anchored branch compared the
+artifact only with the observation it named. A complete, valid history could therefore end at 0640
+while the artifact was anchored to occurrence 4 (0600): the guard check passed, the anchor's state
+matched the artifact, and the terminal state was never consulted.
+
+The branch now reconstructs the lifetime's metadata history with `relevant_metadata_history` and
+requires the anchored observation to equal the history's terminal observation. When the anchored
+occurrence is itself the last one — an external lifetime whose first occurrence is the anchor, or
+the final metadata operation — the history adds nothing and the anchor's own state is the terminal
+state. A mismatch refuses:
+
+“file artifact metadata is anchored to an intermediate metadata state that a later recorded
+occurrence supersedes: …; retracing”.
+
+Regressions, both through `admit_permission_manifest`, so admission itself is exercised:
+
+| Test | Outcome |
+| --- | --- |
+| `an_artifact_anchored_to_an_intermediate_metadata_state_is_refused` | refused (the review's construction: history 0644 → 0600 → 0640, artifact anchored to occurrence 4 at 0600) |
+| `an_artifact_anchored_to_the_terminal_metadata_state_is_accepted` | accepted (the same record anchored to occurrence 5 at 0640), so the check rejects the shape, not the history |
+
+Control: with the terminal comparison disabled, the first test fails, so it targets this defect.
+`CreationTransition` is not redesigned and the chronology checks are unchanged.
+
+### 15.3 Wording fixes
+
+| Claim | Where | Correction |
+| --- | --- | --- |
+| the defect is only reachable through a stored record and the CLI cannot emit one | §11.5 | now agrees with §11.2: the argument is stronger than the evidence |
+| the capture records the state inside the validation loop | §14.1 | now states that it re-sampled after validation, and points to §15.1 |
+| both test mechanisms are inert in production | §14.5 | the arm is compiled out; the boundary hook still runs in production and is inactive while its environment variable is unset |
+
+### 15.4 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 421 passed, 0 failed, 1 ignored, 28 suites |
+| `cargo test -p tracejit-cache --lib` | 57 passed, 0 failed |
+| `cargo test -p tracejit-core --lib` | 56 passed, 0 failed |
+| control: `from_validated` re-sampling the path | `a_change_between_validation_and_the_retained_state_is_refused` fails |
+| control: terminal comparison disabled | `an_artifact_anchored_to_an_intermediate_metadata_state_is_refused` fails |
+
+The CLI regression
+`linux_integration::a_permission_mutation_between_validation_and_backup_planning_is_refused` returns
+early on a host that cannot verify an output filesystem identity. Its PASS in the aggregate run does
+not show that the pause-and-mutation experiment ran, and no such claim is made here. The
+deterministic evidence for PR87-B1 is the unit regression above.
+
+## 16. Revision 9, review of `de69959` (PR87-R8-B1, and one qualification)
+
+The review of `de69959` closed the cache-local resampling defect, PR87-B2 and the three wording
+fixes, and withheld approval on one item: the retained cache metadata was not necessarily the state
+the production permission guards authorized. The guard pass runs in `tracejit-core` and the cache is
+called afterwards, with no state carried between them. This round closes that boundary. The
+chronology checks, R5-B3, the planning and resequencing comparisons, and the historical accounting
+are unchanged. No campaign, corpus, counterexample or optimisation was run.
+
+### 16.1 PR87-R8-B1 — the guard's own observation is the authorization the restore retains
+
+`validate_all` returned what it decided, not what it observed. The cache then validated its own
+preconditions — regular file, one link, a writable open — which do not establish that the mode,
+owner and group satisfy the recorded permission expectation. A `chmod` between the guard pass and
+the cache's read therefore passed both and became the restore's baseline.
+
+- `tracejit_guards::validate_all_observing_destinations` runs the same single guard pass and records
+the destination state each permission check decided against
+  (`permission::observe_destinations`, filled by the creation, metadata, rename-destination and
+  `check_path_state` probes). No second read is taken to build the record.
+- `tracejit_core::authorized_destinations` turns those observations into one
+  `AuthorizedDestination` per output. An output the guard pass did not observe, or one it observed
+  in a state the restore cannot serve, is a refusal naming the path.
+- One destination can be inspected by several guards under different predicates, so every
+  observation of that path contributes to the authorization. All of them must agree on presence,
+  device, inode, mode, UID, GID and link count; a disagreement is a refusal, not a choice between
+  observations (§17.1). The link count is part of the authorized state and of the cache comparison.
+- `Cache::restore_outputs_authorized` validates and retains as before, then requires the retained
+  state to equal the authorized state. A difference refuses: “the destination's permission state
+  changed after the permission guards authorized reuse and before the restore validated it
+  (authorized …, now …); retracing”.
+- The comparison is against the observed pre-state, never the artifact's final mode. A creation, a
+  write pre-state and a metadata transition authorize different pre-states, and each keeps its own.
+- `Cache::restore_outputs` (no authorization argument) remains for tests and for callers with no
+  permission-guard boundary; the production hit path uses the authorized entry point.
+
+### 16.2 Regression and control
+
+`linux_integration::a_permission_mutation_after_guard_acceptance_is_refused` drives a real reuse.
+`TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` chmods the destination to 0600 after the guard pass and
+before the cache validates it, with the inode, name and link count unchanged. The variable is
+filtered from the traced child's environment, so it does not change the lookup identity. The run
+must not be `Reused`, the reason must name the guard boundary, the inode must survive, the retraced
+execution must leave 0600, and no backup namespace may remain.
+
+Control: with `verify_authorized_destinations` returning `Ok(())`, the same test fails and the hit
+is served, so the test targets this boundary.
+
+### 16.3 Qualification and wording
+
+Presence and the retained permission state now come from the metadata the validation inspected, and
+the retained state is compared with the state the permission guards observed. The ACL, capability
+attribute and immutable/append-only inode-flag inspections still run through the pathname, so a name
+replaced between the validation and the probe could be inspected instead of the inode the metadata
+described. The prepublication check re-runs them against the destination it is about to replace,
+which narrows the window without making them descriptor-bound. The code contract
+(`validate_destination_inspection` in `crates/tracejit-cache/src/lib.rs`) and this document state
+that limit. No descriptor-based redesign is attempted.
+
+The terminal-fallback comment in `artifact_correspondence` is corrected: the anchor's own observed
+state is used only when the reconstructed history is empty, which is an external lifetime whose
+first occurrence is the anchor and which records no later metadata operation. A final metadata
+anchor is in the reconstructed list, with the earlier occurrences, and reaches its own state through
+it. §15.1 is narrowed: the cache-level state retention is not production permission authorization,
+and §16.1 carries the latter.
+
+`toctou::maybe_test_mutate_after_guard_acceptance` is compiled into production builds and is
+inactive while `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` is unset, the same category as the restore
+boundary hook.
+
+### 16.4 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 422 passed, 0 failed, 1 ignored, 28 suites (pre-merge branch head; integrated head: 485 passed, 0 failed, 1 ignored, 29 suites) |
+| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed (pre-merge branch head; integrated head: 101 passed, 0 failed) |
+| control: `verify_authorized_destinations` disabled | `a_permission_mutation_after_guard_acceptance_is_refused` fails |
+
+The campaign, the differential corpora and the counterexample are not re-run: their counts belong
+to `143a45a`/`d7a137cb` and are unchanged.
+
+## 17. Revision 10, review of `7e8f28a` (PR87-R9-B1)
+
+The review of `7e8f28a` accepted the guard-to-cache bridge: the production path carries the guard
+pass's own observations, the cache compares presence, device, inode, mode, UID and GID, a
+disagreement refuses before anything is staged, and the artifact's final permissions are not
+treated as a universal pre-state. It found one defect inside the handoff and one conservative
+refusal. Both are corrected here. The cache retention, the planning, resequencing and
+prepublication comparisons are unchanged.
+
+### 17.1 PR87-R9-B1 — all observations of one destination must agree
+
+The defect is real. `authorized_destinations` selected the last observation of each path:
+
+```rust
+let state = observed
+    .iter()
+    .rev()
+    .find(|(path, _)| path == &output.path)
+    .map(|(_, state)| *state);
+```
+
+That assumed earlier observations agree with the last one, and nothing enforced it. Different
+guards inspect one destination under different predicates: an existing-write guard requires
+permission equality, while a metadata guard compares identity only, and `same_identity` leaves
+the mode out. A permission guard that observed 0644 and passed could therefore be followed, after
+a concurrent `chmod` to 0600, by a metadata guard that observed 0600 and passed its identity
+comparison. The collector discarded 0644, kept 0600, and the cache accepted 0600 as the baseline.
+The retained state was then not the state every applicable predicate passed.
+
+The policy is now explicit. `authorized_destinations` collects every observation of the output's
+path and requires exact agreement through `same_observation`: presence, device, inode, mode, UID,
+GID and link count. Identical repeats authorize the destination. Any disagreement refuses with
+“the permission guards observed conflicting destination states for ⟨path⟩ (⟨first⟩ then ⟨other⟩);
+retracing”. Neither the first nor the last observation is selected. No second guard pass and no
+new sampling was added.
+
+The link count is now carried: `PathState::Regular` has `nlink`, `AuthorizedDestination` keeps it,
+`DestinationState` compares it, and a destination whose link count changed after the guard pass is
+refused with the permission-change reason. The cache still requires a single link on its own, so
+this closes a completeness gap in the handoff rather than a live hole.
+
+### 17.2 Regression and controls
+
+| Test | Crate | Kind |
+| --- | --- | --- |
+| `authorized_destination_tests::conflicting_observations_of_one_destination_are_refused` | core | conflicting 0644 then 0600, same inode → refusal |
+| `authorized_destination_tests::repeated_identical_observations_authorize_the_destination` | core | positive control, 0644 twice → authorized |
+| `authorized_destination_tests::observations_that_differ_only_in_link_count_are_refused` | core | 1 link then 2 links → refusal |
+| `permission_artifact_tests::an_authorized_link_count_that_differs_is_refused` | cache | authorized 2 links against 1 → permission-change refusal, output untouched |
+
+With the comparison disabled (`if false && !same_observation(..)`), the first test fails and the
+destination is authorized from the first observation. The historical implementation authorized it
+from the last observation. Both select one of two conflicting states and both violate the rule, and
+the regression catches either, so its result does not depend on which observation an implementation
+keeps.
+
+### 17.3 The rename source observation
+
+The second point is real as well. `PermissionExpectation::Rename` inspects the source and uses it,
+but only the destination was recorded, so a rename source that becomes an output with no separate
+destination observation could be refused as unobserved. The rename check now records the source
+as it inspected it. This can only admit an authorization the guard already granted for that exact
+state. It does not weaken the missing-observation refusal, which still has no fallback to fresh
+metadata.
+
+Coverage: `permission::tests::a_rename_observation_records_both_endpoints` (guards) checks that a
+successful rename validation records both endpoints, and
+`authorized_destination_tests::a_deleted_output_is_authorized_by_the_observation_for_its_path`
+(core) checks that a deleted output is authorized by the observation for its path, and that no
+observation is still refused.
+
+### 17.4 Collector scope
+
+The observer is nesting-safe on a normal return: a nested pass restores the outer collector instead
+of discarding it. It is **not unwind-safe**. If a nested pass panics and an outer scope catches that
+panic, the outer scope can return the inner collector's observations, because the restoration does
+not run during unwinding. While a panic propagates out of the pass, the installed collection is
+replaced by the next call. An RAII drop guard that restores the previous collector during unwinding
+is the future improvement; it is not part of this PR. The collector stays private to the guard
+pass, and no path was found where it is entered concurrently on one thread.
+
+### 17.5 Verification
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 428 passed, 0 failed, 1 ignored, 28 suites (pre-merge branch head; integrated head: 485 passed, 0 failed, 1 ignored, 29 suites) |
+| `cargo test -p tracejit-cli --test linux_integration` | 99 passed, 0 failed (pre-merge branch head; integrated head: 101 passed, 0 failed) |
+
+No campaign, corpus, counterexample or optimisation was run.
+
+## 18. Integration with `main` `18491f9` (normal merge)
+
+The branch merged `main` (`18491f9`) normally, without rebase or force-push. The merge resolves
+the cache and core conflicts as ordered by `research/p0-observation-audit/INTEGRATION-ASSESSMENT.md`:
+
+- **Decision A (cache):** `restore_outputs_authorized` takes `RestorePolicy` and returns
+  `RestoreOutcome`, keeps `restore_outputs` for the existing call sites, and runs validation and
+  `verify_authorized_destinations` before the elision decision. An elided output is therefore held
+  to the authorized state and is never left unchecked. `restore_materialized` carries the retained
+  `ValidatedDestination` capture for the materialized subset and the elision fallback.
+- **Decision B (core):** the hit path keeps guard observations through authorization and restore:
+  guard pass with observations, `GuardsPassed::admit`, `authorized_destinations`, output metadata
+  observation and the durable adaptive admission claim (`begin_admission_evaluation`),
+  `maybe_test_mutate_after_guard_acceptance`, then `restore_outputs_authorized` with
+  `RestorePolicy`. The `Ok(outcome)` arm keeps `outcome.elided`. `TRACEJIT_TEST_ADMISSION_FAIL`
+  and `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` are both in `SUPERVISOR_INSTRUMENTATION`.
+- **Decision C (regression):** `linux_integration::an_elided_output_changed_after_guard_acceptance_is_refused`
+  runs with `--elide-identical-restore`; the destination starts as the recorded post-state, the
+  guard pass accepts it, `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` changes its mode, and the restore
+  refuses with the authorization reason instead of serving, materializing or eliding it.
+
+**Intentional behaviour change.** Refusing reuse when a permission observation is missing or
+conflicting is an intentional production behaviour change. Reuse eligibility may drop as a result.
+No performance-neutrality or speed claim is made without measurements; none was measured in this
+integration.
+
+### 18.1 Verification on the integrated head
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | exit 0 |
+| `cargo test --workspace` (`TMPDIR=$PWD/target/testtmp`) | 485 passed, 0 failed, 1 ignored, 29 suites |
+| `cargo test -p tracejit-cli --test linux_integration` (`--nocapture`) | 101 passed, 0 failed, 0 ignored |
+| PR #87 regressions (5 cache, 6 core, 1 guards, 2 integration) | all passed |
+| New elision-authorization regression | passed |
+| `main` elision tests (1 integration, 4 cache) and adaptive admission tests (10) | all passed |
+
+Skip report: one unit test skipped its positive check because this host's assembler build is not
+the audited profile (`compiler-runtime-guard SKIP unaudited build c08d1da1...`); no privileged or
+Landlock skip occurred on this host (seccomp and Landlock ABI 3+ were available and the sandbox
+integration test passed). One unrelated unit test is ignored
+(`effects::tests::audited_sites_match_a_reference_library`). No campaign, corpus, counterexample
+or measurement was run.

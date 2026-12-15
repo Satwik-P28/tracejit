@@ -670,8 +670,9 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   metadata observations connect `produced` to it; the guard admits the transition state only then,
   and correspondence re-walks the chain and refuses a payload it cannot reach. Regression:
   `permission_admission_tests::a_creation_and_its_final_state_must_be_connected_by_a_recorded_transition`.
-  Honest records cannot expose the old behaviour (the rewrite only fired when a recorded transition
-  existed), so the construction attempt is a recorded `SKIPPED` entry.
+  Reaching the old behaviour through an honest record is argued, not shown: the rewrite only fired
+  when `produced` and the artifact differed, and the mutation is recorded in that case. The
+  construction attempt is a `SKIPPED` declaration with no executed trial (`counts.skipped: 0`).
 - **The original acceptance campaign is now executed on the final binary** (`143a45a`, release
   sha256 `d7a137cb…`): the amended 111-record campaign (108 verified, 3 partial) gives 31 hits
   (26 native core-matching, 1 controlled with unverified equivalence, 4 planted and detected),
@@ -798,6 +799,114 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   --check` clean; strict Clippy 1.100 and 1.89 exit 0; workspace 408 passed / 0 failed / 1 ignored;
   `linux_integration` 94 passed. The campaign counts stay those of `143a45a`/`d7a137cb`; nothing is
   claimed for this tree beyond the targeted suites. Not merged; no self-approval; no optimisation.
+
+### P0-F1 Phase D, retrospective review of `975ba6b` (branch `fix/r5-b1-b2-b3-admission-binding`, base `ed18578`)
+
+- **R5-B1 restored: the backup plan is bound to the validation boundary.** `restore_outputs`
+  validated, staged, synced and only then planned, and `resequence` re-planned the whole set; both
+  read live metadata, so a `chmod`/`chown` between validation and planning (or between planning and
+  resequencing) became the comparison baseline unchecked. `ValidatedDestination` captures presence,
+  device/inode, mode with special bits, UID and GID inside the validation loop;
+  `plan_with_sequence` and `resequence` take that capture and refuse a mismatch (“changed after it
+  was validated and before it was backed up”); `RestoreBackup` takes its identity and permission
+  state from the capture, not from the planning read. Regressions:
+  `permission_artifact_tests::a_permission_change_between_validation_and_planning_is_refused`,
+  `permission_artifact_tests::a_permission_change_before_planning_is_refused_by_the_restore`,
+  `permission_artifact_tests::a_permission_change_between_planning_and_resequencing_is_refused`,
+  `linux_integration::a_permission_mutation_between_validation_and_backup_planning_is_refused`
+  (reuse paused at the new `before-planning` boundary).
+- **R5-B2 and R5-B3 were already closed on `main`** by `962d51a` and `25a7bcc`, before this branch:
+  strict creation-relative chronology, the manifest-rebuilt history as the only admissible payload
+  (so a reordered, repeated or prematurely terminated chain is refused), the artifact's state as
+  the only admissible terminal state, and `guard_creation_transitions_are_established` called before
+  artifact anchoring. Regressions `a_reversed_metadata_chain_is_rejected`,
+  `an_omitted_later_metadata_mutation_is_rejected`, `a_duplicated_metadata_occurrence_is_rejected`,
+  `a_reversed_transition_is_refused_when_the_artifact_anchors_a_later_occurrence`. No code change in
+  this round.
+- **Documentation qualifications** (review section 9): §11.1 no longer attributes inode survival to
+  the CLI test; §11.2 marks the “honest record” argument as a reading of the code and states that
+  the skip entry has no executed trial; §11.3 separates the clean-tree records from the two
+  counterexample records and stops claiming a paired reviewed-binary minimal run.
+- Checks: `cargo fmt --check` clean; strict Clippy exit 0; `cargo test --workspace` 418 passed / 0
+  failed / 1 ignored (`linux_integration` 98); `tracejit-cache` 56. The campaign, corpora and
+  counterexample were not re-run. Evidence: `docs/P0_F1_PHASE_D_EVIDENCE.md` §14. Not merged; no
+  self-approval; no optimisation.
+
+### P0-F1 Phase D, review of `d0ef087` (branch `fix/r5-b1-b2-b3-admission-binding`)
+
+- **PR87-B1 closed:** `validate_output_precondition` now returns the metadata it inspected, and
+  `restore_outputs` retains exactly that value through `ValidatedDestination::from_validated`;
+  `validate_destination_inspection` decides presence from the same metadata instead of a second path
+  lookup. No sample sits between a successful validation and the retained state, so a `chmod` there
+  is a refusal, not an authorized baseline. The planning and resequencing path is unchanged.
+  Regression:
+  `permission_artifact_tests::a_change_between_validation_and_the_retained_state_is_refused` — it
+  fails when `from_validated` re-samples the path and passes with the binding.
+- **PR87-B2 closed (inherited defect):** the metadata-anchored artifact branch now requires the
+  anchored observation to equal the lifetime's reconstructed terminal observation, so an
+  intermediate anchor cannot stand for the final state. Regressions:
+  `permission_admission_tests::an_artifact_anchored_to_an_intermediate_metadata_state_is_refused`
+  (the review's construction) and
+  `permission_admission_tests::an_artifact_anchored_to_the_terminal_metadata_state_is_accepted`.
+  `CreationTransition` unchanged; chronology checks untouched.
+- **Wording:** §11.5 now agrees with §11.2 on the reachability argument, §14.1 states that
+  revision 7 re-sampled after validation, and §14.5 distinguishes the compiled-out test arm from the
+  boundary hook that stays in production and is inactive while its variable is unset.
+- Checks: fmt and strict Clippy exit 0; `cargo test --workspace` 421 passed / 0 failed / 1 ignored /
+  28 suites; `tracejit-cache` 57, `tracejit-core` 56. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §15. No campaign, corpus or counterexample re-run. Not merged; no
+  self-approval; no optimisation.
+
+### P0-F1 Phase D, review of `de69959` (branch `fix/r5-b1-b2-b3-admission-binding`)
+
+- **PR87-R8-B1 closed:** the permission guard pass now records the destination state each check
+  decided against (`tracejit_guards::validate_all_observing_destinations`), `tracejit-core` turns
+  those observations into one `AuthorizedDestination` per output, and
+  `Cache::restore_outputs_authorized` refuses a retained state that differs from it (“changed after
+  the permission guards authorized reuse and before the restore validated it”). The comparison is
+  against the observed pre-state, never the artifact's final mode. Regression:
+  `linux_integration::a_permission_mutation_after_guard_acceptance_is_refused`
+  (`TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH`); with the comparison disabled the test fails.
+- **Authorization policy (review of `7e8f28a`, PR87-R9-B1):** an output can be inspected by several
+  guards under different predicates, so `authorized_destinations` requires every observation of the
+  destination to agree on presence, device, inode, mode, UID, GID and link count. Identical repeats
+  authorize it; any disagreement refuses (“conflicting destination states”) instead of selecting the
+  first or the last observation. The link count is carried into `AuthorizedDestination` and compared
+  by the cache. Regressions: `authorized_destination_tests::*` (conflict, identical-repeat control,
+  link-count, deleted output) and `permission_artifact_tests::an_authorized_link_count_that_differs_is_refused`.
+  The rename check now also records the source it inspected, so a rename source that becomes an
+  output is not refused for lack of an observation
+  (`permission::tests::a_rename_observation_records_both_endpoints`); the missing-observation
+  refusal is unchanged.
+- **Qualification:** presence and the retained permission state come from the validated metadata,
+  but the ACL, capability and immutable/append-only probes still run through the pathname. The
+  code contract in `validate_destination_inspection` and `docs/P0_F1_PHASE_D_EVIDENCE.md` §16.3 say
+  so; no descriptor-based redesign.
+- **Wording:** §15.1 is narrowed to cache-level retention, and the terminal-fallback comment in
+  `artifact_correspondence` now says the anchor's own state is used only when the reconstructed
+  history is empty.
+- Checks on the pre-merge branch head: fmt and strict Clippy exit 0; `cargo test --workspace`
+  422 passed / 0 failed / 1 ignored / 28 suites; `linux_integration` 99 passed. Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §16. No campaign or corpus re-run. Not merged; no self-approval;
+  no optimisation.
+
+### P0-F1 integration of PR #87 with `main` `18491f9` (normal merge)
+
+- PR #87 branch `fix/r5-b1-b2-b3-admission-binding` merged `main` `18491f9` normally (no rebase,
+  no force-push). Cache resolution validates destinations and verifies guard authorization before
+  the elision decision (`restore_outputs_authorized` takes `RestorePolicy` and returns
+  `RestoreOutcome`; `restore_outputs` and its call sites are preserved). Core keeps guard
+  observations through authorization and restoration alongside adaptive admission, durable
+  admission claims and `outcome.elided`. New regression:
+  `linux_integration::an_elided_output_changed_after_guard_acceptance_is_refused`.
+- Refusing reuse when a permission observation is missing or conflicting is an intentional
+  production behaviour change; reuse eligibility may drop. No performance-neutrality or speed
+  claim is made without measurements; nothing was measured in this integration.
+- Checks on the integrated head: `cargo fmt --all -- --check` exit 0; strict Clippy exit 0;
+  `cargo test --workspace` 485 passed / 0 failed / 1 ignored / 29 suites; `linux_integration`
+  101 passed / 0 failed (no privileged or Landlock skips here; one unit test skipped its
+  unaudited-assembler check, one unrelated test is ignored). Evidence:
+  `docs/P0_F1_PHASE_D_EVIDENCE.md` §18.
 
 ## TJ-R001 permission-state contract (branch `research/tj-r001-permission-contract`, base `2dd1272`)
 
