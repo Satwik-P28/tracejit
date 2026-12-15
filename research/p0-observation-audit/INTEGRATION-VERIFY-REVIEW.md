@@ -126,3 +126,108 @@ is not edited; the author or a human reviewer must correct or qualify it.
   APPROVE) or decide that the merge-commit claim is unsupported; decide whether the
   record needs correction before merge; decide whether static verification of points 1–4
   is sufficient or whether an executed run on a Rust host is required.
+
+---
+
+# Second pass: corrected record, retained CI logs, approval search
+
+Review of corrected branch head `93932b23ee3ffe1bd7cb0d77e5672ebda3a72665` on
+`research/tj-p0-integration-verify-001`, still draft PR #122. I did not edit
+`research/p0-observation-audit/INTEGRATION-VERIFY.md` or any author file. This pass used
+git, file inspection, and retained GitHub Actions and PR metadata only. No build, cargo,
+test execution, workflow dispatch, measurement, or new host was used. Zero spend.
+
+## 1. Correction verified — RESOLVED
+
+The correction commit is `79dc84d4338b9cfe4ee8dce70bc7149b910a6751`, with parent
+`07d3990310153708d5e7c2aef6485444fa6eefbe`. It changes only
+`research/p0-observation-audit/INTEGRATION-VERIFY.md` (13 insertions, 8 deletions in
+two hunks, sections 5 and 6). The heading is now exactly:
+`## 5. Independent approval asserted; supporting artifact unlocated`.
+
+Section 5 now states that merge commit `7e752ac` asserts an independent review of
+`a919f89` returned APPROVE with no blockers, that no corresponding standalone review
+artifact has been located, and that the GitHub PR review list contains no APPROVED
+review. It says the only issue comment is from `coderabbitai[bot]` and the review
+comment list is empty. Section 6's final gap bullet now carries the same assertion and
+limit. All of that matches the described correction.
+
+The new head `93932b23ee3ffe1bd7cb0d77e5672ebda3a72665` is a merge of `79dc84d` and
+`main` `1ef18bf3e548a75c131ea7d14e80a0c0d4004f02`. The merge adds
+`research/p0-observation-audit/INTEGRATION-CORRECTION-CHECK.md` from `main`; that file is
+not an edit to the record. Against `main` `1ef18bf`, PR #122 adds only
+`INTEGRATION-VERIFY.md`. Sections 1–4 and 7 of the record are byte-identical to
+`07d3990`, so all previously confirmed findings remain intact and unaltered in
+substance. Nothing changed outside sections 5 and 6 in the record, and no unexpected
+change was found.
+
+## 2. Retained CI logs — RESOLVED
+
+GitHub Actions run `49485988546` is workflow `CI`, run number 703, head SHA
+`a919f8987b1ca19e0b9bd7a5dbdf5de902f07062`, conclusion `success`, completed
+`2026-12-15T07:16:48Z`. Its single `validate` job (`152340713313`) completed
+`success`. I downloaded the retained run log archive and read the log for the `Tests`
+and `Linux integration` steps.
+
+In the `Tests` step, whose command is
+`cargo test --locked --workspace --no-fail-fast -- --nocapture`, the log contains:
+
+```text
+2026-12-15T07:14:31.1056948Z test an_elided_output_changed_after_guard_acceptance_is_refused ... ok
+```
+
+In the `Linux integration` step, whose command is
+`cargo test --locked -p tracejit-cli --test linux_integration -- --nocapture --test-threads=1`,
+the log contains:
+
+```text
+2026-12-15T07:16:09.1606108Z test an_elided_output_changed_after_guard_acceptance_is_refused ... ok
+```
+
+The Linux integration summary is
+`2026-12-15T07:16:09.1638717Z test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.64s`.
+The log has no `RESULT an_elided_output_changed_after_guard_acceptance_is_refused SKIP`
+line. The only `SKIP` result line in the log is
+`2026-12-15T07:14:31.1292958Z RESULT compiler-runtime-guard SKIP unaudited build c08d1da1aece6162603ca65868979383a17a3db7`.
+Thus the elided-output regression test executed and passed in both the workspace test
+step and the Linux integration step. It did not take its host-dependent skip branch and
+was not reported as ignored. This is retained-log evidence, not a test run by this
+reviewer.
+
+## 3. Independent approval search — RESOLVED
+
+The owner's finding is confirmed from the independent search:
+
+- PR #87 reviews: one review, id `6346509267`, user
+  `copilot-pull-request-reviewer[bot]`, state `COMMENTED`, commit
+  `a919f8987b1ca19e0b9bd7a5dbdf5de902f07062`, submitted `2026-12-15T07:40:28Z`; its
+  body reports insufficient remaining quota. There is no `APPROVED` review.
+- PR #87 issue comments: one `coderabbitai[bot]` comment, which says automatic reviews
+  are skipped for a repository below the star threshold. PR #87 review comments: zero.
+- Tags: `v0.1.0`, `v0.1.1`, `v0.2.0-beta.1`, `v0.3.0-beta.1`; none points at `a919f89`.
+- Branches and files: the bounded branch list has no PR #87 approval branch; the PR
+  branch `fix/r5-b1-b2-b3-admission-binding` points at `a919f89`, and the `review/*`
+  branches belong to other PRs. Repository code search for `a919f89` returns only
+  `research/p0-observation-audit/INTEGRATION-ASSESSMENT.md`, which mentions the SHA, and
+  code search for `"APPROVE with no blockers"` returns no files. Local refs and history
+  find the assertion only in merge commit `7e752ac` and in later records discussing it.
+- No exact standalone independent PR #87 review artifact (reviewer identity, date,
+  reviewed head, and verdict) was located. The owner's negative finding stands.
+
+## Second-pass closing record
+
+- Verdict: **VERIFIED_WITH_LIMITS**
+- Point 1 (correction): RESOLVED
+- Point 2 (retained CI logs): RESOLVED — regression test executed and passed in both
+  logged steps; no skip or ignore
+- Point 3 (approval search): RESOLVED — owner's finding confirmed; no exact standalone
+  review artifact located
+- Verification mode: STATIC / retained-log review; no build, cargo, test execution,
+  workflow dispatch, or measurement was run by this reviewer
+- Limit: the merge commit `7e752ac` assertion of independent APPROVE remains without an
+  exact supporting artifact; the executed evidence is the retained CI log at `a919f89`,
+  not a new run on this host
+- PR: #123 (draft)
+- What a person still has to decide: whether the merge-commit assertion is acceptable
+  for the PR #87 record without a standalone approval artifact, and whether to merge
+  corrected PR #122.
