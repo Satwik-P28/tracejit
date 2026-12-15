@@ -329,6 +329,36 @@ Bounded campaign on dependency precision, plus the corrective release gate.
   `verify_restore_share.py` recomputes that record's arms (0.9499 off, 0.7842 on) from a
   byte-identical session copy shipped in `evidence/`.
 
+## TJ-ECON-001 — measured cost decomposition (`research/tj-econ-001/`)
+
+- Branch `research/tj-econ-001-cost-decomposition`, branch point `main` `082cc98` (`origin/main`
+  is `b8ea79c`, four merges ahead). Protocol text frozen at `90d69c0` before the study run;
+  amendment A1 (timing arm uses the default presentation, not `--json`) written before it. The
+  harness that produced the evidence is the version committed in `9afbf98`, not the freeze version.
+  No commit shows that harness existing before the measurement; the freeze covers `PROTOCOL.md`
+  only. The pilot in `evidence/pilot-raw.json` is the only committed support for A1's chronology.
+  Zero spend, no product change, nothing merged.
+- Eight benign local workloads on synthetic instances (fixed LCG stream, 64 KiB/1 MiB/16 MiB).
+  Four admitted: `/bin/true` and `gzip -c` at three sizes. Four refused: `gzip -kf` for `getrandom`;
+  `wc`, `cat`, `sed` because they `fstat` the stdout pipe the supervisor gives them (the refusal
+  survives redirecting the CLI's stdout to a file).
+- Hit cost has a large unattributed residual on small workloads and a delivery cost on large
+  outputs. Delivery is 27.9 % at 64 KiB, 36.0 % at 1 MiB, 26.4 % for `/bin/true` and 52.9 % on the
+  one 16 MiB workload admitted (presentation is separate from the frozen delivery definition).
+  Input and output grow together in every admitted workload, so the rows cannot separate them.
+  Break-even is 1 at 1 MiB and 16 MiB on the median, never at 64 KiB and `/bin/true` (`H > D`); one
+  of ten 1 MiB hits flips it to 2.
+- Defect found, not fixed: `process_startup_ns` is derived from `/proc/self/stat` start time in
+  `_SC_CLK_TCK` ticks (10 ms here), so it is biased up and exceeds the whole hit wall on 3 of 4
+  admitted workloads. Retrospective correction (branch `research/tj-econ-001-correction`,
+  `research/tj-econ-001/CORRECTION.md`): the startup field, the fixed total and share that include
+  it, the accounted total and every U/H value are withdrawn; true startup time remains unknown and
+  the corrected residual still includes startup. Dispositions: H1 `REJECTED_UNCHANGED`, H2
+  `SUPPORTED_BY_POSTHOC_LOWER_BOUND` (0.527 ms non-startup sum next to 0.401 ms native latency), H3
+  `UNGRADABLE_MEASUREMENT_DEFECT` (18.7% corrected residual), H4 `CONSISTENCY_CHECK_ONLY`. Original
+  raw data, analyzer and historical `analysis.json` are unchanged; corrected analyzer and derived
+  result are `analyze_correction.py` and `evidence/analysis-correction.json`.
+
 ## Known limitations
 
 - Metadata guards include `accessed_ns`, which the traced command's own reads update. Commands

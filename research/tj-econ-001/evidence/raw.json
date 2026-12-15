@@ -1,0 +1,3412 @@
+{
+  "amendment": "A1",
+  "binary": {
+    "path": "/workspace/chats/99630da511be4748e3fa8f39/target/release/tracejit",
+    "sha256": "81e060ec1f50b543889116da8cf22b8a0c563790ad573e7744f2f9b0957baa19"
+  },
+  "census": [
+    {
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "dependency_count": 6,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 2338296,
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "warm": {
+        "classification": "Guarded",
+        "decision": "Reused",
+        "dependency_count": 6,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 1125352,
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "workload": "true"
+    },
+    {
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "dependency_count": 9,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 7352047,
+        "stdout_bytes": 65575,
+        "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488"
+      },
+      "warm": {
+        "classification": "Guarded",
+        "decision": "Reused",
+        "dependency_count": 9,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 1100842,
+        "stdout_bytes": 65575,
+        "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488"
+      },
+      "workload": "gzip-c-64k"
+    },
+    {
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "dependency_count": 9,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 30647710,
+        "stdout_bytes": 1048764,
+        "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe"
+      },
+      "warm": {
+        "classification": "Guarded",
+        "decision": "Reused",
+        "dependency_count": 9,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 2302765,
+        "stdout_bytes": 1048764,
+        "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe"
+      },
+      "workload": "gzip-c-1m"
+    },
+    {
+      "cold": {
+        "classification": "Guarded",
+        "decision": "Executed",
+        "dependency_count": 9,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 439325805,
+        "stdout_bytes": 16779805,
+        "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966"
+      },
+      "warm": {
+        "classification": "Guarded",
+        "decision": "Reused",
+        "dependency_count": 9,
+        "eligible": true,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "all observed dependencies are guardable or captured outputs"
+        ],
+        "runtime_ns": 24086645,
+        "stdout_bytes": 16779805,
+        "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966"
+      },
+      "workload": "gzip-c-16m"
+    },
+    {
+      "cold": {
+        "classification": "Nondeterministic",
+        "decision": "Ineligible",
+        "dependency_count": 9,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 1,
+        "output_sha256": {
+          "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+        },
+        "reasons": [
+          "process read randomness via getrandom"
+        ],
+        "runtime_ns": 43071588,
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "warm": {
+        "classification": "Nondeterministic",
+        "decision": "Ineligible",
+        "dependency_count": 9,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 1,
+        "output_sha256": {
+          "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+        },
+        "reasons": [
+          "process read randomness via getrandom"
+        ],
+        "runtime_ns": 32430794,
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "workload": "gzip-k-1m"
+    },
+    {
+      "cold": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "dependency_count": 52,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+        ],
+        "runtime_ns": 8010168,
+        "stdout_bytes": 18,
+        "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0"
+      },
+      "warm": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "dependency_count": 52,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+        ],
+        "runtime_ns": 12720769,
+        "stdout_bytes": 18,
+        "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0"
+      },
+      "workload": "wc-1m"
+    },
+    {
+      "cold": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "dependency_count": 52,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+        ],
+        "runtime_ns": 10883284,
+        "stdout_bytes": 1048576,
+        "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947"
+      },
+      "warm": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "dependency_count": 52,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+        ],
+        "runtime_ns": 7785838,
+        "stdout_bytes": 1048576,
+        "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947"
+      },
+      "workload": "cat-1m"
+    },
+    {
+      "cold": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "dependency_count": 63,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+        ],
+        "runtime_ns": 153812589,
+        "stdout_bytes": 1048576,
+        "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d"
+      },
+      "warm": {
+        "classification": "Unknown",
+        "decision": "Ineligible",
+        "dependency_count": 63,
+        "eligible": false,
+        "exit": 0,
+        "output_count": 0,
+        "output_sha256": {},
+        "reasons": [
+          "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+        ],
+        "runtime_ns": 127678539,
+        "stdout_bytes": 1048576,
+        "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d"
+      },
+      "workload": "sed-1m"
+    }
+  ],
+  "hit_reps": 10,
+  "host": {
+    "cpu_count": 2,
+    "glibc": [
+      "glibc",
+      "2.39"
+    ],
+    "python": "3.12.3",
+    "uname": {
+      "machine": "x86_64",
+      "node": "asprg6u3si",
+      "processor": "x86_64",
+      "release": "7.0.0-38-generic",
+      "system": "Linux",
+      "version": "#38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026"
+    }
+  },
+  "measured_at_utc": "2026-12-14T20:30:40Z",
+  "native_reps": 10,
+  "protocol": "research/tj-econ-001/PROTOCOL.md",
+  "rows": [
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2031295,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2034774,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 414151,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 388741,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 375721,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 358871,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 439641,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 342611,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 349071,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 6261484,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     GUARDED\ndependencies   6\noutputs        0\nunknown        0\nruntime        6.66ms\n\nnext run is eligible for guarded reuse\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 47560458,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 1,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 12371,
+        "cas_restore_ns": 210,
+        "cli_parse_ns": 114530,
+        "decision_persist_ns": 12965209,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 757212,
+        "identity_prepare_ns": 115270,
+        "lookup_key_ns": 4290,
+        "present_ns": 19230,
+        "process_startup_ns": 966797,
+        "record_decode_ns": 178600,
+        "sqlite_open_ns": 96870,
+        "sqlite_query_ns": 191691,
+        "sqlite_schema_ns": 139350,
+        "stdio_replay_ns": 11290
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        971.14us\nsaved          5.69ms\nspeedup        6.9x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 17678900,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 2,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 12050,
+        "cas_restore_ns": 190,
+        "cli_parse_ns": 84230,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 766082,
+        "identity_prepare_ns": 114681,
+        "lookup_key_ns": 4650,
+        "present_ns": 13060,
+        "process_startup_ns": 8777657,
+        "record_decode_ns": 176040,
+        "sqlite_open_ns": 112440,
+        "sqlite_query_ns": 202741,
+        "sqlite_schema_ns": 131790,
+        "stdio_replay_ns": 11610
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        978.93us\nsaved          5.68ms\nspeedup        6.8x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2915217,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 3,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11810,
+        "cas_restore_ns": 220,
+        "cli_parse_ns": 82340,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 791552,
+        "identity_prepare_ns": 103330,
+        "lookup_key_ns": 4400,
+        "present_ns": 16180,
+        "process_startup_ns": 1751214,
+        "record_decode_ns": 176830,
+        "sqlite_open_ns": 130411,
+        "sqlite_query_ns": 197561,
+        "sqlite_schema_ns": 127810,
+        "stdio_replay_ns": 11450
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.00ms\nsaved          5.66ms\nspeedup        6.6x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2929037,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 4,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 10950,
+        "cas_restore_ns": 190,
+        "cli_parse_ns": 82180,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 751922,
+        "identity_prepare_ns": 157221,
+        "lookup_key_ns": 4240,
+        "present_ns": 13160,
+        "process_startup_ns": 4853651,
+        "record_decode_ns": 175620,
+        "sqlite_open_ns": 88150,
+        "sqlite_query_ns": 191901,
+        "sqlite_schema_ns": 136710,
+        "stdio_replay_ns": 10660
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        959.40us\nsaved          5.70ms\nspeedup        6.9x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2828017,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 5,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 12070,
+        "cas_restore_ns": 230,
+        "cli_parse_ns": 82150,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 758181,
+        "identity_prepare_ns": 103740,
+        "lookup_key_ns": 4410,
+        "present_ns": 18200,
+        "process_startup_ns": 7790818,
+        "record_decode_ns": 171041,
+        "sqlite_open_ns": 88130,
+        "sqlite_query_ns": 191280,
+        "sqlite_schema_ns": 133551,
+        "stdio_replay_ns": 11160
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        961.31us\nsaved          5.70ms\nspeedup        6.9x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2789436,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 6,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11520,
+        "cas_restore_ns": 140,
+        "cli_parse_ns": 80151,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 772612,
+        "identity_prepare_ns": 97990,
+        "lookup_key_ns": 4301,
+        "present_ns": 17780,
+        "process_startup_ns": 765564,
+        "record_decode_ns": 173830,
+        "sqlite_open_ns": 130210,
+        "sqlite_query_ns": 189240,
+        "sqlite_schema_ns": 123650,
+        "stdio_replay_ns": 10880
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        981.29us\nsaved          5.68ms\nspeedup        6.8x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2849356,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 7,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 9390,
+        "cas_restore_ns": 220,
+        "cli_parse_ns": 80570,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 755222,
+        "identity_prepare_ns": 97361,
+        "lookup_key_ns": 4610,
+        "present_ns": 12600,
+        "process_startup_ns": 3725091,
+        "record_decode_ns": 174030,
+        "sqlite_open_ns": 76840,
+        "sqlite_query_ns": 200621,
+        "sqlite_schema_ns": 173200,
+        "stdio_replay_ns": 11070
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        965.47us\nsaved          5.69ms\nspeedup        6.9x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 2768107,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 8,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 13640,
+        "cas_restore_ns": 200,
+        "cli_parse_ns": 77480,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 759372,
+        "identity_prepare_ns": 186160,
+        "lookup_key_ns": 4470,
+        "present_ns": 12410,
+        "process_startup_ns": 6571218,
+        "record_decode_ns": 173250,
+        "sqlite_open_ns": 266891,
+        "sqlite_query_ns": 185820,
+        "sqlite_schema_ns": 298601,
+        "stdio_replay_ns": 11100
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        963.43us\nsaved          5.70ms\nspeedup        6.9x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 3133927,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 9,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 14850,
+        "cas_restore_ns": 210,
+        "cli_parse_ns": 77110,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 735261,
+        "identity_prepare_ns": 130341,
+        "lookup_key_ns": 4830,
+        "present_ns": 16670,
+        "process_startup_ns": 9859655,
+        "record_decode_ns": 225401,
+        "sqlite_open_ns": 379530,
+        "sqlite_query_ns": 190990,
+        "sqlite_schema_ns": 131661,
+        "stdio_replay_ns": 11560
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        998.46us\nsaved          5.66ms\nspeedup        6.7x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 3232118,
+      "workload": "true"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 10,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 10520,
+        "cas_restore_ns": 230,
+        "cli_parse_ns": 81540,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 955012,
+        "identity_prepare_ns": 103700,
+        "lookup_key_ns": 4190,
+        "present_ns": 16650,
+        "process_startup_ns": 3305763,
+        "record_decode_ns": 187801,
+        "sqlite_open_ns": 82700,
+        "sqlite_query_ns": 192500,
+        "sqlite_schema_ns": 123771,
+        "stdio_replay_ns": 11240
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         36/36 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.18ms\nsaved          5.48ms\nspeedup        5.7x\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 3004157,
+      "workload": "true"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2512956,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2192265,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2239455,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2258095,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2303095,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2201875,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2164505,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2207395,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2147065,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2105365,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     GUARDED\ndependencies   9\noutputs        0\nunknown        0\nruntime        5.06ms\n\nnext run is eligible for guarded reuse\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 34147667,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 1,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11840,
+        "cas_restore_ns": 200,
+        "cli_parse_ns": 91100,
+        "decision_persist_ns": 4139439,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 821662,
+        "identity_prepare_ns": 161320,
+        "lookup_key_ns": 4900,
+        "present_ns": 105901,
+        "process_startup_ns": 10117815,
+        "record_decode_ns": 227430,
+        "sqlite_open_ns": 98151,
+        "sqlite_query_ns": 217081,
+        "sqlite_schema_ns": 148360,
+        "stdio_replay_ns": 36230
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.11ms\nsaved          3.95ms\nspeedup        4.6x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 8853890,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 2,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 12510,
+        "cas_restore_ns": 190,
+        "cli_parse_ns": 93250,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 819432,
+        "identity_prepare_ns": 145101,
+        "lookup_key_ns": 4460,
+        "present_ns": 82450,
+        "process_startup_ns": 9144365,
+        "record_decode_ns": 227990,
+        "sqlite_open_ns": 89590,
+        "sqlite_query_ns": 202281,
+        "sqlite_schema_ns": 130080,
+        "stdio_replay_ns": 32400
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.10ms\nsaved          3.95ms\nspeedup        4.6x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 3225168,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 3,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 10260,
+        "cas_restore_ns": 410,
+        "cli_parse_ns": 85690,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 851472,
+        "identity_prepare_ns": 134220,
+        "lookup_key_ns": 5220,
+        "present_ns": 76860,
+        "process_startup_ns": 2444843,
+        "record_decode_ns": 232181,
+        "sqlite_open_ns": 85080,
+        "sqlite_query_ns": 226160,
+        "sqlite_schema_ns": 143901,
+        "stdio_replay_ns": 33050
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.14ms\nsaved          3.91ms\nspeedup        4.4x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 3104327,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 4,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 26240,
+        "cas_restore_ns": 260,
+        "cli_parse_ns": 126490,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 826602,
+        "identity_prepare_ns": 150040,
+        "lookup_key_ns": 4370,
+        "present_ns": 123320,
+        "process_startup_ns": 5945651,
+        "record_decode_ns": 204431,
+        "sqlite_open_ns": 99381,
+        "sqlite_query_ns": 208940,
+        "sqlite_schema_ns": 158040,
+        "stdio_replay_ns": 55460
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.12ms\nsaved          3.94ms\nspeedup        4.5x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 3539468,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 5,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 10670,
+        "cas_restore_ns": 200,
+        "cli_parse_ns": 80840,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 853522,
+        "identity_prepare_ns": 132840,
+        "lookup_key_ns": 4470,
+        "present_ns": 90050,
+        "process_startup_ns": 9436659,
+        "record_decode_ns": 208651,
+        "sqlite_open_ns": 80560,
+        "sqlite_query_ns": 246460,
+        "sqlite_schema_ns": 125791,
+        "stdio_replay_ns": 33170
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.12ms\nsaved          3.93ms\nspeedup        4.5x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 3118487,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 6,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 32430,
+        "cas_restore_ns": 210,
+        "cli_parse_ns": 81330,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 826542,
+        "identity_prepare_ns": 134681,
+        "lookup_key_ns": 4380,
+        "present_ns": 83800,
+        "process_startup_ns": 2769966,
+        "record_decode_ns": 194160,
+        "sqlite_open_ns": 90560,
+        "sqlite_query_ns": 194201,
+        "sqlite_schema_ns": 121330,
+        "stdio_replay_ns": 31820
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.08ms\nsaved          3.98ms\nspeedup        4.7x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2999097,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 7,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 9190,
+        "cas_restore_ns": 220,
+        "cli_parse_ns": 81460,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 846472,
+        "identity_prepare_ns": 153701,
+        "lookup_key_ns": 4480,
+        "present_ns": 91391,
+        "process_startup_ns": 5903303,
+        "record_decode_ns": 195260,
+        "sqlite_open_ns": 78700,
+        "sqlite_query_ns": 188771,
+        "sqlite_schema_ns": 129600,
+        "stdio_replay_ns": 33450
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.10ms\nsaved          3.96ms\nspeedup        4.6x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2987436,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 8,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 8370,
+        "cas_restore_ns": 290,
+        "cli_parse_ns": 80471,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 818921,
+        "identity_prepare_ns": 136600,
+        "lookup_key_ns": 4360,
+        "present_ns": 94550,
+        "process_startup_ns": 9117070,
+        "record_decode_ns": 194020,
+        "sqlite_open_ns": 75250,
+        "sqlite_query_ns": 188041,
+        "sqlite_schema_ns": 115070,
+        "stdio_replay_ns": 60421
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.10ms\nsaved          3.96ms\nspeedup        4.6x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 2995016,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 9,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11460,
+        "cas_restore_ns": 240,
+        "cli_parse_ns": 86710,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 844012,
+        "identity_prepare_ns": 141470,
+        "lookup_key_ns": 4330,
+        "present_ns": 87920,
+        "process_startup_ns": 2309378,
+        "record_decode_ns": 212381,
+        "sqlite_open_ns": 92770,
+        "sqlite_query_ns": 259630,
+        "sqlite_schema_ns": 128091,
+        "stdio_replay_ns": 33770
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.11ms\nsaved          3.94ms\nspeedup        4.5x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 3184267,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 10,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11100,
+        "cas_restore_ns": 270,
+        "cli_parse_ns": 86521,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 841331,
+        "identity_prepare_ns": 133830,
+        "lookup_key_ns": 4670,
+        "present_ns": 77010,
+        "process_startup_ns": 5681675,
+        "record_decode_ns": 197270,
+        "sqlite_open_ns": 108930,
+        "sqlite_query_ns": 224941,
+        "sqlite_schema_ns": 135880,
+        "stdio_replay_ns": 32371
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.10ms\nsaved          3.96ms\nspeedup        4.6x\n",
+      "stdout_bytes": 65575,
+      "stdout_sha256": "b5e1992ef840f2243036a114f15afddd066ba39ba60f57c0d39a2e6e4c736488",
+      "wall_ns": 3110907,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 46177154,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 44467551,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 41098103,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 30705590,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 26739890,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 27862413,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 31178171,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 25925879,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 32400334,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 28522625,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     GUARDED\ndependencies   9\noutputs        0\nunknown        0\nruntime        30.77ms\n\nnext run is eligible for guarded reuse\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 54312193,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 1,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 10680,
+        "cas_restore_ns": 290,
+        "cli_parse_ns": 88591,
+        "decision_persist_ns": 4056899,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1106473,
+        "identity_prepare_ns": 139370,
+        "lookup_key_ns": 4250,
+        "present_ns": 519841,
+        "process_startup_ns": 9336831,
+        "record_decode_ns": 213701,
+        "sqlite_open_ns": 91960,
+        "sqlite_query_ns": 241730,
+        "sqlite_schema_ns": 146981,
+        "stdio_replay_ns": 573641
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.92ms\nsaved          28.85ms\nspeedup        16.1x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 10067103,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 2,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11890,
+        "cas_restore_ns": 190,
+        "cli_parse_ns": 94210,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1068763,
+        "identity_prepare_ns": 150620,
+        "lookup_key_ns": 4280,
+        "present_ns": 509921,
+        "process_startup_ns": 10067906,
+        "record_decode_ns": 197691,
+        "sqlite_open_ns": 91021,
+        "sqlite_query_ns": 208760,
+        "sqlite_schema_ns": 134680,
+        "stdio_replay_ns": 578091
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.89ms\nsaved          28.88ms\nspeedup        16.3x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4586890,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 3,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 9860,
+        "cas_restore_ns": 210,
+        "cli_parse_ns": 90810,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1075952,
+        "identity_prepare_ns": 138090,
+        "lookup_key_ns": 4770,
+        "present_ns": 501791,
+        "process_startup_ns": 5252938,
+        "record_decode_ns": 222591,
+        "sqlite_open_ns": 87410,
+        "sqlite_query_ns": 203800,
+        "sqlite_schema_ns": 140421,
+        "stdio_replay_ns": 582811
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.91ms\nsaved          28.86ms\nspeedup        16.1x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4515600,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 4,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11820,
+        "cas_restore_ns": 250,
+        "cli_parse_ns": 90211,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1108942,
+        "identity_prepare_ns": 138820,
+        "lookup_key_ns": 4380,
+        "present_ns": 459621,
+        "process_startup_ns": 10472099,
+        "record_decode_ns": 217011,
+        "sqlite_open_ns": 90090,
+        "sqlite_query_ns": 227361,
+        "sqlite_schema_ns": 141700,
+        "stdio_replay_ns": 586821
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.94ms\nsaved          28.83ms\nspeedup        15.9x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4655351,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 5,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 14340,
+        "cas_restore_ns": 210,
+        "cli_parse_ns": 91151,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1096352,
+        "identity_prepare_ns": 169320,
+        "lookup_key_ns": 4570,
+        "present_ns": 550671,
+        "process_startup_ns": 5776451,
+        "record_decode_ns": 196981,
+        "sqlite_open_ns": 96300,
+        "sqlite_query_ns": 209580,
+        "sqlite_schema_ns": 151161,
+        "stdio_replay_ns": 608201
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.93ms\nsaved          28.84ms\nspeedup        16.0x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4730821,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 6,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11540,
+        "cas_restore_ns": 350,
+        "cli_parse_ns": 100640,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1086033,
+        "identity_prepare_ns": 142480,
+        "lookup_key_ns": 4420,
+        "present_ns": 526911,
+        "process_startup_ns": 1166314,
+        "record_decode_ns": 226171,
+        "sqlite_open_ns": 91640,
+        "sqlite_query_ns": 210770,
+        "sqlite_schema_ns": 138071,
+        "stdio_replay_ns": 579001
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.92ms\nsaved          28.85ms\nspeedup        16.1x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4585940,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 7,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11420,
+        "cas_restore_ns": 370,
+        "cli_parse_ns": 86591,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1106682,
+        "identity_prepare_ns": 141520,
+        "lookup_key_ns": 4490,
+        "present_ns": 465581,
+        "process_startup_ns": 6423325,
+        "record_decode_ns": 204761,
+        "sqlite_open_ns": 86070,
+        "sqlite_query_ns": 247050,
+        "sqlite_schema_ns": 130361,
+        "stdio_replay_ns": 558091
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.89ms\nsaved          28.87ms\nspeedup        16.2x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4506230,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 8,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11430,
+        "cas_restore_ns": 350,
+        "cli_parse_ns": 88130,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1116862,
+        "identity_prepare_ns": 142971,
+        "lookup_key_ns": 4500,
+        "present_ns": 517782,
+        "process_startup_ns": 1581197,
+        "record_decode_ns": 200090,
+        "sqlite_open_ns": 94090,
+        "sqlite_query_ns": 217351,
+        "sqlite_schema_ns": 157900,
+        "stdio_replay_ns": 604932
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.95ms\nsaved          28.82ms\nspeedup        15.8x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4731921,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 9,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 11710,
+        "cas_restore_ns": 630,
+        "cli_parse_ns": 105791,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1251323,
+        "identity_prepare_ns": 150960,
+        "lookup_key_ns": 4380,
+        "present_ns": 558761,
+        "process_startup_ns": 6985929,
+        "record_decode_ns": 200071,
+        "sqlite_open_ns": 88530,
+        "sqlite_query_ns": 205240,
+        "sqlite_schema_ns": 135491,
+        "stdio_replay_ns": 597071
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        2.07ms\nsaved          28.69ms\nspeedup        14.8x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4890921,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 10,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 9850,
+        "cas_restore_ns": 380,
+        "cli_parse_ns": 94320,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 1108982,
+        "identity_prepare_ns": 149541,
+        "lookup_key_ns": 4460,
+        "present_ns": 490131,
+        "process_startup_ns": 2608872,
+        "record_decode_ns": 208860,
+        "sqlite_open_ns": 93430,
+        "sqlite_query_ns": 218451,
+        "sqlite_schema_ns": 178560,
+        "stdio_replay_ns": 618852
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        1.96ms\nsaved          28.81ms\nspeedup        15.7x\n",
+      "stdout_bytes": 1048764,
+      "stdout_sha256": "da7f2fd451bc375becd7ad1ded0ef1321037e7b3554a45549a624e316a145dfe",
+      "wall_ns": 4793051,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 504756803,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 547896361,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 514239285,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 566347563,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 514559176,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 522288183,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 464035711,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 515730148,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 562238494,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 542742669,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     GUARDED\ndependencies   9\noutputs        0\nunknown        0\nruntime        484.08ms\n\nnext run is eligible for guarded reuse\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 536159524,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 1,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 15740,
+        "cas_restore_ns": 690,
+        "cli_parse_ns": 98131,
+        "decision_persist_ns": 6671425,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5671933,
+        "identity_prepare_ns": 169210,
+        "lookup_key_ns": 5000,
+        "present_ns": 6263594,
+        "process_startup_ns": 4472573,
+        "record_decode_ns": 211571,
+        "sqlite_open_ns": 114220,
+        "sqlite_query_ns": 225500,
+        "sqlite_schema_ns": 168021,
+        "stdio_replay_ns": 13267860
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        19.18ms\nsaved          464.90ms\nspeedup        25.2x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 38850268,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 2,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 34470,
+        "cas_restore_ns": 750,
+        "cli_parse_ns": 266601,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 6410865,
+        "identity_prepare_ns": 267950,
+        "lookup_key_ns": 4610,
+        "present_ns": 8088698,
+        "process_startup_ns": 2447952,
+        "record_decode_ns": 209750,
+        "sqlite_open_ns": 120651,
+        "sqlite_query_ns": 217931,
+        "sqlite_schema_ns": 194770,
+        "stdio_replay_ns": 10157653
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        16.81ms\nsaved          467.27ms\nspeedup        28.8x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 30744079,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 3,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 13130,
+        "cas_restore_ns": 560,
+        "cli_parse_ns": 98550,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 6153274,
+        "identity_prepare_ns": 157431,
+        "lookup_key_ns": 4550,
+        "present_ns": 7774178,
+        "process_startup_ns": 2181872,
+        "record_decode_ns": 249020,
+        "sqlite_open_ns": 108050,
+        "sqlite_query_ns": 217271,
+        "sqlite_schema_ns": 162660,
+        "stdio_replay_ns": 9823852
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        16.26ms\nsaved          467.82ms\nspeedup        29.8x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 29628257,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 4,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 13890,
+        "cas_restore_ns": 400,
+        "cli_parse_ns": 101000,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5475782,
+        "identity_prepare_ns": 155221,
+        "lookup_key_ns": 4630,
+        "present_ns": 7132426,
+        "process_startup_ns": 10613839,
+        "record_decode_ns": 210590,
+        "sqlite_open_ns": 98150,
+        "sqlite_query_ns": 217801,
+        "sqlite_schema_ns": 178430,
+        "stdio_replay_ns": 9838843
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        15.55ms\nsaved          468.53ms\nspeedup        31.1x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 28039803,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 5,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 13000,
+        "cas_restore_ns": 500,
+        "cli_parse_ns": 96890,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5540693,
+        "identity_prepare_ns": 155840,
+        "lookup_key_ns": 4550,
+        "present_ns": 7746837,
+        "process_startup_ns": 9629648,
+        "record_decode_ns": 210421,
+        "sqlite_open_ns": 114140,
+        "sqlite_query_ns": 213990,
+        "sqlite_schema_ns": 164561,
+        "stdio_replay_ns": 9775212
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        15.55ms\nsaved          468.53ms\nspeedup        31.1x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 28617325,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 6,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 14690,
+        "cas_restore_ns": 370,
+        "cli_parse_ns": 102020,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5547133,
+        "identity_prepare_ns": 153100,
+        "lookup_key_ns": 4710,
+        "present_ns": 7670638,
+        "process_startup_ns": 7180413,
+        "record_decode_ns": 243071,
+        "sqlite_open_ns": 97960,
+        "sqlite_query_ns": 214990,
+        "sqlite_schema_ns": 156981,
+        "stdio_replay_ns": 10390823
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        16.21ms\nsaved          467.87ms\nspeedup        29.9x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 29339027,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 7,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 13090,
+        "cas_restore_ns": 560,
+        "cli_parse_ns": 98870,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5565352,
+        "identity_prepare_ns": 155441,
+        "lookup_key_ns": 4700,
+        "present_ns": 6423074,
+        "process_startup_ns": 5407369,
+        "record_decode_ns": 213470,
+        "sqlite_open_ns": 104610,
+        "sqlite_query_ns": 240921,
+        "sqlite_schema_ns": 153160,
+        "stdio_replay_ns": 10314233
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        16.12ms\nsaved          467.96ms\nspeedup        30.0x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 28266174,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 8,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 13230,
+        "cas_restore_ns": 450,
+        "cli_parse_ns": 129730,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5517853,
+        "identity_prepare_ns": 158670,
+        "lookup_key_ns": 4640,
+        "present_ns": 6156934,
+        "process_startup_ns": 2658954,
+        "record_decode_ns": 212151,
+        "sqlite_open_ns": 116840,
+        "sqlite_query_ns": 217600,
+        "sqlite_schema_ns": 163231,
+        "stdio_replay_ns": 9823082
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        15.58ms\nsaved          468.50ms\nspeedup        31.1x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 27365512,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 9,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 12820,
+        "cas_restore_ns": 470,
+        "cli_parse_ns": 98260,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 6497215,
+        "identity_prepare_ns": 154720,
+        "lookup_key_ns": 4660,
+        "present_ns": 6187505,
+        "process_startup_ns": 8561235,
+        "record_decode_ns": 208560,
+        "sqlite_open_ns": 98171,
+        "sqlite_query_ns": 212691,
+        "sqlite_schema_ns": 166800,
+        "stdio_replay_ns": 12032357
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        18.77ms\nsaved          465.31ms\nspeedup        25.8x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 30186878,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "traced",
+      "classification": "GUARDED",
+      "exit": 0,
+      "hit": true,
+      "index": 10,
+      "output_sha256": {},
+      "phases": {
+        "cache_prepare_ns": 12980,
+        "cas_restore_ns": 410,
+        "cli_parse_ns": 96900,
+        "decision_persist_ns": 0,
+        "elided_outputs": 0,
+        "guard_recheck_ns": 0,
+        "guard_validation_ns": 5593433,
+        "identity_prepare_ns": 156021,
+        "lookup_key_ns": 5210,
+        "present_ns": 9493611,
+        "process_startup_ns": 7557923,
+        "record_decode_ns": 207780,
+        "sqlite_open_ns": 104460,
+        "sqlite_query_ns": 219860,
+        "sqlite_schema_ns": 166420,
+        "stdio_replay_ns": 9852502
+      },
+      "reasons": [],
+      "stderr_tail": "\nTraceJIT\n\nguards         40/40 passed\nclassified     GUARDED\ncache          HIT\nreuse          conditional (assumes syscall-mediated observations; not certified)\nruntime        15.68ms\nsaved          468.40ms\nspeedup        30.9x\n",
+      "stdout_bytes": 16779805,
+      "stdout_sha256": "14da82d869d964e3d1bc288ecb8e293bec6a3c9d7a076a8e39ab822e45cdd966",
+      "wall_ns": 30571979,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 26704450,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 26796680,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 28361665,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 30219358,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 27032561,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 28955635,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 30605940,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 27348282,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 28378174,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "stderr_tail": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 29391297,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        38.01ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 63204383,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 1,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        32.66ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 44060330,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 2,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        34.02ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 45654053,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 3,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        44.70ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 55662716,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 4,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        34.65ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 45895224,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 5,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        31.35ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 47132786,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 6,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        32.26ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 45622633,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 7,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        40.80ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 54453453,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 8,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        32.39ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 45596194,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 9,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        34.22ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 48109569,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "NONDETERMINISTIC",
+      "exit": 0,
+      "hit": false,
+      "index": 10,
+      "output_sha256": {
+        "in-1m.bin.gz": "913773c8bb0d91df2990c3e617c6136d4c49b5ffdb7c099ce6da7f673036551f"
+      },
+      "phases": null,
+      "reasons": [
+        "process read randomness via getrandom"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     NONDETERMINISTIC\ndependencies   9\noutputs        1\nunknown        0\nruntime        31.89ms\n\nreuse disabled: process read randomness via getrandom\n",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_ns": 52999240,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 862021,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 578721,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 609961,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 576462,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 577141,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 585461,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 555491,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 601892,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 556861,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 679972,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        6.25ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 44888061,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 1,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        27.45ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 92827530,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 2,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        10.10ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 73291446,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 3,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        15.51ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 33207305,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 4,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        10.35ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 21940320,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 5,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.09ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 18690722,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 6,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        6.26ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 19477675,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 7,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        8.14ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 31441081,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 8,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        6.44ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 20584597,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 9,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        9.78ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 24619556,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 10,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.11ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 18,
+      "stdout_sha256": "ea6105934ce3b21156acc3231bb4e6aee2d46855dce82971a081294941423bd0",
+      "wall_ns": 21052328,
+      "workload": "wc-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1567483,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1149053,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1140563,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1244003,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1483193,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1270443,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1349523,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1548383,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1372863,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 1266533,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        12.72ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 44847952,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 1,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.85ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 18664462,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 2,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.71ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 19166353,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 3,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.72ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 20095776,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 4,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.76ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 23595044,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 5,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.73ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 22987582,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 6,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        11.92ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 30586979,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 7,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        10.77ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 46050544,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 8,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        11.55ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 28712555,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 9,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        8.41ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 40625792,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 10,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   52\noutputs        0\nunknown        1\nruntime        7.80ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "58c943b197601e1629f88d34ec7b29e37a5a2e47bce6c409b908c3e1befca947",
+      "wall_ns": 24910737,
+      "workload": "cat-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 0,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 113018116,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 1,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 103382584,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 2,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 103351144,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 3,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 130509656,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 4,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 111765523,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 5,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 132403210,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 6,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 102801173,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 7,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 113311357,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 8,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 129442314,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "native",
+      "exit": 0,
+      "index": 9,
+      "output_sha256": {},
+      "stderr_tail": "",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 116524414,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 0,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        158.37ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 186688843,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 1,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        158.77ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 173901464,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 2,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        140.65ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 153964848,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 3,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        160.78ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 174623525,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 4,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        162.28ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 177008631,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 5,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        143.12ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 158499829,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 6,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        185.58ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 203488681,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 7,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        194.53ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 224645148,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 8,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        169.64ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 195872444,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 9,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        175.62ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 193715849,
+      "workload": "sed-1m"
+    },
+    {
+      "arm": "traced",
+      "classification": "UNKNOWN",
+      "exit": 0,
+      "hit": false,
+      "index": 10,
+      "output_sha256": {},
+      "phases": null,
+      "reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stderr_tail": "\nTraceJIT\n\ncache          MISS\nclassified     UNKNOWN\ndependencies   63\noutputs        0\nunknown        1\nruntime        139.64ms\n\nreuse disabled: unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object\n",
+      "stdout_bytes": 1048576,
+      "stdout_sha256": "34d95ba8858b6e67455a47ee4b3651843f3960418a7c393a480c37d3bf02da2d",
+      "wall_ns": 158161698,
+      "workload": "sed-1m"
+    }
+  ],
+  "seed": 2611923443488327891,
+  "sizes": {
+    "16m": 16777216,
+    "1m": 1048576,
+    "64k": 65536
+  },
+  "study": "TJ-ECON-001",
+  "workloads": [
+    {
+      "argv": [
+        "/bin/true"
+      ],
+      "inputs": [],
+      "name": "true",
+      "outputs": []
+    },
+    {
+      "argv": [
+        "gzip",
+        "-c",
+        "in-64k.bin"
+      ],
+      "inputs": [
+        "64k"
+      ],
+      "name": "gzip-c-64k",
+      "outputs": []
+    },
+    {
+      "argv": [
+        "gzip",
+        "-c",
+        "in-1m.bin"
+      ],
+      "inputs": [
+        "1m"
+      ],
+      "name": "gzip-c-1m",
+      "outputs": []
+    },
+    {
+      "argv": [
+        "gzip",
+        "-c",
+        "in-16m.bin"
+      ],
+      "inputs": [
+        "16m"
+      ],
+      "name": "gzip-c-16m",
+      "outputs": []
+    },
+    {
+      "argv": [
+        "gzip",
+        "-kf",
+        "in-1m.bin"
+      ],
+      "inputs": [
+        "1m"
+      ],
+      "name": "gzip-k-1m",
+      "outputs": [
+        "in-1m.bin.gz"
+      ]
+    },
+    {
+      "argv": [
+        "wc",
+        "-c",
+        "in-1m.bin"
+      ],
+      "inputs": [
+        "1m"
+      ],
+      "name": "wc-1m",
+      "outputs": []
+    },
+    {
+      "argv": [
+        "cat",
+        "in-1m.bin"
+      ],
+      "inputs": [
+        "1m"
+      ],
+      "name": "cat-1m",
+      "outputs": []
+    },
+    {
+      "argv": [
+        "sed",
+        "-e",
+        "s/[0-9]/#/g",
+        "in-1m.bin"
+      ],
+      "inputs": [
+        "1m"
+      ],
+      "name": "sed-1m",
+      "outputs": []
+    }
+  ]
+}
