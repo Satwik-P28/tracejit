@@ -31,7 +31,7 @@ from . import evidence
 
 SCHEMA_VERSION = 3
 STUDY = "TJ-E001"
-REVISION = "1.3.4"
+REVISION = "1.3.27"
 
 REPETITIONS: Tuple[int, ...] = (1, 2, 5, 10, 100)
 TRIALS = 10
@@ -283,6 +283,8 @@ class InvocationRecord:
         _int(self.guard_cost_ns, "guard_cost_ns")
         if not isinstance(self.reused, bool):
             raise RecordError("reused must be boolean")
+        if self.guard_measured is not None and not isinstance(self.guard_measured, bool):
+            raise RecordError("guard_measured must be boolean or null")
         if self.eligible is not None and not isinstance(self.eligible, bool):
             raise RecordError("eligible must be boolean or null")
         _sha(self.fixture_sha256, "fixture_sha256")

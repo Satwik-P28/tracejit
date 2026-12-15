@@ -1,9 +1,11 @@
 {
   "study": "TJ-E001",
-  "revision": "1.3.3",
+  "revision": "1.3.27",
   "status": "UNPINNED",
+  "registration_owner": "independent-reviewer",
+  "operator_may_generate_key": false,
   "key_id": "UNPINNED",
   "algorithm": "ed25519",
   "public_key": null,
-  "note": "The independent reviewer pins an Ed25519 public key here before any grant can be authenticated. The matching secret key never enters this repository or the execution environment."
+  "note": "Reviewer-owned registration. Only the independent reviewer generates the key pair offline, holds the secret key outside this repository, the host and the execution environment, and records status APPROVED, a key_id and the 64-hex public key here. The operator does not generate, hold or write a key; doing so is self-approval. See REVIEWER-KEY-REGISTRATION.md. Until the reviewer records it, every grant loader refuses."
 }

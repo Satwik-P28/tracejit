@@ -56,8 +56,14 @@ def trial_row(*, baseline_total: int, controlled_total: int,
               eligible_baseline: int, guard_total: int,
               conditional: Sequence[float],
               strata: Mapping[str, Tuple[int, int]],
-              guard_measured: bool = True) -> dict:
-    """One independent trial, all quantities computed inside it."""
+              guard_measured: bool) -> dict:
+    """One independent trial, all quantities computed inside it.
+
+    ``guard_measured`` has no default: a missing guard measurement can never be
+    read as a measured zero guard cost.
+    """
+    if not isinstance(guard_measured, bool):
+        raise TypeError("guard_measured must be an explicit boolean")
     if not guard_measured:
         smax_guard = None
     elif guard_total == 0:

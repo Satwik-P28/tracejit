@@ -1841,8 +1841,7 @@ def verify(records: Sequence[dict], population: Population, *, scope: str = "ful
             eligible_baseline=eligible_baseline, guard_total=trial_guard,
             conditional=conditional,
             strata={name: (value[0], value[1]) for name, value in strata.items()},
-            guard_measured=all((item.get("guard_measured") is True
-                                if production else item.get("guard_measured", True))
+            guard_measured=all(item.get("guard_measured") is True
                                for workload in expected_ids
                                for item in per_trial[(workload, trial)]["tracejit"])))
         guard_total += trial_guard

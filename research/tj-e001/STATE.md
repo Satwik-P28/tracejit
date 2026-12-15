@@ -1,21 +1,26 @@
 # TJ-E001 state
 
-**Decision: PREREGISTERED. Bounded implementation repair complete (Stages C and D). Production integration and pinned-host preparation unverified. Execution not authorised.**
+**State: `BLOCKED_ON_HOST_QUALIFICATION`. PREREGISTERED. Bounded implementation repair complete (Stages C and D). Host-independent findings closed. Host pin UNPINNED and host-dependent. Execution not authorised.**
 
-The protocol (`PROTOCOL.md`, revision 1.3.11), the population (`population.json`, 200
+The protocol (`PROTOCOL.md`, revision 1.3.27), the population (`population.json`, 200
 specifications, 10 families, 20 pilot) and the artifact hashes are frozen at base `ed18578`, tree
-`6b727a6e`, before any experimental execution. Revision 1.3.11 is the bounded cross-file binding repair
-authorised by the independent review of revision 1.3.10 at head `3f8b5a2`. It changes no population
-id, family, contract, count, demand weight, pilot membership, seed, trial count, repetition count or
+`6b727a6e`, before any experimental execution. Revision 1.3.27 is the host-independent closure
+revised as amendment A-18. It reconciles one revision identifier `1.3.27` across the protocol, the
+record model, the grant and every document; it prepares reviewer-owned key registration; it
+reviews the guard ceiling; it prepares amendment A-17 for review without adopting it; and it
+records input-preparation digests and competitor availability. It changes no population id,
+family, contract, count, demand weight, pilot membership, seed, trial count, repetition count or
 threshold. It grants no clearance.
 
 The 1.3.5 review resolved two findings (B8.2 and B10.2), partly resolved eight and left B7.4
-open. Revision 1.3.11 binds each original contract attempt to its embedded contract-reference
-record and rejects repeated instrumentation attempt pairs. The complete pilot bundle is now
-built by the full runner, control producer and contract-reference producer, written by the
-evidence writer and accepted by `verify_run_bundle` with disposition `PILOT PASS`. Stage C is
-complete. The bundle is synthetic: it is not a pilot run, it executes no workload and it makes
-no measurement. Nothing here is independently reviewed yet.
+open. The complete pilot bundle is built by the full runner, control producer and
+contract-reference producer, written by the evidence writer and accepted by `verify_run_bundle`
+with disposition `PILOT PASS`. Stage C is complete. The bundle is synthetic: it is not a pilot
+run, it executes no workload and it makes no measurement. Nothing here is independently reviewed
+yet. The only remaining open finding is the host pin: missing audited runtime builds and missing
+Landlock support, plus absent host-materialised inputs, keep the state
+`BLOCKED_ON_HOST_QUALIFICATION`. A cloud-container class is not the registered host pin and was
+not substituted.
 
 ## Stage C: producer-generated synthetic pilot bundle (complete)
 
@@ -97,6 +102,39 @@ no measurement. Nothing here is independently reviewed yet.
   membership, seed, trial count, repetition count, threshold or decision rule changed, and
   the protocol revision number did not change.
 - Full suite: `python3 -m unittest discover -s tests -t . -v` passed.
+
+## Revision 1.3.27: host-independent findings closed, host qualification left
+
+- **One revision identifier.** `harness/model.py::REVISION`, `protocol.json` -> `revision`,
+  `implementation.revision`, `pins.revision`, `pins.record_revision`, the authorisation sequence,
+  `corpus/approved-environment.json`, `corpus/reviewer-key.json` and the current documentation all
+  name `1.3.27`. The 1.3.26 three-way mismatch (record 1.3.4, document 1.3.26, README/STATE body
+  1.3.11) is closed by amendment A-18. No scientific parameter changed. The manifest-format
+  revision `1.3.2` in the three fixture manifests is separate and unchanged.
+- **Reviewer key registration prepared, reviewer-owned.** `REVIEWER-KEY-REGISTRATION.md` records
+  the reviewer-only procedure. `corpus/reviewer-key.json` stays `UNPINNED` with `public_key: null`,
+  `registration_owner: independent-reviewer` and `operator_may_generate_key: false`. The operator
+  did not generate, hold or write a key.
+- **Guard instrumentation review.** `GUARD-INSTRUMENTATION-REVIEW.md` verifies the deficit: the
+  threshold is 1.10× (`harness/decision.py::GUARD_CEILING_THRESHOLD`), a measured zero guard cost
+  gives exactly 1.00× (insufficient), and an unmeasured guard cost leaves `smax_guard` absent and
+  the decision `INCOMPLETE`. Two gaps were closed: `harness/reporting.py::trial_row` now requires
+  an explicit `guard_measured` boolean, and `harness/verifier.py` no longer defaults a missing
+  `guard_measured` flag to measured. A missing or false flag is never counted as zero.
+- **Amendment A-17 prepared, not adopted.** `AMENDMENT-A-17.md` contains the full proposal to
+  extend pilot repetitions from `(5,)` to `(5, 10)`. `harness/grant.py::PILOT_REPETITIONS` stays
+  `(5,)`, `protocol.json` -> `pilot.repetitions` stays `5`, and `protocol.json` ->
+  `proposed_amendments` records A-17 as `PREPARED FOR REVIEW`, `adopted: false`, `applied: false`.
+- **Preparation records.** Input preparation without workload execution is in
+  `INPUT-PREPARATION.md` and `INPUT-PREPARATION-RECORD.json`; competitor availability and the
+  would-be matched procedure are in `COMPETITOR-AVAILABILITY.md`. No workload, benchmark or
+  competitor was executed and no retrieval was made.
+- **Tests.** `tests/test_regression_140.py` fails on the previous head `170b6aa` (4 failures and 3
+  errors) and passes here. `tests/test_regression_137.py` follows record revision `1.3.27`;
+  `tests/test_pilot_gate.py` sets the explicit `guard_measured` flag; `tests/test_regression_133.py`
+  passes `guard_measured` to `trial_row`. Seal: `accounting`, `decision`, `model`, `reporting`,
+  `verifier`, `tests`, protocol, README, STATE, PROTOCOL and the two pin artifacts are resealed;
+  no approval was issued, no pilot ran and no measurement exists.
 
 ## Revision 1.3.26: readiness preparation (three reviewer requirements)
 
@@ -595,13 +633,13 @@ no measurement. Nothing here is independently reviewed yet.
 - No reviewer public key is pinned; `corpus/reviewer-key.json` is `UNPINNED`.
 - No guard-instrumentation procedure is approved, so a controlled economic record cannot yet be
   produced.
-- No clearance grant exists. No independent implementation review of revision 1.3.6 has happened.
+- No clearance grant exists. No independent implementation review of revision 1.3.27 has happened.
 - The generated and derived inputs are not committed. They must be materialised and preflighted on
   the pinned execution host before the pilot.
 
 ## Open items before a run
 
-1. Independent executable implementation review of revision 1.3.6 on the new head, with complete
+1. Independent executable implementation review of revision 1.3.27 on the new head, with complete
    artifact hashes.
 2. Independent review of `INSTRUMENTATION-AMENDMENT.md`, then application if approved.
 3. Host pinning: record the collected pin, both complete `contract_builds` entries and the tested

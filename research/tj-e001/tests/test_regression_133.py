@@ -424,12 +424,14 @@ class TestRegression133(unittest.TestCase):
     def test_14_conditional_speedup_is_the_registered_mean_and_break_even_is_reconstructed(self):
         unbounded = reporting.aggregate([reporting.trial_row(
             baseline_total=100, controlled_total=50, eligible_baseline=100,
-            guard_total=0, conditional=[2.0], strata={})], strata_names=())
+            guard_total=0, conditional=[2.0], strata={},
+            guard_measured=True)], strata_names=())
         self.assertEqual(unbounded["smax_eligible"], "UNBOUNDED")
         self.assertEqual(unbounded["smax_eligible_status"], "UNBOUNDED")
         row = reporting.trial_row(
             baseline_total=100, controlled_total=50, eligible_baseline=100,
-            guard_total=0, conditional=[1.0, 3.0], strata={})
+            guard_total=0, conditional=[1.0, 3.0], strata={},
+            guard_measured=True)
         self.assertEqual(row["s_cond"], 2.0)
         # R18-B2: break-even consumes only reconciled run evidence. Summary
         # records alone are refused before any estimate is formed.

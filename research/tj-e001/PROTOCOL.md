@@ -1,20 +1,25 @@
 # TJ-E001: eligibility-weighted reuse economics — preregistered protocol
 
-Status: **preregistered, bounded implementation repair complete, production integration and
-pinned-host preparation unverified, execution not cleared** (revision 1.3.26, 2026-12-15). This
+Status: **preregistered, bounded implementation repair complete, execution not cleared; state
+`BLOCKED_ON_HOST_QUALIFICATION`** (revision 1.3.27, 2026-12-15). This
 file, `protocol.json`, `population.json`, `README.md`, `corpus/` and `harness/` are committed
-before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.26 is
-the readiness-preparation revision of §16 and amendment A-16: the reviewed artifact set that a
-grant must name now binds the harness evidence writer and the reporting module, and the
-controlled-contract reference procedure now executes the two direct repeats this protocol
-registers. It authorises no execution. A change of any registered parameter is an amendment in
-§15; a measurement taken under an earlier amendment is superseded and never edited.
+before the pilot runs. `STATE.md` records that no measurement has been taken. Revision 1.3.27 is
+the host-independent-closure revision recorded as amendment A-18: it reconciles one revision
+identifier `1.3.27` across the protocol, the record model (`harness/model.py::REVISION`), the
+grant and every document; it prepares reviewer-owned public-key registration; it reviews the
+measured guard ceiling and makes an unmeasured guard cost INCOMPLETE, never zero; it prepares
+amendment A-17 for review without adopting it; and it records input-preparation digests and
+competitor availability. It authorises no execution. The only remaining open finding is the host
+pin, which is host-dependent. A change of any registered parameter is an amendment in §15; a
+measurement taken under an earlier amendment is superseded and never edited.
 
-Three revision identifiers are in use and they are not interchangeable. The **document and seal
-revision** is `1.3.26` (this line and `protocol.json` -> `revision`). The **record revision** that a
-clearance grant must name and that every trial record must carry is `1.3.4`
-(`harness/model.py::REVISION`, enforced at `harness/grant.py::_load` and
-`harness/verifier.py::verify`). §16.3 keeps the mismatch between the two as an open finding.
+One revision identifier `1.3.27` is used by the **document and seal revision**
+(`protocol.json` -> `revision`), by the **record revision** a clearance grant must name and that
+every trial record must carry (`harness/model.py::REVISION`, enforced at
+`harness/grant.py::_load` and `harness/verifier.py::verify`), and by the auxiliary revision
+documents. Revision 1.3.26 had three inconsistent identifiers; A-18 closes that finding. The
+manifest-format revision `1.3.2` in `corpus/input-manifest.json`, `corpus/derived-manifest.json`
+and `corpus/pinned-artifacts.json` is a fixture-format revision, not the study revision.
 
 | | |
 | --- | --- |
@@ -26,8 +31,8 @@ clearance grant must name and that every trial record must carry is `1.3.4`
 | Production Rust source | **not modified**. No admission rule, guard, contract or optimisation is changed |
 | Historical evidence | read only. Nothing under `research/tj-r001/`, `research/tj-q001/`, `research/tj-q002/` or `benchmarks/` is edited |
 | Resources | local host only. No paid compute, no privileged infrastructure, no new dependency, no scheduled-workflow change |
-| Execution | **not authorised.** Revision 1.3.6 must pass an independent executable implementation review on the new head with
-complete artifact hashes; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
+| Execution | **not authorised; state `BLOCKED_ON_HOST_QUALIFICATION`.** Revision 1.3.27 must pass an independent executable implementation review on the new head with
+complete artifact hashes; the host must be qualified and pinned; then a 20-workload pilot at `N = 5` needs an independently issued clearance grant; then an independent pilot evidence audit; then the 180 extension specifications |
 
 **Correctness before performance.** This study measures whether reuse is economically viable. It does
 not authorise guard optimisation, admission weakening, contract changes or a performance claim. A
@@ -383,7 +388,7 @@ Other population rules, frozen:
 | Randomisation | fixed seed `20261209`; per-trial arm order and workload order produced by a registered permutation algorithm (seeded Fisher–Yates) |
 | Cache state | one empty cache root per trial and arm, created by the runner, retained across the repetitions of that arm, removed at the end of the trial; no cache is shared between arms or trials |
 | Environment | kernel, machine, CPU model and count, filesystem and `TMPDIR` filesystem, runtime and tool versions, and the tested binary SHA-256 are recorded in an environment pin whose fingerprint is stored in every raw record |
-| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.6 |
+| Clearance | one frozen entry point (`harness/experiment.py`) refuses unless an independently issued grant file names the scope, revision, exact reviewed commit and tree, every frozen artifact digest, the collected environment fingerprint, the tested binary digest, the workload set, the repetition set and exactly 10 trials. A pilot grant admits only the 20 pilot workloads at `N = 5`; an extension workload or another `N` is denied. A test-mode grant cannot activate the production adapter. The grant is authenticated by an Ed25519 signature against the reviewer public key pinned in `corpus/reviewer-key.json`; no environment variable supplies verification material. No grant is registered in revision 1.3.27 |
 | Pre-state | the registered pristine input is restored from the committed manifest before **every** invocation, so repetition 2 of a mutating workload sees the same pre-state as repetition 1, while the arm's cache is retained across repetitions |
 | Host gate | a fixed 1 MiB non-economic probe is measured before the schedule and after every trial; a drift above 10 % stops the run and retains the evidence |
 | Persistence | every completed trial is appended and flushed to disk before the next trial starts; infrastructure faults, controls, host stability and an abort record are written separately |
@@ -480,7 +485,9 @@ selected hits alone; comparison tables carry the full population, including miss
 ## 11. Pilot gate and acceptance
 
 No execution is authorised by this revision (§13). When clearance is given, the 20-workload pilot
-runs at `N = 5` only. These conditions are mandatory and none of them itself grants clearance:
+runs at `N = 5` only. Amendment A-17, proposing pilot repetitions `(5, 10)`, is prepared for review
+but not adopted (`AMENDMENT-A-17.md`). These conditions are mandatory and none of them itself grants
+clearance:
 
 1. All 20 registered pilot workloads are accounted for.
 2. All required paired timing observations are present.
@@ -854,6 +861,28 @@ approval scope text in §7 is the reviewer-approved wording for this study only.
 exists, so nothing is superseded. No population id, family, contract, count, demand weight or pilot
 membership changed.
 
+**A-18 (2026-12-15, revision 1.3.27).** Host-independent closure for state
+`BLOCKED_ON_HOST_QUALIFICATION`. (a) One revision identifier `1.3.27` now agrees across
+`protocol.json`, `harness/model.py::REVISION`, the grant and verifier checks and every document;
+A-16's mismatch finding is closed. No scientific parameter changed. (b) Reviewer public-key
+registration is prepared as reviewer-owned (`REVIEWER-KEY-REGISTRATION.md`); the operator must
+not generate or hold a key, and `corpus/reviewer-key.json` stays `UNPINNED`. (c) The
+guard-ceiling review (`GUARD-INSTRUMENTATION-REVIEW.md`) confirms the 1.10× threshold, that a
+measured zero gives exactly 1.00×, and that an unmeasured guard cost gives INCOMPLETE;
+`reporting.trial_row` now requires an explicit `guard_measured` flag and the verifier no longer
+reads a missing flag as measured. (d) Amendment A-17 is prepared in full in `AMENDMENT-A-17.md`
+for review and is not adopted; the registered pilot repetitions remain `(5,)`. (e) Input
+preparation digests (`INPUT-PREPARATION.md`, `INPUT-PREPARATION-RECORD.json`) and competitor
+availability (`COMPETITOR-AVAILABILITY.md`) are recorded. No execution occurred. Seal: resealed
+for the changed sealed artifacts. No population id, family, contract, count, demand weight, pilot
+membership, seed, trial count, repetition count, threshold or decision rule changed.
+
+**A-17 (2026-12-15, revision 1.3.27, PREPARED FOR REVIEW — NOT ADOPTED).** Proposed extension of
+the pilot repetition set from `(5,)` to `(5, 10)`. The full text is `AMENDMENT-A-17.md`. It is not
+adopted: the registered pilot scope remains `N = 5` only, `harness/grant.py::PILOT_REPETITIONS`
+stays `(5,)`, and `protocol.json` -> `pilot.repetitions` stays `5`. Adoption needs separate
+approval.
+
 **A-16 (2026-12-15, revision 1.3.26).** Readiness preparation. (a) E001-B10.3: the reviewed
 artifact set a grant must name (`harness/grant.py::ARTIFACT_FILES`) now covers every harness and
 corpus module the seal registers, including `harness/evidence.py` and `harness/reporting.py`, which
@@ -924,10 +953,13 @@ Artifact: `corpus/reviewer-key.json`, status `APPROVED`, `algorithm` `ed25519`, 
 3. The grant is signed over the canonical payload of every `GRANT_KEYS` field except `signature`
    (`harness/grant.py::canonical_payload`, `signed_grant`). `harness/grant.py::_load` requires the
    grant `key_id` to equal the pinned `key_id`, verifies the detached Ed25519 signature with the
-   pinned public key, and re-checks the study, record revision `1.3.4`, scope, workload order,
+   pinned public key, and re-checks the study, record revision `1.3.27`, scope, workload order,
    repetition order, schedule digest, trial count and every frozen artifact digest.
 4. `harness/signature.py` rejects small-order keys and small-order `R` points, and the RFC 8032
    vectors are checked. A second reviewer reproduces steps 2 and 3 from the pinned files.
+
+The reviewer-owned registration procedure and checklist are in `REVIEWER-KEY-REGISTRATION.md`.
+It prepares every step that belongs to the reviewer and none that belongs to the operator.
 
 ### 16.3 What cannot be pinned at zero cost, and what stays open
 
@@ -943,8 +975,15 @@ Plainly: **the host pin and the reviewer key pin cannot be set in this preparati
   reviewer can perform §16.2 step 2.
 
 Both artifacts therefore stay `UNPINNED`, and every execution path refuses: `load_approved_environment`
-raises before any trial, and `load_grant` raises without a pinned key. **Revision identifiers are
-also inconsistent and remain open:** the document and seal revision is `1.3.26`, `protocol.json`
-registers the record revision `1.3.4`, and `STATE.md` and `README.md` still name 1.3.11. Fixing that
-sweep changes no scientific parameter, but it must be done in one reviewed revision, so it is
-recorded here as open rather than changed in a preparation step.
+raises before any trial, and `load_grant` raises without a pinned key.
+
+The reviewer public-key registration is prepared as a reviewer-owned procedure in
+`REVIEWER-KEY-REGISTRATION.md`; the operator must not generate or hold a key. That closes the
+preparation finding; the value still stays `UNPINNED` until the independent reviewer records it.
+
+**The only remaining open finding is the host pin, which is host-dependent.** Revision identifiers
+are reconciled to `1.3.27` (A-18). Missing audited runtime builds and missing Landlock support
+cannot be fixed by a host identity alone, and a cloud-container class is not the registered host
+pin: substituting it would change the experimental design and introduce uncontrolled variation
+between instances. The study state is therefore `BLOCKED_ON_HOST_QUALIFICATION`. No host approval,
+execution grant or host-dependent check is claimed as done.

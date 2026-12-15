@@ -1,4 +1,4 @@
-# Production identity sources for TJ-E001 revision 1.3.15
+# Production identity sources for TJ-E001 revision 1.3.27
 
 This note records what the pinned production implementation actually names and
 how it names it. Revision 1.3.14 compared objects that are not the same object:

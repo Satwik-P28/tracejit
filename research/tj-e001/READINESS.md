@@ -1,55 +1,53 @@
-# TJ-E001 readiness record (revision 1.3.26, 2026-12-15)
+# TJ-E001 readiness record (revision 1.3.27, 2026-12-15)
+
+State: `BLOCKED_ON_HOST_QUALIFICATION`
 
 This record covers preparation only. **No workload ran.** Clearance is **0 of 200** workloads,
 no pilot run exists, no grant exists, and no measurement of any kind exists. Nothing in this file
-authorises execution.
+authorises execution. The host pin is the only remaining open finding and it is host-dependent.
 
-Head of this work: branch `tj-e001-prep`, based on
-`origin/research/tj-e001-eligibility-weighted-economics` at `3d86fc7` (PR #83). Production Rust
+Branch `research/tj-e001-eligibility-weighted-economics`, based on
+`origin/research/tj-e001-eligibility-weighted-economics` at `170b6aa` (PR #83). Production Rust
 source is untouched: every change is inside `research/tj-e001/`.
 
-## 1. Closed in this revision
+## 1. Host-independent findings closed in revision 1.3.27
 
-| Requirement from the review | State now | Where it lives | Pinned by |
-| --- | --- | --- | --- |
-| The bundle verifier must establish that a **registered experiment ran**: attempt records, final status and the fault log must not be skipped | Already enforced, and now bound to the reviewed implementation. `verify_run_bundle` loads `trials.jsonl`, `raw-attempts.jsonl`, `faults.jsonl` and `run.json` and refuses when any is missing; `_reconcile_attempts` checks the final status, an abort record, the trial count, the exact schedule order, attempt multiplicity per accepted retry, diagnostic bytes and each fault record's own attempt | `harness/verifier.py:3409` (`verify_run_bundle`), `harness/verifier.py:2104` (`_reconcile_attempts`) | `tests/test_stage_d_adversarial.py::test_attempt_completeness`, the R18–R21 retry and fault controls, `::test_incomplete_original_attempt_collection` |
-| The seal must cover the harness **evidence** and **reporting** modules | The seal already did (`corpus/seal.py:30-45`, `protocol.json` -> `hashes`); the artifact set a grant must name and the verifier enforces did **not**. It does now, for every sealed harness and corpus module | `harness/grant.py:49` (`ARTIFACT_FILES`), `harness/grant.py:76-77` (`evidence`, `reporting`) | `tests/test_regression_139.py:36` (seal matches disk), `tests/test_regression_139.py:47` (binding covers every sealed module) |
-| The controlled-contract reference procedure must be reachable **as described** | It was not: `protocol.json` registers `audited-direct-repeat-v1` with `repeats: 2` and the producer ran one direct execution. The producer now runs two independent direct executions per transition, each from the restored pre-state, retains both (`reference_repeats`, `reference_repeat`), refuses a registered count that differs from the implemented one, and requires the repeats to agree with each other and with the controlled delivery. The protocol text is unchanged: the code now does what it says | `harness/contract_reference.py:49`, `:52`, `:65`, `:121`; `harness/verifier.py:2539`, `:2549` | `tests/test_regression_139.py:61`, `:98`, `tests/test_regression_138.py` (real producer) |
-| Host pin and reviewer key pin must be named | Named in the protocol with the check for each. Neither value can be set here at zero cost, and §16.3 says so plainly | `PROTOCOL.md:875` (§16), `PROTOCOL.md:932` (§16.3), `protocol.json:930` (`pins`) | `tests/test_regression_139.py` (seal and registration consistency) |
+| Requirement | State now | Where it lives |
+| --- | --- | --- |
+| Reconcile protocol, record and documentation revisions; no silent edit to the registration | One revision identifier `1.3.27` is used by `protocol.json` (`revision`, `implementation.revision`, `pins.revision`, `pins.record_revision`, authorisation sequence), `harness/model.py::REVISION`, the grant and verifier checks, `corpus/approved-environment.json`, `corpus/reviewer-key.json`, `PROTOCOL.md`, `README.md`, `STATE.md`, `PINNED-HOST-PREPARATION.md` and the auxiliary documents. Recorded as amendment A-18 with a reseal. The fixture-format revision `1.3.2` in the three manifests is separate and unchanged | `harness/model.py:34`, `protocol.json:4`, `PROTOCOL.md:4`, `PROTOCOL.md:864`, `STATE.md:106`, `README.md:11` |
+| Reviewer public-key registration, reviewer-owned only | Prepared as a reviewer-only procedure. `corpus/reviewer-key.json` stays `UNPINNED` with `public_key: null`, `registration_owner: independent-reviewer`, `operator_may_generate_key: false`. The operator did not generate, hold or write a key | `REVIEWER-KEY-REGISTRATION.md:1`, `corpus/reviewer-key.json:4-10`, `PROTOCOL.md:943` |
+| Guard instrumentation review | Verified: the threshold is 1.10×; a measured zero guard cost gives exactly 1.00× and fails the headroom threshold; an unmeasured guard cost gives `INCOMPLETE` and is never zero. Closed two gaps: `reporting.trial_row` now requires an explicit `guard_measured` boolean, and the verifier no longer defaults a missing `guard_measured` flag to measured. No provider was approved and no instrumentation was enabled | `GUARD-INSTRUMENTATION-REVIEW.md:1`, `harness/decision.py:48`, `harness/reporting.py:55-66`, `harness/verifier.py:1844`, `harness/verifier.py:1863` |
+| Amendment A-17 prepared in full for review, not adopted | `AMENDMENT-A-17.md` states the full proposed change of pilot repetitions from `(5,)` to `(5, 10)` with all unchanged thresholds, counts and conditions. `PILOT_REPETITIONS` stays `(5,)`, `pilot.repetitions` stays `5`, and `protocol.json` -> `proposed_amendments` records `status: PREPARED FOR REVIEW`, `adopted: false`, `applied: false` | `AMENDMENT-A-17.md:1`, `harness/grant.py:84`, `protocol.json:944`, `PROTOCOL.md:880` |
+| Synthetic harness regressions only | `tests/test_regression_140.py` failed on the previous head `170b6aa` (4 failures, 3 errors) and passes here. It covers revision agreement, reviewer-owned key preparation, unmeasured guard cost giving `INCOMPLETE`, explicit `guard_measured`, the inclusive 1.10× ceiling, A-17 not adopted, the guard review record and the preparation records. No workload, benchmark or retrieval was used | `tests/test_regression_140.py:1` |
+| Input materialisation and digest verification, preparation only | `build-derived` built 6 fixtures whose SHA-256 values equal the committed manifest. 67 generated and 7 derived configurations were materialised; all 74 content digests equal the committed manifest; the only metadata difference is host ownership. The pinned zlib artifact is absent (2 configurations, 290 entries) and preflight exited non-zero with 2,767 discrepancies. No manifest or hash was regenerated | `INPUT-PREPARATION.md:1`, `INPUT-PREPARATION-RECORD.json:1`, `INPUT-PREPARATION-RECORD.json:63` |
+| Competitor availability documentation | Documented that Firebuild is not installed or present here, that no download, build or execution was made, and how a frozen matched comparison would be run on a qualified host. Any absent competitor is recorded as `COMPETITOR UNAVAILABLE` with no superiority claim | `COMPETITOR-AVAILABILITY.md:1`, `COMPETITOR-AVAILABILITY.md:3` |
 
 No threshold, count, weight, seed, trial count, repetition count or decision rule changed.
 `S_net` remains the whole-population ratio at `N = 10`, the positive bar remains **1.10×**, the
-guard ceiling remains **1.10×**, and the 95 % interval rule is unchanged. Nothing was weakened to
-make a check pass; the fixtures in `tests/test_regression_135.py` and
-`tests/test_regression_137.py` were extended to satisfy the stronger contract.
+guard ceiling remains **1.10×**, and the 95 % interval rule is unchanged. The registered pilot
+repetitions remain `(5,)`.
 
-## 2. Still open
+## 2. Open-finding table
 
-1. **Host pin is `UNPINNED`.** `corpus/approved-environment.json:5`. It needs a tested binary built
-   from pinned base `ed18578` and two complete `contract_builds` entries naming audited allocator
-   and compiler runtime files. No audited build exists on this host, the host has no Landlock, and
-   the pinned zlib artifact and materialised inputs are absent. It cannot be set at zero cost.
-2. **Reviewer key is `UNPINNED`.** `corpus/reviewer-key.json:4`. Only the independent reviewer can
-   record it (`PROTOCOL.md` §16.2). An operator-written key is self-approval.
-3. **Guard instrumentation is unapproved**, so the nine protocol components cannot be measured and
-   `S_max,guard` cannot be computed. `INSTRUMENTATION-AMENDMENT.md` is still `REGISTERED FOR REVIEW`
-   and no procedure is applied (`protocol.json` -> `implementation.instrumentation`). The decision
-   stays INCOMPLETE rather than treating a missing guard cost as zero.
-4. **No independent executable implementation review of this revision exists.** `PROTOCOL.md` §13
-   step 1 requires one before any clearance.
-5. **No clearance grant exists.** Clearance is 0 of 200.
-6. **Input materialisation is unverified on any host.** `corpus/prepare.py author`,
-   `build-derived --out` and `preflight` have not run against a materialised root in this
-   environment.
-7. **Revision identifiers are inconsistent and not fixed here.** `harness/model.py:34` sets the
-   record revision `1.3.4`, which a grant must name and every trial record must carry
-   (`harness/verifier.py:1563`); the document and seal revision is `1.3.26`; `README.md:11` and the
-   body of `STATE.md` still say 1.3.11. A single reviewed sweep should reconcile them. It changes
-   no scientific parameter, so it was recorded, not changed.
-8. **`STATE.md:3` and `README.md:11` still say "bounded implementation repair incomplete".** The
-   repair is complete for the three reviewer items; the state line needs the same sweep as item 7.
-9. **The synthetic pilot bundle is not a pilot run.** It executes no workload and proves the
-   producer and verifier path, nothing about economics.
+| Finding | File and line | Status |
+| --- | --- | --- |
+| Host pin is `UNPINNED`; no execution host is qualified | `corpus/approved-environment.json:5`, `PROTOCOL.md:984`, `PINNED-HOST-PREPARATION.md:3` | **STILL HOST-DEPENDENT (open)** |
+| Audited runtime builds missing; two complete `contract_builds` entries cannot be named | `corpus/approved-environment.json:6`, `PINNED-HOST-PREPARATION.md:3` | **STILL HOST-DEPENDENT (open)** |
+| Landlock support unavailable on this host; a host identity alone would not fix it | `PROTOCOL.md:985`, `corpus/approved-environment.json:6` | **STILL HOST-DEPENDENT (open)** |
+| Pinned zlib 1.3.1 artifact and host-materialised inputs absent; host preflight not passed | `INPUT-PREPARATION-RECORD.json:63`, `INPUT-PREPARATION.md:71` | **STILL HOST-DEPENDENT (open)** |
+| Reviewer key is `UNPINNED`; registration prepared as reviewer-owned only | `corpus/reviewer-key.json:4-9`, `REVIEWER-KEY-REGISTRATION.md:1` | **CLOSED** (prepared; value stays `UNPINNED` until the independent reviewer acts by design) |
+| Guard ceiling measurement and unmeasured guard cost | `harness/decision.py:48`, `harness/reporting.py:55-66`, `harness/verifier.py:1844`, `GUARD-INSTRUMENTATION-REVIEW.md:1` | **CLOSED** |
+| Revision identifiers inconsistent (record 1.3.4, document 1.3.26, README/STATE 1.3.11) | `harness/model.py:34`, `protocol.json:4`, `PROTOCOL.md:4`, `STATE.md:3` | **CLOSED** |
+| README/STATE said "repair incomplete" and old revision numbers | `README.md:11`, `STATE.md:3` | **CLOSED** |
+| Input materialisation and digest verification preparation | `INPUT-PREPARATION.md:1`, `INPUT-PREPARATION-RECORD.json:1` | **CLOSED** for preparation; the host-dependent materialisation is listed above |
+| Competitor availability not documented | `COMPETITOR-AVAILABILITY.md:1-65` | **CLOSED** (documented only; no execution) |
+| Amendment A-17 not prepared for review | `AMENDMENT-A-17.md:1`, `protocol.json:944` | **CLOSED** (prepared for review; not adopted, adoption needs separate approval) |
+| Synthetic pilot bundle is not a pilot run | `READINESS.md:1`, `STATE.md:24` | **CLOSED** as a documented clarification; no pilot run exists |
+
+External authorisation gates remain open by design and are not host-independent preparation
+findings: independent executable implementation review of revision 1.3.27, adoption of A-17,
+approval of a guard-instrumentation provider, and a clearance grant (0 of 200). They are not
+claimed as done.
 
 ## 3. The pilot I would ask to run
 
@@ -86,27 +84,28 @@ Contract mix: 14 `native`, 4 `compiler-runtime-v1`, 2 `allocator-entropy-v1`. Th
 workload (strict native, contract-matched fresh, TraceJIT controlled); a claimed hit is verified
 only against a fresh execution under the workload's own contract.
 
-Repetitions: **`N = 5` and `N = 10`**. The registered pilot scope is `N = 5` only
-(`harness/grant.py::PILOT_REPETITIONS = (5,)`). Asking for `N = 10` in the same pilot needs one
-preregistered amendment, **A-17**, extending the pilot repetition set to `(5, 10)`, reviewed and
-issued **before** the grant. Nothing about that amendment is a threshold: `N = 5` keeps the
-registered §11 gate, and `N = 10` is where the registered 1.10× bar is applied.
+Repetitions: the registered pilot scope is **`N = 5` only** (`harness/grant.py::PILOT_REPETITIONS
+= (5,)`). Amendment **A-17**, prepared in `AMENDMENT-A-17.md` for review and **not adopted**,
+proposes extending the pilot repetition set to `(5, 10)`. If adopted, the same 20 workloads run
+at `N = 5` and `N = 10`; `N = 5` keeps the registered §11 gate and `N = 10` is where the
+registered 1.10× practical bar is applied.
 
-Volume: 20 workloads × 10 trials × 3 arms = 600 independently initialised sequences per
-repetition count; 3,000 invocations at `N = 5` and 6,000 at `N = 10`; 9,000 paid invocations in
-total, plus the four controls and the host probes. Zero spend, local host only.
+Volume if A-17 is adopted: 20 workloads × 10 trials × 3 arms = 600 independently initialised
+sequences per repetition count; 3,000 invocations at `N = 5` and 6,000 at `N = 10`; 9,000 paid
+invocations in total, plus the four controls and host probes. Zero spend, local qualified host
+only. Without A-17 the registered pilot is 3,000 invocations at `N = 5`.
 
-### 3.2 Acceptance criteria
+### 3.2 Acceptance criteria (unchanged)
 
 All of these must hold. Any failure is reported as **PILOT STOP**, and the 180 extension
 specifications do not start.
 
 1. All 20 pilot workloads are accounted for. No workload is dropped after outcomes are seen.
-2. All required paired timing observations are present at both repetition counts.
-3. **Positive bar: `S_net(10) >= 1.10` with the lower bound of the 95 % interval at least 1.10×
-   (inclusive).** `S_net(N) = sum q_i B_i(N) / sum q_i T_i(N)` over the whole pilot population with
-   `q_i = 1`, median over the ten paired trials, paired bootstrap of the median (10 000 resamples,
-   seed `20261209`). The interval is never widened towards the point estimate.
+2. All required paired timing observations are present.
+3. Positive bar: **`S_net(10) >= 1.10` with the lower bound of the 95 % interval at least 1.10×
+   (inclusive)**. `S_net(N) = sum q_i B_i(N) / sum q_i T_i(N)` over the whole pilot population
+   with `q_i = 1`, median over the ten paired trials, paired bootstrap of the median (10 000
+   resamples, seed `20261209`). The interval is never widened towards the point estimate.
 4. The registered `N = 5` gate also passes: `S_net(5) >= 1.00`.
 5. `p_eligible` is reported together with `S_cond`, and it is at least 9.09 %. Below that share no
    reuse speed can reach 1.10× on this population (`PROTOCOL.md` §5.1), so a lower share is an
@@ -133,18 +132,28 @@ specifications do not start.
 
 ### 3.4 What must be true before the first invocation
 
-1. Reviewer pins the Ed25519 public key (`corpus/reviewer-key.json`, `PROTOCOL.md` §16.2).
-2. Reviewer records the host pin and both `contract_builds` entries
-   (`corpus/approved-environment.json`, §16.1).
-3. Independent executable implementation review of this revision, with complete artifact hashes.
-4. Amendment A-17 (pilot repetitions `(5, 10)`) reviewed and applied.
-5. Input materialisation and preflight on the pinned host: `corpus/prepare.py author`,
-   `build-derived --out`, `preflight --root <dir> --derived-build <dir>`, then
-   `corpus/validate.py preflight`. Stop on any discrepancy; never regenerate an expected hash.
+1. The host is qualified and pinned: tested binary from pinned base `ed18578`, both complete
+   `contract_builds` entries with audited executable and runtime files, Landlock support, and the
+   host pin recorded in `corpus/approved-environment.json` with status `APPROVED`. A
+   cloud-container class is not the registered host pin.
+2. Reviewer pins the Ed25519 public key (`corpus/reviewer-key.json`, `PROTOCOL.md` §16.2,
+   `REVIEWER-KEY-REGISTRATION.md`); the operator does not generate or hold a key.
+3. Independent executable implementation review of revision 1.3.27, with complete artifact hashes.
+4. Amendment A-17 (pilot repetitions `(5, 10)`) reviewed and separately adopted, if the pilot is
+   to run at `N = 10`. Otherwise the registered pilot is `N = 5` only.
+5. Input materialisation and preflight on the qualified host: pinned zlib 1.3.1 artifact, then
+   `corpus/prepare.py author`, `build-derived --out`, `preflight --root <dir> --derived-build
+   <dir>`, then `corpus/validate.py preflight`. Stop on any discrepancy; never regenerate an
+   expected hash. Preparation in this environment does not satisfy this precondition.
 6. Competitor: check whether Firebuild can be built and run under the same output contract on that
-   host. If not, record **COMPETITOR UNAVAILABLE** and score nothing for it.
-7. An independently issued clearance grant for exactly these 20 workloads, trials 10 and
-   repetitions `(5, 10)`, bound to the reviewed commit, tree, artifact digests, environment
+   host (`COMPETITOR-AVAILABILITY.md`). If not, record **COMPETITOR UNAVAILABLE** and score
+   nothing for it.
+7. An independently issued clearance grant for exactly these 20 workloads, trials 10 and the
+   registered repetitions, bound to the reviewed commit, tree, artifact digests, environment
    fingerprint and binary digest.
 
-Until all seven hold, the correct state is refusal. That is also the state of this revision.
+Until all hold, the correct state is refusal. That is also the state of this revision.
+
+`BLOCKED_ON_HOST_QUALIFICATION`
+
+Nothing was executed: no workload, no benchmark, no competitor run and no retrieval.

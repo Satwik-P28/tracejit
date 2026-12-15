@@ -194,7 +194,7 @@ class TestRegression137(unittest.TestCase):
             record = dataclasses.asdict(H.make_trial(workload_id, trial, n))
             record["schema"] = 3
             record["study"] = "TJ-E001"
-            record["revision"] = "1.3.4"
+            record["revision"] = "1.3.27"
             record["environment_sha256"] = fingerprint
             record["native_environment_sha256"] = fingerprint
             native_contract = record["contract"] == "native"
