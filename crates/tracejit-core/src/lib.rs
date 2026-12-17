@@ -5275,4 +5275,164 @@ mod permission_admission_tests {
             .expect_err("an empty transition payload must be refused");
         assert!(reason.contains("names no metadata occurrence"), "{reason}");
     }
+
+    /// TJ-ADV-001, Property B as tested here: admission-gate correspondence.
+    ///
+    /// Property B tests admission-gate correspondence for selected malformed stored execution
+    /// records. It establishes regression coverage for omitted, additional and substituted compiled
+    /// permission guards, refusal of an intermediate metadata anchor and acceptance of the
+    /// terminal anchor. These tests do not establish end-to-end reuse authorization,
+    /// runtime observation binding or
+    /// last-observation-wins resistance.
+    ///
+    /// The tests drive `admit_permission_manifest`, the gate `execute` runs for each candidate
+    /// before any guard is validated, any stream object is loaded and any destination is touched. A
+    /// refusal here is a refusal that happens before reuse; it is not evidence about a reuse path
+    /// that these tests do not exercise.
+    ///
+    /// Each test names the mutation that makes it fail. The mutation is applied by hand and
+    /// reverted; it is never committed.
+    ///
+    /// The original test reproduced PR87-B2 independently at ed18578. PR #87 merged as
+    /// 7e752ac and added the terminal metadata check in artifact_correspondence.
+    mod tj_adv_001_admission_binding {
+        use super::*;
+
+        fn admitted_record() -> StoredExecution {
+            let candidate = creation_candidate(
+                &[(4, 0o644, 0o600)],
+                Some((vec![4], 0o600)),
+                Some((4, 0o600)),
+            );
+            assert!(
+                admit_permission_manifest(&candidate).is_ok(),
+                "{:?}",
+                admit_permission_manifest(&candidate)
+            );
+            candidate
+        }
+
+        /// The guard-to-cache handoff: the guards the cache would validate are the admission
+        /// decision. A candidate that drops one compiled permission guard must be refused, because
+        /// reuse would then run a weaker decision than the record was admitted under.
+        ///
+        /// Caught mutation: remove the `permission_guard_correspondence(manifest,
+        /// &candidate.guards)?` call from `admit_permission_manifest`. The reduced candidate is then
+        /// admitted and the assertion fails.
+        #[test]
+        fn a_candidate_that_drops_a_compiled_permission_guard_is_refused() {
+            let mut candidate = admitted_record();
+            let dropped = candidate
+                .guards
+                .iter()
+                .position(|guard| matches!(guard, tracejit_guards::Guard::ProcessUmask { .. }))
+                .expect("a compiled process-umask guard");
+            candidate.guards.remove(dropped);
+            let reason = admit_permission_manifest(&candidate)
+                .expect_err("a dropped permission guard must be refused");
+            assert!(reason.contains("permission guards expected"), "{reason}");
+        }
+
+        /// The handoff runs in both directions: a candidate that carries a permission guard the
+        /// manifest does not compile to is refused as well, so a record cannot buy admission by
+        /// adding a guard that always passes.
+        ///
+        /// Caught mutation: replace `stored.len() != expected.len()` in
+        /// `permission_guard_correspondence` with `stored.len() < expected.len()`. The candidate
+        /// with one extra guard is then admitted and the assertion fails.
+        #[test]
+        fn a_candidate_that_adds_a_permission_guard_is_refused() {
+            let mut candidate = admitted_record();
+            let duplicate = candidate
+                .guards
+                .iter()
+                .find(|guard| matches!(guard, tracejit_guards::Guard::ProcessUmask { .. }))
+                .cloned()
+                .expect("a compiled process-umask guard");
+            candidate.guards.push(duplicate);
+            let reason = admit_permission_manifest(&candidate)
+                .expect_err("an extra permission guard must be refused");
+            assert!(reason.contains("permission guards expected"), "{reason}");
+        }
+
+        /// A same-length guard substitution: the guard count is unchanged, so only a payload
+        /// comparison can see it. A record admitted with one payload must not be served with another.
+        ///
+        /// Caught mutation: replace the payload comparison in `permission_guard_correspondence`
+        /// (`stored.iter().zip(&expected).any(|(stored, expected)| *stored != expected)`) so only
+        /// the lengths are compared. The substituted candidate is then admitted and the assertion
+        /// fails.
+        #[test]
+        fn a_permission_guard_with_a_different_payload_of_the_same_length_is_refused() {
+            let mut candidate = admitted_record();
+            let guard_count = candidate.guards.len();
+            let mut substituted = false;
+            for guard in &mut candidate.guards {
+                if let tracejit_guards::Guard::Permission {
+                    expected: tracejit_effects::PermissionExpectation::Creation { umask, .. },
+                    ..
+                } = guard
+                {
+                    *umask ^= 0o002;
+                    substituted = true;
+                    break;
+                }
+            }
+            assert!(
+                substituted,
+                "the admitted record must compile a creation permission guard"
+            );
+            assert_eq!(
+                candidate.guards.len(),
+                guard_count,
+                "the substitution must keep the guard count, so only the payload comparison can see it"
+            );
+            let reason = admit_permission_manifest(&candidate)
+                .expect_err("a same-length guard substitution must be refused");
+            assert!(reason.contains("permission guards expected"), "{reason}");
+        }
+
+        /// The metadata anchor: an artifact must be anchored to the occurrence that establishes the
+        /// state it restores, not to any earlier occurrence of the same lifetime. Here the lifetime
+        /// is created at `0644`, moved to `0600` at sequence 4 and to `0640` at sequence 5, and the
+        /// candidate's own transition says the terminal state is `0640`. An artifact that publishes
+        /// `0600` and names occurrence 4 is bound to an intermediate admission decision, so the
+        /// record contradicts itself and must be refused.
+        ///
+        /// Removing the terminal correspondence check would admit this record. The positive
+        /// control below also rejects a blanket refusal of metadata anchors.
+        #[test]
+        fn an_artifact_anchored_to_an_intermediate_metadata_occurrence_is_refused() {
+            let candidate = creation_candidate(
+                &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+                Some((vec![4, 5], 0o640)),
+                Some((4, 0o600)),
+            );
+            let reason = admit_permission_manifest(&candidate).expect_err(
+                "an artifact bound to an intermediate metadata occurrence must be refused",
+            );
+            assert!(reason.contains("intermediate"), "{reason}");
+        }
+
+        /// Positive control for the test above: the same history with the artifact anchored at the
+        /// terminal occurrence is accepted. Without it the negative oracle cannot tell a targeted
+        /// terminal-state check from a verifier that rejects every metadata-anchored artifact.
+        ///
+        /// Caught mutation: make the `PermissionExpectation::Metadata` arm of
+        /// `artifact_correspondence` return an error for every such anchor. The negative oracle still
+        /// passes and this control fails.
+        #[test]
+        fn an_artifact_anchored_to_the_terminal_metadata_state_is_accepted() {
+            let candidate = creation_candidate(
+                &[(4, 0o644, 0o600), (5, 0o600, 0o640)],
+                Some((vec![4, 5], 0o640)),
+                Some((5, 0o640)),
+            );
+            assert_eq!(
+                admit_permission_manifest(&candidate),
+                Ok(()),
+                "the same history with its terminal artifact state must be admitted"
+            );
+        }
+    }
 }
