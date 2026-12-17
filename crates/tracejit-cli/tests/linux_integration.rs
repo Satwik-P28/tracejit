@@ -2496,6 +2496,360 @@ int main(int argc, char **argv) {
     assert_eq!(restore_backup_count(workspace_dir.path()), 0);
 }
 
+/// A permission change in the window between output validation and backup planning must not become
+/// the state the restore compares against.
+///
+/// The restore validates the outputs, stages their contents, synchronizes the staged parents and
+/// only then plans the backup. `TRACEJIT_TEST_RESTORE_PAUSE_AT=before-planning` stops the real reuse
+/// in that window; the destination is then chmodded in place, so it keeps its inode, its name and
+/// its link count. The plan must refuse the destination instead of sampling the new mode as its
+/// baseline, and the retraced execution must leave the mutated inode in place.
+#[test]
+fn a_permission_mutation_between_validation_and_backup_planning_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_permission_mutation_between_validation_and_backup_planning_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    fs::write(&output, b"stale\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cache = state_dir.path().join("cache");
+    let marker = state_dir.path().join("planning-handshake");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+
+    // A different-but-admissible pre-state of the same class and mode, so the record must hit and
+    // the restore really has to plan a backup for this destination.
+    fs::write(&output, b"stale-one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let inode_before = fs::metadata(&output).unwrap().ino();
+
+    let log = state_dir.path().join("planning.err");
+    let mut command = tracejit_command();
+    command
+        .args(args)
+        .env("TRACEJIT_CACHE_DIR", &cache)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_AT", "before-planning")
+        .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::from(File::create(&log).unwrap()));
+    let mut child = command.spawn().expect("spawn the restoring process");
+    let paused = PathBuf::from(format!("{}.paused", marker.display()));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !paused.exists() {
+        if let Some(status) = child.try_wait().unwrap() {
+            panic!(
+                "the restoring process exited ({status:?}) without reaching the planning pause; \
+                 the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!(
+                "the planning pause hook never fired; the experiment cannot claim PASS: {}",
+                fs::read_to_string(&log).unwrap_or_default()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Same inode, same name, same link count: only the permission state changes.
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(format!("{}.resume", marker.display()), b"resume\n").unwrap();
+    let completed = child.wait_with_output().unwrap();
+    let report: Value = serde_json::from_slice(&completed.stdout).unwrap();
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination whose permission state changed before the backup was planned must not be \
+         published over: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("changed after it was validated and before it was backed up"),
+        "{report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().ino(),
+        inode_before,
+        "the mutated inode must not be replaced: {report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
+/// A permission change after the production permission guards accepted the execution, but before
+/// the cache validated the destination, must not become the restore's baseline.
+///
+/// The guards decide reuse against the live destination; the cache then validates and plans. The
+/// state the guards observed is carried across that boundary, so `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH`,
+/// which chmods the destination in place after the guard pass, must produce a refusal rather than a
+/// hit that publishes the record over a state reuse was never granted for.
+#[test]
+fn a_permission_mutation_after_guard_acceptance_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT a_permission_mutation_after_guard_acceptance_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    fs::write(&output, b"stale\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let cache = state_dir.path().join("cache");
+    let args = [
+        "run",
+        "--json",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o644
+    );
+
+    // A different-but-admissible pre-state of the same class and mode, so the record must hit and
+    // the restore really has to plan a backup for this destination.
+    fs::write(&output, b"stale-one\n").unwrap();
+    fs::set_permissions(&output, fs::Permissions::from_mode(0o644)).unwrap();
+    let inode_before = fs::metadata(&output).unwrap().ino();
+
+    let warm = invoke(
+        &cache,
+        &args,
+        Some((
+            "TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH",
+            output.to_str().unwrap(),
+        )),
+    );
+    assert!(warm.status.success(), "{}", stderr_of(&warm));
+    let report: Value = serde_json::from_slice(&warm.stdout).unwrap_or_else(|_| {
+        panic!(
+            "invalid JSON: stdout={} stderr={}",
+            String::from_utf8_lossy(&warm.stdout),
+            stderr_of(&warm)
+        )
+    });
+    assert_ne!(
+        report["kind"], "Reused",
+        "a destination changed after guard acceptance must not be published over: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("after the permission guards authorized reuse"),
+        "{report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().ino(),
+        inode_before,
+        "the mutated inode must not be replaced: {report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
+/// An elided output whose destination changes after guard acceptance must be refused.
+///
+/// The destination starts as the recorded post-state, so without the guard-to-restore
+/// authorization it would be a candidate for `--elide-identical-restore`. The guard pass accepts
+/// it and `TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH` changes its mode before the cache validates it.
+/// Authorization is checked before the elision decision, so the changed destination is refused
+/// instead of being served, materialized or elided as though the guards had authorized it.
+#[test]
+fn an_elided_output_changed_after_guard_acceptance_is_refused() {
+    if !output_filesystem_is_verifiable() {
+        eprintln!("RESULT an_elided_output_changed_after_guard_acceptance_is_refused SKIP: this host cannot verify an output filesystem identity");
+        return;
+    }
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let workspace_dir = tempfile::tempdir().unwrap();
+    let state_dir = tempfile::tempdir().unwrap();
+    let source = workspace_dir.path().join("writer.c");
+    fs::write(
+        &source,
+        r#"#include <fcntl.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+    int fd = open(argv[1], O_CREAT | O_WRONLY | O_TRUNC, 0666);
+    if (fd < 0) return 1;
+    if (write(fd, "payload\n", 8) != 8) return 1;
+    return close(fd);
+}
+"#,
+    )
+    .unwrap();
+    let binary = workspace_dir.path().join("writer");
+    assert!(
+        Command::new("cc")
+            .arg("-O2")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success(),
+        "probe compilation failed"
+    );
+    let output = workspace_dir.path().join("out.txt");
+    let cache = state_dir.path().join("cache");
+    let args = [
+        "run",
+        "--json",
+        "--elide-identical-restore",
+        "--",
+        binary.to_str().unwrap(),
+        output.to_str().unwrap(),
+    ];
+    let cold = invoke(&cache, &args, None);
+    assert!(
+        cold.status.success(),
+        "{}",
+        String::from_utf8_lossy(&cold.stderr)
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o644
+    );
+
+    // The destination already holds the recorded post-state, so this warm run would elide it.
+    let inode_before = fs::metadata(&output).unwrap().ino();
+    let warm = invoke(
+        &cache,
+        &args,
+        Some((
+            "TRACEJIT_TEST_AFTER_GUARD_CHMOD_PATH",
+            output.to_str().unwrap(),
+        )),
+    );
+    assert!(warm.status.success(), "{}", stderr_of(&warm));
+    let report: Value = serde_json::from_slice(&warm.stdout).unwrap_or_else(|_| {
+        panic!(
+            "invalid JSON: stdout={} stderr={}",
+            String::from_utf8_lossy(&warm.stdout),
+            stderr_of(&warm)
+        )
+    });
+    assert_ne!(
+        report["kind"], "Reused",
+        "an elided output changed after guard acceptance must not be served: {report}"
+    );
+    assert_eq!(report["cache_decision"], "Executed", "{report}");
+    assert!(
+        report["decision_reason"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("after the permission guards authorized reuse"),
+        "{report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().ino(),
+        inode_before,
+        "the mutated inode must not be replaced: {report}"
+    );
+    assert_eq!(
+        fs::metadata(&output).unwrap().permissions().mode() & 0o7777,
+        0o600,
+        "the retraced execution, not the restore, must leave the mutated mode: {report}"
+    );
+    assert_eq!(fs::read(&output).unwrap(), b"payload\n");
+    assert_eq!(restore_backup_count(workspace_dir.path()), 0);
+}
+
 /// A refused *deletion* stays fatal.
 ///
 /// `run` retraces a refused replacement, because re-executing rewrites the output itself. It must
@@ -6996,4 +7350,167 @@ fn a_created_output_the_recorded_open_could_not_write_is_not_reused() {
         0o444
     );
     eprintln!("RESULT create-then-readonly PASS");
+}
+
+// --- TJ-RESTORE-001: the opt-in restore elision -------------------------------------------- #
+
+/// An allocation-free file-to-file copy: no `getrandom`, no `malloc`, no clock read.
+const ELISION_WORKLOAD: &str = r#"
+#include <fcntl.h>
+#include <unistd.h>
+
+int main(int argc, char **argv) {
+  char buffer[4096];
+  if (argc != 3) return 2;
+  int source = open(argv[1], O_RDONLY);
+  if (source < 0) return 3;
+  ssize_t read_once = read(source, buffer, sizeof buffer);
+  if (close(source) != 0) return 4;
+  if (read_once <= 0) return 5;
+  int output = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (output < 0) return 6;
+  for (int block = 0; block < 64; block++) {
+    if (write(output, buffer, (size_t)read_once) != read_once) return 7;
+  }
+  if (close(output) != 0) return 8;
+  return 0;
+}
+"#;
+
+/// One invocation, returning its `--json` report.
+///
+/// `phase` is the same path on every call on purpose: `TRACEJIT_PHASE_TIMING_PATH` is part of the
+/// recorded environment, so a varying value would change the cache identity between runs.
+fn elision_session(
+    extra: &[&str],
+    work: &Path,
+    cache: &Path,
+    binary: &Path,
+    output: &Path,
+    phase: &Path,
+) -> Value {
+    let mut command = tracejit_command();
+    command
+        .args(["run", "--json", "--admission", "always"])
+        .args(extra)
+        .arg("--")
+        .arg(binary)
+        .arg("input.bin")
+        .arg(output)
+        .current_dir(work)
+        .env("TRACEJIT_CACHE_DIR", cache)
+        // The phase block is emitted only under this opt-in. Both variables are read by the
+        // supervisor, and both are set for every run of the session, so they are the same part of
+        // the identity in every arm below.
+        .env("TRACEJIT_PHASE_TIMING", "1")
+        .env("TRACEJIT_PHASE_TIMING_PATH", phase)
+        .env("GLIBC_TUNABLES", "glibc.malloc.tcache_count=0")
+        .stdin(Stdio::null());
+    let result = command.output().unwrap();
+    assert!(
+        result.status.success(),
+        "tracejit failed: {}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    serde_json::from_slice(&result.stdout).unwrap()
+}
+
+/// The per-output counters live in the phase file: `--json` is a fixed subset and carries no
+/// `phases` block. Only a hit writes one.
+fn session_phases(phase: &Path) -> Value {
+    serde_json::from_slice(&fs::read(phase).unwrap()).unwrap()
+}
+
+fn inode_of(path: &Path) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    fs::symlink_metadata(path).unwrap().ino()
+}
+
+/// The flag is opt-in: off, an identical destination is rewritten as before; on, it is skipped and
+/// the workspace keeps the very inode the guard pass validated.
+#[test]
+fn the_restore_elision_is_opt_in_and_skips_only_an_identical_destination() {
+    let directory = tempfile::Builder::new()
+        .prefix("tj-restore-001-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .unwrap();
+    let source = directory.path().join("workload.c");
+    fs::write(&source, ELISION_WORKLOAD).unwrap();
+    let binary = directory.path().join("workload");
+    let status = Command::new("cc")
+        .args(["-O2", "-Wall", "-Wextra", "-Werror"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&binary)
+        .status()
+        .expect("C compiler must be available");
+    assert!(status.success(), "workload compilation failed");
+    let work = directory.path().join("work");
+    fs::create_dir(&work).unwrap();
+    // Exactly one `buffer` in the workload, so the output is 64 x 4096 bytes.
+    fs::write(work.join("input.bin"), vec![b'x'; 4096]).unwrap();
+    let cache = directory.path().join("cache");
+    let output = work.join("output.bin");
+    if !output_filesystem_is_verifiable_for(&work) {
+        eprintln!("RESULT restore-elision SKIP: the output filesystem is not verifiable here");
+        return;
+    }
+
+    let phase = directory.path().join("phases.json");
+    let cold = elision_session(&[], &work, &cache, &binary, &output, &phase);
+    assert_eq!(cold["kind"], "Executed", "{cold}");
+    let bytes = fs::read(&output).unwrap();
+    assert_eq!(bytes.len(), 4096 * 64);
+
+    // Flag off: a hit rewrites the destination (the default, unchanged behaviour).
+    let before = inode_of(&output);
+    let reused = elision_session(&[], &work, &cache, &binary, &output, &phase);
+    assert_eq!(reused["kind"], "Reused", "{reused}");
+    let reused_phases = session_phases(&phase);
+    assert_ne!(
+        inode_of(&output),
+        before,
+        "the default path must materialize a new inode"
+    );
+    assert_eq!(fs::read(&output).unwrap(), bytes);
+    assert_eq!(
+        reused_phases["elided_outputs"], 0,
+        "the default path elides nothing: {reused_phases}"
+    );
+
+    // Flag on: the destination already holds the recorded post-state, so it is left in place.
+    let before = inode_of(&output);
+    let elided = elision_session(
+        &["--elide-identical-restore"],
+        &work,
+        &cache,
+        &binary,
+        &output,
+        &phase,
+    );
+    assert_eq!(elided["kind"], "Reused", "{elided}");
+    let elided_phases = session_phases(&phase);
+    assert_eq!(
+        inode_of(&output),
+        before,
+        "an identical destination must not be replaced"
+    );
+    assert_eq!(fs::read(&output).unwrap(), bytes);
+    assert_eq!(
+        elided_phases["elided_outputs"], 1,
+        "the identical destination must be elided: {elided_phases}"
+    );
+
+    eprintln!("RESULT restore-elision PASS");
+}
+
+/// [`output_filesystem_is_verifiable`], for a directory chosen by the caller.
+fn output_filesystem_is_verifiable_for(path: &Path) -> bool {
+    tracejit_guards::filesystem_identity(path)
+        .map(|identity| {
+            tracejit_guards::supported_filesystem(&identity)
+                && identity.idmap == tracejit_effects::MountIdMapping::Absent
+        })
+        .unwrap_or(false)
 }

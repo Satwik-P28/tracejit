@@ -1,0 +1,237 @@
+{
+  "binary_sha256": "81e060ec1f50b543889116da8cf22b8a0c563790ad573e7744f2f9b0957baa19",
+  "host": {
+    "cpu_count": 2,
+    "glibc": [
+      "glibc",
+      "2.39"
+    ],
+    "python": "3.12.3",
+    "uname": {
+      "machine": "x86_64",
+      "node": "asprg6u3si",
+      "processor": "x86_64",
+      "release": "7.0.0-38-generic",
+      "system": "Linux",
+      "version": "#38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026"
+    }
+  },
+  "hypotheses": {
+    "H1_delivery_dominates": {
+      "accepted": false,
+      "population": [],
+      "rows": []
+    },
+    "H2_fixed_cost_exceeds_tiny_native": {
+      "accepted": false,
+      "direct_ns": null,
+      "fixed_ns": null
+    },
+    "H3_phase_record_accounts_for_hit": {
+      "accepted": false,
+      "rows_within_ten_percent": []
+    },
+    "H4_break_even_consistent_across_samples": {
+      "accepted": true
+    }
+  },
+  "measured_at_utc": "2026-12-14T20:28:49Z",
+  "protocol": "research/tj-econ-001/PROTOCOL.md",
+  "raw": "research/tj-econ-001/evidence/raw.json",
+  "study": "TJ-ECON-001",
+  "summary": {
+    "refused": [
+      "true",
+      "gzip-c-64k",
+      "gzip-c-1m",
+      "gzip-c-16m",
+      "gzip-k-1m",
+      "wc-1m",
+      "cat-1m",
+      "sed-1m"
+    ],
+    "workloads_admitted": 0,
+    "workloads_measured": 8,
+    "workloads_refused_or_failed": 8
+  },
+  "workloads": [
+    {
+      "admitted": false,
+      "argv": [
+        "/bin/true"
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "failures": [
+        "warm stdout differs from native stdout"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "stdout_bytes": 719,
+      "warm_runs": 10,
+      "workload": "true"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "gzip",
+        "-c",
+        "in-64k.bin"
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "failures": [
+        "warm stdout differs from native stdout"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "stdout_bytes": 234892,
+      "warm_runs": 10,
+      "workload": "gzip-c-64k"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "gzip",
+        "-c",
+        "in-1m.bin"
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "failures": [
+        "warm stdout differs from native stdout"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "stdout_bytes": 3745407,
+      "warm_runs": 10,
+      "workload": "gzip-c-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "gzip",
+        "-c",
+        "in-16m.bin"
+      ],
+      "classification": "Guarded",
+      "cold_decision": "Executed",
+      "failures": [
+        "warm stdout differs from native stdout"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "all observed dependencies are guardable or captured outputs"
+      ],
+      "stdout_bytes": 59910625,
+      "warm_runs": 10,
+      "workload": "gzip-c-16m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "gzip",
+        "-kf",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "warm decisions were ['Ineligible']",
+        "warm stdout differs from native stdout",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [
+        "in-1m.bin.gz"
+      ],
+      "refusal_reasons": [
+        "process read randomness via getrandom",
+        "output filesystem type 0x794c7630 is outside the supported allowlist",
+        "permission completeness: output paths {\"/tmp/tj-econ-001-c27190vy/gzip-k-1m/work/in-1m.bin.gz\"} but recorded filesystem obligations {}"
+      ],
+      "stdout_bytes": 902,
+      "warm_runs": 10,
+      "workload": "gzip-k-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "wc",
+        "-c",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "warm decisions were ['Ineligible']",
+        "warm stdout differs from native stdout",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stdout_bytes": 724,
+      "warm_runs": 10,
+      "workload": "wc-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "cat",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "warm decisions were ['Ineligible']",
+        "warm stdout differs from native stdout",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stdout_bytes": 3744728,
+      "warm_runs": 10,
+      "workload": "cat-1m"
+    },
+    {
+      "admitted": false,
+      "argv": [
+        "sed",
+        "-e",
+        "s/[0-9]/#/g",
+        "in-1m.bin"
+      ],
+      "classification": "Unknown",
+      "cold_decision": "Ineligible",
+      "failures": [
+        "warm decisions were ['Ineligible']",
+        "warm stdout differs from native stdout",
+        "a warm run wrote no phase file"
+      ],
+      "native_runs": 10,
+      "outputs": [],
+      "refusal_reasons": [
+        "unmodeled successful syscall 5: descriptor metadata on fd 1 has no private named object"
+      ],
+      "stdout_bytes": 3744732,
+      "warm_runs": 10,
+      "workload": "sed-1m"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+name: TJ-ADMIT-002 cross-host measurement
+
+# Measurement only. It builds the frozen commit on a runner and runs the frozen script; it changes
+# no code path, sets no default and touches no admission rule. The protocol is
+# research/tj-admit-002/PROTOCOL.md; the evidence files are artifacts.
+
+# One measurement per frozen harness. Later commits to the record must not start a second run:
+# a re-run would be a fresh measurement, not a better answer to the frozen protocol.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            role: host-b
+          - runner: ubuntu-24.04
+            role: host-c
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the frozen commit
+        run: cargo build --locked --release --bin tracejit
+      - name: Measure this host
+        env:
+          ROLE: ${{ matrix.role }}
+        run: |
+          python3 research/tj-admit-002/measure_host.py \
+            --role "$ROLE" \
+            --out "research/tj-admit-002/evidence/$ROLE.json"
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tj-admit-002-${{ matrix.role }}-${{ github.run_id }}
+          path: research/tj-admit-002/evidence/*.json
+          if-no-files-found: warn
+          retention-days: 90

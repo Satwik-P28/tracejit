@@ -21,5 +21,6 @@ tracejit-guards = { path = "../tracejit-guards" }
 
 [dev-dependencies]
 libc.workspace = true
+rusqlite.workspace = true
 tempfile.workspace = true
 tracejit-sandbox = { path = "../tracejit-sandbox" }
