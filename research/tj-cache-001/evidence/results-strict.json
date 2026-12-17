@@ -1,0 +1,150 @@
+{
+  "amendment": "A-1",
+  "comparators": [
+    "never",
+    "all",
+    "roots",
+    "lru",
+    "belady",
+    "density",
+    "knapsack"
+  ],
+  "enumerator_sha256": "d7b6e578f108c84f37b501090d16d92723ae8f0d4ffae5c9e13a469f96948778",
+  "script_sha256": "b5e05af3b7b2635392dcde9a1478ef059d1e272c4a0db7660d45271e62487dfa",
+  "script_version": "1.0.0",
+  "stage3": {
+    "cap": 2000000,
+    "examined": 39097,
+    "exhausted": true,
+    "found": {
+      "B": 1,
+      "W": [
+        0,
+        1,
+        2
+      ],
+      "all_admissible_sets": [
+        {
+          "S": [
+            1
+          ],
+          "cost": 4,
+          "u_independent_sum": 0
+        },
+        {
+          "S": [
+            0
+          ],
+          "cost": 5,
+          "u_independent_sum": 1
+        },
+        {
+          "S": [
+            2
+          ],
+          "cost": 5,
+          "u_independent_sum": 1
+        },
+        {
+          "S": [],
+          "cost": 6,
+          "u_independent_sum": 0
+        }
+      ],
+      "best_comparator": 5,
+      "best_comparator_names": [
+        "all",
+        "roots",
+        "lru",
+        "belady",
+        "density",
+        "knapsack"
+      ],
+      "c": [
+        2,
+        1,
+        1
+      ],
+      "comparator_cost": {
+        "all": 5,
+        "belady": 5,
+        "density": 5,
+        "knapsack": 5,
+        "lru": 5,
+        "never": 6,
+        "roots": 5
+      },
+      "comparator_set": {
+        "all": [
+          0
+        ],
+        "belady": [
+          2
+        ],
+        "density": [
+          0
+        ],
+        "knapsack": [
+          0
+        ],
+        "lru": [
+          2
+        ],
+        "never": [],
+        "roots": [
+          0
+        ]
+      },
+      "edges": [
+        [],
+        [
+          0
+        ],
+        []
+      ],
+      "every_comparator_loses": true,
+      "h": [
+        1,
+        0,
+        0
+      ],
+      "knapsack_set": [
+        0
+      ],
+      "m": [
+        1,
+        1,
+        0
+      ],
+      "n": 3,
+      "no_store_cost": 6,
+      "opt": 4,
+      "opt_contains_zero_value_node": [
+        1
+      ],
+      "ratio_best_comparator_over_opt": 1.25,
+      "ratio_no_store_over_opt": 1.5,
+      "s": [
+        1,
+        1,
+        1
+      ],
+      "u_independent": [
+        1,
+        0,
+        1
+      ],
+      "u_of_knapsack": 1,
+      "u_of_opt": 0,
+      "unique_opt_set": [
+        1
+      ],
+      "uses": [
+        2,
+        1,
+        1
+      ]
+    }
+  },
+  "study": "TJ-CACHE-001"
+}

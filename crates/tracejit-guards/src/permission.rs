@@ -197,6 +197,40 @@ pub fn probe_path_state(path: &Path) -> PathState {
     }
 }
 
+thread_local! {
+    static DESTINATION_OBSERVER: std::cell::RefCell<Option<Vec<(std::path::PathBuf, PathState)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run a guard pass while recording the destination state each permission check decided against.
+///
+/// The recorded state is the one the check observed, not a later sample. It exists so a caller can
+/// hold exactly the state the permission guards authorized and bind later filesystem work to it,
+/// instead of re-deriving authorization from a fresh read. Nothing is recorded unless an observer
+/// is installed.
+pub fn observe_destinations<T>(
+    pass: impl FnOnce() -> T,
+) -> (T, Vec<(std::path::PathBuf, PathState)>) {
+    // Nesting restores the outer collector instead of discarding it. A panicking pass leaves the
+    // last collection installed; the next call replaces it, and the record is dropped, so a stale
+    // collection is never read as a decision.
+    let previous = DESTINATION_OBSERVER.with(|slot| slot.replace(Some(Vec::new())));
+    let outcome = pass();
+    let observed = DESTINATION_OBSERVER
+        .with(|slot| slot.borrow_mut().take())
+        .unwrap_or_default();
+    DESTINATION_OBSERVER.with(|slot| *slot.borrow_mut() = previous);
+    (outcome, observed)
+}
+
+fn record_destination(path: &Path, state: PathState) {
+    DESTINATION_OBSERVER.with(|slot| {
+        if let Some(observed) = slot.borrow_mut().as_mut() {
+            observed.push((path.to_path_buf(), state));
+        }
+    });
+}
+
 /// `Ok(true)` present, `Ok(false)` confirmed absent, `Err` unresolved.
 fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
     let path = CString::new(path.as_os_str().as_bytes())
@@ -338,6 +372,7 @@ fn check_credential(recorded: &Hash) -> Result<(), PermissionFailure> {
 
 fn check_path_state(path: &Path, expected: &PathState) -> Result<(), PermissionFailure> {
     let actual = probe_path_state(path);
+    record_destination(path, actual);
     if actual.same_permissions(expected) {
         Ok(())
     } else {
@@ -606,6 +641,7 @@ pub fn validate_permission(
             // caller cannot open fails with EACCES instead of being written), and it must not
             // carry set-user-ID/set-group-ID bits, which an unprivileged truncation clears.
             let actual = probe_path_state(&id.path);
+            record_destination(&id.path, actual);
             let same_external_class = actual.same_permissions(destination);
             let same_produced = actual.same_permissions(produced);
             let same_transition = transition
@@ -732,6 +768,11 @@ pub fn validate_permission(
             }
             let actual_source = probe_path_state(source_path);
             let actual_destination = probe_path_state(destination_path);
+            // Both endpoints are inspected by this check, so both are recorded. A rename source
+            // that becomes an output (a rename onto itself later in the record, or a deleted
+            // source) then has the state its guard actually decided against.
+            record_destination(source_path, actual_source);
+            record_destination(destination_path, actual_destination);
             // Source side: a recorded external file must still carry the metadata the rename moves
             // (mode, owner, group, link count). Its inode may differ only when its bytes are the
             // same, which the ordinary content guard decides. A source this execution created is
@@ -820,6 +861,7 @@ pub fn validate_permission(
                 ));
             }
             let actual = probe_path_state(&id.path);
+            record_destination(&id.path, actual);
             if !same_identity(target, &actual) {
                 return Err(PermissionFailure::new(
                     "metadata target changed",
@@ -1990,6 +2032,44 @@ mod tests {
         std::fs::set_permissions(&destination_path, std::fs::Permissions::from_mode(0o700))
             .unwrap();
         assert!(validate_permission(&id, &expectation).is_err());
+    }
+
+    /// The rename check inspects both endpoints, so both are part of the authorization. A source
+    /// that becomes an output must not be refused for lack of an observation.
+    #[test]
+    fn a_rename_observation_records_both_endpoints() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = tempfile::tempdir().unwrap();
+        let source_path = directory.path().join("src.bin");
+        let destination_path = directory.path().join("dst.bin");
+        std::fs::write(&source_path, b"payload").unwrap();
+        std::fs::set_permissions(&source_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let source = probe_path_state(&source_path);
+        let id = ObligationId {
+            effect_sequence: 3,
+            process: ProcessIdentity {
+                pid: 1,
+                start_time: 0,
+            },
+            lifetime: None,
+            operation: ObligationKind::RenameSource,
+            path: source_path.clone(),
+        };
+        let expectation = PermissionExpectation::Rename {
+            source,
+            source_path: source_path.clone(),
+            source_parent: probe_parent(&source_path).unwrap(),
+            destination: PathState::Absent,
+            destination_path: destination_path.clone(),
+            destination_parent: probe_parent(&destination_path).unwrap(),
+            credential: credential_identity(0).unwrap(),
+            internal_source: None,
+        };
+        let (outcome, observed) = observe_destinations(|| validate_permission(&id, &expectation));
+        assert!(outcome.is_ok(), "{outcome:?}");
+        let paths: Vec<&Path> = observed.iter().map(|(path, _)| path.as_path()).collect();
+        assert!(paths.contains(&source_path.as_path()), "{paths:?}");
+        assert!(paths.contains(&destination_path.as_path()), "{paths:?}");
     }
 
     #[test]

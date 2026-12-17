@@ -1,0 +1,279 @@
+{
+  "statistic": "per-invocation report runtime_ns (the child's own runtime, the unit the cache stores); median over rounds, one direct run and one cold traced run followed by three hits per round",
+  "rounds": 5,
+  "tracejit_sha256": "e650df1afb81aafcd06e1ff9afb5e382941e885a1d33b0640bb726040504dee4",
+  "host": {
+    "platform": "Linux x86_64",
+    "kernel": "7.0.0-38-generic",
+    "cpus": 2
+  },
+  "rows": [
+    {
+      "workload": "true",
+      "argv": [
+        "/bin/true"
+      ],
+      "outputs": [],
+      "direct_ms": 0.427,
+      "cold_ms": 2.988,
+      "hit_ms": 0.979,
+      "premium_ms": 2.561,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        0.961,
+        0.934,
+        0.967,
+        1.036,
+        1.036,
+        1.053,
+        0.998,
+        1.955,
+        0.981,
+        0.979,
+        0.991,
+        0.942,
+        0.973,
+        0.956,
+        0.975
+      ],
+      "raw_direct_ms": [
+        0.427,
+        0.509,
+        0.504,
+        0.398,
+        0.373
+      ],
+      "raw_cold_ms": [
+        3.001,
+        3.158,
+        2.988,
+        2.252,
+        2.251
+      ]
+    },
+    {
+      "workload": "spin-90ms",
+      "argv": [
+        "./spin-s"
+      ],
+      "outputs": [],
+      "direct_ms": 38.115,
+      "cold_ms": 36.751,
+      "hit_ms": 0.983,
+      "premium_ms": -1.364,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        0.967,
+        0.948,
+        0.95,
+        1.106,
+        1.066,
+        0.983,
+        0.991,
+        0.965,
+        0.941,
+        1.816,
+        1.012,
+        0.939,
+        1.349,
+        1.964,
+        0.976
+      ],
+      "raw_direct_ms": [
+        30.485,
+        38.275,
+        43.408,
+        38.115,
+        34.799
+      ],
+      "raw_cold_ms": [
+        33.988,
+        42.965,
+        36.751,
+        33.026,
+        37.868
+      ]
+    },
+    {
+      "workload": "spin-700ms",
+      "argv": [
+        "./spin-l"
+      ],
+      "outputs": [],
+      "direct_ms": 266.584,
+      "cold_ms": 262.678,
+      "hit_ms": 1.019,
+      "premium_ms": -3.907,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        1.182,
+        1.126,
+        1.101,
+        1.118,
+        1.342,
+        3.764,
+        0.932,
+        0.94,
+        0.88,
+        1.062,
+        1.019,
+        0.992,
+        0.99,
+        1.004,
+        0.946
+      ],
+      "raw_direct_ms": [
+        277.508,
+        266.584,
+        246.1,
+        269.773,
+        260.835
+      ],
+      "raw_cold_ms": [
+        281.007,
+        262.678,
+        212.317,
+        264.783,
+        238.155
+      ]
+    },
+    {
+      "workload": "gzip-stdout-4m",
+      "argv": [
+        "/bin/gzip",
+        "-9",
+        "-n",
+        "-c",
+        "medium.txt"
+      ],
+      "outputs": [],
+      "direct_ms": 46.061,
+      "cold_ms": 55.638,
+      "hit_ms": 2.683,
+      "premium_ms": 9.577,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        2.42,
+        2.336,
+        2.346,
+        2.719,
+        2.394,
+        4.49,
+        2.683,
+        2.686,
+        2.936,
+        2.343,
+        2.329,
+        2.525,
+        2.838,
+        2.754,
+        2.827
+      ],
+      "raw_direct_ms": [
+        47.002,
+        43.604,
+        50.226,
+        46.061,
+        45.333
+      ],
+      "raw_cold_ms": [
+        74.528,
+        56.738,
+        55.638,
+        52.649,
+        51.083
+      ]
+    },
+    {
+      "workload": "write-16m",
+      "argv": [
+        "./writer"
+      ],
+      "outputs": [
+        "out.bin"
+      ],
+      "direct_ms": 35.699,
+      "cold_ms": 50.641,
+      "hit_ms": 29.028,
+      "premium_ms": 14.942,
+      "reps": 15,
+      "decisions": [
+        "Skipped",
+        "Executed",
+        "Reused",
+        "Reused",
+        "Reused",
+        "Skipped"
+      ],
+      "raw_hits_ms": [
+        28.673,
+        30.087,
+        30.917,
+        28.837,
+        28.966,
+        28.625,
+        24.334,
+        23.989,
+        27.682,
+        31.169,
+        29.701,
+        29.028,
+        30.894,
+        29.887,
+        34.594
+      ],
+      "raw_direct_ms": [
+        46.543,
+        32.685,
+        35.699,
+        34.066,
+        40.52
+      ],
+      "raw_cold_ms": [
+        49.968,
+        47.155,
+        68.46,
+        50.641,
+        57.915
+      ]
+    }
+  ],
+  "ceilings": {
+    "hit_ns": 29028000,
+    "premium_ns": 14942000,
+    "hit_min_ns": 979000
+  },
+  "ceilings_note": "hit_ns and premium_ns are the largest per-row medians of this run; hit_min_ns is the smallest. These are estimates of this host's costs, not bounds: three committed runs differ by up to 69.5 % (premium) and 36.4 % (hit), and a further run can move them either way. The constants in crates/tracejit-core/src/admission_adaptive.rs are the largest hit and premium and the smallest hit minimum of the three committed runs."
+}

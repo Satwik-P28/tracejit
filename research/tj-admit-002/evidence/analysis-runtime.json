@@ -1,0 +1,1237 @@
+{
+  "study": "TJ-ADMIT-002",
+  "unit": "child runtime, startup excluded (product unit; post-hoc, see PROTOCOL \u00a711 A1)",
+  "aggregation": "one aggregation for all four arms: per round, native = 5 D, always = C + 4 H, both adaptive arms from the same D, C and H; median of three rounds; interval min..max",
+  "reps": 5,
+  "thresholds": {
+    "win": 0.95,
+    "loss": 1.05
+  },
+  "borrowed_ceilings": {
+    "hit_ns": 35606000.0,
+    "premium_ns": 29560000.0,
+    "hit_min_ns": 919000.0,
+    "source": "committed host-A constants in research/tj-admit-001/admission_rule.py"
+  },
+  "borrowed_hit_min_sensitivity": null,
+  "hosts": [
+    {
+      "role": "host-a",
+      "host": {
+        "platform": "Linux x86_64",
+        "kernel": "7.0.0-38-generic",
+        "cpus": 2,
+        "cpu_model": "AMD Ryzen 7 3800X 8-Core Processor",
+        "libc": "glibc 2.39"
+      },
+      "tracejit_sha256": "8cfcc910b3c8447189be101e840b379f8be3af4dc8a6ac9f0c320c0c72cc487a",
+      "git_commit": "8c2dc9bf25c31c0a2b7af4abc802fc6aec3354b2",
+      "cost_unit": "wall clock ns from outside the whole process, process startup included",
+      "ceilings_local": {
+        "hit_ns": 27535256.0,
+        "premium_ns": 127211152,
+        "hit_min_ns": 3188031.5
+      },
+      "ceilings_local_with_skipped_calibration_rows": {
+        "hit_ns": 27535256.0,
+        "premium_ns": 127211152,
+        "hit_min_ns": 3188031.5
+      },
+      "skipped_calibration_rows": [],
+      "ceilings_borrowed": {
+        "hit_ns": 35606000.0,
+        "premium_ns": 29560000.0,
+        "hit_min_ns": 919000.0,
+        "source": "committed host-A constants in research/tj-admit-001/admission_rule.py"
+      },
+      "workloads": [
+        {
+          "workload": "ho-spin-250",
+          "native": {
+            "median_ms": 550.106,
+            "totals_ms": [
+              550.106,
+              585.794,
+              390.285
+            ]
+          },
+          "always": {
+            "median_ms": 95.76,
+            "totals_ms": [
+              100.553,
+              95.76,
+              85.789
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 209.529,
+            "totals_ms": [
+              209.5287,
+              211.8481,
+              162.5458
+            ],
+            "decisions": [
+              "MEASURE",
+              "TRACE",
+              "HIT",
+              "HIT",
+              "HIT"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 209.529,
+            "totals_ms": [
+              209.5287,
+              211.8481,
+              162.5458
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT",
+              "HIT",
+              "HIT"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 294.204,
+            "totals_ms": [
+              294.204,
+              316.936,
+              236.687
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Reused",
+              "Reused"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "win",
+            "adaptive_local": "win",
+            "adaptive_real": "win"
+          },
+          "delta_pct": {
+            "always": 82.59,
+            "adaptive_borrowed": 61.91,
+            "adaptive_local": 61.91,
+            "adaptive_real": 46.52
+          }
+        },
+        {
+          "workload": "ho-digest-3m",
+          "native": {
+            "median_ms": 24.883,
+            "totals_ms": [
+              27.386,
+              23.62,
+              24.883
+            ]
+          },
+          "always": {
+            "median_ms": 17.615,
+            "totals_ms": [
+              15.716,
+              17.615,
+              33.049
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 26.509,
+            "totals_ms": [
+              26.5087,
+              26.0837,
+              34.0734
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 24.883,
+            "totals_ms": [
+              27.3863,
+              23.6204,
+              24.8834
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 100.157,
+            "totals_ms": [
+              100.157,
+              93.908,
+              175.27
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "loss",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": 29.21,
+            "adaptive_borrowed": -6.53,
+            "adaptive_local": 0.0,
+            "adaptive_real": -302.51
+          }
+        },
+        {
+          "workload": "ho-copy-2m",
+          "native": {
+            "median_ms": 17.131,
+            "totals_ms": [
+              17.131,
+              21.0,
+              14.475
+            ]
+          },
+          "always": {
+            "median_ms": 53.349,
+            "totals_ms": [
+              56.971,
+              52.264,
+              53.349
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 17.131,
+            "totals_ms": [
+              17.1313,
+              20.9998,
+              14.4749
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 17.131,
+            "totals_ms": [
+              17.1313,
+              20.9998,
+              14.4749
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 54.952,
+            "totals_ms": [
+              51.897,
+              88.235,
+              54.952
+            ],
+            "decisions": [
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "loss",
+            "adaptive_borrowed": "tie",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": -211.42,
+            "adaptive_borrowed": 0.0,
+            "adaptive_local": 0.0,
+            "adaptive_real": -220.78
+          }
+        },
+        {
+          "workload": "ho-gzip-1m5",
+          "native": {
+            "median_ms": 48.793,
+            "totals_ms": [
+              47.408,
+              48.793,
+              58.334
+            ]
+          },
+          "always": {
+            "median_ms": 22.798,
+            "totals_ms": [
+              23.777,
+              22.798,
+              21.887
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 31.868,
+            "totals_ms": [
+              46.1587,
+              30.2916,
+              31.8682
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 48.793,
+            "totals_ms": [
+              47.4075,
+              48.7933,
+              58.3342
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 135.814,
+            "totals_ms": [
+              135.814,
+              235.27,
+              134.276
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "win",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": 53.28,
+            "adaptive_borrowed": 34.69,
+            "adaptive_local": 0.0,
+            "adaptive_real": -178.35
+          }
+        },
+        {
+          "workload": "ho-writer-32m",
+          "native": {
+            "median_ms": 74.259,
+            "totals_ms": [
+              74.259,
+              97.982,
+              70.289
+            ]
+          },
+          "always": {
+            "median_ms": 306.117,
+            "totals_ms": [
+              359.481,
+              306.117,
+              284.382
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 157.965,
+            "totals_ms": [
+              163.784,
+              157.9649,
+              142.7376
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 74.259,
+            "totals_ms": [
+              74.2591,
+              157.9649,
+              70.2893
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 311.202,
+            "totals_ms": [
+              641.567,
+              311.202,
+              272.297
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "loss",
+            "adaptive_borrowed": "loss",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": -312.23,
+            "adaptive_borrowed": -112.72,
+            "adaptive_local": 0.0,
+            "adaptive_real": -319.08
+          }
+        }
+      ],
+      "summary": {
+        "holdout_measured": 5,
+        "holdout_not_measured": 0,
+        "local_wins": 1,
+        "local_ties": 4,
+        "local_losses": 0,
+        "current_wins": 2,
+        "current_losses": 2,
+        "local_not_worse_than_borrowed": 4,
+        "correctness_failures": 0,
+        "criterion_1_no_loss": true,
+        "criterion_2_at_least_4_of_5": true
+      },
+      "failures": []
+    },
+    {
+      "role": "host-b",
+      "host": {
+        "platform": "Linux x86_64",
+        "kernel": "6.8.0-1073-azure",
+        "cpus": 4,
+        "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "libc": "glibc 2.35"
+      },
+      "tracejit_sha256": "ff622996f0a5af39f462777d8ef68d5554215c625c358f5ca2a47a28b12b0194",
+      "git_commit": "8c2dc9bf25c31c0a2b7af4abc802fc6aec3354b2",
+      "cost_unit": "wall clock ns from outside the whole process, process startup included",
+      "ceilings_local": {
+        "hit_ns": 6663134.5,
+        "premium_ns": 21747277,
+        "hit_min_ns": 3073392.5
+      },
+      "ceilings_local_with_skipped_calibration_rows": {
+        "hit_ns": 35542000.0,
+        "premium_ns": 176083069,
+        "hit_min_ns": 3073392.5
+      },
+      "skipped_calibration_rows": [
+        "cal-writer-8m"
+      ],
+      "ceilings_borrowed": {
+        "hit_ns": 35606000.0,
+        "premium_ns": 29560000.0,
+        "hit_min_ns": 919000.0,
+        "source": "committed host-A constants in research/tj-admit-001/admission_rule.py"
+      },
+      "workloads": [
+        {
+          "workload": "ho-spin-250",
+          "native": {
+            "median_ms": 444.782,
+            "totals_ms": [
+              442.739,
+              444.782,
+              449.896
+            ]
+          },
+          "always": {
+            "median_ms": 97.792,
+            "totals_ms": [
+              97.792,
+              98.621,
+              96.558
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 185.356,
+            "totals_ms": [
+              185.1606,
+              186.4234,
+              185.3558
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT",
+              "HIT",
+              "HIT"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 185.356,
+            "totals_ms": [
+              185.1606,
+              186.4234,
+              185.3558
+            ],
+            "decisions": [
+              "MEASURE",
+              "TRACE",
+              "HIT",
+              "HIT",
+              "HIT"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 216.711,
+            "totals_ms": [
+              216.269,
+              223.455,
+              216.711
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Reused",
+              "Reused"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "win",
+            "adaptive_local": "win",
+            "adaptive_real": "win"
+          },
+          "delta_pct": {
+            "always": 78.01,
+            "adaptive_borrowed": 58.33,
+            "adaptive_local": 58.33,
+            "adaptive_real": 51.28
+          }
+        },
+        {
+          "workload": "ho-digest-3m",
+          "native": {
+            "median_ms": 22.878,
+            "totals_ms": [
+              23.1,
+              22.878,
+              22.824
+            ]
+          },
+          "always": {
+            "median_ms": 18.34,
+            "totals_ms": [
+              19.172,
+              18.338,
+              18.34
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 26.624,
+            "totals_ms": [
+              26.8895,
+              26.2365,
+              26.6243
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 22.878,
+            "totals_ms": [
+              23.0999,
+              22.8781,
+              22.8235
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 59.573,
+            "totals_ms": [
+              54.316,
+              59.573,
+              73.172
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "loss",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": 19.84,
+            "adaptive_borrowed": -16.37,
+            "adaptive_local": 0.0,
+            "adaptive_real": -160.39
+          }
+        },
+        {
+          "workload": "ho-copy-2m",
+          "verdict": "not_measured",
+          "reason": "round 0 cold decision Ineligible: no eligible cached execution matched the pre-execution identity"
+        },
+        {
+          "workload": "ho-gzip-1m5",
+          "native": {
+            "median_ms": 57.38,
+            "totals_ms": [
+              56.344,
+              57.551,
+              57.38
+            ]
+          },
+          "always": {
+            "median_ms": 25.533,
+            "totals_ms": [
+              25.406,
+              25.533,
+              26.07
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 54.592,
+            "totals_ms": [
+              53.9249,
+              54.5921,
+              55.1136
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 54.592,
+            "totals_ms": [
+              53.9249,
+              54.5921,
+              55.1136
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 104.484,
+            "totals_ms": [
+              96.694,
+              104.484,
+              120.49
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "tie",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": 55.5,
+            "adaptive_borrowed": 4.86,
+            "adaptive_local": 4.86,
+            "adaptive_real": -82.09
+          }
+        },
+        {
+          "workload": "ho-writer-32m",
+          "verdict": "not_measured",
+          "reason": "round 0 cold decision Ineligible: no eligible cached execution matched the pre-execution identity"
+        }
+      ],
+      "summary": {
+        "holdout_measured": 3,
+        "holdout_not_measured": 2,
+        "local_wins": 1,
+        "local_ties": 2,
+        "local_losses": 0,
+        "current_wins": 1,
+        "current_losses": 1,
+        "local_not_worse_than_borrowed": 3,
+        "correctness_failures": 18,
+        "criterion_1_no_loss": true,
+        "criterion_2_at_least_4_of_5": false
+      },
+      "failures": [
+        "ho-copy-2m: round 0 always: first decision 'Ineligible' is not a cold miss",
+        "ho-copy-2m: round 0 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "ho-copy-2m: round 1 always: first decision 'Ineligible' is not a cold miss",
+        "ho-copy-2m: round 1 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "ho-copy-2m: round 2 always: first decision 'Ineligible' is not a cold miss",
+        "ho-copy-2m: round 2 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "ho-writer-32m: round 0 always: first decision 'Ineligible' is not a cold miss",
+        "ho-writer-32m: round 0 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "ho-writer-32m: round 1 always: first decision 'Ineligible' is not a cold miss",
+        "ho-writer-32m: round 1 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "ho-writer-32m: round 2 always: first decision 'Ineligible' is not a cold miss",
+        "ho-writer-32m: round 2 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "cal-writer-8m: round 0 always: first decision 'Ineligible' is not a cold miss",
+        "cal-writer-8m: round 0 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "cal-writer-8m: round 1 always: first decision 'Ineligible' is not a cold miss",
+        "cal-writer-8m: round 1 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']",
+        "cal-writer-8m: round 2 always: first decision 'Ineligible' is not a cold miss",
+        "cal-writer-8m: round 2 always did not reuse: ['Ineligible', 'Ineligible', 'Ineligible', 'Ineligible', 'Ineligible']"
+      ]
+    },
+    {
+      "role": "host-c",
+      "host": {
+        "platform": "Linux x86_64",
+        "kernel": "7.0.0-1018-aws",
+        "cpus": 4,
+        "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+        "libc": "glibc 2.39"
+      },
+      "tracejit_sha256": "26f76e377752cecf2e7b77dc55c202c8d487bdf3d651748ff4c237a435a14571",
+      "git_commit": "8c2dc9bf25c31c0a2b7af4abc802fc6aec3354b2",
+      "cost_unit": "wall clock ns from outside the whole process, process startup included",
+      "ceilings_local": {
+        "hit_ns": 9452717.0,
+        "premium_ns": 24969959,
+        "hit_min_ns": 2686050.0
+      },
+      "ceilings_local_with_skipped_calibration_rows": {
+        "hit_ns": 9452717.0,
+        "premium_ns": 24969959,
+        "hit_min_ns": 2686050.0
+      },
+      "skipped_calibration_rows": [],
+      "ceilings_borrowed": {
+        "hit_ns": 35606000.0,
+        "premium_ns": 29560000.0,
+        "hit_min_ns": 919000.0,
+        "source": "committed host-A constants in research/tj-admit-001/admission_rule.py"
+      },
+      "workloads": [
+        {
+          "workload": "ho-spin-250",
+          "native": {
+            "median_ms": 391.727,
+            "totals_ms": [
+              391.77,
+              391.727,
+              391.471
+            ]
+          },
+          "always": {
+            "median_ms": 85.619,
+            "totals_ms": [
+              85.762,
+              85.173,
+              85.619
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 162.92,
+            "totals_ms": [
+              163.1051,
+              162.5122,
+              162.9203
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT",
+              "HIT",
+              "HIT"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 162.92,
+            "totals_ms": [
+              163.1051,
+              162.5122,
+              162.9203
+            ],
+            "decisions": [
+              "MEASURE",
+              "TRACE",
+              "HIT",
+              "HIT",
+              "HIT"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 183.831,
+            "totals_ms": [
+              183.831,
+              191.172,
+              181.991
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Reused",
+              "Reused"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "win",
+            "adaptive_local": "win",
+            "adaptive_real": "win"
+          },
+          "delta_pct": {
+            "always": 78.14,
+            "adaptive_borrowed": 58.41,
+            "adaptive_local": 58.41,
+            "adaptive_real": 53.07
+          }
+        },
+        {
+          "workload": "ho-digest-3m",
+          "native": {
+            "median_ms": 20.548,
+            "totals_ms": [
+              20.548,
+              20.434,
+              20.598
+            ]
+          },
+          "always": {
+            "median_ms": 16.686,
+            "totals_ms": [
+              16.686,
+              16.763,
+              16.344
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 20.548,
+            "totals_ms": [
+              20.5479,
+              20.4344,
+              20.598
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 20.548,
+            "totals_ms": [
+              20.5479,
+              20.4344,
+              20.598
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 32.385,
+            "totals_ms": [
+              32.385,
+              32.401,
+              32.377
+            ],
+            "decisions": [
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "tie",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": 18.8,
+            "adaptive_borrowed": 0.0,
+            "adaptive_local": 0.0,
+            "adaptive_real": -57.61
+          }
+        },
+        {
+          "workload": "ho-copy-2m",
+          "native": {
+            "median_ms": 5.689,
+            "totals_ms": [
+              5.689,
+              5.663,
+              5.978
+            ]
+          },
+          "always": {
+            "median_ms": 21.174,
+            "totals_ms": [
+              19.726,
+              21.174,
+              22.512
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 5.689,
+            "totals_ms": [
+              5.6895,
+              5.6634,
+              5.978
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5",
+              "SKIPG5"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 5.689,
+            "totals_ms": [
+              5.6895,
+              5.6634,
+              5.978
+            ],
+            "decisions": [
+              "MEASURE",
+              "SKIPG2",
+              "SKIPG2",
+              "SKIPG2",
+              "SKIPG2"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 18.049,
+            "totals_ms": [
+              17.756,
+              18.095,
+              18.049
+            ],
+            "decisions": [
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "loss",
+            "adaptive_borrowed": "tie",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": -272.19,
+            "adaptive_borrowed": 0.0,
+            "adaptive_local": 0.0,
+            "adaptive_real": -217.26
+          }
+        },
+        {
+          "workload": "ho-gzip-1m5",
+          "native": {
+            "median_ms": 44.957,
+            "totals_ms": [
+              44.957,
+              44.932,
+              45.271
+            ]
+          },
+          "always": {
+            "median_ms": 22.393,
+            "totals_ms": [
+              22.393,
+              22.057,
+              22.641
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 44.745,
+            "totals_ms": [
+              44.7453,
+              44.6123,
+              45.1012
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 44.745,
+            "totals_ms": [
+              44.7453,
+              44.6123,
+              45.1012
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 72.181,
+            "totals_ms": [
+              72.181,
+              71.551,
+              74.059
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "win",
+            "adaptive_borrowed": "tie",
+            "adaptive_local": "tie",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": 50.19,
+            "adaptive_borrowed": 0.47,
+            "adaptive_local": 0.47,
+            "adaptive_real": -60.56
+          }
+        },
+        {
+          "workload": "ho-writer-32m",
+          "native": {
+            "median_ms": 69.589,
+            "totals_ms": [
+              68.716,
+              69.589,
+              70.307
+            ]
+          },
+          "always": {
+            "median_ms": 132.366,
+            "totals_ms": [
+              132.953,
+              123.54,
+              132.366
+            ]
+          },
+          "adaptive_borrowed": {
+            "median_ms": 107.945,
+            "totals_ms": [
+              107.9455,
+              89.9709,
+              108.7214
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_local": {
+            "median_ms": 107.945,
+            "totals_ms": [
+              107.9455,
+              89.9709,
+              108.7214
+            ],
+            "decisions": [
+              "MEASURE",
+              "BOOTSTRAP",
+              "HIT-ABANDON",
+              "SKIP-ABANDONED",
+              "SKIP-ABANDONED"
+            ]
+          },
+          "adaptive_real": {
+            "median_ms": 183.023,
+            "totals_ms": [
+              187.217,
+              150.133,
+              183.023
+            ],
+            "decisions": [
+              "Skipped",
+              "Executed",
+              "Reused",
+              "Skipped",
+              "Skipped"
+            ]
+          },
+          "verdict": {
+            "always": "loss",
+            "adaptive_borrowed": "loss",
+            "adaptive_local": "loss",
+            "adaptive_real": "loss"
+          },
+          "delta_pct": {
+            "always": -90.21,
+            "adaptive_borrowed": -55.12,
+            "adaptive_local": -55.12,
+            "adaptive_real": -163.01
+          }
+        }
+      ],
+      "summary": {
+        "holdout_measured": 5,
+        "holdout_not_measured": 0,
+        "local_wins": 1,
+        "local_ties": 3,
+        "local_losses": 1,
+        "current_wins": 1,
+        "current_losses": 1,
+        "local_not_worse_than_borrowed": 5,
+        "correctness_failures": 0,
+        "criterion_1_no_loss": false,
+        "criterion_2_at_least_4_of_5": true
+      },
+      "failures": []
+    }
+  ],
+  "cross_host": {
+    "per_workload": {
+      "ho-copy-2m": {
+        "class": {
+          "host-a": "tie",
+          "host-b": null,
+          "host-c": "tie"
+        },
+        "same_win_status": true
+      },
+      "ho-digest-3m": {
+        "class": {
+          "host-a": "tie",
+          "host-b": "tie",
+          "host-c": "tie"
+        },
+        "same_win_status": true
+      },
+      "ho-gzip-1m5": {
+        "class": {
+          "host-a": "tie",
+          "host-b": "tie",
+          "host-c": "tie"
+        },
+        "same_win_status": true
+      },
+      "ho-spin-250": {
+        "class": {
+          "host-a": "win",
+          "host-b": "win",
+          "host-c": "win"
+        },
+        "same_win_status": true
+      },
+      "ho-writer-32m": {
+        "class": {
+          "host-a": "tie",
+          "host-b": null,
+          "host-c": "loss"
+        },
+        "same_win_status": true
+      }
+    },
+    "same_win_status_on_hosts_that_measured_every_row": {
+      "agree": 3,
+      "workloads": 3
+    },
+    "same_win_status_on_valid_hosts": {
+      "agree": 5,
+      "workloads": 5
+    },
+    "valid_hosts": [
+      "host-a",
+      "host-c"
+    ],
+    "hosts_meeting_frozen_criteria": [
+      "host-a"
+    ],
+    "criterion_3_met_on_valid_hosts": true,
+    "reproduces": false
+  }
+}
