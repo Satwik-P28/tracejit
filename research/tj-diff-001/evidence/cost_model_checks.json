@@ -28,7 +28,8 @@
     },
     "acquisition_window": {
       "cells": 220,
-      "cells_where_TJ_wins_for_some_N": 3808,
+      "cells_with_any_win_for_some_N": 143,
+      "cell_N_winning_pairs": 3808,
       "largest_winning_window_length_on_grid": 59,
       "violations": 0,
       "rule": "Total_TJ < Total_B iff A > Delta(N); with A=0 TraceJIT never wins under matched dominance assumptions"

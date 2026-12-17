@@ -179,7 +179,8 @@ def check_matched_dominance():
 def check_acquisition_window():
     cells = 0
     violations = 0
-    tj_wins = 0
+    winning_cells = 0
+    tj_win_pairs = 0
     max_window = 0
     for A, O_B, O_T, H_B, H_T, M_B, M_T in itertools.product(
         [Fraction(0), Fraction(10), Fraction(50), Fraction(200)],
@@ -197,6 +198,7 @@ def check_acquisition_window():
         t = Fraction(1, 2)
         cells += 1
         window = 0
+        cell_wins = False
         for n in range(1, 60):
             delta = ((O_T - O_B)
                      + (n - 1) * (p * (H_T + M_T - H_B - M_B)
@@ -204,8 +206,9 @@ def check_acquisition_window():
             tj = total_tj(n, D, O_T, p, H_T, M_T, t)
             base = total_baseline(n, D, O_B, p, H_B, M_B, t, A)
             if tj < base:
-                tj_wins += 1
+                tj_win_pairs += 1
                 window += 1
+                cell_wins = True
             # Sign check: TJ wins iff A > Delta(N).
             if (tj < base) != (A > delta):
                 violations += 1
@@ -213,10 +216,13 @@ def check_acquisition_window():
                 violations += 1
             if A == 0 and tj < base:
                 violations += 1
+        if cell_wins:
+            winning_cells += 1
         max_window = max(max_window, window)
     return {
         "cells": cells,
-        "cells_where_TJ_wins_for_some_N": tj_wins,
+        "cells_with_any_win_for_some_N": winning_cells,
+        "cell_N_winning_pairs": tj_win_pairs,
         "largest_winning_window_length_on_grid": max_window,
         "violations": violations,
         "rule": "Total_TJ < Total_B iff A > Delta(N); with A=0 TraceJIT never wins under matched dominance assumptions",
