@@ -1,0 +1,113 @@
+{
+ "trial": 211,
+ "supervisor_pid": null,
+ "returncode": 1,
+ "stderr": "tracejit: cache I/O failed at /workspace/homes/9ae2b3765eec56684f19c748/tj-t2-run/p2rep/work/.tracejit-restore-backup.20769.0.d/0: No such file or directory (os error 2): No such file or directory (os error 2)\n",
+ "stdout_len": 0,
+ "work_listing": [
+  {
+   "path": "/workspace/homes/9ae2b3765eec56684f19c748/tj-t2-run/p2rep/work/out.txt",
+   "ino": 138444,
+   "nlink": 1,
+   "mode": "0o644",
+   "size": 16,
+   "mtime_ns": 1797050941658206333,
+   "dir": false,
+   "bytes": "XXXXXXXXXXXXXXXX"
+  }
+ ],
+ "intents": [],
+ "events": [
+  [
+   -0.0,
+   []
+  ],
+  [
+   0.0116,
+   [
+    [
+     "out.txt",
+     138449,
+     1,
+     "0o644",
+     ""
+    ]
+   ]
+  ],
+  [
+   0.014,
+   [
+    [
+     "out.txt",
+     138454,
+     1,
+     "0o644",
+     ""
+    ]
+   ]
+  ],
+  [
+   0.0152,
+   [
+    [
+     ".tracejit-restore-backup.20769.0.d",
+     138459,
+     2,
+     "0o700",
+     ".tracejit-restore-backup-owner"
+    ],
+    [
+     "out.txt",
+     138454,
+     1,
+     "0o644",
+     ""
+    ]
+   ]
+  ],
+  [
+   0.016,
+   [
+    [
+     ".tracejit-restore-backup.20769.0.d",
+     138459,
+     2,
+     "0o700",
+     ".tracejit-restore-backup-owner"
+    ],
+    [
+     "out.txt",
+     138449,
+     1,
+     "0o644",
+     ""
+    ]
+   ]
+  ],
+  [
+   0.0166,
+   [
+    [
+     "out.txt",
+     138449,
+     1,
+     "0o644",
+     ""
+    ]
+   ]
+  ],
+  [
+   0.0173,
+   [
+    [
+     "out.txt",
+     138438,
+     1,
+     "0o644",
+     ""
+    ]
+   ]
+  ]
+ ],
+ "writer_creates": 41
+}
