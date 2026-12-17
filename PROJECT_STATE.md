@@ -992,8 +992,10 @@ Docs: `research/evolution/README.md`, `FORMAL_RESULTS_PHASE15.md`,
   flag on this is an accepted limit, not a defect a later check is expected to fix. `O_NONBLOCK`
   makes a destination swapped for a FIFO after the validation `lstat` a refusal by the `fstat`
   instead of a blocked `open` (N10, pinned by `a_destination_swapped_for_a_fifo_is_refused_without_
-  waiting`). The validation open in `validate_output_precondition` is shared with the default path
-  and still has that window; it is named in the record, not fixed.
+  waiting`). The validation open in `validate_output_precondition` now also carries `O_NONBLOCK`
+  and checks the opened descriptor is the single-link regular file `lstat` inspected (issue #93,
+  pinned by `a_fifo_swapped_before_the_writable_open_is_refused_without_waiting` and
+  `a_fifo_that_opens_before_the_writable_open_is_refused_by_descriptor_identity`).
 - **All or nothing over the output set.** The recorded timestamps are re-applied to every match
   before anything is materialized; if a materialization then fails, they are put back through the
   same descriptors. If one re-application fails, every match is put back and the whole output set is
