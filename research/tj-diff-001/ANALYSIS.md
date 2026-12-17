@@ -251,3 +251,7 @@ Any future proposal must beat the strongest applicable conventional baseline, no
 13. Linux kernel documentation, “Page Cache,” accessed 2026-12-15. https://docs.kernel.org/mm/page_cache.html
 
 **Novelty note.** No novelty claim is made for the observation-contract framing, the lower-bound argument or the baseline taxonomy. The closest transparent automatic cache found in this review is Firebuild; the closest conventional compiler/build-cache baselines are ccache, sccache and Bazel. Whether the exact combination of a fail-closed syscall-observation boundary, audited refusal channels and a validation-cost characterization is new requires a separate literature review and is **unverified** here.
+
+## Addendum (2026-12-17) — matched-information cost model
+
+`research/tj-diff-001/COST_MODEL.md` adds the work-order deliverable: a per-baseline matrix (Firebuild; ccache; sccache; Bazel-style action caching; conventional memoization; container-layer caching; warm page cache; simple reference reuse implementation), an analytic cost model with observation, validation, execution, restoration, reuse probability, invalidation probability and metadata maintenance terms, explicit break-even conditions, a narrow-family screen, and synthetic arithmetic checks in `check_cost_model.py` / `evidence/cost_model_checks.json`. Its screening result is negative for computational advantage under matched information and resources: only a bounded declaration-acquisition window and a fail-closed correctness contract survive. No measurement or performance claim is added.
