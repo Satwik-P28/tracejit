@@ -1,0 +1,104 @@
+{
+  "record": "TJ-DIFF-001 synthetic cost-model checks",
+  "kind": "synthetic arithmetic only; no host measurement, no timing, no performance claim",
+  "date": "2026-12-17",
+  "script": "research/tj-diff-001/check_cost_model.py",
+  "checks": {
+    "break_even": {
+      "cells": 2400,
+      "cells_with_positive_gain": 822,
+      "violations": 0,
+      "rule": "Break-even (cost recovered, saving >= 0): G > 0 and minimal N = 1 + ceil(O/G). Strictly positive saving needs N > 1 + O/G (one more when O/G is an exact integer)."
+    },
+    "per_hit_condition": {
+      "cells_with_D_le_H_plus_M": 120,
+      "violations": 0,
+      "rule": "If D <= H + M, saving is never positive for any N"
+    },
+    "invalidation_threshold": {
+      "cells": 84,
+      "violations": 0,
+      "rule": "With p=1-q, G>0 iff D>H+M and q < (D-H-M)/(D-H-M+tO)"
+    },
+    "matched_dominance": {
+      "cells": 108,
+      "cells_with_strict_TRACEJIT_loss": 90,
+      "violations": 0,
+      "rule": "Under matched oracle (A=0) with O_T>=O_B, H_T+M_T>=H_B+M_B, Total_TJ >= Total_B for every N"
+    },
+    "acquisition_window": {
+      "cells": 220,
+      "cells_with_any_win_for_some_N": 143,
+      "cell_N_winning_pairs": 3808,
+      "largest_winning_window_length_on_grid": 59,
+      "violations": 0,
+      "rule": "Total_TJ < Total_B iff A > Delta(N); with A=0 TraceJIT never wins under matched dominance assumptions"
+    },
+    "storage_capacity": {
+      "cells": 1653,
+      "violations": 0,
+      "rule": "S_TJ >= S_B implies floor(B/S_TJ) <= floor(B/S_B); larger metadata cannot increase retained identities under a fixed budget"
+    }
+  },
+  "total_violations": 0,
+  "representative_example": {
+    "note": "Synthetic illustration only; not a measurement.",
+    "parameters": {
+      "D": "100",
+      "O_B": "0",
+      "O_T": "10",
+      "H_B": "5",
+      "H_T": "8",
+      "M_B": "0",
+      "M_T": "1",
+      "p": "1",
+      "t": "0",
+      "A": "50"
+    },
+    "window": "TraceJIT total cost is lower only for N <= 10; from N = 11 the declared baseline is lower or equal.",
+    "rows": [
+      {
+        "N": 1,
+        "Delta_N": "10",
+        "Total_TJ": "110",
+        "Total_declared_with_A": "150",
+        "TraceJIT_lower": true
+      },
+      {
+        "N": 2,
+        "Delta_N": "14",
+        "Total_TJ": "119",
+        "Total_declared_with_A": "155",
+        "TraceJIT_lower": true
+      },
+      {
+        "N": 5,
+        "Delta_N": "26",
+        "Total_TJ": "146",
+        "Total_declared_with_A": "170",
+        "TraceJIT_lower": true
+      },
+      {
+        "N": 10,
+        "Delta_N": "46",
+        "Total_TJ": "191",
+        "Total_declared_with_A": "195",
+        "TraceJIT_lower": true
+      },
+      {
+        "N": 11,
+        "Delta_N": "50",
+        "Total_TJ": "200",
+        "Total_declared_with_A": "200",
+        "TraceJIT_lower": false
+      },
+      {
+        "N": 20,
+        "Delta_N": "86",
+        "Total_TJ": "281",
+        "Total_declared_with_A": "245",
+        "TraceJIT_lower": false
+      }
+    ]
+  }
+}
