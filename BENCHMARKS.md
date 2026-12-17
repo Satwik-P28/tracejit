@@ -25,10 +25,11 @@ Rules the package enforces, and the older harnesses did not:
 - Missing tools, refusals and harness errors stay in the report with their own
   status. Nothing is filtered out of the count.
 
-Current result on `main`: 1/49 strict-native eligible, 10/49 under
-`allocator-entropy-v1`, 17/49 under `compiler-runtime-v1`, 0/5 adapted
-workloads. Four workloads have positive cumulative savings, eight are slower
-than native, and there are zero incorrect hits. Protocol:
+Current result on `main`: 2/49 strict-native eligible (1 reused), 12/49 eligible
+under `allocator-entropy-v1` (10 reused), 19/49 eligible under
+`compiler-runtime-v1` (17 reused), 0/5 adapted workloads. Four workloads have
+positive cumulative savings, eight are slower than native, and there are zero
+incorrect hits. Protocol:
 [docs/REAL_WORLD_BENCHMARK_PROTOCOL.md](docs/REAL_WORLD_BENCHMARK_PROTOCOL.md).
 Report: [docs/PHASE_AA_REPORT.md](docs/PHASE_AA_REPORT.md).
 
