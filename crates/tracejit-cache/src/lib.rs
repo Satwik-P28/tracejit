@@ -2134,6 +2134,11 @@ fn describe_destination_state(state: Option<DestinationState>) -> String {
 /// as the authorized pre-state. It is deliberately not re-read afterwards: a second sample would
 /// let a `chmod` between a successful validation and the snapshot become the baseline the restore
 /// compares against, without ever having been validated.
+///
+/// Correctness invariant: an existing file destination is a single-link regular file, and the
+/// write-only open that confirms the traced open would still succeed returns **that same inode**
+/// without waiting on a non-regular replacement. `lstat` alone cannot bind the name to the inode
+/// the open receives, so the opened descriptor is checked against the inspected metadata.
 fn validate_output_precondition(
     output: &OutputArtifact,
 ) -> Result<Option<fs::Metadata>, CacheError> {
@@ -2189,13 +2194,46 @@ fn validate_output_precondition(
             });
         }
     }
-    fs::OpenOptions::new()
-        .write(true)
-        .open(&output.path)
+    // Test hook: swaps the destination after `lstat` and before the writable open. Unset in
+    // production. The open must not wait on a non-regular replacement, and its descriptor must be
+    // the regular file `lstat` inspected.
+    fault::after_lstat_before_open(&output.path);
+    let descriptor = {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            fs::OpenOptions::new()
+                .write(true)
+                .custom_flags(libc::O_NONBLOCK)
+                .open(&output.path)
+        }
+        #[cfg(not(unix))]
+        {
+            fs::OpenOptions::new().write(true).open(&output.path)
+        }
+    }
+    .map_err(|error| CacheError::OutputPrecondition {
+        path: output.path.clone(),
+        reason: format!("the original writable open would fail: {error}"),
+    })?;
+    let opened = descriptor
+        .metadata()
         .map_err(|error| CacheError::OutputPrecondition {
             path: output.path.clone(),
-            reason: format!("the original writable open would fail: {error}"),
+            reason: format!("the opened destination could not be inspected: {error}"),
         })?;
+    drop(descriptor);
+    if !opened.file_type().is_file()
+        || link_count(&opened) != 1
+        || file_identity(&opened) != file_identity(&metadata)
+    {
+        return Err(CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason: "the writable open did not return the single-link regular file the \
+                     validation inspected"
+                .into(),
+        });
+    }
     // Test hook: changes the destination after its metadata was inspected and validated, before the
     // caller retains it. Unset in production.
     fault::after_validation_sample(&output.path);
@@ -3536,6 +3574,62 @@ mod fault {
         static FORCED_SEQUENCE: Cell<Option<u64>> = const { Cell::new(None) };
         static BEFORE_PLANNING: RefCell<Option<(PathBuf, u32)>> = const { RefCell::new(None) };
         static AFTER_VALIDATION_SAMPLE: RefCell<Option<(PathBuf, u32)>> = const { RefCell::new(None) };
+        static SWAP_AFTER_LSTAT: RefCell<Option<(PathBuf, bool)>> = const { RefCell::new(None) };
+        static SWAP_READER: RefCell<Option<std::fs::File>> = const { RefCell::new(None) };
+    }
+
+    /// Replaces one destination with a FIFO after `lstat` and before the writable open.
+    ///
+    /// `with_reader` holds a non-blocking read descriptor open, so a write-only open of the FIFO
+    /// succeeds and the descriptor-identity check is exercised. Without a reader the open itself
+    /// must return instead of waiting.
+    pub fn arm_fifo_swap_after_lstat(path: PathBuf, with_reader: bool) {
+        SWAP_AFTER_LSTAT.with(|slot| *slot.borrow_mut() = Some((path, with_reader)));
+    }
+
+    pub fn after_lstat_before_open(path: &Path) {
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            use std::os::unix::fs::OpenOptionsExt;
+            let armed = SWAP_AFTER_LSTAT.with(|slot| {
+                let mut slot_ref = slot.borrow_mut();
+                match slot_ref.as_ref() {
+                    Some((armed, with_reader)) if armed == path => {
+                        let with_reader = *with_reader;
+                        *slot_ref = None;
+                        Some(with_reader)
+                    }
+                    _ => None,
+                }
+            });
+            let Some(with_reader) = armed else {
+                return;
+            };
+            let _ = std::fs::remove_file(path);
+            let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+            // SAFETY: `name` is a NUL-terminated path in a directory owned by the test, and
+            // `mkfifo` reads only that string and its mode.
+            let result = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
+            assert_eq!(
+                result,
+                0,
+                "test hook could not create a FIFO at {}",
+                path.display()
+            );
+            if with_reader {
+                let reader = std::fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(libc::O_NONBLOCK)
+                    .open(path)
+                    .expect("test hook could not open the FIFO reader");
+                SWAP_READER.with(|slot| *slot.borrow_mut() = Some(reader));
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = path;
+        }
     }
 
     /// Changes one destination's mode after its metadata was inspected and validated, before the
@@ -3600,6 +3694,8 @@ mod fault {
 
     pub fn disarm() {
         FAIL_PATH.with(|slot| *slot.borrow_mut() = None);
+        SWAP_AFTER_LSTAT.with(|slot| *slot.borrow_mut() = None);
+        SWAP_READER.with(|slot| *slot.borrow_mut() = None);
     }
 
     pub fn should_fail(path: &Path) -> bool {
@@ -3683,6 +3779,8 @@ mod fault {
     pub fn before_planning() {}
 
     pub fn after_validation_sample(_path: &Path) {}
+
+    pub fn after_lstat_before_open(_path: &Path) {}
 
     pub fn should_fail(path: &Path) -> bool {
         matches!(
@@ -5230,6 +5328,165 @@ mod tests {
             .recv_timeout(std::time::Duration::from_secs(10))
             .expect("the comparison open waited on the FIFO: it must carry O_NONBLOCK");
         assert!(refused, "a FIFO destination must be refused, not compared");
+    }
+
+    #[cfg(unix)]
+    fn run_with_timeout<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let handle = std::thread::spawn(move || {
+            let _ = sender.send(f());
+        });
+        match receiver.recv_timeout(std::time::Duration::from_secs(10)) {
+            Ok(result) => {
+                handle.join().unwrap();
+                result
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                panic!("the restore waited on a FIFO: the validation open must carry O_NONBLOCK");
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                handle.join().unwrap();
+                unreachable!("the worker exited without sending a result")
+            }
+        }
+    }
+
+    /// A supported regular destination still passes validation and is restored or elided exactly
+    /// as before, and an absent create-path destination still passes when creation is allowed.
+    #[cfg(unix)]
+    #[test]
+    fn a_supported_regular_destination_passes_the_writable_open_validation() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"recorded-post-state").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        fs::write(&path, b"user").unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"recorded-post-state");
+        let outcome = cache
+            .restore_outputs(std::slice::from_ref(&artifact), eliding())
+            .unwrap();
+        assert_eq!(outcome.elided, 1, "{outcome:?}");
+        fs::remove_file(&path).unwrap();
+        cache
+            .restore_outputs(std::slice::from_ref(&artifact), RestorePolicy::default())
+            .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"recorded-post-state");
+    }
+
+    /// Unsupported objects already at the destination are refused by `lstat` before the writable
+    /// open, for the default restore and the eliding policy, without waiting.
+    #[cfg(unix)]
+    #[test]
+    fn unsupported_destination_objects_are_refused_before_the_writable_open() {
+        use std::os::unix::fs::FileTypeExt;
+        for object in ["directory", "symlink", "fifo"] {
+            let reason = run_with_timeout(move || {
+                let directory = tempfile::tempdir().unwrap();
+                let cache = Cache::open(directory.path().join("cache")).unwrap();
+                let path = directory.path().join("out.bin");
+                fs::write(&path, b"recorded-post-state").unwrap();
+                let artifact = output_from_path(&cache, &path, false, true).unwrap();
+                fs::remove_file(&path).unwrap();
+                match object {
+                    "directory" => fs::create_dir(&path).unwrap(),
+                    "symlink" => {
+                        let target = directory.path().join("target.bin");
+                        fs::write(&target, b"target").unwrap();
+                        std::os::unix::fs::symlink(&target, &path).unwrap();
+                    }
+                    "fifo" => {
+                        use std::os::unix::ffi::OsStrExt;
+                        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+                        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+                    }
+                    _ => unreachable!(),
+                }
+                let mut reason = String::new();
+                for policy in [RestorePolicy::default(), eliding()] {
+                    let error = cache
+                        .restore_outputs(std::slice::from_ref(&artifact), policy)
+                        .expect_err("an unsupported destination object must be refused");
+                    assert!(error.to_string().contains("not a regular file"), "{error}");
+                    reason = error.to_string();
+                }
+                let metadata = fs::symlink_metadata(&path).unwrap();
+                match object {
+                    "directory" => assert!(metadata.is_dir()),
+                    "symlink" => assert!(metadata.file_type().is_symlink()),
+                    "fifo" => assert!(metadata.file_type().is_fifo()),
+                    _ => unreachable!(),
+                }
+                reason
+            });
+            assert!(reason.contains("not a regular file"), "{reason}");
+        }
+    }
+
+    /// Issue #93: a FIFO swapped in between `lstat` and the writable open has no reader, so
+    /// `open(O_WRONLY)` would wait forever. The validation open must carry `O_NONBLOCK` and refuse
+    /// without waiting on both the default and the eliding path.
+    #[cfg(unix)]
+    #[test]
+    fn a_fifo_swapped_before_the_writable_open_is_refused_without_waiting() {
+        use std::os::unix::fs::FileTypeExt;
+        for policy in [RestorePolicy::default(), eliding()] {
+            let reason = run_with_timeout(move || {
+                let directory = tempfile::tempdir().unwrap();
+                let cache = Cache::open(directory.path().join("cache")).unwrap();
+                let path = directory.path().join("out.bin");
+                fs::write(&path, b"recorded-post-state").unwrap();
+                let artifact = output_from_path(&cache, &path, false, true).unwrap();
+                fault::arm_fifo_swap_after_lstat(path.clone(), false);
+                let result = cache.restore_outputs(std::slice::from_ref(&artifact), policy);
+                fault::disarm();
+                let error =
+                    result.expect_err("a FIFO swapped in before the writable open must be refused");
+                assert!(
+                    fs::symlink_metadata(&path).unwrap().file_type().is_fifo(),
+                    "the refusal must leave the FIFO in place"
+                );
+                error.to_string()
+            });
+            assert!(
+                reason.contains("the original writable open would fail"),
+                "{reason}"
+            );
+        }
+    }
+
+    /// Issue #93: a FIFO with a reader lets `open(O_WRONLY)` succeed. The validation itself must
+    /// still refuse it because the descriptor is not the single-link regular file `lstat`
+    /// inspected, rather than depending only on an open error. This calls the validation directly
+    /// so it does not reach the separate path-based inspection probes.
+    #[cfg(unix)]
+    #[test]
+    fn a_fifo_that_opens_before_the_writable_open_is_refused_by_descriptor_identity() {
+        use std::os::unix::fs::FileTypeExt;
+        let reason = run_with_timeout(move || {
+            let directory = tempfile::tempdir().unwrap();
+            let cache = Cache::open(directory.path().join("cache")).unwrap();
+            let path = directory.path().join("out.bin");
+            fs::write(&path, b"recorded-post-state").unwrap();
+            let artifact = output_from_path(&cache, &path, false, true).unwrap();
+            fault::arm_fifo_swap_after_lstat(path.clone(), true);
+            let result = validate_output_precondition(&artifact);
+            fault::disarm();
+            let error =
+                result.expect_err("a FIFO swapped in before the writable open must be refused");
+            assert!(
+                fs::symlink_metadata(&path).unwrap().file_type().is_fifo(),
+                "the refusal must leave the FIFO in place"
+            );
+            error.to_string()
+        });
+        assert!(
+            reason.contains("writable open did not return the single-link regular file"),
+            "{reason}"
+        );
     }
 
     /// The record stores no size, so the CAS object's length is the recorded size. A destination of
