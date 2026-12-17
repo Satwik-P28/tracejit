@@ -21,6 +21,90 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`
 Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. Synchronous guards.
 
+## Test infrastructure: the signal-termination hang (TJ-INFRA-001)
+
+- **Root cause supported for the reproduced background-launch failures.**
+  `phase13_signal_semantics::signal_termination_is_numeric_and_never_zero` asks the kernel to kill
+  its fixture with `SIGINT`, and that takes effect only while `SIGINT` has its default action. In
+  the reproduced failures the disposition was ignored before the test started: `bash` and `dash`
+  set `SIGINT` and `SIGQUIT` to `SIG_IGN` for an asynchronous command when job control is off,
+  `nohup` adds `SIGHUP`, and `execve` keeps an ignored disposition (only caught handlers are reset).
+  So it reached the test binary, `tracejit` and the traced fixture, the fixture's self-directed
+  `tgkill(SIGINT)` did nothing, and it stayed in its `pause()` loop. `tracejit` waited in `waitpid`
+  because no child state ever changed, and its reader threads waited for pipes that never closed.
+  Nothing failed and nothing finished.
+- **What was observed.** In every replica the tracee showed `State: S`, a `SigIgn` mask with the
+  `SIGINT` bit set, and `wchan=__do_sys_pause`; the tracer showed `wchan=do_wait`. The condition was
+  reproduced 3/3 under load and 1/1 through `cargo test ... &` from a non-interactive shell, and did
+  not appear in the foreground single-test or full-workspace runs. The foreground runs observed
+  here inherited default dispositions, which is the difference between them and the reproduced
+  failures. The launch conditions of the earlier recorded full runs are not documented, so tying
+  those records to this mechanism is an inference, not an observation.
+- **Other causes were not needed to explain the observed replicas.** The foreground runs of the same
+  file and of the whole workspace passed without them. A `/proc` snapshot shows the disposition in
+  force, not where it came from, so this record does not claim a snapshot rules out a disposition
+  installed earlier by another test thread. It says those explanations were not needed for the
+  replicas that were reproduced, and no shared handler, unreleased lock, library-side pipe or
+  harness/background-thread deadlock was observed as the acting cause.
+- **Fix, test side only.** `run_contained()` in `phase13_signal_semantics.rs` sets `SIGHUP`,
+  `SIGINT` and `SIGQUIT` to `SIG_DFL` and clears the signal mask in the child it creates, and the
+  spawn fails if that setup fails. Only `SIGINT` is demonstrated to be necessary; the other two are
+  normalised because the same launchers change them together. No engine code, admission rule or
+  existing assertion changed.
+- **What the deadlines cover, and in what order.** One invocation gets a 60 s execution deadline,
+  measured from a successful spawn to the first observed exit. On expiry, or on a wait failure, the
+  helper kills the child and its process group, then takes a best-effort process-tree snapshot, and
+  then reaps. The snapshot and the reap share one 5 s cleanup budget, and the destructor's two
+  attempts share that same budget rather than getting one each, so the budget bounds the whole
+  destructor. None of this bounds the whole test: fixture compilation, the spawn call itself and
+  fixture setup are outside it.
+- **Containment is a validated configuration.** A top-level invocation gets its own process group. A
+  nested test run is given a group of its own, and the marker it passes must name its parent *and*
+  match a process group its own pid leads. That is a process-relationship check: it shows the
+  relationships a supervising caller produces, and it does not prove that the caller owns a
+  supervisor with a live timeout. A marker inherited from a launcher, an empty value or a mismatched
+  one fails the check, so the run falls back to a group of its own. The probe reports the group the
+  child was *observed* in and compares it with the group the parent leads; a group it cannot read is
+  reported as unobservable, and a third, unexpected group is reported as unexpected, so neither
+  counts as contained. A group kill reaches the descendants that stayed in that group, and only when
+  the kill succeeds; a child that leaves the group is out of reach. Observed during a nested run:
+  one process group for the inner test binary, `tracejit` and the fixture.
+- **Regression tests and demonstration.** `the_signal_precondition_is_set_in_the_child_not_inherited_from_the_runner`,
+  `an_ignored_sigint_inherited_from_the_runner_cannot_hang_the_signal_case`,
+  `a_stalled_nested_worker_is_killed_by_the_outer_deadline`,
+  `a_panicking_owner_still_kills_its_child`,
+  `the_containment_decision_is_verified_and_contains_a_stalled_grandchild` and
+  `nested_containment_is_established_and_a_stray_marker_is_rejected`. Each negative test spawns the
+  child first, takes ownership of each process it starts as soon as its pid appears, and only then
+  makes a blocking call or an assertion. Ownership is a pidfd opened while the process exists, and
+  termination goes through that handle, so the kernel refuses a signal to a process that merely
+  reused the number. When no pidfd can be opened, the guard refuses to terminate and reports that
+  instead of falling back to a number. A process whose number cannot be read is recorded as an
+  obligation the test could not establish, and that record survives a later passing assertion. This
+  is not a guarantee for every path: no guard can exist before the process it owns.
+  Observed with the gate `scripts/signal-harness-mutations.sh`. It requires the named test to report
+  FAILED with its own assertion text, keeps the applied diff, the exit status, the failing assertion
+  and a byte comparison with the original, restores the source after every case, and exits nonzero
+  for any case it cannot apply or does not detect. Forcing the containment choice to either value,
+  forcing the traced-run helper to create a group, and removing the group kill are all detected, and
+  the source is restored. With the signal setup removed the two signal regressions fail loudly:
+  one on the inherited mask bits, the other at its 60 s deadline, not by hanging.
+- **Observed results.** The unfiltered `cargo test --workspace` run recorded for this round passed
+  with 420 passed, 0 failed, 1 ignored; `cargo fmt --all -- --check` and strict Clippy
+  `-D warnings` were clean. The fixture compiler path has the containment marker removed, so it
+  cannot inherit harness state. The previously skipped test ran and passed in the unfiltered runs
+  observed here, and `cargo test ... &` from a non-interactive shell, which hung 3/3 before, passed.
+  These are observations about the runs made, not a guarantee for every host or launcher.
+- **Residual risk, not fixed here.** Two follow-ups are recorded and not started: a general
+  per-test watchdog for the workspace, so a stalled test fails through an independent boundary, and
+  a research task on making the engine's signal dispositions transparent to the traced program. The
+  tracer cannot tell "the traced program is still running" from "the traced program will never
+  report again": a command that ignores every signal and spins keeps `tracejit` alive by design, and
+  only the test deadline bounds it. The process snapshot
+  follows `/proc/<pid>/task/<tid>/children` for every thread while a process exists, so it is
+  evidence and not an authoritative inventory. The workspace has no general per-test time limit, so
+  a future test that assumes a default signal disposition must state it the same way.
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after
