@@ -18,14 +18,17 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 
 ## TJ-WO-02 — FIFO-safe inode-flag probes (`fix/tj-wo-02-fifo-inode-probe`)
 
-- Issue #126: `inode_restriction_present` in `tracejit-cache` and `inode_flags` in
-  `tracejit-guards` used path-based `File::open`, which blocks on a FIFO swapped in at an output
-  path. Both now open with `O_NOFOLLOW | O_NONBLOCK`, `fstat` the descriptor, refuse non-regular
-  replacements (and symlinks), and fail closed. The cache probe also binds the opened descriptor's
+- Issue #126: `inode_restriction_present` in `tracejit-cache`, `inode_flags` in
+  `tracejit-guards` (and now the third copy in `tracejit-trace`) used path-based `File::open`,
+  which blocks on a FIFO swapped in at an output path. All three now open with
+  `O_NOFOLLOW | O_NONBLOCK`, inspect the opened descriptor, refuse non-regular replacements and
+  symlinks, and fail closed. The cache and trace probes also bind the opened descriptor's
   device/inode to the inspected metadata when available.
-- Regression tests fail before the fix on base `f35ccf1`: FIFO capture and destination inspection
-  time out, replacement inode and symlink are wrongly accepted, and the guard probe times out.
-  After the fix all pass; regular files and directories still pass. Draft PR only; not merged.
+- Regression tests fail before the fix: FIFO capture, destination inspection and trace output
+  metadata probes time out on base `f35ccf1` (and trace base after the `main` merge), replacement
+  inode and symlink are wrongly accepted, and the guard probe times out. After the fix all pass;
+  regular files and directories still pass. Branch merged current `main` (`72a2fc6`) without
+  force-push. Draft PR only; not merged.
 
 ## Architecture
 

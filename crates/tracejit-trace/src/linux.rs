@@ -6331,9 +6331,36 @@ fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
 }
 
 /// `Ok((immutable, append_only))`; `ENOTTY`/`EOPNOTSUPP` is confirmed absence.
+#[cfg(test)]
 fn inode_flags(path: &Path) -> Result<(bool, bool), String> {
+    inode_flags_for(path, None)
+}
+
+/// Probes the immutable/append-only inode flags without waiting on a non-regular replacement.
+/// `O_NONBLOCK` makes an `open` of a FIFO return at once and `O_NOFOLLOW` refuses a symlink. The
+/// opened descriptor must be a regular file or a directory (the parent probe uses this too), and
+/// when the caller inspected the path it must be that same inode.
+fn inode_flags_for(path: &Path, inspected: Option<&fs::Metadata>) -> Result<(bool, bool), String> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     use std::os::unix::io::AsRawFd;
-    let file = fs::File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let opened = file
+        .metadata()
+        .map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    if !opened.file_type().is_file() && !opened.is_dir() {
+        return Err("inode-flag probe refused: path is not a regular file or directory".to_owned());
+    }
+    if let Some(inspected) = inspected {
+        if (opened.dev(), opened.ino()) != (inspected.dev(), inspected.ino()) {
+            return Err(
+                "inode-flag probe refused: opened inode is not the inspected inode".to_owned(),
+            );
+        }
+    }
     let mut flags: libc::c_int = 0;
     let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
     if result == 0 {
@@ -6361,7 +6388,7 @@ fn parent_context(path: &Path) -> Result<tracejit_effects::ParentContext, String
     }
     let default_acl = xattr_probe(parent, "system.posix_acl_default")?;
     let access_acl = xattr_probe(parent, "system.posix_acl_access")?;
-    let (immutable, append_only) = inode_flags(parent)?;
+    let (immutable, append_only) = inode_flags_for(parent, Some(&metadata))?;
     Ok(tracejit_effects::ParentContext {
         dev: metadata.dev(),
         ino: metadata.ino(),
@@ -6488,13 +6515,16 @@ fn refuse_privilege_changing_executable(pid: Pid, path: &Path, collector: &mut C
 /// Output metadata the v3 artifact can restore exactly: mode, owner and type, but not an ACL, a
 /// capability attribute or an inode flag. A source carrying one is refused as an output.
 fn supported_output_metadata(path: &Path) -> Result<(), String> {
+    let metadata = fs::symlink_metadata(path)
+        .map_err(|error| format!("output metadata is unreadable: {error}"))?;
     if xattr_probe(path, "system.posix_acl_access")? {
         return Err("the output carries a POSIX access ACL".into());
     }
     if xattr_probe(path, "security.capability")? {
         return Err("the output carries a security.capability attribute".into());
     }
-    if inode_flags(path)?.0 || inode_flags(path)?.1 {
+    let (immutable, append_only) = inode_flags_for(path, Some(&metadata))?;
+    if immutable || append_only {
         return Err("the output carries an immutable or append-only inode flag".into());
     }
     Ok(())
@@ -7381,7 +7411,7 @@ fn record_process_start(pid: Pid, parent: Option<Pid>, collector: &mut Collector
 
 #[cfg(test)]
 mod lifetime_table_tests {
-    use super::LifetimeTable;
+    use super::{inode_flags, supported_output_metadata, LifetimeTable};
     use std::path::Path;
     use tracejit_effects::LifetimeId;
 
@@ -7460,6 +7490,89 @@ mod lifetime_table_tests {
                 ino: 301,
                 first_sequence: 6
             })
+        );
+    }
+
+    /// Issue #126 follow-up: the trace path-based inode-flag probe must not block on a FIFO and
+    /// must fail closed on non-regular replacements. The calls run on a worker thread with a
+    /// timeout so a missing `O_NONBLOCK` fails the test instead of hanging the suite.
+    #[cfg(unix)]
+    fn run_with_timeout<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let handle = std::thread::spawn(move || {
+            let _ = sender.send(f());
+        });
+        match receiver.recv_timeout(std::time::Duration::from_secs(10)) {
+            Ok(result) => {
+                handle.join().unwrap();
+                result
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                panic!("the trace inode-flag probe waited on a FIFO: it must carry O_NONBLOCK");
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                handle.join().unwrap();
+                unreachable!("the worker exited without sending a result")
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn create_fifo_for_test(path: &Path) {
+        use std::os::unix::ffi::OsStrExt;
+        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: `name` is a NUL-terminated path in a directory this test owns, and `mkfifo` reads
+        // only that string and its mode.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn trace_inode_flag_probe_refuses_a_fifo_without_waiting() {
+        let detail = run_with_timeout(|| {
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("out.fifo");
+            create_fifo_for_test(&path);
+            inode_flags(&path).expect_err("a FIFO must be refused, not opened")
+        });
+        assert!(
+            detail.contains("not a regular file or directory"),
+            "{detail}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn trace_inode_flag_probe_passes_regular_file_and_directory_and_refuses_symlink_and_special() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("out.bin");
+        std::fs::write(&path, b"payload").unwrap();
+        assert_eq!(inode_flags(&path).unwrap(), (false, false));
+        assert_eq!(inode_flags(directory.path()).unwrap(), (false, false));
+        let link = directory.path().join("link.bin");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        let detail = inode_flags(&link).expect_err("a symlink must not be followed");
+        assert!(detail.contains("inode-flag probe failed"), "{detail}");
+        let detail = inode_flags(Path::new("/dev/null"))
+            .expect_err("a special file must not be probed as a regular output");
+        assert!(
+            detail.contains("not a regular file or directory"),
+            "{detail}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn trace_supported_output_metadata_refuses_a_fifo_without_waiting() {
+        let detail = run_with_timeout(|| {
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("out.fifo");
+            create_fifo_for_test(&path);
+            supported_output_metadata(&path).expect_err("a FIFO output must be refused, not opened")
+        });
+        assert!(
+            detail.contains("not a regular file or directory"),
+            "{detail}"
         );
     }
 
