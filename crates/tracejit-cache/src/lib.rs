@@ -1092,10 +1092,7 @@ impl Cache {
                     path: output.path.clone(),
                     reason: "injected restoration failure".into(),
                 };
-                release_unapplied_backups(outputs, &plan, &applied);
-                let error = rollback_restoration(&applied, error);
-                remove_backup_namespace(&plan);
-                let _ = self.clear_restore_intent();
+                let error = self.finish_failed_restore(&plan, &applied, error);
                 return Err(error);
             }
             // Prepublication, inside the transaction: the destination must still be the state
@@ -1106,20 +1103,14 @@ impl Cache {
             if let Err(error) =
                 verify_destination_before_publication(output, plan.backups[index].as_ref())
             {
-                release_unapplied_backups(outputs, &plan, &applied);
-                let error = rollback_restoration(&applied, error);
-                remove_backup_namespace(&plan);
-                let _ = self.clear_restore_intent();
+                let error = self.finish_failed_restore(&plan, &applied, error);
                 return Err(error);
             }
             match apply_output(output, staged, backup.map(|backup| backup.path)) {
                 Ok(Some(entry)) => applied.push(entry),
                 Ok(None) => {}
                 Err(error) => {
-                    release_unapplied_backups(outputs, &plan, &applied);
-                    let error = rollback_restoration(&applied, error);
-                    remove_backup_namespace(&plan);
-                    let _ = self.clear_restore_intent();
+                    let error = self.finish_failed_restore(&plan, &applied, error);
                     return Err(error);
                 }
             }
@@ -1136,10 +1127,7 @@ impl Cache {
                 staged_identities[index],
                 plan.backups[index].as_ref(),
             ) {
-                release_unapplied_backups(outputs, &plan, &applied);
-                let error = rollback_restoration(&applied, error);
-                remove_backup_namespace(&plan);
-                let _ = self.clear_restore_intent();
+                let error = self.finish_failed_restore(&plan, &applied, error);
                 return Err(error);
             }
         }
@@ -1163,6 +1151,25 @@ impl Cache {
         fault::boundary("before-intent-removal");
         self.clear_restore_intent()?;
         Ok(())
+    }
+
+    /// Undoes the applied outputs after a failed restore step and cleans up the backups the
+    /// transaction no longer needs.
+    ///
+    /// Every backup whose rollback failed is kept: it is then the only name of the caller's
+    /// previous bytes. The restore intent is cleared only when the rollback and its cleanup fully
+    /// unwound the transaction, so a surviving link always stays named for recovery.
+    fn finish_failed_restore(
+        &self,
+        plan: &BackupPlan,
+        applied: &[AppliedOutput],
+        error: CacheError,
+    ) -> CacheError {
+        let (error, fully_unwound) = unwind_failed_restore(plan, applied, error);
+        if fully_unwound {
+            let _ = self.clear_restore_intent();
+        }
+        error
     }
 
     fn write_restore_intent(
@@ -3328,8 +3335,21 @@ fn remove_backup_namespace(plan: &BackupPlan) {
 /// so the caller can leave the intent in place and recovery can still tell which links belong to
 /// this transaction.
 fn remove_backup_namespace_checked(plan: &BackupPlan) -> io::Result<()> {
+    remove_backup_namespace_except(plan, &[])
+}
+
+/// Removes every planned link except the links `keep` names, then every private directory that is
+/// now empty. Reports the first failure like [`remove_backup_namespace_checked`].
+///
+/// A kept link is the only copy of a destination whose rollback failed, so it is never unlinked.
+/// Its directory keeps its ownership token and the caller keeps the restore intent, which together
+/// let recovery name the surviving link.
+fn remove_backup_namespace_except(plan: &BackupPlan, keep: &[PathBuf]) -> io::Result<()> {
     let mut first: Option<io::Error> = None;
     for backup in plan.backups.iter().flatten() {
+        if keep.contains(&backup.path) {
+            continue;
+        }
         match fault::remove_planned_backup(&backup.path) {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -3405,33 +3425,22 @@ fn remove_backup_directories(plan: &BackupPlan) {
     }
 }
 
-/// Removes the backups that belong to destinations this restore never applied.
-///
-/// Write-ahead ordering creates every backup before the first rename, so a restore stopped by a
-/// fault (or by a failed apply) still holds links for destinations it never touched. Rollback only
-/// consumes the backups of applied destinations, so the rest must be unlinked here: otherwise the
-/// destination keeps a second hard link, and `validate_output_precondition` refuses it from then
-/// on. Backups whose rollback failed are kept, because they are the only copy of the caller's
-/// bytes; that case already reports `RestorationRollback`.
-fn release_unapplied_backups(
-    outputs: &[OutputArtifact],
-    plan: &BackupPlan,
-    applied: &[AppliedOutput],
-) {
-    let applied_paths = applied.iter().map(AppliedOutput::path).collect::<Vec<_>>();
-    for (output, backup) in outputs.iter().zip(&plan.backups) {
-        let Some(backup) = backup else { continue };
-        if applied_paths.contains(&output.path.as_path()) {
-            continue;
-        }
-        let _ = fs::remove_file(&backup.path);
-    }
+/// What [`rollback_restoration`] did to the applied outputs.
+struct RollbackOutcome {
+    /// The original error, or one that also names every rollback failure.
+    error: CacheError,
+    /// True when every applied output returned to its pre-restore state.
+    complete: bool,
+    /// Backups whose rollback rename failed. Each is now the only copy of the previous bytes and
+    /// must not be unlinked.
+    kept_backups: Vec<PathBuf>,
 }
 
-/// Undoes the applied outputs in reverse order and returns `error`, or an error that also
-/// names every failure to roll back.
-fn rollback_restoration(applied: &[AppliedOutput], error: CacheError) -> CacheError {
+/// Undoes the applied outputs in reverse order and reports the original error, an error that also
+/// names every failure to roll back, and the backups that must survive.
+fn rollback_restoration(applied: &[AppliedOutput], error: CacheError) -> RollbackOutcome {
     let mut failures = Vec::new();
+    let mut kept_backups = Vec::new();
     for entry in applied.iter().rev() {
         let result = match entry {
             AppliedOutput::Created(path) => match fs::remove_file(path) {
@@ -3439,17 +3448,60 @@ fn rollback_restoration(applied: &[AppliedOutput], error: CacheError) -> CacheEr
                 Err(source) if source.kind() == io::ErrorKind::NotFound => Ok(()),
                 Err(source) => Err(source),
             },
-            AppliedOutput::Replaced(path, backup) => fs::rename(backup, path),
+            AppliedOutput::Replaced(path, backup) => match fs::rename(backup, path) {
+                Ok(()) => Ok(()),
+                Err(source) => {
+                    kept_backups.push(backup.clone());
+                    Err(source)
+                }
+            },
         };
         if let Err(source) = result {
             failures.push(format!("{}: {source}", entry.path().display()));
         }
     }
-    if failures.is_empty() {
+    let complete = failures.is_empty();
+    let error = if complete {
         error
     } else {
         CacheError::RestorationRollback {
             reason: format!("{error}; rollback also failed for {}", failures.join("; ")),
+        }
+    };
+    RollbackOutcome {
+        error,
+        complete,
+        kept_backups,
+    }
+}
+
+/// Rolls back the applied outputs and releases every backup the failed restore no longer needs.
+///
+/// Returns the error to report and whether the transaction was fully unwound. A backup whose
+/// rollback failed is kept, and any cleanup failure is reported as `RestorationRollback` so the
+/// caller keeps the restore intent alongside the surviving link.
+fn unwind_failed_restore(
+    plan: &BackupPlan,
+    applied: &[AppliedOutput],
+    error: CacheError,
+) -> (CacheError, bool) {
+    let rolled_back = rollback_restoration(applied, error);
+    match remove_backup_namespace_except(plan, &rolled_back.kept_backups) {
+        Ok(()) => (rolled_back.error, rolled_back.complete),
+        Err(cleanup) => {
+            let reason = match rolled_back.error {
+                CacheError::RestorationRollback { reason } => reason,
+                other => format!("{other}"),
+            };
+            (
+                CacheError::RestorationRollback {
+                    reason: format!(
+                        "{reason}; the backup namespace could not be removed: {cleanup}; the \
+                         restore intent was kept so recovery can still name the remaining backups"
+                    ),
+                },
+                false,
+            )
         }
     }
 }
@@ -7744,12 +7796,12 @@ mod permission_artifact_tests {
 /// Scope, stated so the evidence is not read as more than it is. These tests call
 /// `Cache::restore_outputs` directly. They do not run candidate lookup, admission, guard validation
 /// or the production reporting path that returns `Reused`, so a successful second restore is not
-/// evidence of a successful second execution-level cache hit. A rollback that itself fails is not
-/// covered: `rollback_restoration` deliberately returns `RestorationRollback` and keeps the private
-/// backup, because that link is then the only copy of the caller's previous bytes, so a universal
-/// no-residue claim would contradict the recovery design. Stored admission observations and the
-/// execution cache are out of scope here; the permission guards and the admission gate are
-/// covered by the `tracejit-core` tests in the same change.
+/// evidence of a successful second execution-level cache hit. A rollback that itself fails is
+/// covered separately: `rollback_restoration` returns `RestorationRollback` and keeps the private
+/// backup, because that link is then the only copy of the caller's previous bytes, and the restore
+/// intent that names it survives too. So no universal no-residue claim is made for that case.
+/// Stored admission observations and the execution cache are out of scope here; the permission
+/// guards and the admission gate are covered by the `tracejit-core` tests in the same change.
 ///
 /// What is inspected, and what is not. The tests check bytes, mode, device, inode, ownership, link
 /// count and named transaction residue. They do not establish preservation of timestamps,
@@ -7760,7 +7812,7 @@ mod permission_artifact_tests {
 #[cfg(test)]
 mod tj_adv_001_permission_state_tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
     /// The worker test the soft-failure test selects in its child process.
     const WORKER_TEST: &str = "tj_adv_001_permission_state_tests::restore_worker";
@@ -8085,6 +8137,293 @@ mod tj_adv_001_permission_state_tests {
         assert_eq!(fs::read(&second).unwrap(), b"cached-two");
         assert_eq!(identity_of(&first).4, 1, "a restored output has one link");
         assert_eq!(identity_of(&second).4, 1, "a restored output has one link");
+    }
+
+    /// A restore whose rollback fails must keep the only copy of the previous destination and the
+    /// restore intent that names it. The first output is applied, the second is refused by the
+    /// injected failure, and the first destination has been replaced by a directory in between, so
+    /// the rollback rename of its backup fails. That backup link is then the only name of the
+    /// caller's previous bytes, and the intent is the record recovery needs to find it.
+    ///
+    /// Caught mutations: (1) clear the intent without checking that the rollback and its cleanup
+    /// completed; (2) remove every planned backup on the failed-restore path even when its rollback
+    /// failed. Both lose the previous bytes and leave no marker that anything is recoverable.
+    #[test]
+    fn a_failed_rollback_keeps_the_only_backup_and_the_restore_intent() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let first = directory.path().join("one.txt");
+        let second = directory.path().join("two.txt");
+        fs::write(&first, b"original-one").unwrap();
+        fs::write(&second, b"original-two").unwrap();
+        fs::set_permissions(&first, fs::Permissions::from_mode(0o644)).unwrap();
+        fs::set_permissions(&second, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifacts = [
+            artifact(&cache, &first, b"cached-one", 0o600),
+            artifact(&cache, &second, b"cached-two", 0o640),
+        ];
+        let marker = directory.path().join("rollback-pause");
+        let ready = PathBuf::from(format!("{}.paused", marker.display()));
+        let resume = PathBuf::from(format!("{}.resume", marker.display()));
+        let spec = directory.path().join("worker-spec.json");
+        let outcome = directory.path().join("worker-result.json");
+        fs::write(&spec, serde_json::to_vec(&artifacts).unwrap()).unwrap();
+
+        // The worker pauses before the second output is refused. The first output has been applied
+        // by then, so replacing its path with a non-empty directory makes the rollback rename of
+        // the first backup fail while every unlink of a backup link still succeeds.
+        let child = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+            .arg("--exact")
+            .arg(WORKER_TEST)
+            .arg("--ignored")
+            .arg("--nocapture")
+            .env("TRACEJIT_TEST_RESTORE_FAIL_PATH", &second)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_PATH", &second)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+            .env("TJ_ADV_001_ROOT", &root)
+            .env("TJ_ADV_001_SPEC", &spec)
+            .env("TJ_ADV_001_RESULT", &outcome)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("the restore worker must start");
+        let mut worker = WorkerGuard {
+            child: Some(child),
+            resume,
+            released: false,
+        };
+
+        let deadline = Instant::now() + Duration::from_secs(45);
+        while !ready.exists() && Instant::now() < deadline {
+            let exited = matches!(
+                worker.child.as_mut().map(std::process::Child::try_wait),
+                Some(Ok(Some(_)))
+            );
+            if exited {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        let paused = ready.exists()
+            && matches!(
+                worker.child.as_mut().map(std::process::Child::try_wait),
+                Some(Ok(None))
+            );
+        if paused {
+            fs::remove_file(&first).unwrap();
+            fs::create_dir(&first).unwrap();
+            fs::write(first.join("blocker"), b"not a file destination").unwrap();
+        }
+        let released = worker.release();
+        let status = worker.wait_with_deadline(Duration::from_secs(30));
+        assert!(
+            released.is_ok(),
+            "the pause handshake could not be released: {released:?}"
+        );
+        let status = status.expect("the worker exceeded its deadline and was killed");
+        assert!(status.success(), "the worker exited with {status}");
+        assert!(
+            paused,
+            "the worker never paused before the injected failure"
+        );
+
+        let reported: serde_json::Value = serde_json::from_slice(
+            &fs::read(&outcome).expect("the worker must report its refusal"),
+        )
+        .expect("the worker report must be JSON");
+        assert_eq!(reported["outcome"], serde_json::json!("other"));
+        let detail = reported["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("rollback also failed"),
+            "the refusal must be a failed rollback, got: {detail}"
+        );
+
+        // The backup link of the applied first output is the only remaining name of its previous
+        // inode. It must survive, and the restore intent that names it must survive too.
+        let namespaces = backup_namespaces(directory.path());
+        assert_eq!(
+            namespaces.len(),
+            1,
+            "the namespace that owns the surviving backup must stay: {namespaces:?}"
+        );
+        let backup = namespaces[0].join("0");
+        assert!(
+            backup.is_file(),
+            "the only backup link of the previous first output was deleted"
+        );
+        assert_eq!(fs::read(&backup).unwrap(), b"original-one");
+        assert!(
+            namespaces[0].join(BACKUP_OWNERSHIP_FILE).is_file(),
+            "the namespace must keep the ownership token that proves the link is its own"
+        );
+        assert!(
+            !namespaces[0].join("1").exists(),
+            "the backup of the never-applied second output must be released"
+        );
+        assert!(
+            !restore_intents(&root).is_empty(),
+            "the restore intent must survive a failed rollback so recovery can name the backup"
+        );
+        let reopened = Cache::open(&root).unwrap();
+        assert!(
+            reopened.has_interrupted_restore(),
+            "the surviving intent must make the next run refuse a hit"
+        );
+    }
+
+    /// A rollback failure on a destination that had no backup (the restore created it) still keeps
+    /// the restore intent. No backup link survives in that case, but the workspace was not returned
+    /// to its pre-restore state, so the next run must still refuse a hit instead of accepting it.
+    #[test]
+    fn a_rollback_failure_without_a_backup_keeps_the_restore_intent() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let first = directory.path().join("created.txt");
+        let second = directory.path().join("two.txt");
+        assert!(!first.exists());
+        fs::write(&second, b"original-two").unwrap();
+        fs::set_permissions(&second, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifacts = [
+            artifact(&cache, &first, b"cached-one", 0o600),
+            artifact(&cache, &second, b"cached-two", 0o640),
+        ];
+        let marker = directory.path().join("created-pause");
+        let ready = PathBuf::from(format!("{}.paused", marker.display()));
+        let resume = PathBuf::from(format!("{}.resume", marker.display()));
+        let spec = directory.path().join("worker-spec.json");
+        let outcome = directory.path().join("worker-result.json");
+        fs::write(&spec, serde_json::to_vec(&artifacts).unwrap()).unwrap();
+
+        let child = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+            .arg("--exact")
+            .arg(WORKER_TEST)
+            .arg("--ignored")
+            .arg("--nocapture")
+            .env("TRACEJIT_TEST_RESTORE_FAIL_PATH", &second)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_PATH", &second)
+            .env("TRACEJIT_TEST_RESTORE_PAUSE_MARKER", &marker)
+            .env("TJ_ADV_001_ROOT", &root)
+            .env("TJ_ADV_001_SPEC", &spec)
+            .env("TJ_ADV_001_RESULT", &outcome)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("the restore worker must start");
+        let mut worker = WorkerGuard {
+            child: Some(child),
+            resume,
+            released: false,
+        };
+        let deadline = Instant::now() + Duration::from_secs(45);
+        while !ready.exists() && Instant::now() < deadline {
+            let exited = matches!(
+                worker.child.as_mut().map(std::process::Child::try_wait),
+                Some(Ok(Some(_)))
+            );
+            if exited {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        let paused = ready.exists()
+            && matches!(
+                worker.child.as_mut().map(std::process::Child::try_wait),
+                Some(Ok(None))
+            );
+        if paused {
+            // A created destination has no backup. Replacing it with a directory makes the
+            // rollback's `remove_file` fail, so the rollback is incomplete without a kept link.
+            fs::remove_file(&first).unwrap();
+            fs::create_dir(&first).unwrap();
+            fs::write(first.join("blocker"), b"not a file destination").unwrap();
+        }
+        let released = worker.release();
+        let status = worker.wait_with_deadline(Duration::from_secs(30));
+        assert!(
+            released.is_ok(),
+            "the pause handshake could not be released: {released:?}"
+        );
+        let status = status.expect("the worker exceeded its deadline and was killed");
+        assert!(status.success(), "the worker exited with {status}");
+        assert!(
+            paused,
+            "the worker never paused before the injected failure"
+        );
+
+        let reported: serde_json::Value = serde_json::from_slice(
+            &fs::read(&outcome).expect("the worker must report its refusal"),
+        )
+        .expect("the worker report must be JSON");
+        assert_eq!(reported["outcome"], serde_json::json!("other"));
+        let detail = reported["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("rollback also failed"),
+            "the refusal must be a failed rollback, got: {detail}"
+        );
+        assert_eq!(fs::read(&second).unwrap(), b"original-two");
+        assert_eq!(
+            fs::metadata(&second).unwrap().nlink(),
+            1,
+            "the unapplied second output must keep one link"
+        );
+        assert!(
+            backup_namespaces(directory.path()).is_empty(),
+            "no backup link survives when the created output had none"
+        );
+        assert!(
+            !restore_intents(&root).is_empty(),
+            "an incomplete rollback must keep the restore intent even without a kept backup"
+        );
+        let reopened = Cache::open(&root).unwrap();
+        assert!(reopened.has_interrupted_restore());
+    }
+
+    /// A failed restore whose rollback succeeds but whose backup cleanup fails keeps the restore
+    /// intent and reports a fatal `RestorationRollback`. The workspace is back at its pre-restore
+    /// state, but the transaction could not be proven unwound, so the next run must still refuse.
+    #[test]
+    fn a_failed_restore_whose_cleanup_fails_keeps_the_restore_intent() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("cache");
+        let cache = Cache::open(&root).unwrap();
+        let first = directory.path().join("one.txt");
+        let second = directory.path().join("two.txt");
+        fs::write(&first, b"original-one").unwrap();
+        fs::write(&second, b"original-two").unwrap();
+        fs::set_permissions(&first, fs::Permissions::from_mode(0o644)).unwrap();
+        fs::set_permissions(&second, fs::Permissions::from_mode(0o644)).unwrap();
+        let artifacts = [
+            artifact(&cache, &first, b"cached-one", 0o600),
+            artifact(&cache, &second, b"cached-two", 0o640),
+        ];
+
+        fault::arm(second.clone());
+        fault::arm_cleanup_failure("0", io::ErrorKind::PermissionDenied);
+        let result = cache.restore_outputs(&artifacts, RestorePolicy::default());
+        fault::disarm();
+        fault::disarm_cleanup_failure();
+
+        match result {
+            Err(CacheError::RestorationRollback { reason }) => {
+                assert!(reason.contains("injected restoration failure"), "{reason}");
+                assert!(
+                    reason.contains("the restore intent was kept"),
+                    "the report must say the recovery information was kept: {reason}"
+                );
+            }
+            other => panic!("an incomplete cleanup must stay fatal, got {other:?}"),
+        }
+        assert_eq!(fs::read(&first).unwrap(), b"original-one");
+        assert_eq!(mode_of(&first), 0o644);
+        assert_eq!(fs::metadata(&first).unwrap().nlink(), 1);
+        assert_eq!(fs::read(&second).unwrap(), b"original-two");
+        assert_eq!(fs::metadata(&second).unwrap().nlink(), 1);
+        assert!(
+            cache.restore_intent_path().is_file(),
+            "a cleanup failure must keep the restore intent"
+        );
     }
 
     /// Worker for `a_soft_failed_two_output_restore_leaves_no_restored_permission_state`.
