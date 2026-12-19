@@ -1,0 +1,19 @@
+{
+  "study": "TJ-E001",
+  "revision": "1.3.27",
+  "kind": "approved-execution-environment",
+  "status": "UNPINNED",
+  "reason": "No execution host has been approved. The study state is BLOCKED_ON_HOST_QUALIFICATION. The pin is collected and compared field by field against this file before any trial. It requires a tested binary built from pinned base ed18578, two complete contract_builds entries naming audited allocator and compiler runtime files, and a host with Landlock support. Until an independent reviewer records the qualified host, the tested binary digest and the toolchain versions with status APPROVED, run_experiment refuses to execute. A cloud-container class is not the registered host pin and must not be substituted.",
+  "required_fields": [
+    "kernel",
+    "machine",
+    "cpu_model",
+    "cpu_count",
+    "filesystem",
+    "tmpdir_filesystem",
+    "python_version",
+    "compiler",
+    "tool_versions",
+    "binary_sha256"
+  ]
+}
