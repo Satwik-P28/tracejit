@@ -16,6 +16,17 @@ Infer observable dependencies of an unmodified Linux process and reuse computati
 - A descriptor-flag query is process-local only for a description this execution created; on an inherited descriptor the flags belong to whoever started us and are not guarded, so the query refuses.
 - Admission (`--admission`) is an economic pre-trace decision only; it can never promote a record, bypass a guard, or change a classification.
 
+## TJ-WO-02 — FIFO-safe inode-flag probes (`fix/tj-wo-02-fifo-inode-probe`)
+
+- Issue #126: `inode_restriction_present` in `tracejit-cache` and `inode_flags` in
+  `tracejit-guards` used path-based `File::open`, which blocks on a FIFO swapped in at an output
+  path. Both now open with `O_NOFOLLOW | O_NONBLOCK`, `fstat` the descriptor, refuse non-regular
+  replacements (and symlinks), and fail closed. The cache probe also binds the opened descriptor's
+  device/inode to the inspected metadata when available.
+- Regression tests fail before the fix on base `f35ccf1`: FIFO capture and destination inspection
+  time out, replacement inode and symlink are wrongly accepted, and the guard probe times out.
+  After the fix all pass; regular files and directories still pass. Draft PR only; not merged.
+
 ## Architecture
 
 `effects -> guards -> cache -> trace -> sandbox -> core -> cli`

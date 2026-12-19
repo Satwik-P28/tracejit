@@ -1960,7 +1960,15 @@ pub fn output_from_path_with_permission(
     // Capture metadata before hashing: reading the file updates its atime (subject to
     // relatime), and the artifact must record the tool's final effects, not the cache's read.
     #[cfg(unix)]
-    let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) = {
+    let (
+        unix_mode,
+        unix_file_type,
+        unix_uid,
+        unix_gid,
+        unix_accessed_ns,
+        unix_modified_ns,
+        inspected,
+    ) = {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let metadata = fs::metadata(path).map_err(|source| io_error(path, source))?;
         let mode = metadata.permissions().mode();
@@ -1971,11 +1979,19 @@ pub fn output_from_path_with_permission(
             Some(metadata.gid()),
             Some(i128::from(metadata.atime()) * 1_000_000_000 + i128::from(metadata.atime_nsec())),
             Some(i128::from(metadata.mtime()) * 1_000_000_000 + i128::from(metadata.mtime_nsec())),
+            Some(metadata),
         )
     };
     #[cfg(not(unix))]
-    let (unix_mode, unix_file_type, unix_uid, unix_gid, unix_accessed_ns, unix_modified_ns) =
-        (None, None, None, None, None, None);
+    let (
+        unix_mode,
+        unix_file_type,
+        unix_uid,
+        unix_gid,
+        unix_accessed_ns,
+        unix_modified_ns,
+        inspected,
+    ) = (None, None, None, None, None, None, None);
     // Metadata the artifact cannot restore exactly. A POSIX ACL, a capability attribute or an
     // immutable/append-only inode flag changes authority or mutability without changing the mode,
     // so a record that carries one is not a supported output. Refused here, at capture, so the
@@ -1992,7 +2008,7 @@ pub fn output_from_path_with_permission(
                 "the output carries security.capability",
             ),
             (
-                inode_restriction_present(path),
+                inode_restriction_present(path, inspected.as_ref()),
                 "the output carries an immutable or append-only inode flag",
             ),
         ] {
@@ -5688,6 +5704,101 @@ mod tests {
         );
     }
 
+    /// Issue #126: the path-based inode-flag probes must open with `O_NONBLOCK | O_NOFOLLOW`, check
+    /// the opened descriptor's type and identity, and refuse a non-regular replacement without
+    /// waiting. The calls run on a worker thread with a timeout so a missing flag fails the test
+    /// instead of hanging the suite.
+    #[cfg(unix)]
+    fn create_fifo_for_test(path: &Path) {
+        use std::os::unix::ffi::OsStrExt;
+        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: `name` is a NUL-terminated path in a directory this test owns, and `mkfifo` reads
+        // only that string and its mode.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capturing_a_fifo_output_is_refused_without_waiting() {
+        let reason = run_with_timeout(|| {
+            let directory = tempfile::tempdir().unwrap();
+            let cache = Cache::open(directory.path().join("cache")).unwrap();
+            let path = directory.path().join("out.fifo");
+            create_fifo_for_test(&path);
+            let error = output_from_path_with_permission(&cache, &path, false, true, None)
+                .expect_err("a FIFO output must be refused, not waited on");
+            assert!(
+                matches!(error, CacheError::OutputPrecondition { .. }),
+                "{error:?}"
+            );
+            error.to_string()
+        });
+        assert!(reason.contains("not a regular file"), "{reason}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn destination_inspection_refuses_a_fifo_without_waiting() {
+        let reason = run_with_timeout(|| {
+            let directory = tempfile::tempdir().unwrap();
+            let cache = Cache::open(directory.path().join("cache")).unwrap();
+            let path = directory.path().join("out.bin");
+            fs::write(&path, b"previous").unwrap();
+            let artifact = output_from_path(&cache, &path, false, true).unwrap();
+            let metadata = fs::symlink_metadata(&path).unwrap();
+            fs::remove_file(&path).unwrap();
+            create_fifo_for_test(&path);
+            let error = validate_destination_inspection(&artifact, Some(&metadata))
+                .expect_err("a FIFO destination must be refused, not waited on");
+            assert!(
+                matches!(error, CacheError::OutputPrecondition { .. }),
+                "{error:?}"
+            );
+            error.to_string()
+        });
+        assert!(reason.contains("not a regular file"), "{reason}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn destination_inspection_passes_a_regular_file_and_refuses_a_replacement_inode() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"previous").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let metadata = fs::symlink_metadata(&path).unwrap();
+        validate_destination_inspection(&artifact, Some(&metadata))
+            .expect("an unchanged regular file must pass the inode-flag probe");
+        let replacement = directory.path().join("replacement.bin");
+        fs::write(&replacement, b"foreign").unwrap();
+        fs::rename(&replacement, &path).unwrap();
+        let error = validate_destination_inspection(&artifact, Some(&metadata))
+            .expect_err("a different inode must not be accepted as the inspected object");
+        assert!(format!("{error}").contains("inspected inode"), "{error}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn destination_inspection_refuses_a_symlink_replacement() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = Cache::open(directory.path().join("cache")).unwrap();
+        let path = directory.path().join("out.bin");
+        fs::write(&path, b"previous").unwrap();
+        let artifact = output_from_path(&cache, &path, false, true).unwrap();
+        let metadata = fs::symlink_metadata(&path).unwrap();
+        let target = directory.path().join("target.bin");
+        fs::write(&target, b"target").unwrap();
+        fs::remove_file(&path).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        let error = validate_destination_inspection(&artifact, Some(&metadata))
+            .expect_err("a symlink replacement must not be followed by the inode-flag probe");
+        assert!(
+            format!("{error}").contains("inode-flag probe failed"),
+            "{error}"
+        );
+    }
+
     /// The record stores no size, so the CAS object's length is the recorded size. A destination of
     /// a different size is refused before the digest is computed.
     #[cfg(unix)]
@@ -7180,7 +7291,7 @@ fn verify_published_metadata(
                 "the restored output carries security.capability",
             ),
             (
-                inode_restriction_present(&output.path),
+                inode_restriction_present(&output.path, Some(&metadata)),
                 "the restored output carries an immutable or append-only inode flag",
             ),
         ] {
@@ -7230,9 +7341,34 @@ fn capability_attribute_present(path: &Path) -> Result<bool, String> {
     getxattr_present(path, "security.capability")
 }
 
-fn inode_restriction_present(path: &Path) -> Result<bool, String> {
+/// Probes the immutable/append-only inode flags through the path without waiting on a
+/// non-regular replacement. `O_NONBLOCK` makes an `open` of a FIFO return at once and
+/// `O_NOFOLLOW` refuses a symlink replacement. The opened descriptor is checked before the ioctl:
+/// it must be a regular file, and when the caller inspected the path it must be that same inode.
+fn inode_restriction_present(
+    path: &Path,
+    inspected: Option<&fs::Metadata>,
+) -> Result<bool, String> {
+    use std::os::unix::fs::OpenOptionsExt;
     use std::os::unix::io::AsRawFd;
-    let file = File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let opened = file
+        .metadata()
+        .map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    if !opened.file_type().is_file() {
+        return Err("inode-flag probe refused: path is not a regular file".to_owned());
+    }
+    if let Some(inspected) = inspected {
+        if file_identity(&opened) != file_identity(inspected) {
+            return Err(
+                "inode-flag probe refused: opened inode is not the inspected inode".to_owned(),
+            );
+        }
+    }
     let mut flags: libc::c_int = 0;
     let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
     if result == 0 {
@@ -7251,10 +7387,12 @@ fn inode_restriction_present(path: &Path) -> Result<bool, String> {
 /// touched. A probe error is unresolved and also refuses.
 ///
 /// Presence, and the permission state the restore retains, come from the metadata the validation
-/// inspected. The three probes above still run through the pathname, so they are not bound to the
-/// inode of that observation: a name replaced between the validation and the probe could be
-/// inspected instead. The prepublication check re-runs this inspection against the destination it
-/// is about to replace, which narrows that window but does not make the probes descriptor-bound.
+/// inspected. The xattr probes still run through the pathname, so they are not bound to the inode
+/// of that observation: a name replaced between the validation and the probe could be inspected
+/// instead. The inode-flag probe opens with `O_NONBLOCK | O_NOFOLLOW`, refuses a non-regular
+/// replacement, and binds the opened descriptor to that inspected inode. The prepublication check
+/// re-runs this inspection against the destination it is about to replace, which narrows the
+/// remaining window.
 fn validate_destination_inspection(
     output: &OutputArtifact,
     metadata: Option<&fs::Metadata>,
@@ -7288,9 +7426,11 @@ fn validate_destination_inspection(
             reason: "destination carries security.capability".into(),
         });
     }
-    if inode_restriction_present(&output.path).map_err(|reason| CacheError::OutputPrecondition {
-        path: output.path.clone(),
-        reason,
+    if inode_restriction_present(&output.path, metadata).map_err(|reason| {
+        CacheError::OutputPrecondition {
+            path: output.path.clone(),
+            reason,
+        }
     })? {
         return Err(CacheError::OutputPrecondition {
             path: output.path.clone(),

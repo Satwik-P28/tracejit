@@ -247,8 +247,22 @@ fn xattr_probe(path: &Path, name: &str) -> Result<bool, String> {
     }
 }
 
+/// Probes the immutable/append-only inode flags without waiting on a non-regular replacement.
+/// `O_NONBLOCK` returns at once for a FIFO and `O_NOFOLLOW` refuses a symlink; the opened
+/// descriptor must be a regular file or a directory (the parent probe uses this too).
 fn inode_flags(path: &Path) -> Result<(bool, bool), String> {
-    let file = fs::File::open(path).map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    let metadata = file
+        .metadata()
+        .map_err(|error| format!("inode-flag probe failed: {error}"))?;
+    if !metadata.file_type().is_file() && !metadata.is_dir() {
+        return Err("inode-flag probe refused: path is not a regular file or directory".to_owned());
+    }
     let mut flags: libc::c_int = 0;
     let result = unsafe { libc::ioctl(file.as_raw_fd(), FS_IOC_GETFLAGS, &mut flags) };
     if result == 0 {
@@ -2070,6 +2084,68 @@ mod tests {
         let paths: Vec<&Path> = observed.iter().map(|(path, _)| path.as_path()).collect();
         assert!(paths.contains(&source_path.as_path()), "{paths:?}");
         assert!(paths.contains(&destination_path.as_path()), "{paths:?}");
+    }
+
+    #[cfg(unix)]
+    fn run_with_timeout<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let handle = std::thread::spawn(move || {
+            let _ = sender.send(f());
+        });
+        match receiver.recv_timeout(std::time::Duration::from_secs(10)) {
+            Ok(result) => {
+                handle.join().unwrap();
+                result
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                panic!("the inode-flag probe waited on a FIFO: it must carry O_NONBLOCK");
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                handle.join().unwrap();
+                unreachable!("the worker exited without sending a result")
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn create_fifo_for_test(path: &Path) {
+        use std::os::unix::ffi::OsStrExt;
+        let name = CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: `name` is a NUL-terminated path in a directory this test owns, and `mkfifo` reads
+        // only that string and its mode.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    }
+
+    /// Issue #126: the guarded path-based inode-flag probe must not block on a FIFO and must fail
+    /// closed on a non-regular replacement. The call runs on a worker thread with a timeout so a
+    /// missing `O_NONBLOCK` fails the test instead of hanging the suite.
+    #[cfg(unix)]
+    #[test]
+    fn inode_flag_probe_refuses_a_fifo_without_waiting() {
+        let detail = run_with_timeout(|| {
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("out.fifo");
+            create_fifo_for_test(&path);
+            inode_flags(&path).expect_err("a FIFO must be refused, not opened")
+        });
+        assert!(
+            detail.contains("not a regular file or directory"),
+            "{detail}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn inode_flag_probe_passes_regular_file_and_directory_and_refuses_symlink() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("out.bin");
+        std::fs::write(&path, b"payload").unwrap();
+        assert_eq!(inode_flags(&path).unwrap(), (false, false));
+        assert_eq!(inode_flags(directory.path()).unwrap(), (false, false));
+        let link = directory.path().join("link.bin");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        let detail = inode_flags(&link).expect_err("a symlink must not be followed");
+        assert!(detail.contains("inode-flag probe failed"), "{detail}");
     }
 
     #[test]
