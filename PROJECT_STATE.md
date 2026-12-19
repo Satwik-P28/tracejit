@@ -109,10 +109,10 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
 
 - A failed restore that also failed to roll back could delete its last backup and clear the
   restore intent, losing the only copy and the record needed for recovery. Rollback now keeps
-  every backup whose unlink failed, removes the other planned backups, keeps the namespace
-  token while a surviving link exists, and clears the restore intent only when rollback is
-  complete. Three regression tests cover the failure sequence and adjacent cases. On
-  `fix/tj-wo-01-restore-rollback` (draft PR #127, not merged).
+  every backup whose rollback rename failed, removes the other planned backups, keeps the
+  namespace token while a surviving link exists, and clears the restore intent only when
+  rollback and cleanup fully unwound the transaction. Three regression tests cover the failure
+  sequence and adjacent cases. On `fix/tj-wo-01-restore-rollback` (draft PR #127, not merged).
 
 ## Current state (public research beta, v0.3.0-beta.1)
 
