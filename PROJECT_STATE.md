@@ -105,6 +105,15 @@ Linux x86_64. ptrace. BLAKE3 CAS. SQLite. Whole-command reuse. Strict hashing. S
   evidence and not an authoritative inventory. The workspace has no general per-test time limit, so
   a future test that assumes a default signal disposition must state it the same way.
 
+## TJ-WO-01 — restore rollback keeps the only backup and the restore intent
+
+- A failed restore that also failed to roll back could delete its last backup and clear the
+  restore intent, losing the only copy and the record needed for recovery. Rollback now keeps
+  every backup whose unlink failed, removes the other planned backups, keeps the namespace
+  token while a surviving link exists, and clears the restore intent only when rollback is
+  complete. Three regression tests cover the failure sequence and adjacent cases. On
+  `fix/tj-wo-01-restore-rollback` (draft PR #127, not merged).
+
 ## Current state (public research beta, v0.3.0-beta.1)
 
 - Release candidate: **`0.3.0-beta.1`**, named from the qualified `0.3.0-alpha.1` candidate after
